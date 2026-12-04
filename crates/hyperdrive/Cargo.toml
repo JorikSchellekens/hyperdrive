@@ -1,0 +1,18 @@
+[package]
+name = "hyperdrive"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Solidity to Starknet compiler with Lean-checked correctness"
+
+[[bin]]
+name = "hyperdrive"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+owo-colors.workspace = true
+hd-solc.workspace = true
+hd-yul.workspace = true
+indicatif.workspace = true

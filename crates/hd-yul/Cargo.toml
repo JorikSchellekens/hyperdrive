@@ -1,0 +1,9 @@
+[package]
+name = "hd-yul"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+alloy-primitives.workspace = true
