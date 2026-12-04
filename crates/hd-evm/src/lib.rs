@@ -1,0 +1,142 @@
+//! Reference execution on revm: the ground truth hyperdrive is compared
+//! against. Runs solc's IR-pipeline bytecode for the same contract.
+
+use anyhow::{Result, anyhow};
+use revm::context::{BlockEnv, CfgEnv, TxEnv};
+use revm::context_interface::result::{ExecutionResult, Output};
+use revm::database::{CacheDB, EmptyDB};
+use revm::handler::{MainnetContext, MainnetEvm};
+use revm::primitives::{Address, Bytes, TxKind, U256};
+use revm::{Context, DatabaseRef, ExecuteCommitEvm, MainBuilder, MainContext};
+
+/// How a call ended on the EVM.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Outcome {
+    Success(Vec<u8>),
+    Revert(Vec<u8>),
+    /// Exceptional halt (invalid opcode, out of gas, ...).
+    Halt(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Log {
+    pub topics: Vec<[u8; 32]>,
+    pub data: Vec<u8>,
+}
+
+#[derive(Debug, Clone)]
+pub struct CallResult {
+    pub outcome: Outcome,
+    pub logs: Vec<Log>,
+    pub gas_used: u64,
+}
+
+type Ctx = MainnetContext<CacheDB<EmptyDB>>;
+
+pub struct Evm {
+    evm: MainnetEvm<Ctx>,
+    pub timestamp: u64,
+    pub number: u64,
+}
+
+impl Default for Evm {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// A 160-bit address from the low bytes of a word-sized integer.
+pub fn address(v: u128) -> Address {
+    let mut b = [0u8; 20];
+    b[4..].copy_from_slice(&v.to_be_bytes());
+    Address::from(b)
+}
+
+impl Evm {
+    pub fn new() -> Self {
+        let ctx = Context::mainnet().with_db(CacheDB::<EmptyDB>::default()).modify_cfg_chained(|c: &mut CfgEnv| {
+            c.disable_nonce_check = true;
+        });
+        Evm { evm: ctx.build_mainnet(), timestamp: 1_700_000_000, number: 1 }
+    }
+
+    fn set_block(&mut self) {
+        let (t, n) = (self.timestamp, self.number);
+        let block: &mut BlockEnv = &mut self.evm.ctx.block;
+        block.timestamp = U256::from(t);
+        block.number = U256::from(n);
+        block.basefee = 0;
+    }
+
+    fn transact(&mut self, caller: Address, kind: TxKind, data: Vec<u8>) -> Result<ExecutionResult> {
+        self.set_block();
+        let tx = TxEnv::builder()
+            .caller(caller)
+            .kind(kind)
+            .data(Bytes::from(data))
+            .gas_limit(16_000_000)
+            .gas_price(0)
+            .build()
+            .map_err(|e| anyhow!("building EVM transaction: {e:?}"))?;
+        self.evm.transact_commit(tx).map_err(|e| anyhow!("EVM error: {e:?}"))
+    }
+
+    /// Deploy creation bytecode with ABI-encoded constructor args appended.
+    /// Deploy; on success returns the address and the constructor's logs.
+    pub fn deploy(&mut self, deployer: Address, code: &[u8], args: &[u8]) -> Result<std::result::Result<(Address, Vec<Log>), Outcome>> {
+        let mut data = code.to_vec();
+        data.extend_from_slice(args);
+        match self.transact(deployer, TxKind::Create, data)? {
+            ExecutionResult::Success { output: Output::Create(_, Some(addr)), logs, .. } => {
+                let logs = logs.iter().map(|l| Log { topics: l.data.topics().iter().map(|t| t.0).collect(), data: l.data.data.to_vec() }).collect();
+                Ok(Ok((addr, logs)))
+            }
+            other => Ok(Err(outcome(other).0)),
+        }
+    }
+
+    pub fn call(&mut self, caller: Address, to: Address, calldata: &[u8]) -> Result<CallResult> {
+        let r = self.transact(caller, TxKind::Call(to), calldata.to_vec())?;
+        let gas_used = r.tx_gas_used();
+        let (outcome, logs) = outcome(r);
+        Ok(CallResult { outcome, logs, gas_used })
+    }
+
+    /// Storage slots of `addr` that hold a value (touched by execution).
+    pub fn storage_slots(&self, addr: Address) -> Vec<[u8; 32]> {
+        let db = &self.evm.ctx.journaled_state.database;
+        let mut slots: Vec<[u8; 32]> = db
+            .cache
+            .accounts
+            .get(&addr)
+            .map(|a| a.storage.keys().map(|k| k.to_be_bytes()).collect())
+            .unwrap_or_default();
+        slots.sort();
+        slots
+    }
+
+    pub fn sload(&self, addr: Address, slot: [u8; 32]) -> Result<[u8; 32]> {
+        let db = &self.evm.ctx.journaled_state.database;
+        let v = db.storage_ref(addr, U256::from_be_bytes(slot)).map_err(|e| anyhow!("{e:?}"))?;
+        Ok(v.to_be_bytes())
+    }
+}
+
+fn outcome(r: ExecutionResult) -> (Outcome, Vec<Log>) {
+    let logs = |ls: &[revm::primitives::Log]| {
+        ls.iter()
+            .map(|l| Log { topics: l.data.topics().iter().map(|t| t.0).collect(), data: l.data.data.to_vec() })
+            .collect()
+    };
+    match r {
+        ExecutionResult::Success { output, logs: ls, .. } => {
+            let data = match output {
+                Output::Call(b) => b.to_vec(),
+                Output::Create(b, _) => b.to_vec(),
+            };
+            (Outcome::Success(data), logs(&ls))
+        }
+        ExecutionResult::Revert { output, .. } => (Outcome::Revert(output.to_vec()), Vec::new()),
+        ExecutionResult::Halt { reason, .. } => (Outcome::Halt(format!("{reason:?}")), Vec::new()),
+    }
+}

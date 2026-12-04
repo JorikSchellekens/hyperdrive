@@ -12,6 +12,9 @@ pub fn run(solc_version: &str) -> Result<()> {
 
     let solc = crate::project::solc(solc_version)?;
     ui::row("solc", &solc.version, &ui::tilde(&solc.path));
+    let corelib = crate::pipeline::corelib()?;
+    ui::row("cairo", hd_cairo::toolchain::CAIRO_VERSION, &format!("compiler built in; corelib {}", ui::tilde(&corelib)));
+    ui::row("revm", "43", "built in; reference EVM for `diff` and `test`");
 
     match Command::new("lean").arg("--version").output() {
         Ok(out) if out.status.success() => {

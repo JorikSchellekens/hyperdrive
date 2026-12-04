@@ -131,13 +131,18 @@ Commands, each available from the milestone that introduces it:
 - `hyperdrive yul <file.sol>` - show the Yul that solc produced, pretty-printed.
 - `hyperdrive check <file.sol>` - environment report with source-mapped
   diagnostics.
-- `hyperdrive build <file.sol> [--emit cairo|sierra]` - compile and write
-  artifacts to `out/`.
-- `hyperdrive run <file.sol> <sig> [args]` - execute a call locally on the
-  compiled output.
-- `hyperdrive diff <file.sol> <calls...>` - run the same calls on revm
-  and on the compiled Starknet output, then show a side-by-side diff.
-- `hyperdrive test` - run differential tests over a project.
+- `hyperdrive build <file.sol>` - compile and write `out/<Name>/`: the
+  Sierra contract class, CASM, the generated Cairo source and
+  `ASSUMPTIONS.md` (the environment hypotheses this build relies on).
+- `hyperdrive run <file.sol> [--args ".."] [--from bob] "f(1)" "bob: g()"` -
+  deploy locally and execute calls on the compiled Cairo; returns, reverts
+  and events are ABI-decoded. Accounts: alice, bob, carol, dave or 0x...
+- `hyperdrive diff <file.sol> ...` - same arguments as `run`; also runs
+  solc's bytecode on revm and compares returns, reverts, events and every
+  touched storage slot. Prints EVM gas and Cairo steps.
+- `hyperdrive test [paths]` - run every `Name.scenario` (next to
+  `Name.sol`) through `diff` on both optimized and unoptimized Yul.
+  Scenario lines: `deploy <ctor args>`, `from <account>`, calls, `#` comments.
 - `hyperdrive prove` - check the Lean proofs and print the certificate.
 
 UX principles: errors point at Solidity lines, not Yul. Every
@@ -164,8 +169,9 @@ proofs/               Lean 4 project: semantics, lowering, theorems
 
 - [x] M0 skeleton, spec, `doctor`
 - [x] M1 Yul frontend, `yul`
-- [ ] M2 `check`
-- [ ] M3 lowering + runtime, `build`, `run` (pure computation)
-- [ ] M4 contracts: storage, events, constructor; `diff` vs revm
+- [x] M2 `check`
+- [x] M3 lowering + runtime, `build`, `run`
+- [x] M4 contracts: storage, events, constructor; `diff` and `test` vs revm
+      (try: `hyperdrive test examples`)
 - [ ] M5 environment mapping: aliases, links, external calls, value
 - [ ] M6 Lean: Yul semantics, Cairo-Core semantics, lowering proof, `prove`

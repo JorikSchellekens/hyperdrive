@@ -1,6 +1,15 @@
 //! Consistent terminal styling for every hyperdrive command.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use owo_colors::{OwoColorize, Stream::Stderr};
+
+static QUIET: AtomicBool = AtomicBool::new(false);
+
+/// Suppress progress lines (`step`), e.g. while `hyperdrive test` runs many builds.
+pub fn set_quiet(q: bool) {
+    QUIET.store(q, Ordering::Relaxed);
+}
 
 pub fn header(title: &str) {
     eprintln!("{}", title.if_supports_color(Stderr, |t| t.bold()));
@@ -21,11 +30,14 @@ pub fn ok(msg: &str) {
 }
 
 pub fn step(verb: &str, msg: &str) {
+    if QUIET.load(Ordering::Relaxed) {
+        return;
+    }
     eprintln!("{:>12} {msg}", verb.if_supports_color(Stderr, |t| t.green().bold().to_string()));
 }
 
-pub fn warn(msg: &str) {
-    eprintln!("{} {msg}", "warning:".if_supports_color(Stderr, |t| t.yellow().bold().to_string()));
+pub fn error(msg: &str) {
+    eprintln!("{} {msg}", "error:".if_supports_color(Stderr, |t| t.red().bold().to_string()));
 }
 
 pub fn hint(msg: &str) {

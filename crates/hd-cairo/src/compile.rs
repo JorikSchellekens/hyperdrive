@@ -95,3 +95,44 @@ pub fn compile(dir: &Path, corelib: &Path) -> Result<Compiled> {
         function_set_costs: compiled.metadata.function_set_costs,
     })
 }
+
+/// A deployable Starknet class: Sierra contract class and its CASM.
+pub struct ContractArtifacts {
+    pub sierra_json: String,
+    pub casm_json: String,
+    /// Number of Sierra felts and CASM bytecode words (size indicators).
+    pub sierra_len: usize,
+    pub casm_len: usize,
+}
+
+/// Compile one contract module (`crate::module::Contract`) of the project at
+/// `dir` for deployment (no test code, no harness).
+pub fn contract_class(dir: &Path, corelib: &Path, contract_path: &str) -> Result<ContractArtifacts> {
+    use cairo_lang_compiler::CompilerConfig;
+    use cairo_lang_starknet::compile::compile_contract_in_prepared_db;
+    use cairo_lang_starknet_classes::casm_contract_class::CasmContractClass;
+
+    let mut db = RootDatabase::builder().with_default_plugin_suite(starknet_plugin_suite()).build()?;
+    init_dev_corelib(&mut db, corelib.join("src"));
+    let crates: Vec<CrateInput> = setup_project(&mut db, dir).map_err(|e| anyhow!("{e}"))?;
+    let mut diags = String::new();
+    let config = CompilerConfig {
+        diagnostics_reporter: DiagnosticsReporter::write_to_string(&mut diags).with_crates(&crates).allow_warnings(),
+        replace_ids: true,
+        ..Default::default()
+    };
+    let crate_ids = CrateInput::into_crate_ids(&db, crates.clone());
+    let class = compile_contract_in_prepared_db(&db, Some(contract_path), crate_ids, config)
+        .map_err(|e| anyhow!("Cairo compilation failed: {e}\n{diags}"))?;
+    let sierra_len = class.sierra_program.len();
+    let sierra_json = serde_json::to_string_pretty(&class)?;
+    let extracted = class.extract_sierra_program(false).map_err(|e| anyhow!("{e:?}"))?;
+    let casm = CasmContractClass::from_contract_class(class, extracted, false, usize::MAX)
+        .map_err(|e| anyhow!("Sierra to CASM failed: {e}"))?;
+    Ok(ContractArtifacts {
+        sierra_json,
+        casm_len: casm.bytecode.len(),
+        casm_json: serde_json::to_string_pretty(&casm)?,
+        sierra_len,
+    })
+}

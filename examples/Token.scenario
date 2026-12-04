@@ -1,0 +1,37 @@
+# Token: ERC20 basics plus loops, strings, arrays, signed math and hashing.
+deploy "Hyper", "HYP", 1000000
+
+transfer(bob, 100)
+bob: transfer(carol, 30)
+bob: transfer(carol, 1000)            # InsufficientBalance custom error
+approve(dave, 50)
+dave: transferFrom(alice, dave, 20)
+dave: transferFrom(alice, dave, 40)   # require message
+carol: mint(carol, 5)                 # only the minter (an immutable)
+mint(carol, 5)
+
+holderCount()
+sumBalances()                         # loop with continue over storage
+topHolders(10)                        # dynamic memory arrays
+topHolders(2)
+describe(bob)                         # string.concat and itoa
+name()
+symbol()
+digest(0xdeadbeef, 7)                 # keccak256 over packed calldata
+digest(0x, 0)
+signedMath(-17, 5)
+signedMath(17, -5)
+signedMath(-57896044618658097711785492504343953926634992332820282019728792003956564819968, -1)
+signedMath(1, 0)                      # Panic(0x12)
+kind(30)
+kind(9)
+kind(10)
+kind(7)
+lastCheckpoint()
+minter()
+decimals()
+balanceOf(alice)
+allowance(alice, dave)
+holders(3)
+holders(4)                            # out of bounds: Panic(0x32)
+checkpoints(0)

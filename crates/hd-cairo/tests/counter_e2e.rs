@@ -31,7 +31,8 @@ fn counter_end_to_end() {
 
     let mut chain = Chain::new(compiled).unwrap();
     let alice = Felt::from(0xA11CEu64);
-    let addr = chain.deploy(0, alice, 1, &word(5)).unwrap().expect("deploys");
+    let (addr, events) = chain.deploy(0, alice, 1, &word(5)).unwrap().expect("deploys");
+    assert!(events.is_empty());
 
     let r = chain.call(alice, addr, &sel("increment()")).unwrap();
     assert_eq!(r.outcome, Outcome::Success(word(6)), "{r:?}");

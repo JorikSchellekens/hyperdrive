@@ -1,0 +1,11 @@
+# Counter: storage, events, checked arithmetic and an owner check.
+deploy 5
+
+increment()
+add(10)
+count()
+add(115792089237316195423570985008687907853269984665640564039457584007913129639935)   # Panic(0x11)
+bob: reset()                          # NotOwner(bob)
+reset()
+count()
+owner()

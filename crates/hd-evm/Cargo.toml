@@ -1,0 +1,9 @@
+[package]
+name = "hd-evm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+revm = { version = "43", default-features = false, features = ["std"] }

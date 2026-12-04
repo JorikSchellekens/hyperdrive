@@ -1,4 +1,6 @@
+mod abi;
 mod cmd;
+mod pipeline;
 mod project;
 mod ui;
 
@@ -44,6 +46,39 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    /// Compile to a deployable Starknet contract class (Sierra + CASM) in out/<Contract>/.
+    Build {
+        file: PathBuf,
+        #[command(flatten)]
+        sel: Select,
+    },
+    /// Deploy locally and run calls on the compiled Cairo, e.g. `"add(10)" "bob: reset()"`.
+    Run {
+        file: PathBuf,
+        /// Calls to make in order: `name(args)`, optionally prefixed by a sender (`bob: name(args)`).
+        calls: Vec<String>,
+        #[command(flatten)]
+        exec: Exec,
+        #[command(flatten)]
+        sel: Select,
+    },
+    /// Like `run`, but also runs solc's EVM bytecode on revm and compares returns, reverts, events and storage.
+    Diff {
+        file: PathBuf,
+        calls: Vec<String>,
+        #[command(flatten)]
+        exec: Exec,
+        #[command(flatten)]
+        sel: Select,
+    },
+    /// Run every `Name.scenario` (next to `Name.sol`) on Cairo and the EVM and compare.
+    ///
+    /// Scenario format: one call per line (`name(args)` or `bob: name(args)`),
+    /// optional `deploy <ctor args>` and `from <account>` lines, `#` comments.
+    Test {
+        /// Scenario files, Solidity files or directories (default: current directory).
+        paths: Vec<PathBuf>,
+    },
     /// Explain a diagnostic code (or list all codes).
     Explain { code: Option<String> },
 }
@@ -59,10 +94,29 @@ struct Select {
     unoptimized: bool,
 }
 
+/// Deployment and execution settings for `run` and `diff`.
+#[derive(clap::Args)]
+struct Exec {
+    /// Constructor arguments, comma separated (e.g. `--args "5, alice"`).
+    #[arg(long, default_value = "")]
+    args: String,
+    /// Default sender: alice, bob, carol, dave or a 0x address.
+    #[arg(long, default_value = "alice")]
+    from: String,
+}
+
 impl Select {
     fn options<'a>(&'a self, solc: &'a str) -> project::Options<'a> {
         project::Options { solc, contract: self.contract.as_deref(), unoptimized: self.unoptimized }
     }
+}
+
+fn run(file: &std::path::Path, calls: &[String], exec: &Exec, opts: &project::Options, diff: bool) -> anyhow::Result<()> {
+    let args = cmd::run::RunArgs { ctor_args: &exec.args, from: &exec.from, calls, diff, quiet: false };
+    if !cmd::run::run(file, opts, args)? {
+        std::process::exit(1);
+    }
+    Ok(())
 }
 
 fn main() {
@@ -72,6 +126,14 @@ fn main() {
         Cmd::Yul { file, sel, raw } => cmd::yul::run(&file, &sel.options(&cli.solc), raw),
         Cmd::Check { file, sel, verbose, json } => cmd::check::run(&file, &sel.options(&cli.solc), verbose, json).map(|clean| {
             if !clean {
+                std::process::exit(1)
+            }
+        }),
+        Cmd::Build { file, sel } => cmd::build::run(&file, &sel.options(&cli.solc)),
+        Cmd::Run { file, calls, exec, sel } => run(&file, &calls, &exec, &sel.options(&cli.solc), false),
+        Cmd::Diff { file, calls, exec, sel } => run(&file, &calls, &exec, &sel.options(&cli.solc), true),
+        Cmd::Test { paths } => cmd::test::run(&paths, &cli.solc).map(|ok| {
+            if !ok {
                 std::process::exit(1)
             }
         }),

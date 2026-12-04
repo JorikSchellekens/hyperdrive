@@ -148,7 +148,15 @@ impl Chain {
     }
 
     /// Deploy compiled class `class` with ABI-encoded constructor arguments.
-    pub fn deploy(&mut self, class: usize, deployer: Felt252, salt: u64, args: &[u8]) -> Result<std::result::Result<Felt252, Outcome>> {
+    /// Deploy class number `class`; on success returns the address and the
+    /// events the constructor emitted.
+    pub fn deploy(
+        &mut self,
+        class: usize,
+        deployer: Felt252,
+        salt: u64,
+        args: &[u8],
+    ) -> Result<std::result::Result<(Felt252, Vec<Event>), Outcome>> {
         let class_hash = *self.classes.get(class).context("no such class")?;
         let enc = encode_bytes(args);
         let mut a = vec![class_hash, Felt252::from(salt), deployer, self.timestamp.into(), self.number.into()];
@@ -158,7 +166,8 @@ impl Chain {
         a.extend(enc);
         let (out, _) = self.harness_call("deploy", &a)?;
         if out.first() == Some(&Felt252::ZERO) {
-            Ok(Ok(out[1]))
+            let addr = out[1];
+            Ok(Ok((addr, self.drain_events(addr)?)))
         } else {
             Ok(Err(classify_panic(&out[1..])))
         }
@@ -202,9 +211,10 @@ impl Chain {
         if out.first() != Some(&Felt252::ZERO) {
             bail!("reading storage failed: {}", panic_reason(&out[1..]));
         }
-        // [0, span_len, low, high]
-        let low: u128 = out[2].to_biguint().try_into().unwrap_or(0);
-        let high: u128 = out[3].to_biguint().try_into().unwrap_or(0);
+        // [0, low, high]: a u256 return value serializes without a length prefix.
+        let [_, low, high] = out.as_slice() else { bail!("unexpected __hd_sload result {out:?}") };
+        let low: u128 = low.to_biguint().try_into()?;
+        let high: u128 = high.to_biguint().try_into()?;
         let mut word = [0u8; 32];
         word[..16].copy_from_slice(&high.to_be_bytes());
         word[16..].copy_from_slice(&low.to_be_bytes());

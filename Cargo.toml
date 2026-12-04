@@ -23,6 +23,8 @@ indicatif = "0.18"
 dirs = "6"
 toml = "0.9"
 alloy-primitives = "1.7"
+alloy-dyn-abi = "1.7"
+alloy-json-abi = "1.7"
 hd-solc = { path = "crates/hd-solc" }
 hd-yul = { path = "crates/hd-yul" }
 hd-check = { path = "crates/hd-check" }
