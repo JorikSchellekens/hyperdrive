@@ -18,8 +18,17 @@ pub fn empty() -> Bytes {
 /// entry points, masking any bytes past `len` to restore the invariant.
 pub fn from_felts(data: Span<felt252>) -> Bytes {
     let len: u32 = (*data[0]).try_into().expect('hd: bad length');
+    assert(data.len() == (len + 15) / 16 + 1, 'hd: bad calldata chunks');
+    from_felts_prefix(data)
+}
+
+/// Decode a `[len, chunks...]` prefix of `data`, ignoring anything after it
+/// (Starknet appends its own felts, such as 'ENTRYPOINT_FAILED', to the
+/// panic data of a failed call).
+pub fn from_felts_prefix(data: Span<felt252>) -> Bytes {
+    let len: u32 = (*data[0]).try_into().expect('hd: bad length');
     let n = (len + 15) / 16;
-    assert(data.len() == n + 1, 'hd: bad calldata chunks');
+    assert(data.len() >= n + 1, 'hd: truncated bytes');
     let mut chunks: Array<u128> = array![];
     let mut i = 0;
     while i < n {

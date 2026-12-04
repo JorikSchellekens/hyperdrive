@@ -4,10 +4,11 @@
 //!
 //! ```text
 //! # comments and blank lines are ignored
-//! deploy "Hyper", "HYP", 1000000      # constructor args (optional line)
+//! deploy "Hyper", "HYP", 1000000      # the main contract (optional line)
+//! deploy Vault(token) as vault        # any contract of the file, named
 //! from alice                          # default sender (optional line)
-//! transfer(bob, 100)
-//! bob: transfer(carol, 30)
+//! transfer(bob, 100)                  # call the last deployed instance
+//! bob: token.transfer(vault, 30)      # explicit sender and instance
 //! ```
 //!
 //! Each scenario runs on solc's optimized and unoptimized Yul, so both the
@@ -26,9 +27,7 @@ use crate::ui;
 pub struct Scenario {
     pub path: PathBuf,
     pub sol: PathBuf,
-    pub ctor_args: String,
-    pub from: String,
-    pub calls: Vec<String>,
+    pub steps: Vec<String>,
 }
 
 pub fn parse(path: &Path) -> Result<Scenario> {
@@ -37,21 +36,8 @@ pub fn parse(path: &Path) -> Result<Scenario> {
     if !sol.exists() {
         bail!("{} has no matching {}", path.display(), sol.display());
     }
-    let mut s = Scenario { path: path.to_path_buf(), sol, ctor_args: String::new(), from: "alice".into(), calls: Vec::new() };
-    for line in text.lines() {
-        let line = strip_comment(line).trim();
-        if line.is_empty() {
-            continue;
-        }
-        if let Some(rest) = line.strip_prefix("deploy ") {
-            s.ctor_args = rest.trim().to_string();
-        } else if let Some(rest) = line.strip_prefix("from ") {
-            s.from = rest.trim().to_string();
-        } else {
-            s.calls.push(line.to_string());
-        }
-    }
-    Ok(s)
+    let steps = text.lines().map(|l| strip_comment(l).trim().to_string()).filter(|l| !l.is_empty()).collect();
+    Ok(Scenario { path: path.to_path_buf(), sol, steps })
 }
 
 /// Remove a `#` comment that is not inside a string literal.
@@ -104,7 +90,7 @@ pub fn run(paths: &[PathBuf], solc: &str) -> Result<bool> {
         let sc = parse(f)?;
         for unoptimized in [false, true] {
             let opts = Options { solc, contract: None, unoptimized };
-            let args = RunArgs { ctor_args: &sc.ctor_args, from: &sc.from, calls: &sc.calls, diff: true, quiet: true };
+            let args = RunArgs { ctor_args: "", from: "alice", steps: &sc.steps, diff: true, quiet: true };
             let label = format!("{} ({})", ui::tilde(&sc.path), if unoptimized { "unoptimized Yul" } else { "optimized Yul" });
             let t = Instant::now();
             match run::execute(&sc.sol, &opts, &args) {

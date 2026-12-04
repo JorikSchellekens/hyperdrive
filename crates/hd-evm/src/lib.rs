@@ -20,6 +20,8 @@ pub enum Outcome {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Log {
+    /// Emitting contract.
+    pub address: Address,
     pub topics: Vec<[u8; 32]>,
     pub data: Vec<u8>,
 }
@@ -88,7 +90,7 @@ impl Evm {
         data.extend_from_slice(args);
         match self.transact(deployer, TxKind::Create, data)? {
             ExecutionResult::Success { output: Output::Create(_, Some(addr)), logs, .. } => {
-                let logs = logs.iter().map(|l| Log { topics: l.data.topics().iter().map(|t| t.0).collect(), data: l.data.data.to_vec() }).collect();
+                let logs = logs.iter().map(|l| Log { address: l.address, topics: l.data.topics().iter().map(|t| t.0).collect(), data: l.data.data.to_vec() }).collect();
                 Ok(Ok((addr, logs)))
             }
             other => Ok(Err(outcome(other).0)),
@@ -100,6 +102,16 @@ impl Evm {
         let gas_used = r.tx_gas_used();
         let (outcome, logs) = outcome(r);
         Ok(CallResult { outcome, logs, gas_used })
+    }
+
+    /// Set an account's nonce (CREATE addresses derive from it). hyperdrive
+    /// counts only deployments per deployer, so the runner aligns the EVM
+    /// nonce with that count before each deployment.
+    pub fn set_nonce(&mut self, addr: Address, nonce: u64) {
+        let db = &mut self.evm.ctx.journaled_state.database;
+        let mut info = db.cache.accounts.get(&addr).map(|a| a.info.clone()).unwrap_or_default();
+        info.nonce = nonce;
+        db.insert_account_info(addr, info);
     }
 
     /// Storage slots of `addr` that hold a value (touched by execution).
@@ -125,7 +137,7 @@ impl Evm {
 fn outcome(r: ExecutionResult) -> (Outcome, Vec<Log>) {
     let logs = |ls: &[revm::primitives::Log]| {
         ls.iter()
-            .map(|l| Log { topics: l.data.topics().iter().map(|t| t.0).collect(), data: l.data.data.to_vec() })
+            .map(|l| Log { address: l.address, topics: l.data.topics().iter().map(|t| t.0).collect(), data: l.data.data.to_vec() })
             .collect()
     };
     match r {

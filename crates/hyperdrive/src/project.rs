@@ -33,6 +33,7 @@ pub fn solc(version: &str) -> Result<hd_solc::Solc> {
 }
 
 /// A Solidity contract compiled to Yul and parsed.
+#[derive(Clone)]
 pub struct Unit {
     /// Project root (holds hyperdrive.toml or foundry.toml, else the file's dir).
     pub root: PathBuf,
@@ -44,6 +45,25 @@ pub struct Unit {
     pub yul: hd_yul::Object,
     /// Yul text the AST was parsed from.
     pub yul_text: String,
+    /// Every deployable contract in the file (including `contract`), in source order.
+    pub deployable: Vec<hd_solc::Contract>,
+    pub unoptimized: bool,
+}
+
+impl Unit {
+    /// The same compilation unit focused on another contract of the file.
+    pub fn focus(&self, c: &hd_solc::Contract) -> Result<Unit> {
+        let yul_text = if self.unoptimized { c.ir.clone() } else { c.ir_optimized.clone() };
+        let yul = parse_yul(&yul_text)?;
+        Ok(Unit { contract: c.clone(), yul, yul_text, ..self.clone() })
+    }
+}
+
+fn parse_yul(text: &str) -> Result<hd_yul::Object> {
+    hd_yul::parse_object(text).map_err(|e| {
+        let (l, c) = e.line_col(text);
+        anyhow::anyhow!("internal: could not parse solc's Yul at {l}:{c}: {}", e.message)
+    })
 }
 
 pub struct Options<'a> {
@@ -93,13 +113,16 @@ pub fn load(path: &Path, opts: &Options) -> Result<Unit> {
             .find(|c| c.name == want)
             .cloned()
             .with_context(|| format!("no contract `{want}` in {name}; found: {}", names(&in_file)))?,
-        // Default: the last deployable contract, which is usually the main one.
-        None => in_file
-            .iter()
-            .rev()
-            .find(|c| !c.bytecode.is_empty())
-            .cloned()
-            .with_context(|| format!("no deployable contract in {name}"))?,
+        // Default: the contract named after the file, else the last deployable one.
+        None => {
+            let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+            in_file
+                .iter()
+                .find(|c| c.name == stem && !c.bytecode.is_empty())
+                .or_else(|| in_file.iter().rev().find(|c| !c.bytecode.is_empty()))
+                .cloned()
+                .with_context(|| format!("no deployable contract in {name}"))?
+        }
     };
 
     let mut sources = BTreeMap::new();
@@ -112,12 +135,12 @@ pub fn load(path: &Path, opts: &Options) -> Result<Unit> {
     }
 
     let yul_text = if opts.unoptimized { contract.ir.clone() } else { contract.ir_optimized.clone() };
-    let yul = hd_yul::parse_object(&yul_text).map_err(|e| {
-        let (l, c) = e.line_col(&yul_text);
-        anyhow::anyhow!("internal: could not parse solc's Yul at {l}:{c}: {}", e.message)
-    })?;
+    let yul = parse_yul(&yul_text)?;
+    // Deployable contracts of the file first, then imported ones.
+    let mut deployable: Vec<hd_solc::Contract> = in_file.into_iter().filter(|c| !c.bytecode.is_empty()).collect();
+    deployable.extend(out.contracts.iter().filter(|c| c.file != name && !c.bytecode.is_empty()).cloned());
 
-    Ok(Unit { root, config, config_path, sources, contract, yul, yul_text })
+    Ok(Unit { root, config, config_path, sources, contract, yul, yul_text, deployable, unoptimized: opts.unoptimized })
 }
 
 fn names(cs: &[hd_solc::Contract]) -> String {

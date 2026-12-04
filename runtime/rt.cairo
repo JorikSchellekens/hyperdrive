@@ -10,6 +10,8 @@ pub mod bytes;
 pub mod memory;
 pub mod ctx;
 pub mod env;
+pub mod alias;
+pub mod call;
 pub mod entry;
 
 pub use bytes::Bytes;

@@ -506,7 +506,11 @@ impl<'a> Lowerer<'a> {
             "keccak256" => ctxf(n, 2),
             "memoryguard" => format!("rt::ctx::memoryguard({})", a(0)),
             "sload" | "tload" => env(n, 1),
-            "sstore" | "tstore" => env(n, 2),
+            "sstore" | "tstore" => format!("rt::env::{n}(ref ctx, {}, {})", a(0), a(1)),
+            "call" => format!("rt::call::call(ref ctx, {})", (0..7).map(a).collect::<Vec<_>>().join(", ")),
+            "staticcall" => format!("rt::call::staticcall(ref ctx, {})", (0..6).map(a).collect::<Vec<_>>().join(", ")),
+            "extcodesize" | "balance" => env(n, 1),
+            "selfbalance" => env(n, 0),
             "caller" | "address" | "origin" | "callvalue" | "timestamp" | "number" | "chainid" | "coinbase" | "gas" => {
                 env(n, 0)
             }

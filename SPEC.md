@@ -86,12 +86,30 @@ Diagnostics carry a stable code `HDxxxx` with docs and a suggested fix.
 Decisions live in `hyperdrive.toml`. They are the hypotheses of the
 correctness theorem, and `hyperdrive prove` prints them in its certificate.
 
-### Addresses: alias mode (default)
-Inside the contract, addresses stay 160-bit, exactly as Yul expects. An
-alias registry maps between a 160-bit alias and a Starknet address at the
-boundary, for `caller`, `address` and call targets. Accounts controlled
-by an Ethereum key use their real Ethereum address as their alias. The
-registry enforces that aliases are unique.
+### Addresses: alias mode (default, implemented)
+Inside the contract, addresses stay 160-bit, exactly as Yul expects. The
+`HdRegistry` contract (runtime/registry.cairo, one per network) maps
+between a 160-bit alias and a Starknet address, for `caller`, `address`,
+`origin`, `extcodesize` and call targets.
+
+- A contract's alias is its EVM CREATE address,
+  `keccak256(rlp([alias(deployer), nonce]))[12..]`, where the nonce counts
+  the deployer's hyperdrive deployments. The constructor takes the registry
+  address as its first argument and registers itself.
+- Unregistered Starknet addresses (accounts) use their low 160 bits.
+  Planned: accounts controlled by an Ethereum key register their real
+  Ethereum address after a signature check.
+- Assumption A-ALIAS: aliases are unique (the registry refuses duplicates).
+
+### Calls (implemented)
+`call`/`staticcall` resolve the target alias and invoke `__evm_call` or
+`__evm_staticcall` with the same calldata; return and revert data flow
+back into `returndata`. A static frame turns `sstore`, `tstore` and `log`
+into a failure of that frame. Calls to addresses without code succeed with
+no data, and `extcodesize` is 1 exactly for registered contracts, as on the
+EVM. A failing callee returns 0 locally, as on the EVM; on Starknet today it
+reverts the transaction, so inspecting the success flag is HD0161.
+`delegatecall`, `create` and precompiles are not supported yet.
 
 ### Links
 Address literals and immutables that flow into call targets become link
@@ -100,8 +118,10 @@ symbols. The profile resolves each one as `translate` (compile with hyperdrive),
 leaves it unresolved, which is a build error.
 
 ### Value
-`msg.value` maps to a configured ERC20 (`native_value`). The mechanism is
-decided in M5.
+No address holds native value: `callvalue`, `balance` and `selfbalance`
+are 0, and a call carrying value fails, which is exactly the EVM's
+behaviour in a world without balances. Planned: map `msg.value` to a
+configured ERC20 (`native_value`) through a value router.
 
 ### Two ABIs
 Each compiled contract exposes `__evm_call(calldata)` (raw EVM ABI, for
@@ -134,9 +154,11 @@ Commands, each available from the milestone that introduces it:
 - `hyperdrive build <file.sol>` - compile and write `out/<Name>/`: the
   Sierra contract class, CASM, the generated Cairo source and
   `ASSUMPTIONS.md` (the environment hypotheses this build relies on).
-- `hyperdrive run <file.sol> [--args ".."] [--from bob] "f(1)" "bob: g()"` -
-  deploy locally and execute calls on the compiled Cairo; returns, reverts
-  and events are ABI-decoded. Accounts: alice, bob, carol, dave or 0x...
+- `hyperdrive run <file.sol> [--args ".."] [--from bob] <steps...>` -
+  deploy locally and execute steps on the compiled Cairo; returns, reverts
+  and events are ABI-decoded. Steps: `f(1)`, `bob: g()`, `token.f(..)`,
+  `deploy Token(..) as token`, `from bob`. Accounts (alice, bob, carol,
+  dave) and instance names work wherever an address is expected.
 - `hyperdrive diff <file.sol> ...` - same arguments as `run`; also runs
   solc's bytecode on revm and compares returns, reverts, events and every
   touched storage slot. Prints EVM gas and Cairo steps.
@@ -173,5 +195,6 @@ proofs/               Lean 4 project: semantics, lowering, theorems
 - [x] M3 lowering + runtime, `build`, `run`
 - [x] M4 contracts: storage, events, constructor; `diff` and `test` vs revm
       (try: `hyperdrive test examples`)
-- [ ] M5 environment mapping: aliases, links, external calls, value
+- [~] M5 environment mapping: aliases and external calls done
+      (try: `hyperdrive test examples/Bank.scenario`); links and value pending
 - [ ] M6 Lean: Yul semantics, Cairo-Core semantics, lowering proof, `prove`

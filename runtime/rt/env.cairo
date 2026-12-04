@@ -23,13 +23,13 @@ fn slot_address(ns: felt252, slot: u256, part: u8) -> StorageAddress {
     storage_address_from_base_and_offset(storage_base_address_from_felt252(h), part)
 }
 
-fn read_slot(ns: felt252, slot: u256) -> u256 {
+pub(crate) fn read_slot(ns: felt252, slot: u256) -> u256 {
     let lo = storage_read_syscall(0, slot_address(ns, slot, 0)).unwrap_syscall();
     let hi = storage_read_syscall(0, slot_address(ns, slot, 1)).unwrap_syscall();
     u256 { low: lo.try_into().unwrap(), high: hi.try_into().unwrap() }
 }
 
-fn write_slot(ns: felt252, slot: u256, v: u256) {
+pub(crate) fn write_slot(ns: felt252, slot: u256, v: u256) {
     storage_write_syscall(0, slot_address(ns, slot, 0), v.low.into()).unwrap_syscall();
     storage_write_syscall(0, slot_address(ns, slot, 1), v.high.into()).unwrap_syscall();
 }
@@ -39,8 +39,9 @@ pub fn sload(s: u256) -> u256 {
     read_slot(0, s)
 }
 
-/// sstore(s, v): storage[s] := v
-pub fn sstore(s: u256, v: u256) {
+/// sstore(s, v): storage[s] := v (exceptional halt in a static frame)
+pub fn sstore(ref ctx: Ctx, s: u256, v: u256) {
+    ctx::require_not_static(ref ctx);
     write_slot(0, s, v)
 }
 
@@ -55,7 +56,8 @@ pub fn tload(s: u256) -> u256 {
     read_slot(tx_ns(), s)
 }
 
-pub fn tstore(s: u256, v: u256) {
+pub fn tstore(ref ctx: Ctx, s: u256, v: u256) {
+    ctx::require_not_static(ref ctx);
     write_slot(tx_ns(), s, v)
 }
 
@@ -75,20 +77,35 @@ pub fn loadimmutable(name: felt252) -> u256 {
 
 /// caller(): the caller's 160-bit alias.
 pub fn caller() -> u256 {
-    let c: felt252 = get_execution_info().caller_address.into();
-    c.into()
+    super::alias::alias_of(get_execution_info().caller_address.into())
 }
 
-/// address(): this contract's 160-bit alias.
+/// address(): this contract's 160-bit alias (its EVM CREATE address).
 pub fn address() -> u256 {
-    let a: felt252 = get_execution_info().contract_address.into();
-    a.into()
+    super::alias::self_alias()
 }
 
 /// origin(): the alias of the transaction's account contract.
 pub fn origin() -> u256 {
-    let a: felt252 = get_execution_info().tx_info.account_contract_address.into();
-    a.into()
+    super::alias::alias_of(get_execution_info().tx_info.account_contract_address.into())
+}
+
+/// balance(a) / selfbalance(): 0. Native value is not routed yet (HD0111),
+/// so no address holds a balance.
+pub fn balance(a: u256) -> u256 {
+    let _ = a;
+    0
+}
+
+pub fn selfbalance() -> u256 {
+    0
+}
+
+/// extcodesize(a): 1 if a is the alias of a registered hyperdrive contract,
+/// else 0 (HD0140). Callers only ever compare it with 0.
+pub fn extcodesize(a: u256) -> u256 {
+    let (_, is_contract) = super::alias::resolve(a);
+    if is_contract { 1 } else { 0 }
 }
 
 /// callvalue(): native value received (0 until the value router lands).
@@ -129,6 +146,7 @@ pub fn zero() -> u256 {
 /// logN(p, s, t1..tN): event with keys = topics (each as high, low) and
 /// data = memory[p..p+s] in hyperdrive's `[len, chunks...]` encoding.
 pub fn log(ref ctx: Ctx, p: u256, s: u256, topics: Span<u256>) {
+    ctx::require_not_static(ref ctx);
     let data = ctx::read(ref ctx, p, s);
     let mut keys: Array<felt252> = array![];
     for t in topics {

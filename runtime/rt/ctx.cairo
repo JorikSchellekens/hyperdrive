@@ -25,10 +25,22 @@ pub struct Ctx {
     /// `codecopy(p, datasize(self), sub(codesize(), datasize(self)))`
     /// copies the arguments, and copying the runtime object copies nothing.
     pub code: Bytes,
+    /// Entered through `staticcall` (directly or transitively): state
+    /// changes are an exceptional halt of this frame.
+    pub is_static: bool,
 }
 
-pub fn new(calldata: Bytes, code: Bytes) -> Ctx {
-    Ctx { mem: memory::new(), calldata, returndata: bytes::empty(), code }
+pub fn new(calldata: Bytes, code: Bytes, is_static: bool) -> Ctx {
+    Ctx { mem: memory::new(), calldata, returndata: bytes::empty(), code, is_static }
+}
+
+/// Exceptional halt for a state change inside a static frame. Panicking
+/// fails the whole frame; the caller's `staticcall` then returns 0 with
+/// empty returndata, as on the EVM.
+pub fn require_not_static(ref ctx: Ctx) {
+    if ctx.is_static {
+        core::panics::panic(array!['hd_static']);
+    }
 }
 
 // ---- memory ----------------------------------------------------------

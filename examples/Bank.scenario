@@ -1,0 +1,28 @@
+# Bank: calls between three contracts, views, bubbling errors, try/catch.
+deploy Token("Hyper", "HYP", 1000) as token
+deploy Oracle() as oracle
+deploy Bank(token, oracle) as bank
+
+token.transfer(bob, 300)
+bob: token.approve(bank, 200)
+bob: bank.deposit(150)                 # Bank calls Token.transferFrom
+bob: bank.deposit(100)                 # bubbles Error("allowance") from Token
+bank.deposit(1)                        # alice has no allowance
+bank.value(bob)                        # staticcall into Oracle
+oracle.set(7)
+bank.value(bob)
+bank.reserves()
+bank.self()
+bank.token()
+bob: bank.withdraw(50)                 # Bank calls Token.transfer
+bob: bank.withdraw(500)                # Panic(0x11) underflow in Bank
+bank.tryWriteInView()                  # write inside staticcall fails: false
+bank.tryPay(carol, 10)                 # bank holds 100: paid
+bank.tryPay(carol, 10000)              # caught: Token reverts with InsufficientBalance
+token.transfer(bank, 5)
+bank.tryPay(carol, 10)
+bank.poke(dave)                        # account without code: ok, no data
+bank.poke(token)
+token.balanceOf(carol)
+token.balanceOf(bank)
+token.holderCount()

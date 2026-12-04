@@ -1,0 +1,7 @@
+# hyperdrive project config for the examples.
+
+[acknowledge]
+# Bank.sol inspects call success on purpose to demonstrate try/catch,
+# static-call failure and calls to empty addresses. Locally these behave
+# like the EVM; on Starknet today a failing callee reverts the transaction.
+HD0161 = "demo of call failure semantics; the local runner matches the EVM"

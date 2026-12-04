@@ -28,5 +28,5 @@ fn check_blocks_unacknowledged_divergence() {
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(!out.status.success());
     assert!(stderr.contains("HD0143"), "{stderr}");
-    assert!(stderr.contains("environment check failed"), "{stderr}");
+    assert!(stderr.contains("environment check of Vault failed"), "{stderr}");
 }

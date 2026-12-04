@@ -78,6 +78,8 @@ pub struct Chain {
     state: StarknetState,
     /// Class hashes of the compiled contracts, in build order.
     pub classes: Vec<Felt252>,
+    /// The HdRegistry every deployed contract registers its alias with.
+    pub registry: Felt252,
     pub timestamp: u64,
     pub number: u64,
     tx: u64,
@@ -106,12 +108,21 @@ impl Chain {
             harness,
             state: StarknetState::default(),
             classes: Vec::new(),
+            registry: Felt252::ZERO,
             timestamp: 1_700_000_000,
             number: 1,
             tx: 0,
         };
         let out = chain.harness_call("classes", &[])?;
         chain.classes = out.0;
+        let (rc, _) = chain.harness_call("registry_class", &[])?;
+        let rc = *rc.first().context("no registry class")?;
+        let a = [rc, Felt252::ZERO, Felt252::from(1u64), chain.timestamp.into(), chain.number.into(), Felt252::ZERO];
+        let (out, _) = chain.harness_call("deploy", &a)?;
+        if out.first() != Some(&Felt252::ZERO) {
+            bail!("deploying the alias registry failed: {}", panic_reason(out.get(1..).unwrap_or_default()));
+        }
+        chain.registry = out[1];
         Ok(chain)
     }
 
@@ -147,7 +158,6 @@ impl Chain {
         }
     }
 
-    /// Deploy compiled class `class` with ABI-encoded constructor arguments.
     /// Deploy class number `class`; on success returns the address and the
     /// events the constructor emitted.
     pub fn deploy(
@@ -160,8 +170,9 @@ impl Chain {
         let class_hash = *self.classes.get(class).context("no such class")?;
         let enc = encode_bytes(args);
         let mut a = vec![class_hash, Felt252::from(salt), deployer, self.timestamp.into(), self.number.into()];
-        // Serialized constructor calldata of `constructor(args: Span<felt252>)`.
-        a.push(Felt252::from(enc.len() as u64 + 1));
+        // Serialized calldata of `constructor(registry: felt252, args: Span<felt252>)`.
+        a.push(Felt252::from(enc.len() as u64 + 2));
+        a.push(self.registry);
         a.push(Felt252::from(enc.len() as u64));
         a.extend(enc);
         let (out, _) = self.harness_call("deploy", &a)?;
@@ -196,8 +207,27 @@ impl Chain {
         } else {
             classify_panic(&out[1..])
         };
-        let events = if matches!(outcome, Outcome::Success(_)) { self.drain_events(to)? } else { Vec::new() };
+        // Always drain, so events of a failed call never leak into the next one.
+        let events = self.drain_events(to)?;
+        let events = if matches!(outcome, Outcome::Success(_)) { events } else { Vec::new() };
         Ok(CallResult { outcome, events, steps })
+    }
+
+    /// The 160-bit EVM address (alias) of a deployed contract.
+    pub fn alias(&mut self, addr: Felt252) -> Result<[u8; 20]> {
+        let mut a = vec![Felt252::ZERO, addr, selector("__hd_alias"), self.timestamp.into(), self.number.into(), 0u64.into()];
+        a.push(Felt252::ZERO);
+        let (out, _) = self.harness_call("call", &a)?;
+        let [ok, low, high] = out.as_slice() else { bail!("unexpected __hd_alias result {out:?}") };
+        if *ok != Felt252::ZERO {
+            bail!("reading alias failed");
+        }
+        let low: u128 = low.to_biguint().try_into()?;
+        let high: u128 = high.to_biguint().try_into()?;
+        let mut w = [0u8; 32];
+        w[..16].copy_from_slice(&high.to_be_bytes());
+        w[16..].copy_from_slice(&low.to_be_bytes());
+        Ok(w[12..].try_into().unwrap())
     }
 
     /// Read an EVM storage slot of a deployed contract.
@@ -221,7 +251,8 @@ impl Chain {
         Ok(word)
     }
 
-    fn drain_events(&mut self, addr: Felt252) -> Result<Vec<Event>> {
+    /// Events emitted by `addr` since the last drain, in order.
+    pub fn drain_events(&mut self, addr: Felt252) -> Result<Vec<Event>> {
         let mut events = Vec::new();
         loop {
             let (out, _) = self.harness_call("pop_log", &[addr])?;

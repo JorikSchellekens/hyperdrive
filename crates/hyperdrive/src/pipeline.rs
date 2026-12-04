@@ -11,9 +11,13 @@ use crate::project::{self, Options, Unit};
 use crate::ui;
 
 pub struct Built {
+    /// The main contract.
     pub unit: Unit,
     pub report: Report,
     pub lowered: hd_lower::Lowered,
+    /// Every contract compiled into the Cairo project, in class order
+    /// (only the main one for `build`; all deployable ones for `run`).
+    pub contracts: Vec<Unit>,
     /// `out/<Contract>/`
     pub out_dir: PathBuf,
     pub corelib: PathBuf,
@@ -51,18 +55,26 @@ fn count_functions(o: &hd_yul::Object) -> usize {
     walk(&o.code) + o.objects.iter().map(count_functions).sum::<usize>()
 }
 
+/// Check one contract, printing the full report and failing if it is unclean.
+fn check(unit: &Unit) -> Result<Report> {
+    let report = hd_check::check(&unit.yul, &unit.config);
+    if !report.is_clean() {
+        crate::cmd::check::render(unit, &report, false);
+        bail!("environment check of {} failed; fix the source or acknowledge divergences, then build again", unit.contract.name);
+    }
+    Ok(report)
+}
+
 /// Run the front half: solc, environment check (refusing unclean reports),
 /// lowering, and writing the Cairo project to `out/<Contract>/cairo`.
-pub fn lower(file: &Path, opts: &Options, with_harness: bool) -> Result<Built> {
+/// With `all`, every deployable contract of the file is included (for local
+/// execution, where contracts call each other); otherwise only the main one.
+pub fn lower(file: &Path, opts: &Options, with_harness: bool, all: bool) -> Result<Built> {
     let name = file.file_name().unwrap_or_default().to_string_lossy();
     ui::step("Compiling", &format!("{name} with solc {} (via Yul)", opts.solc));
     let unit = project::load(file, opts)?;
 
-    let report = hd_check::check(&unit.yul, &unit.config);
-    if !report.is_clean() {
-        crate::cmd::check::render(&unit, &report, false);
-        bail!("environment check failed; fix the source or acknowledge divergences, then build again");
-    }
+    let report = check(&unit)?;
     ui::step(
         "Checked",
         &format!(
@@ -73,22 +85,34 @@ pub fn lower(file: &Path, opts: &Options, with_harness: bool) -> Result<Built> {
         ),
     );
 
+    let mut contracts = vec![unit.clone()];
+    if all {
+        for c in unit.deployable.iter().filter(|c| c.name != unit.contract.name) {
+            let u = unit.focus(c)?;
+            check(&u)?;
+            contracts.push(u);
+        }
+    }
+
     let corelib = corelib()?;
-    let lowered = hd_lower::lower_contract(&unit.contract.name, &unit.yul)?;
+    let lowered_all =
+        contracts.iter().map(|u| hd_lower::lower_contract(&u.contract.name, &u.yul)).collect::<Result<Vec<_>>>()?;
+    let lowered = lowered_all[0].clone();
     let out_dir = unit.root.join("out").join(&unit.contract.name);
     let cairo_dir = out_dir.join("cairo");
     std::fs::create_dir_all(&cairo_dir)?;
-    hd_cairo::Project { name: "hd_out".into(), files: hd_lower::project_files(std::slice::from_ref(&lowered), with_harness) }
-        .write(&cairo_dir)?;
+    hd_cairo::Project { name: "hd_out".into(), files: hd_lower::project_files(&lowered_all, with_harness) }.write(&cairo_dir)?;
+    let others = if contracts.len() > 1 { format!(" (+{} more contracts)", contracts.len() - 1) } else { String::new() };
     ui::step(
         "Lowered",
         &format!(
-            "{} Yul functions to {} lines of Cairo in {}",
+            "{} Yul functions to {} lines of Cairo in {}{others}",
             count_functions(&unit.yul),
             lowered.source.lines().count(),
-            ui::tilde(&cairo_dir.join("src").join(format!("{}.cairo", lowered.module)))),
+            ui::tilde(&cairo_dir.join("src").join(format!("{}.cairo", lowered.module)))
+        ),
     );
-    Ok(Built { unit, report, lowered, out_dir, corelib })
+    Ok(Built { unit, report, lowered, contracts, out_dir, corelib })
 }
 
 /// Compile the written project for local execution (with harness).

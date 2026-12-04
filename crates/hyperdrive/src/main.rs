@@ -55,8 +55,10 @@ enum Cmd {
     /// Deploy locally and run calls on the compiled Cairo, e.g. `"add(10)" "bob: reset()"`.
     Run {
         file: PathBuf,
-        /// Calls to make in order: `name(args)`, optionally prefixed by a sender (`bob: name(args)`).
-        calls: Vec<String>,
+        /// Steps in order: `name(args)`, `bob: name(args)`, `inst.name(args)`,
+        /// `deploy Name(args) as inst`, `from bob`. Without a deploy step the
+        /// main contract is deployed first with --args.
+        steps: Vec<String>,
         #[command(flatten)]
         exec: Exec,
         #[command(flatten)]
@@ -65,7 +67,8 @@ enum Cmd {
     /// Like `run`, but also runs solc's EVM bytecode on revm and compares returns, reverts, events and storage.
     Diff {
         file: PathBuf,
-        calls: Vec<String>,
+        /// Same steps as `run`.
+        steps: Vec<String>,
         #[command(flatten)]
         exec: Exec,
         #[command(flatten)]
@@ -111,8 +114,8 @@ impl Select {
     }
 }
 
-fn run(file: &std::path::Path, calls: &[String], exec: &Exec, opts: &project::Options, diff: bool) -> anyhow::Result<()> {
-    let args = cmd::run::RunArgs { ctor_args: &exec.args, from: &exec.from, calls, diff, quiet: false };
+fn run(file: &std::path::Path, steps: &[String], exec: &Exec, opts: &project::Options, diff: bool) -> anyhow::Result<()> {
+    let args = cmd::run::RunArgs { ctor_args: &exec.args, from: &exec.from, steps, diff, quiet: false };
     if !cmd::run::run(file, opts, args)? {
         std::process::exit(1);
     }
@@ -130,8 +133,8 @@ fn main() {
             }
         }),
         Cmd::Build { file, sel } => cmd::build::run(&file, &sel.options(&cli.solc)),
-        Cmd::Run { file, calls, exec, sel } => run(&file, &calls, &exec, &sel.options(&cli.solc), false),
-        Cmd::Diff { file, calls, exec, sel } => run(&file, &calls, &exec, &sel.options(&cli.solc), true),
+        Cmd::Run { file, steps, exec, sel } => run(&file, &steps, &exec, &sel.options(&cli.solc), false),
+        Cmd::Diff { file, steps, exec, sel } => run(&file, &steps, &exec, &sel.options(&cli.solc), true),
         Cmd::Test { paths } => cmd::test::run(&paths, &cli.solc).map(|ok| {
             if !ok {
                 std::process::exit(1)
