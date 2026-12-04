@@ -32,6 +32,20 @@ enum Cmd {
         #[arg(long)]
         raw: bool,
     },
+    /// Report every place the contract depends on the EVM environment.
+    Check {
+        file: PathBuf,
+        #[command(flatten)]
+        sel: Select,
+        /// Show full diagnostics for mapped findings too.
+        #[arg(long, short)]
+        verbose: bool,
+        /// Machine-readable output (for CI and AI tools).
+        #[arg(long)]
+        json: bool,
+    },
+    /// Explain a diagnostic code (or list all codes).
+    Explain { code: Option<String> },
 }
 
 /// Which contract to compile and from which Yul.
@@ -56,6 +70,12 @@ fn main() {
     let result = match cli.command {
         Cmd::Doctor => cmd::doctor::run(&cli.solc),
         Cmd::Yul { file, sel, raw } => cmd::yul::run(&file, &sel.options(&cli.solc), raw),
+        Cmd::Check { file, sel, verbose, json } => cmd::check::run(&file, &sel.options(&cli.solc), verbose, json).map(|clean| {
+            if !clean {
+                std::process::exit(1)
+            }
+        }),
+        Cmd::Explain { code } => cmd::check::explain(code.as_deref()),
     };
     if let Err(e) = result {
         eprintln!("error: {e:#}");

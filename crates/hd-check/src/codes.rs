@@ -1,0 +1,202 @@
+//! Every environment difference hyperdrive knows about, with a stable code.
+//!
+//! `hyperdrive explain <CODE>` prints the long explanation.
+
+use serde::Serialize;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Tier {
+    /// Proven equivalent, no assumptions.
+    Exact,
+    /// Equivalent under a recorded profile assumption.
+    Mapped,
+    /// Semantics differ; must be acknowledged.
+    Divergent,
+    /// Cannot be preserved; the source must change.
+    Blocked,
+}
+
+impl Tier {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Tier::Exact => "exact",
+            Tier::Mapped => "mapped",
+            Tier::Divergent => "divergent",
+            Tier::Blocked => "blocked",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Code {
+    pub code: &'static str,
+    pub tier: Tier,
+    /// One line, shown next to the location.
+    pub title: &'static str,
+    /// What to do about it, shown as `help:`.
+    pub help: &'static str,
+    /// Long form for `hyperdrive explain`.
+    pub explain: &'static str,
+}
+
+macro_rules! codes {
+    ($($id:ident = $code:literal, $tier:ident, $title:literal, $help:literal, $explain:literal;)*) => {
+        $(pub const $id: Code = Code { code: $code, tier: Tier::$tier, title: $title, help: $help, explain: $explain };)*
+        pub const ALL: &[Code] = &[$($id),*];
+    };
+}
+
+codes! {
+    CALLER = "HD0101", Mapped,
+        "msg.sender is the caller's 160-bit alias",
+        "no action needed; Ethereum-key accounts keep their Ethereum address",
+        "Inside a compiled contract, addresses stay 160-bit, exactly as Solidity expects. \
+         The alias registry maps every Starknet account to a unique 160-bit alias. Accounts \
+         controlled by an Ethereum (secp256k1) key use their real Ethereum address as alias, \
+         so signatures, permits and allowlists keep working. Assumption: the registry at the \
+         profile's `alias_registry` address is the deployed hyperdrive registry.";
+    SELF_ADDRESS = "HD0102", Mapped,
+        "address(this) is this contract's 160-bit alias",
+        "no action needed",
+        "address(this) returns the alias registered for this contract at deployment. It is \
+         stable for the contract's lifetime, so EIP-712 domain separators remain valid.";
+    ORIGIN = "HD0103", Mapped,
+        "tx.origin is the alias of the transaction's account contract",
+        "avoid tx.origin for authorization; it is mapped but rarely what you want",
+        "On Starknet every transaction is sent by an account contract. tx.origin maps to that \
+         account's alias.";
+    VALUE = "HD0110", Mapped,
+        "msg.value is denominated in the profile's native_value token",
+        "set `native_value` in hyperdrive.toml (default: ETH on Starknet)",
+        "Starknet has no native value transfer. msg.value is the amount of the profile's \
+         native_value ERC20 that the value router moved into this contract as part of the call.";
+    BALANCE = "HD0111", Mapped,
+        "balance reads the native_value token balance",
+        "no action needed",
+        "address.balance and selfbalance() read the ERC20 balance of the native_value token.";
+    STORAGE = "HD0120", Exact,
+        "storage slot mapped through the hyperdrive storage hash",
+        "",
+        "A 256-bit slot s is stored at Starknet storage address poseidon(s.high, s.low) mod \
+         (2^251 - 256), low half at offset 0, high half at offset 1. Assumption A-STORAGE-HASH: \
+         no two reachable slots collide. This is the same kind of assumption Solidity mappings \
+         already make about keccak.";
+    TRANSIENT = "HD0121", Mapped,
+        "transient storage is scoped by transaction hash",
+        "no action needed",
+        "tload/tstore use regular storage keyed by (transaction hash, slot), so values are \
+         visible for exactly one transaction, including across re-entrant calls. Reentrancy \
+         guards built on transient storage keep working. Assumption: transaction hashes are \
+         unique.";
+    IMMUTABLE = "HD0122", Exact,
+        "immutable stored in a reserved storage slot",
+        "",
+        "Starknet classes are shared between instances, so immutables cannot live in code. They \
+         are written once by the constructor to a reserved storage address and read back.";
+    LOG = "HD0130", Mapped,
+        "EVM log emitted as a Starknet event",
+        "indexers read topics from event keys and data from event data",
+        "logN(p, s, t1..tN) becomes a Starknet event with keys [t1..tN] (each u256 as two felts) \
+         and the memory bytes as data. Topic 0 is the Solidity event signature hash, as on Ethereum.";
+    EXTCODESIZE = "HD0140", Mapped,
+        "code size check means 'is deployed' on Starknet",
+        "every Starknet account is a contract: code-length checks on users are always true",
+        "extcodesize(a) returns 1 if a class is deployed at the address the alias resolves to, \
+         else 0. solc inserts this check before high-level external calls, where it keeps its \
+         meaning. But `msg.sender.code.length == 0` style 'is this an EOA' checks are always \
+         false for users on Starknet, because accounts are contracts. Review any such check.";
+    EOA_CHECK = "HD0143", Divergent,
+        "code-length check on a user address: every Starknet account is a contract",
+        "replace `msg.sender.code.length == 0` style checks with an allowlist or an ERC165 check",
+        "On Ethereum, users (EOAs) have no code. On Starknet every account is a contract, so a \
+         check like `msg.sender.code.length > 0` is true for every user. Contracts that use it to \
+         block contracts, or to decide whether to call a receiver hook, change behaviour.";
+    EXTCODEHASH = "HD0141", Divergent,
+        "extcodehash returns a Starknet class hash",
+        "acknowledge if you only compare against zero",
+        "extcodehash(a) returns the class hash deployed at a. It is non-zero exactly when code \
+         exists, but its value never equals an EVM code hash.";
+    EXTCODECOPY = "HD0142", Blocked,
+        "extcodecopy cannot read EVM bytecode on Starknet",
+        "remove bytecode introspection",
+        "There is no EVM bytecode to copy on Starknet.";
+    GAS = "HD0150", Divergent,
+        "gasleft() uses Starknet gas units",
+        "acknowledge, or remove logic that depends on exact gas amounts",
+        "gas() returns remaining Starknet gas, which is metered differently from EVM gas. Passing \
+         gas() as the gas argument of a call is fine and not reported.";
+    BLOCK_TIME = "HD0151", Divergent,
+        "block.timestamp / block.number follow Starknet block cadence",
+        "acknowledge if your logic uses wall-clock windows, not block counts",
+        "Values come from get_block_info. Timestamps are wall-clock seconds and comparable; block \
+         numbers advance at Starknet's cadence, so block-count based durations change meaning.";
+    CHAINID = "HD0152", Mapped,
+        "block.chainid is the Starknet chain id",
+        "no action needed; EIP-712 domains will use the Starknet chain id",
+        "chainid() returns the Starknet chain id felt (for example 'SN_MAIN') as a number.";
+    BLOCKHASH = "HD0153", Divergent,
+        "blockhash uses Starknet block hashes, unavailable for the last 10 blocks",
+        "acknowledge, or avoid blockhash",
+        "blockhash(n) uses get_block_hash_syscall, which only serves blocks at least 10 behind \
+         the current one; more recent blocks return 0.";
+    BLOCK_MISC = "HD0154", Divergent,
+        "fee and coinbase values have no Starknet equivalent",
+        "acknowledge; these return fixed values",
+        "coinbase returns the sequencer address alias; gaslimit, basefee, gasprice, blobbasefee \
+         and blobhash return 0.";
+    RANDOMNESS = "HD0155", Blocked,
+        "block.prevrandao / difficulty has no Starknet equivalent",
+        "use an oracle (for example a VRF) instead",
+        "There is no protocol randomness on Starknet.";
+    CALL = "HD0160", Mapped,
+        "external call routed through the alias registry",
+        "target addresses resolve through aliases or link symbols in hyperdrive.toml",
+        "call/staticcall resolve the 160-bit target to a Starknet address, then invoke its \
+         `__evm_call` entry point with the same calldata. Calls to native Cairo contracts go \
+         through a generated adapter listed in the profile.";
+    CALL_FAILURE = "HD0161", Divergent,
+        "a failing external call reverts the whole transaction",
+        "acknowledge, or restructure to avoid try/catch and low-level call success checks",
+        "On Starknet a revert inside a called contract cannot be caught. Code that inspects the \
+         success flag (try/catch, `(bool ok, ) = a.call(...)`) never observes `false`; the whole \
+         transaction reverts instead. When the flag only forwards the revert, which is what solc \
+         does for normal high-level calls, behaviour is identical and nothing is reported.";
+    DELEGATECALL = "HD0162", Blocked,
+        "delegatecall is not supported yet",
+        "proxies should use Starknet's replace_class upgrade path",
+        "delegatecall maps naturally to library_call_syscall, which is planned. Until then it is \
+         rejected.";
+    CREATE = "HD0163", Blocked,
+        "contract creation is not supported yet",
+        "deploy child contracts separately and pass their addresses in",
+        "create/create2 will map to deploy_syscall with hyperdrive-compiled classes. Addresses \
+         are derived differently, so CREATE2 address prediction will be mapped, not exact.";
+    SELFDESTRUCT = "HD0164", Blocked,
+        "selfdestruct has no Starknet equivalent",
+        "remove selfdestruct",
+        "Contracts cannot be removed on Starknet.";
+    LINK_LITERAL = "HD0170", Mapped,
+        "hardcoded address becomes a link symbol",
+        "map it in hyperdrive.toml under [profile.<name>.links]",
+        "Contracts at fixed Ethereum addresses (WETH, Permit2, oracles) live elsewhere on \
+         Starknet. hyperdrive turns the literal into a link symbol that the profile resolves: \
+         `translate` (compile with hyperdrive), or `native` with an `adapter`.";
+    LIBRARY = "HD0171", Mapped,
+        "linked library address resolved by the profile",
+        "map the library in hyperdrive.toml",
+        "External library addresses are link symbols resolved at deploy time.";
+    CODE_INTROSPECTION = "HD0180", Blocked,
+        "runtime code introspection (codecopy/codesize/data*) is not supported",
+        "move constant data into storage or calldata",
+        "Outside the constructor, reading the contract's own bytecode has no Starknet meaning.";
+    VERBATIM = "HD0181", Blocked,
+        "verbatim bytecode cannot be translated",
+        "replace inline bytecode with Yul",
+        "verbatim_* injects raw EVM bytecode, which hyperdrive cannot see into.";
+}
+
+pub fn lookup(code: &str) -> Option<Code> {
+    let code = code.to_ascii_uppercase();
+    ALL.iter().find(|c| c.code == code).copied()
+}

@@ -1,0 +1,354 @@
+//! Environment classification: find every place a contract depends on the
+//! EVM environment and say how hyperdrive treats it.
+
+pub mod codes;
+pub mod config;
+
+use std::collections::{HashMap, HashSet};
+
+use alloy_primitives::U256;
+use hd_yul::{Block, Expr, FunctionDef, Loc, Object, SrcRange, Stmt};
+
+pub use codes::{Code, Tier};
+pub use config::Config;
+
+/// Which object the code belongs to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Phase {
+    /// Constructor (creation object).
+    Creation,
+    /// Deployed code.
+    Runtime,
+}
+
+#[derive(Debug, Clone)]
+pub struct Finding {
+    pub code: Code,
+    pub loc: Loc,
+    pub phase: Phase,
+    /// Yul function the finding is in, for findings without a Solidity range.
+    pub function: Option<String>,
+    /// Set when the profile acknowledges a divergent finding.
+    pub acknowledged: Option<String>,
+}
+
+impl Finding {
+    pub fn src(&self) -> Option<SrcRange> {
+        self.loc.src
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct Report {
+    pub findings: Vec<Finding>,
+    /// Number of builtin operations translated with no assumptions.
+    pub exact_ops: usize,
+}
+
+impl Report {
+    pub fn count(&self, tier: Tier) -> usize {
+        self.findings.iter().filter(|f| f.code.tier == tier).count()
+    }
+
+    /// Findings that stop a build: blocked ones, and unacknowledged divergent ones.
+    pub fn blocking(&self) -> impl Iterator<Item = &Finding> {
+        self.findings
+            .iter()
+            .filter(|f| f.code.tier == Tier::Blocked || (f.code.tier == Tier::Divergent && f.acknowledged.is_none()))
+    }
+
+    pub fn is_clean(&self) -> bool {
+        self.blocking().next().is_none()
+    }
+}
+
+/// Classify a solc Yul object (creation object with nested runtime object).
+pub fn check(object: &Object, config: &Config) -> Report {
+    let mut cx = Cx::default();
+    cx.object(object, Phase::Creation);
+    if let Some(rt) = object.runtime() {
+        cx.object(rt, Phase::Runtime);
+    }
+
+    // The same Solidity construct often appears in both objects: report once.
+    let mut seen = HashSet::new();
+    let mut findings: Vec<Finding> = cx
+        .findings
+        .into_iter()
+        .filter(|f| {
+            let key = (f.code.code, f.loc.src.map(|s| (s.source, s.start, s.end)), f.loc.src.is_none().then_some(f.loc.yul));
+            seen.insert(key)
+        })
+        .collect();
+    for f in &mut findings {
+        if f.code.tier == Tier::Divergent {
+            f.acknowledged = config.acknowledge.get(f.code.code).cloned();
+        }
+    }
+    findings.sort_by_key(|f| (std::cmp::Reverse(f.code.tier), f.loc.src.map(|s| (s.source, s.start)), f.loc.yul.0));
+    Report { findings, exact_ops: cx.exact_ops }
+}
+
+#[derive(Default)]
+struct Cx {
+    findings: Vec<Finding>,
+    exact_ops: usize,
+    phase: Option<Phase>,
+    function: Option<String>,
+    /// Yul functions of the current object whose every path reverts.
+    reverting: HashSet<String>,
+}
+
+impl Cx {
+    fn object(&mut self, o: &Object, phase: Phase) {
+        self.phase = Some(phase);
+        let mut fns = HashMap::new();
+        collect_functions(&o.code, &mut fns);
+        self.reverting = reverting_functions(&fns);
+        self.function = None;
+        self.block(&o.code);
+    }
+
+    fn report(&mut self, code: Code, loc: Loc) {
+        self.findings.push(Finding {
+            code,
+            loc,
+            phase: self.phase.unwrap(),
+            function: self.function.clone(),
+            acknowledged: None,
+        });
+    }
+
+    fn block(&mut self, b: &Block) {
+        for (i, s) in b.stmts.iter().enumerate() {
+            self.stmt(s, &b.stmts[i + 1..]);
+        }
+    }
+
+    fn stmt(&mut self, s: &Stmt, rest: &[Stmt]) {
+        match s {
+            Stmt::Block(b) => self.block(b),
+            Stmt::Function(f) => {
+                let outer = self.function.replace(f.name.name.clone());
+                self.block(&f.body);
+                self.function = outer;
+            }
+            Stmt::Let { vars, value: Some(e), .. } | Stmt::Assign { vars, value: e, .. } => {
+                // `let ok := call(...)` followed by `if iszero(ok) { <reverts> }`.
+                let forwarded = vars.len() == 1 && rest.iter().any(|s| self.is_revert_guard(s, &vars[0].name));
+                self.expr(e, Ctx { result_forwarded: forwarded, ..Ctx::default() });
+            }
+            Stmt::Let { value: None, .. } | Stmt::Break(_) | Stmt::Continue(_) | Stmt::Leave(_) => {}
+            Stmt::If { cond, body, .. } => {
+                let reverts = self.always_reverts(body);
+                // `if iszero(call(...)) { revert }` and `if callvalue() { revert }`.
+                let ctx = match cond {
+                    Expr::Call { name, args, .. } if name.name == "iszero" && args.len() == 1 => {
+                        self.op_exact();
+                        self.expr(&args[0], Ctx { result_forwarded: reverts, ..Ctx::default() });
+                        self.block(body);
+                        return;
+                    }
+                    _ => Ctx { nonpayable_guard: reverts, ..Ctx::default() },
+                };
+                self.expr(cond, ctx);
+                self.block(body);
+            }
+            Stmt::Switch { expr, cases, default, .. } => {
+                self.expr(expr, Ctx::default());
+                for c in cases {
+                    self.block(&c.body);
+                }
+                if let Some(d) = default {
+                    self.block(d);
+                }
+            }
+            Stmt::For { init, cond, post, body, .. } => {
+                self.block(init);
+                self.expr(cond, Ctx::default());
+                self.block(body);
+                self.block(post);
+            }
+            Stmt::Expr(e) => self.expr(e, Ctx::default()),
+        }
+    }
+
+    fn op_exact(&mut self) {
+        self.exact_ops += 1;
+    }
+
+    fn expr(&mut self, e: &Expr, ctx: Ctx) {
+        let Expr::Call { name, args, loc } = e else { return };
+        let n = name.name.as_str();
+        let loc = *loc;
+        let runtime = self.phase == Some(Phase::Runtime);
+
+        // Arguments first, with the contexts some builtins give them.
+        for (i, a) in args.iter().enumerate() {
+            let sub = Ctx { gas_arg: i == 0 && matches!(n, "call" | "staticcall" | "delegatecall" | "callcode"), ..Ctx::default() };
+            self.expr(a, sub);
+        }
+
+        if !hd_yul::builtins::is_builtin(n) {
+            return; // user function, analysed at its definition
+        }
+        use codes::*;
+        match n {
+            "caller" => self.report(CALLER, loc),
+            "address" => self.report(SELF_ADDRESS, loc),
+            "origin" => self.report(ORIGIN, loc),
+            "callvalue" if ctx.nonpayable_guard => self.op_exact(),
+            "callvalue" => self.report(VALUE, loc),
+            "balance" | "selfbalance" => self.report(BALANCE, loc),
+            "sload" | "sstore" => self.op_exact(),
+            "tload" | "tstore" => self.report(TRANSIENT, loc),
+            "setimmutable" | "loadimmutable" => self.op_exact(),
+            "log0" | "log1" | "log2" | "log3" | "log4" => self.report(LOG, loc),
+            "extcodesize" => {
+                if args.first().is_some_and(mentions_user_address) {
+                    self.report(EOA_CHECK, loc)
+                } else {
+                    self.report(EXTCODESIZE, loc)
+                }
+                self.literal_target(args.first());
+            }
+            "extcodehash" => self.report(EXTCODEHASH, loc),
+            "extcodecopy" => self.report(EXTCODECOPY, loc),
+            "gas" if ctx.gas_arg => self.op_exact(),
+            "gas" => self.report(GAS, loc),
+            "timestamp" | "number" => self.report(BLOCK_TIME, loc),
+            "chainid" => self.report(CHAINID, loc),
+            "blockhash" => self.report(BLOCKHASH, loc),
+            "coinbase" | "gaslimit" | "basefee" | "gasprice" | "blobbasefee" | "blobhash" => self.report(BLOCK_MISC, loc),
+            "prevrandao" | "difficulty" => self.report(RANDOMNESS, loc),
+            "call" | "staticcall" => {
+                self.report(CALL, loc);
+                if !ctx.result_forwarded {
+                    self.report(CALL_FAILURE, loc);
+                }
+                self.literal_target(args.get(1));
+            }
+            "delegatecall" | "callcode" => self.report(DELEGATECALL, loc),
+            "create" | "create2" => self.report(CREATE, loc),
+            "selfdestruct" => self.report(SELFDESTRUCT, loc),
+            "linkersymbol" => self.report(LIBRARY, loc),
+            "codesize" | "codecopy" | "datasize" | "dataoffset" | "datacopy" if runtime => self.report(CODE_INTROSPECTION, loc),
+            _ if n.starts_with("verbatim") => self.report(VERBATIM, loc),
+            _ => self.op_exact(),
+        }
+    }
+
+    /// A literal that looks like an address used as a call target.
+    fn literal_target(&mut self, arg: Option<&Expr>) {
+        if let Some(Expr::Lit(l)) = arg {
+            if l.value >= U256::from(1u64 << 16) && l.value < (U256::from(1) << 160) {
+                self.report(codes::LINK_LITERAL, l.loc);
+            }
+        }
+    }
+
+    /// `if iszero(var) { <always reverts> }`
+    fn is_revert_guard(&self, s: &Stmt, var: &str) -> bool {
+        match s {
+            Stmt::If { cond: Expr::Call { name, args, .. }, body, .. } if name.name == "iszero" => {
+                matches!(args.as_slice(), [Expr::Ident(i)] if i.name == var) && self.always_reverts(body)
+            }
+            _ => false,
+        }
+    }
+
+    fn always_reverts(&self, b: &Block) -> bool {
+        block_reverts(b, &self.reverting)
+    }
+}
+
+#[derive(Default, Clone, Copy)]
+struct Ctx {
+    /// This call's success flag only guards a revert.
+    result_forwarded: bool,
+    /// `if callvalue() { revert }`: solc's non-payable check.
+    nonpayable_guard: bool,
+    /// First argument of a call: the gas stipend.
+    gas_arg: bool,
+}
+
+fn mentions_user_address(e: &Expr) -> bool {
+    match e {
+        Expr::Call { name, args, .. } => matches!(name.name.as_str(), "caller" | "origin") || args.iter().any(mentions_user_address),
+        _ => false,
+    }
+}
+
+fn collect_functions<'a>(b: &'a Block, out: &mut HashMap<String, &'a FunctionDef>) {
+    for s in &b.stmts {
+        match s {
+            Stmt::Function(f) => {
+                out.insert(f.name.name.clone(), f);
+                collect_functions(&f.body, out);
+            }
+            Stmt::Block(b) => collect_functions(b, out),
+            _ => {}
+        }
+    }
+}
+
+/// Fixpoint: a function always reverts if its body does.
+fn reverting_functions(fns: &HashMap<String, &FunctionDef>) -> HashSet<String> {
+    let mut set = HashSet::new();
+    loop {
+        let before = set.len();
+        for (name, f) in fns {
+            if !set.contains(name) && block_reverts(&f.body, &set) {
+                set.insert(name.clone());
+            }
+        }
+        if set.len() == before {
+            return set;
+        }
+    }
+}
+
+/// Every path through `b` ends in revert (or a call to a reverting function):
+/// some top-level statement reverts, and nothing before it can jump out.
+fn block_reverts(b: &Block, reverting: &HashSet<String>) -> bool {
+    for s in &b.stmts {
+        let reverts = match s {
+            Stmt::Expr(Expr::Call { name, .. }) => matches!(name.name.as_str(), "revert" | "invalid") || reverting.contains(&name.name),
+            Stmt::Block(inner) => block_reverts(inner, reverting),
+            _ => false,
+        };
+        if reverts {
+            return true;
+        }
+        if can_jump(s) {
+            return false;
+        }
+    }
+    false
+}
+
+/// Can control leave the enclosing block early (leave/break/continue/halt)?
+fn can_jump(s: &Stmt) -> bool {
+    let block = |b: &Block| b.stmts.iter().any(can_jump);
+    match s {
+        Stmt::Leave(_) | Stmt::Break(_) | Stmt::Continue(_) => true,
+        Stmt::Expr(Expr::Call { name, .. }) => matches!(name.name.as_str(), "return" | "stop"),
+        Stmt::Block(b) | Stmt::If { body: b, .. } => block(b),
+        Stmt::Switch { cases, default, .. } => cases.iter().any(|c| block(&c.body)) || default.as_ref().is_some_and(block),
+        // break/continue inside a loop body stay inside it; leave does not.
+        Stmt::For { body, .. } => contains_leave(body),
+        _ => false,
+    }
+}
+
+fn contains_leave(b: &Block) -> bool {
+    b.stmts.iter().any(|s| match s {
+        Stmt::Leave(_) => true,
+        Stmt::Block(b) | Stmt::If { body: b, .. } | Stmt::For { body: b, .. } => contains_leave(b),
+        Stmt::Switch { cases, default, .. } => cases.iter().any(|c| contains_leave(&c.body)) || default.as_ref().is_some_and(contains_leave),
+        _ => false,
+    })
+}
+
+#[cfg(test)]
+mod tests;

@@ -16,3 +16,6 @@ owo-colors.workspace = true
 hd-solc.workspace = true
 hd-yul.workspace = true
 indicatif.workspace = true
+hd-check.workspace = true
+ariadne.workspace = true
+serde_json.workspace = true

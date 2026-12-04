@@ -1,9 +1,11 @@
-//! Shared front half of every command: find solc, compile, pick a contract,
-//! parse its Yul.
+//! Shared front half of every command: find the project, find solc,
+//! compile, pick a contract, parse its Yul.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
+use hd_check::Config;
 use indicatif::{ProgressBar, ProgressStyle};
 
 use crate::ui;
@@ -32,9 +34,12 @@ pub fn solc(version: &str) -> Result<hd_solc::Solc> {
 
 /// A Solidity contract compiled to Yul and parsed.
 pub struct Unit {
-    pub path: PathBuf,
-    /// Solidity source text, for diagnostics.
-    pub source: String,
+    /// Project root (holds hyperdrive.toml or foundry.toml, else the file's dir).
+    pub root: PathBuf,
+    pub config: Config,
+    pub config_path: Option<PathBuf>,
+    /// solc source id -> (file name, contents), for diagnostics.
+    pub sources: BTreeMap<u32, (String, String)>,
     pub contract: hd_solc::Contract,
     pub yul: hd_yul::Object,
     /// Yul text the AST was parsed from.
@@ -47,12 +52,31 @@ pub struct Options<'a> {
     pub unoptimized: bool,
 }
 
-pub fn load(path: &Path, opts: &Options) -> Result<Unit> {
-    let source = std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
-    let name = path.file_name().unwrap().to_string_lossy().to_string();
-    let solc = solc(opts.solc)?;
+fn find_root(file: &Path) -> PathBuf {
+    let start = file.parent().unwrap_or(Path::new("."));
+    let mut dir = Some(start);
+    while let Some(d) = dir {
+        if ["hyperdrive.toml", "foundry.toml"].iter().any(|f| d.join(f).exists()) {
+            return d.to_path_buf();
+        }
+        dir = d.parent();
+    }
+    start.to_path_buf()
+}
 
-    let out = solc.compile(&[(name.clone(), source.clone())])?;
+pub fn load(path: &Path, opts: &Options) -> Result<Unit> {
+    let path = path.canonicalize().with_context(|| format!("cannot open {}", path.display()))?;
+    let root = find_root(&path);
+    let (config, config_path) = Config::discover(&path)?;
+    let name = path.strip_prefix(&root).unwrap_or(&path).to_string_lossy().to_string();
+
+    let include: Vec<PathBuf> = ["lib", "node_modules"].iter().map(|d| root.join(d)).filter(|p| p.is_dir()).collect();
+    let remappings: Vec<String> = std::fs::read_to_string(root.join("remappings.txt"))
+        .map(|t| t.lines().map(str::trim).filter(|l| !l.is_empty()).map(String::from).collect())
+        .unwrap_or_default();
+
+    let solc = solc(opts.solc)?;
+    let out = solc.compile_files(&root, &[name.clone()], &include, &remappings)?;
     for e in &out.errors {
         if e.severity != "info" {
             eprint!("{}", e.formatted);
@@ -62,7 +86,7 @@ pub fn load(path: &Path, opts: &Options) -> Result<Unit> {
         bail!("solc reported errors");
     }
 
-    let in_file: Vec<_> = out.contracts.into_iter().filter(|c| c.file == name).collect();
+    let in_file: Vec<_> = out.contracts.iter().filter(|c| c.file == name).cloned().collect();
     let contract = match opts.contract {
         Some(want) => in_file
             .iter()
@@ -78,13 +102,22 @@ pub fn load(path: &Path, opts: &Options) -> Result<Unit> {
             .with_context(|| format!("no deployable contract in {name}"))?,
     };
 
+    let mut sources = BTreeMap::new();
+    for (id, file) in &out.source_ids {
+        let text = std::iter::once(root.clone())
+            .chain(include.iter().cloned())
+            .find_map(|dir| std::fs::read_to_string(dir.join(file)).ok())
+            .unwrap_or_default();
+        sources.insert(*id, (file.clone(), text));
+    }
+
     let yul_text = if opts.unoptimized { contract.ir.clone() } else { contract.ir_optimized.clone() };
     let yul = hd_yul::parse_object(&yul_text).map_err(|e| {
         let (l, c) = e.line_col(&yul_text);
         anyhow::anyhow!("internal: could not parse solc's Yul at {l}:{c}: {}", e.message)
     })?;
 
-    Ok(Unit { path: path.to_path_buf(), source, contract, yul, yul_text })
+    Ok(Unit { root, config, config_path, sources, contract, yul, yul_text })
 }
 
 fn names(cs: &[hd_solc::Contract]) -> String {

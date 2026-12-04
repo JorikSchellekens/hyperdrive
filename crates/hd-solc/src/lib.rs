@@ -188,15 +188,33 @@ impl Output {
 }
 
 impl Solc {
-    /// Compile sources (name, content) through the IR pipeline.
+    /// Compile in-memory sources (name, content) through the IR pipeline.
     pub fn compile(&self, sources: &[(String, String)]) -> Result<Output> {
-        let srcs: serde_json::Map<String, Value> =
-            sources.iter().map(|(n, c)| (n.clone(), json!({ "content": c }))).collect();
+        let srcs = sources.iter().map(|(n, c)| (n.clone(), json!({ "content": c }))).collect();
+        self.run(srcs, None, &[])
+    }
+
+    /// Compile files relative to `base` (imports resolve against `base` and
+    /// `include` paths, plus remappings like `@oz/=lib/oz/`).
+    pub fn compile_files(&self, base: &Path, files: &[String], include: &[PathBuf], remappings: &[String]) -> Result<Output> {
+        let srcs = files.iter().map(|f| (f.clone(), json!({ "urls": [f] }))).collect();
+        let mut args = vec!["--base-path".into(), base.display().to_string()];
+        for inc in include {
+            args.push("--include-path".into());
+            args.push(inc.display().to_string());
+        }
+        args.push("--allow-paths".into());
+        args.push(base.display().to_string());
+        self.run(srcs, Some(remappings), &args)
+    }
+
+    fn run(&self, srcs: serde_json::Map<String, Value>, remappings: Option<&[String]>, args: &[String]) -> Result<Output> {
         let input = json!({
             "language": "Solidity",
             "sources": srcs,
             "settings": {
                 "viaIR": true,
+                "remappings": remappings.unwrap_or_default(),
                 "optimizer": { "enabled": true, "runs": 200 },
                 "outputSelection": { "*": { "*": [
                     "abi", "ir", "irOptimized",
@@ -208,6 +226,7 @@ impl Solc {
 
         let mut child = Command::new(&self.path)
             .arg("--standard-json")
+            .args(args)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
