@@ -1,0 +1,10 @@
+[package]
+name = "hd-lower"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+hd-yul.workspace = true
+alloy-primitives.workspace = true
+anyhow.workspace = true

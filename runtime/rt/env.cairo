@@ -1,0 +1,139 @@
+//! Builtins that read or change the Starknet environment.
+//! Each maps one EVM concept onto Starknet; see `hyperdrive explain`.
+
+use core::poseidon::poseidon_hash_span;
+use starknet::storage_access::{
+    StorageAddress, storage_address_from_base_and_offset, storage_base_address_from_felt252,
+};
+use starknet::syscalls::{emit_event_syscall, storage_read_syscall, storage_write_syscall};
+use starknet::{SyscallResultTrait, get_execution_info};
+use super::bytes;
+use super::ctx::{self, Ctx};
+
+// ---- storage (HD0120) -------------------------------------------------
+
+/// Starknet storage address of half `part` (0 = low, 1 = high) of a slot in
+/// a namespace. Namespace 0 is contract storage; others are hyperdrive's.
+fn slot_address(ns: felt252, slot: u256, part: u8) -> StorageAddress {
+    let h = if ns == 0 {
+        poseidon_hash_span(array![slot.high.into(), slot.low.into()].span())
+    } else {
+        poseidon_hash_span(array![ns, slot.high.into(), slot.low.into()].span())
+    };
+    storage_address_from_base_and_offset(storage_base_address_from_felt252(h), part)
+}
+
+fn read_slot(ns: felt252, slot: u256) -> u256 {
+    let lo = storage_read_syscall(0, slot_address(ns, slot, 0)).unwrap_syscall();
+    let hi = storage_read_syscall(0, slot_address(ns, slot, 1)).unwrap_syscall();
+    u256 { low: lo.try_into().unwrap(), high: hi.try_into().unwrap() }
+}
+
+fn write_slot(ns: felt252, slot: u256, v: u256) {
+    storage_write_syscall(0, slot_address(ns, slot, 0), v.low.into()).unwrap_syscall();
+    storage_write_syscall(0, slot_address(ns, slot, 1), v.high.into()).unwrap_syscall();
+}
+
+/// sload(s): storage[s]
+pub fn sload(s: u256) -> u256 {
+    read_slot(0, s)
+}
+
+/// sstore(s, v): storage[s] := v
+pub fn sstore(s: u256, v: u256) {
+    write_slot(0, s, v)
+}
+
+// ---- transient storage (HD0121): keyed by transaction hash --------------
+
+fn tx_ns() -> felt252 {
+    let tx = get_execution_info().tx_info.transaction_hash;
+    poseidon_hash_span(array!['hd.transient', tx].span())
+}
+
+pub fn tload(s: u256) -> u256 {
+    read_slot(tx_ns(), s)
+}
+
+pub fn tstore(s: u256, v: u256) {
+    write_slot(tx_ns(), s, v)
+}
+
+// ---- immutables (HD0122) ----------------------------------------------
+
+/// setimmutable(p, name, v): store v under `name` (the code offset p is
+/// irrelevant: classes are shared, so immutables live in storage).
+pub fn setimmutable(name: felt252, v: u256) {
+    write_slot('hd.immutable', name.into(), v)
+}
+
+pub fn loadimmutable(name: felt252) -> u256 {
+    read_slot('hd.immutable', name.into())
+}
+
+// ---- call context (HD0101, HD0102, HD0103, HD0110) ----------------------
+
+/// caller(): the caller's 160-bit alias.
+pub fn caller() -> u256 {
+    let c: felt252 = get_execution_info().caller_address.into();
+    c.into()
+}
+
+/// address(): this contract's 160-bit alias.
+pub fn address() -> u256 {
+    let a: felt252 = get_execution_info().contract_address.into();
+    a.into()
+}
+
+/// origin(): the alias of the transaction's account contract.
+pub fn origin() -> u256 {
+    let a: felt252 = get_execution_info().tx_info.account_contract_address.into();
+    a.into()
+}
+
+/// callvalue(): native value received (0 until the value router lands).
+pub fn callvalue() -> u256 {
+    0
+}
+
+// ---- block context (HD0151, HD0152, HD0154) -----------------------------
+
+pub fn timestamp() -> u256 {
+    get_execution_info().block_info.block_timestamp.into()
+}
+
+pub fn number() -> u256 {
+    get_execution_info().block_info.block_number.into()
+}
+
+pub fn chainid() -> u256 {
+    get_execution_info().tx_info.chain_id.into()
+}
+
+pub fn coinbase() -> u256 {
+    let s: felt252 = get_execution_info().block_info.sequencer_address.into();
+    s.into()
+}
+
+/// gas(): a fixed large value; Starknet gas is not EVM gas (HD0150).
+pub fn gas() -> u256 {
+    0xffffffffffffffff
+}
+
+pub fn zero() -> u256 {
+    0
+}
+
+// ---- logs (HD0130) -------------------------------------------------------
+
+/// logN(p, s, t1..tN): event with keys = topics (each as high, low) and
+/// data = memory[p..p+s] in hyperdrive's `[len, chunks...]` encoding.
+pub fn log(ref ctx: Ctx, p: u256, s: u256, topics: Span<u256>) {
+    let data = ctx::read(ref ctx, p, s);
+    let mut keys: Array<felt252> = array![];
+    for t in topics {
+        keys.append(t.high.into());
+        keys.append(t.low.into());
+    }
+    emit_event_syscall(keys.span(), bytes::to_felts(@data).span()).unwrap_syscall();
+}

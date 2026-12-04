@@ -1,0 +1,553 @@
+//! Yul -> Cairo-Core lowering.
+//!
+//! The translation is syntax-directed; each rule is mirrored by the Lean
+//! definition in `proofs/` (M6):
+//!
+//! | Yul                         | Cairo                                              |
+//! |-----------------------------|----------------------------------------------------|
+//! | value                       | `u256`                                             |
+//! | `function f(a) -> r { B }`  | `fn f(ref ctx: Ctx, a: u256) -> Result<u256, Halt>`|
+//! | `let x := e`                | `let mut x = e;` (args evaluated right-to-left)    |
+//! | `x := e`                    | `x = e;`                                           |
+//! | `if c { B }`                | `if c != 0 { B }`                                  |
+//! | `switch e case k { B } ...` | `let s = e; if s == k { B } else ...`              |
+//! | `for {I} c {P} {B}`         | `{ I loop { if c == 0 { break; } B P } }`          |
+//! | `leave`                     | `return Ok(returns);`                              |
+//! | `return/revert/stop/invalid`| `return Err(Halt::..);`                            |
+//! | user call `f(a)`            | `f(ref ctx, a)?`                                   |
+//! | builtin `b(a)`              | `rt::..::b(..)` (one runtime function per builtin) |
+
+use std::collections::{BTreeMap, HashSet};
+use std::fmt::Write;
+
+use alloy_primitives::U256;
+use anyhow::{Result, bail};
+use hd_yul::{Block, Expr, FunctionDef, Ident, Literal, Object, Stmt};
+
+/// Lower one Yul object's code into a Cairo module body (functions plus
+/// `pub fn main(ref ctx: Ctx) -> Result<(), Halt>`).
+pub fn lower_object(o: &Object) -> Result<String> {
+    let mut fns: Vec<&FunctionDef> = Vec::new();
+    collect_functions(&o.code, &mut fns);
+    let mut seen = HashSet::new();
+    let mut arity = BTreeMap::new();
+    for f in &fns {
+        if !seen.insert(f.name.name.as_str()) {
+            bail!("Yul function `{}` is defined twice in object `{}`", f.name.name, o.name);
+        }
+        arity.insert(f.name.name.clone(), (f.params.len(), f.returns.len()));
+    }
+
+    let mut out = String::new();
+    out.push_str("use super::super::rt;\nuse super::super::rt::{Ctx, Halt};\n\n");
+    for f in &fns {
+        let mut l = Lowerer::new(&arity, f.returns.iter().map(|r| mangle_var(&r.name)).collect());
+        out.push_str(&l.function(f)?);
+        out.push('\n');
+    }
+    let mut l = Lowerer::new(&arity, Vec::new());
+    l.indent = 1;
+    l.mutated = assigned_vars(&o.code);
+    l.block_stmts(&o.code)?;
+    let _ = write!(out, "pub fn main(ref ctx: Ctx) -> Result<(), Halt> {{\n{}    Ok(())\n}}\n", l.out);
+    Ok(out)
+}
+
+fn collect_functions<'a>(b: &'a Block, out: &mut Vec<&'a FunctionDef>) {
+    for s in &b.stmts {
+        match s {
+            Stmt::Function(f) => {
+                out.push(f);
+                collect_functions(&f.body, out);
+            }
+            Stmt::Block(b) => collect_functions(b, out),
+            Stmt::If { body, .. } => collect_functions(body, out),
+            Stmt::For { init, post, body, .. } => {
+                collect_functions(init, out);
+                collect_functions(post, out);
+                collect_functions(body, out);
+            }
+            Stmt::Switch { cases, default, .. } => {
+                for c in cases {
+                    collect_functions(&c.body, out);
+                }
+                if let Some(d) = default {
+                    collect_functions(d, out);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Variables that are ever assigned after declaration (need `mut`).
+fn assigned_vars(b: &Block) -> HashSet<String> {
+    fn walk(b: &Block, out: &mut HashSet<String>) {
+        for s in &b.stmts {
+            match s {
+                Stmt::Assign { vars, .. } => out.extend(vars.iter().map(|v| v.name.clone())),
+                Stmt::Block(b) | Stmt::If { body: b, .. } => walk(b, out),
+                Stmt::For { init, post, body, .. } => {
+                    walk(init, out);
+                    walk(post, out);
+                    walk(body, out);
+                }
+                Stmt::Switch { cases, default, .. } => {
+                    for c in cases {
+                        walk(&c.body, out);
+                    }
+                    if let Some(d) = default {
+                        walk(d, out);
+                    }
+                }
+                // Nested function bodies have their own scope.
+                _ => {}
+            }
+        }
+    }
+    let mut out = HashSet::new();
+    walk(b, &mut out);
+    out
+}
+
+/// Identifier escaping: injective and keyword-proof.
+/// `_` -> `__`, `.` -> `_d`, `$` -> `_s`, then a prefix.
+fn escape(name: &str) -> String {
+    let mut s = String::with_capacity(name.len() + 4);
+    for c in name.chars() {
+        match c {
+            '_' => s.push_str("__"),
+            '.' => s.push_str("_d"),
+            '$' => s.push_str("_s"),
+            c => s.push(c),
+        }
+    }
+    s
+}
+
+pub fn mangle_var(name: &str) -> String {
+    format!("v_{}", escape(name))
+}
+
+pub fn mangle_fn(name: &str) -> String {
+    format!("f_{}", escape(name))
+}
+
+fn lit(v: U256) -> String {
+    if v < U256::from(1u64 << 32) { format!("{v}_u256") } else { format!("{v:#x}_u256") }
+}
+
+fn literal(l: &Literal) -> String {
+    lit(l.value)
+}
+
+/// Felt encoding of a string literal's bytes (for immutable names).
+fn literal_felt(l: &Literal) -> Result<String> {
+    let bytes = l.value.to_be_bytes::<32>();
+    let len = bytes.iter().rposition(|b| *b != 0).map_or(0, |p| p + 1);
+    if len > 31 {
+        bail!("immutable name longer than 31 bytes: {}", l.text);
+    }
+    let mut word = [0u8; 32];
+    word[32 - len..].copy_from_slice(&bytes[..len]);
+    Ok(format!("{:#x}", U256::from_be_bytes(word)))
+}
+
+struct LoopFrame {
+    /// Set when the body is wrapped to make `continue` run the post block.
+    break_flag: Option<String>,
+}
+
+struct Lowerer<'a> {
+    arity: &'a BTreeMap<String, (usize, usize)>,
+    /// Mangled return variable names of the current function.
+    returns: Vec<String>,
+    mutated: HashSet<String>,
+    out: String,
+    indent: usize,
+    tmp: usize,
+    loops: Vec<LoopFrame>,
+}
+
+impl<'a> Lowerer<'a> {
+    fn new(arity: &'a BTreeMap<String, (usize, usize)>, returns: Vec<String>) -> Self {
+        Lowerer { arity, returns, mutated: HashSet::new(), out: String::new(), indent: 0, tmp: 0, loops: Vec::new() }
+    }
+
+    fn line(&mut self, s: &str) {
+        for _ in 0..self.indent {
+            self.out.push_str("    ");
+        }
+        self.out.push_str(s);
+        self.out.push('\n');
+    }
+
+    fn fresh(&mut self, base: &str) -> String {
+        self.tmp += 1;
+        format!("{base}{}", self.tmp)
+    }
+
+    fn ok_returns(&self) -> String {
+        match self.returns.len() {
+            0 => "Ok(())".into(),
+            1 => format!("Ok({})", self.returns[0]),
+            _ => format!("Ok(({}))", self.returns.join(", ")),
+        }
+    }
+
+    fn function(&mut self, f: &FunctionDef) -> Result<String> {
+        self.mutated = assigned_vars(&f.body);
+        let params: Vec<String> = f
+            .params
+            .iter()
+            .map(|p| {
+                let m = if self.mutated.contains(&p.name) { "mut " } else { "" };
+                format!("{m}{}: u256", mangle_var(&p.name))
+            })
+            .collect();
+        let ret_ty = match f.returns.len() {
+            0 => "()".to_string(),
+            1 => "u256".to_string(),
+            n => format!("({})", vec!["u256"; n].join(", ")),
+        };
+        let mut sig = format!("pub fn {}(ref ctx: Ctx", mangle_fn(&f.name.name));
+        for p in &params {
+            sig.push_str(", ");
+            sig.push_str(p);
+        }
+        let _ = write!(sig, ") -> Result<{ret_ty}, Halt> {{");
+        self.line(&sig);
+        self.indent += 1;
+        for r in f.returns.clone() {
+            let m = if self.mutated.contains(&r.name) { "mut " } else { "" };
+            self.line(&format!("let {m}{}: u256 = 0;", mangle_var(&r.name)));
+        }
+        self.block_stmts(&f.body)?;
+        let ok = self.ok_returns();
+        self.line(&ok);
+        self.indent -= 1;
+        self.line("}");
+        Ok(std::mem::take(&mut self.out))
+    }
+
+    fn block_stmts(&mut self, b: &Block) -> Result<()> {
+        for s in &b.stmts {
+            self.stmt(s)?;
+        }
+        Ok(())
+    }
+
+    fn nested(&mut self, open: &str, b: &Block) -> Result<()> {
+        self.line(open);
+        self.indent += 1;
+        self.block_stmts(b)?;
+        self.indent -= 1;
+        Ok(())
+    }
+
+    fn stmt(&mut self, s: &Stmt) -> Result<()> {
+        match s {
+            Stmt::Function(_) => Ok(()), // hoisted
+            Stmt::Block(b) => {
+                self.nested("{", b)?;
+                self.line("}");
+                Ok(())
+            }
+            Stmt::Let { vars, value, .. } => {
+                let names: Vec<String> = vars
+                    .iter()
+                    .map(|v| {
+                        let m = if self.mutated.contains(&v.name) { "mut " } else { "" };
+                        format!("{m}{}", mangle_var(&v.name))
+                    })
+                    .collect();
+                match value {
+                    None => {
+                        for n in names {
+                            self.line(&format!("let {n}: u256 = 0;"));
+                        }
+                    }
+                    Some(e) => {
+                        let rhs = self.expr(e, vars.len())?;
+                        if names.len() == 1 {
+                            self.line(&format!("let {} = {rhs};", names[0]));
+                        } else {
+                            self.line(&format!("let ({}) = {rhs};", names.join(", ")));
+                        }
+                    }
+                }
+                Ok(())
+            }
+            Stmt::Assign { vars, value, .. } => {
+                let rhs = self.expr(value, vars.len())?;
+                if vars.len() == 1 {
+                    self.line(&format!("{} = {rhs};", mangle_var(&vars[0].name)));
+                } else {
+                    let tmps: Vec<String> = vars.iter().map(|_| self.fresh("t")).collect();
+                    self.line(&format!("let ({}) = {rhs};", tmps.join(", ")));
+                    for (v, t) in vars.iter().zip(tmps) {
+                        self.line(&format!("{} = {t};", mangle_var(&v.name)));
+                    }
+                }
+                Ok(())
+            }
+            Stmt::If { cond, body, .. } => {
+                let c = self.expr(cond, 1)?;
+                self.nested(&format!("if {c} != 0 {{"), body)?;
+                self.line("}");
+                Ok(())
+            }
+            Stmt::Switch { expr, cases, default, .. } => {
+                let v = self.expr(expr, 1)?;
+                let sw = self.fresh("sw");
+                self.line(&format!("let {sw} = {v};"));
+                let mut first = true;
+                for c in cases {
+                    let kw = if first { "if" } else { "} else if" };
+                    first = false;
+                    self.nested(&format!("{kw} {sw} == {} {{", literal(&c.value)), &c.body)?;
+                }
+                match default {
+                    Some(d) if cases.is_empty() => {
+                        self.nested("{", d)?;
+                    }
+                    Some(d) => {
+                        self.nested("} else {", d)?;
+                    }
+                    None => {}
+                }
+                self.line("}");
+                Ok(())
+            }
+            Stmt::For { init, cond, post, body, .. } => self.for_loop(init, cond, post, body),
+            Stmt::Break(_) => {
+                match self.loops.last().and_then(|f| f.break_flag.clone()) {
+                    Some(flag) => {
+                        self.line(&format!("{flag} = true;"));
+                        self.line("break;");
+                    }
+                    None => self.line("break;"),
+                }
+                Ok(())
+            }
+            Stmt::Continue(_) => {
+                // With a wrapper, leaving the inner loop runs the post block.
+                if self.loops.last().is_some_and(|f| f.break_flag.is_some()) {
+                    self.line("break;");
+                } else {
+                    self.line("continue;");
+                }
+                Ok(())
+            }
+            Stmt::Leave(_) => {
+                let ok = self.ok_returns();
+                self.line(&format!("return {ok};"));
+                Ok(())
+            }
+            Stmt::Expr(e) => self.expr_stmt(e),
+        }
+    }
+
+    fn for_loop(&mut self, init: &Block, cond: &Expr, post: &Block, body: &Block) -> Result<()> {
+        self.line("{");
+        self.indent += 1;
+        self.block_stmts(init)?;
+        self.line("loop {");
+        self.indent += 1;
+        let c = self.expr(cond, 1)?;
+        self.line(&format!("if {c} == 0 {{ break; }}"));
+        if contains_continue(body) {
+            // `continue` must still run `post`: run the body in an inner
+            // loop that `continue` breaks out of; `break` sets a flag.
+            let flag = self.fresh("brk");
+            self.line(&format!("let mut {flag} = false;"));
+            self.loops.push(LoopFrame { break_flag: Some(flag.clone()) });
+            self.line("loop {");
+            self.indent += 1;
+            self.block_stmts(body)?;
+            self.line("break;");
+            self.indent -= 1;
+            self.line("};");
+            self.loops.pop();
+            self.line(&format!("if {flag} {{ break; }}"));
+        } else {
+            self.loops.push(LoopFrame { break_flag: None });
+            self.block_stmts(body)?;
+            self.loops.pop();
+        }
+        self.block_stmts(post)?;
+        self.indent -= 1;
+        self.line("};");
+        self.indent -= 1;
+        self.line("}");
+        Ok(())
+    }
+
+    /// Lower an expression whose value is used, emitting temporaries for
+    /// nested calls in Yul's right-to-left argument order. Returns Cairo
+    /// source for the value.
+    fn expr(&mut self, e: &Expr, want: usize) -> Result<String> {
+        match e {
+            Expr::Lit(l) => Ok(literal(l)),
+            Expr::Ident(i) => Ok(mangle_var(&i.name)),
+            Expr::Call { name, args, .. } => {
+                let (_, rets) = self.call_arity(name, args.len())?;
+                if rets != want {
+                    bail!("`{}` returns {rets} value(s), {want} expected", name.name);
+                }
+                self.call(name, args)
+            }
+        }
+    }
+
+    /// Lower call arguments to atoms, right to left.
+    fn args(&mut self, args: &[Expr]) -> Result<Vec<String>> {
+        let mut atoms = vec![String::new(); args.len()];
+        for (i, a) in args.iter().enumerate().rev() {
+            atoms[i] = match a {
+                Expr::Lit(_) | Expr::Ident(_) => self.expr(a, 1)?,
+                Expr::Call { .. } => {
+                    let v = self.expr(a, 1)?;
+                    let t = self.fresh("t");
+                    self.line(&format!("let {t} = {v};"));
+                    t
+                }
+            };
+        }
+        Ok(atoms)
+    }
+
+    fn call_arity(&self, name: &Ident, nargs: usize) -> Result<(usize, usize)> {
+        let (a, r) = match self.arity.get(&name.name) {
+            Some(&ar) => ar,
+            None => hd_yul::builtins::arity(&name.name)
+                .ok_or_else(|| anyhow::anyhow!("unknown function `{}`", name.name))?,
+        };
+        if a != nargs {
+            bail!("`{}` takes {a} argument(s), got {nargs}", name.name);
+        }
+        Ok((a, r))
+    }
+
+    fn expr_stmt(&mut self, e: &Expr) -> Result<()> {
+        let Expr::Call { name, args, .. } = e else {
+            bail!("expression statement must be a call");
+        };
+        let (_, rets) = self.call_arity(name, args.len())?;
+        if rets != 0 {
+            bail!("result of `{}` is unused (Yul requires `pop`)", name.name);
+        }
+        let s = self.call(name, args)?;
+        if !s.is_empty() {
+            self.line(&format!("{s};"));
+        }
+        Ok(())
+    }
+
+    /// Lower a call. Returns the call expression; statement-like builtins
+    /// emit their code directly and return an empty string.
+    fn call(&mut self, name: &Ident, args: &[Expr]) -> Result<String> {
+        let n = name.name.as_str();
+        if self.arity.contains_key(n) {
+            let a = self.args(args)?;
+            let mut s = format!("{}(ref ctx", mangle_fn(n));
+            for x in a {
+                s.push_str(", ");
+                s.push_str(&x);
+            }
+            s.push_str(")?");
+            return Ok(s);
+        }
+        // Builtins whose arguments are names, not values.
+        match n {
+            "datasize" | "dataoffset" => return Ok(format!("rt::ctx::{n}()")),
+            "setimmutable" => {
+                let Expr::Lit(key) = &args[1] else { bail!("setimmutable needs a literal name") };
+                let key = literal_felt(key)?;
+                let mut a = self.args(&args[2..])?;
+                return Ok(format!("rt::env::setimmutable({key}, {})", a.remove(0)));
+            }
+            "loadimmutable" => {
+                let Expr::Lit(key) = &args[0] else { bail!("loadimmutable needs a literal name") };
+                return Ok(format!("rt::env::loadimmutable({})", literal_felt(key)?));
+            }
+            "linkersymbol" => bail!("library linking is not supported yet (HD0171)"),
+            _ => {}
+        }
+        let a = self.args(args)?;
+        let a = |i: usize| a[i].clone();
+        let pure = |f: &str, n: usize| format!("rt::word::{f}({})", (0..n).map(a).collect::<Vec<_>>().join(", "));
+        let ctxf = |f: &str, n: usize| {
+            let mut s = format!("rt::ctx::{f}(ref ctx");
+            for i in 0..n {
+                s.push_str(", ");
+                s.push_str(&a(i));
+            }
+            s.push(')');
+            s
+        };
+        let env = |f: &str, n: usize| format!("rt::env::{f}({})", (0..n).map(a).collect::<Vec<_>>().join(", "));
+        Ok(match n {
+            "add" | "sub" | "mul" | "div" | "sdiv" | "smod" | "exp" | "lt" | "gt" | "slt" | "sgt" | "eq" | "and"
+            | "or" | "xor" | "byte" | "shl" | "shr" | "sar" | "signextend" => pure(n, 2),
+            "mod" => pure("mod_", 2),
+            "not" | "iszero" | "clz" => pure(n, 1),
+            "addmod" | "mulmod" => pure(n, 3),
+            "pop" => {
+                self.line(&format!("let _ = {};", a(0)));
+                String::new()
+            }
+            "mload" | "calldataload" => ctxf(n, 1),
+            "mstore" | "mstore8" => ctxf(n, 2),
+            "msize" | "calldatasize" | "returndatasize" | "codesize" => ctxf(n, 0),
+            "mcopy" | "calldatacopy" | "codecopy" => ctxf(n, 3),
+            "datacopy" => ctxf("codecopy", 3),
+            "returndatacopy" => format!("{}?", ctxf(n, 3)),
+            "keccak256" => ctxf(n, 2),
+            "memoryguard" => format!("rt::ctx::memoryguard({})", a(0)),
+            "sload" | "tload" => env(n, 1),
+            "sstore" | "tstore" => env(n, 2),
+            "caller" | "address" | "origin" | "callvalue" | "timestamp" | "number" | "chainid" | "coinbase" | "gas" => {
+                env(n, 0)
+            }
+            "gaslimit" | "basefee" | "gasprice" | "blobbasefee" => "rt::env::zero()".into(),
+            "blobhash" => {
+                self.line(&format!("let _ = {};", a(0)));
+                "rt::env::zero()".into()
+            }
+            "log0" | "log1" | "log2" | "log3" | "log4" => {
+                let topics: Vec<String> = (2..args.len()).map(a).collect();
+                format!("rt::env::log(ref ctx, {}, {}, array![{}].span())", a(0), a(1), topics.join(", "))
+            }
+            "return" => {
+                self.line(&format!("return Err(rt::ctx::halt_return(ref ctx, {}, {}));", a(0), a(1)));
+                String::new()
+            }
+            "revert" => {
+                self.line(&format!("return Err(rt::ctx::halt_revert(ref ctx, {}, {}));", a(0), a(1)));
+                String::new()
+            }
+            "stop" => {
+                self.line("return Err(Halt::Stop);");
+                String::new()
+            }
+            "invalid" => {
+                self.line("return Err(Halt::Invalid);");
+                String::new()
+            }
+            other => bail!("`{other}` is not supported by the lowering yet; see `hyperdrive check`"),
+        })
+    }
+}
+
+fn contains_continue(b: &Block) -> bool {
+    b.stmts.iter().any(|s| match s {
+        Stmt::Continue(_) => true,
+        Stmt::Block(b) | Stmt::If { body: b, .. } => contains_continue(b),
+        Stmt::Switch { cases, default, .. } => {
+            cases.iter().any(|c| contains_continue(&c.body)) || default.as_ref().is_some_and(contains_continue)
+        }
+        // A nested loop owns its continues.
+        _ => false,
+    })
+}

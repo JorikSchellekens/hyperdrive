@@ -1,0 +1,97 @@
+//! Compile a generated Cairo project (in memory) to Sierra, in Starknet
+//! test mode so the in-process runner can execute its contracts.
+
+use std::path::Path;
+
+use anyhow::{Result, anyhow};
+use cairo_lang_compiler::db::RootDatabase;
+use cairo_lang_compiler::diagnostics::DiagnosticsReporter;
+use cairo_lang_compiler::project::setup_project;
+use cairo_lang_filesystem::cfg::{Cfg, CfgSet};
+use cairo_lang_filesystem::db::init_dev_corelib;
+use cairo_lang_filesystem::ids::CrateInput;
+use cairo_lang_sierra::program::Program;
+use cairo_lang_starknet::contract::ContractInfo;
+use cairo_lang_starknet::starknet_plugin_suite;
+use cairo_lang_test_plugin::{TestsCompilationConfig, compile_test_prepared_db, test_plugin_suite};
+use cairo_lang_utils::ordered_hash_map::OrderedHashMap;
+use cairo_lang_sierra::ids::FunctionId;
+use cairo_lang_sierra_to_casm::metadata::MetadataComputationConfig;
+use starknet_types_core::felt::Felt as Felt252;
+
+/// A Cairo crate as a set of files.
+pub struct Project {
+    /// Crate name (the root module).
+    pub name: String,
+    /// `(path relative to src/, contents)`; must include `lib.cairo`.
+    pub files: Vec<(String, String)>,
+}
+
+impl Project {
+    /// Write the project to `dir` (as `dir/cairo_project.toml`, `dir/src/...`).
+    pub fn write(&self, dir: &Path) -> Result<()> {
+        let src = dir.join("src");
+        if src.exists() {
+            std::fs::remove_dir_all(&src)?;
+        }
+        for (rel, text) in &self.files {
+            let p = src.join(rel);
+            std::fs::create_dir_all(p.parent().unwrap())?;
+            std::fs::write(p, text)?;
+        }
+        std::fs::write(
+            dir.join("cairo_project.toml"),
+            format!("[crate_roots]\n{} = \"src\"\n\n[config.global]\nedition = \"2025_12\"\n", self.name),
+        )?;
+        Ok(())
+    }
+}
+
+/// A compiled program plus what the runner needs to execute contracts.
+pub struct Compiled {
+    pub program: Program,
+    pub contracts_info: OrderedHashMap<Felt252, ContractInfo>,
+    pub function_set_costs: OrderedHashMap<FunctionId, cairo_lang_sierra::extensions::gas::CostTokenMap<i32>>,
+}
+
+impl Compiled {
+    pub fn metadata_config(&self) -> MetadataComputationConfig {
+        MetadataComputationConfig { function_set_costs: self.function_set_costs.clone(), ..Default::default() }
+    }
+}
+
+/// Compile the project written at `dir`. Errors carry the Cairo diagnostics.
+pub fn compile(dir: &Path, corelib: &Path) -> Result<Compiled> {
+    let mut db = RootDatabase::builder()
+        .with_default_plugin_suite(starknet_plugin_suite())
+        .with_default_plugin_suite(test_plugin_suite())
+        .with_cfg(CfgSet::from_iter([Cfg::name("test"), Cfg::kv("target", "test")]))
+        .build()?;
+    init_dev_corelib(&mut db, corelib.join("src"));
+    let crates: Vec<CrateInput> = setup_project(&mut db, dir).map_err(|e| anyhow!("{e}"))?;
+
+    let mut diags = String::new();
+    let reporter = DiagnosticsReporter::write_to_string(&mut diags).with_crates(&crates).allow_warnings();
+    let crate_ids = CrateInput::into_crate_ids(&db, crates.clone());
+    let config = TestsCompilationConfig {
+        starknet: true,
+        add_statements_functions: false,
+        add_statements_code_locations: false,
+        add_functions_debug_info: false,
+        replace_ids: true,
+        contract_crate_ids: Some(&crate_ids),
+        executable_crate_ids: None,
+        contract_declarations: None,
+        add_type_names: false,
+    };
+    let compiled = compile_test_prepared_db(&db, config, crates, reporter);
+    let compiled = match compiled {
+        Ok(c) => c,
+        Err(e) => return Err(anyhow!("Cairo compilation failed: {e}\n{diags}")),
+    };
+    Ok(Compiled {
+        program: compiled.sierra_program.program,
+        contracts_info: compiled.metadata.contracts_info,
+        function_set_costs: compiled.metadata.function_set_costs,
+    })
+}

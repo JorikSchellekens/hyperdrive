@@ -1,0 +1,37 @@
+[package]
+name = "hd-cairo"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+cairo-lang-compiler = "=2.22.0"
+cairo-lang-filesystem = "=2.22.0"
+cairo-lang-starknet = "=2.22.0"
+cairo-lang-starknet-classes = "=2.22.0"
+cairo-lang-runner = "=2.22.0"
+cairo-lang-sierra = "=2.22.0"
+cairo-lang-sierra-to-casm = "=2.22.0"
+cairo-lang-utils = "=2.22.0"
+cairo-lang-test-plugin = "=2.22.0"
+cairo-lang-semantic = "=2.22.0"
+cairo-lang-defs = "=2.22.0"
+cairo-lang-sierra-generator = "=2.22.0"
+cairo-lang-lowering = "=2.22.0"
+cairo-lang-project = "=2.22.0"
+cairo-lang-diagnostics = "=2.22.0"
+starknet-types-core = "*"
+sha2.workspace = true
+hex.workspace = true
+ureq.workspace = true
+flate2 = "1"
+tar = "0.4"
+serde.workspace = true
+serde_json.workspace = true
+hd-solc.workspace = true
+
+[dev-dependencies]
+hd-lower.workspace = true
+hd-yul.workspace = true
+sha3 = "0.10"

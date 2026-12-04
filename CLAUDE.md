@@ -10,3 +10,6 @@ Read SPEC.md first. It holds goals, design decisions and milestone status.
 - Do not guess performance numbers. Measure (`hyperdrive diff` prints step counts) or say it needs measuring.
 - The lowering must stay syntax-directed and 1:1 with Cairo-Core so the Lean proof (M6) stays tractable. Put cleverness in separate, individually justified passes.
 - Runtime library functions (runtime/) each get a spec comment and tests against revm behaviour.
+- Cargo.lock pins `salsa-macro-rules = 0.28.6` (cairo-lang 2.22 breaks with 0.28.7). Do not `cargo update` it blindly.
+- The build profile strips debug info from dependencies to keep `target/` under ~1GB; the disk on this machine is tight.
+- Tests that compile Solidity need `hyperdrive doctor` to have run once (solc + Cairo corelib in ~/.hyperdrive).
