@@ -8,3 +8,6 @@ import Hyperdrive.Memory
 import Hyperdrive.Keccak
 import Hyperdrive.Storage
 import Hyperdrive.Boundary
+import Hyperdrive.Registry
+import Hyperdrive.Create
+import Hyperdrive.Frames

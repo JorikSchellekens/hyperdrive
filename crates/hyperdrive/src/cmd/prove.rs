@@ -32,6 +32,9 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Keccak.lean", include_str!("../../../../proofs/Hyperdrive/Keccak.lean")),
     ("Hyperdrive/Storage.lean", include_str!("../../../../proofs/Hyperdrive/Storage.lean")),
     ("Hyperdrive/Boundary.lean", include_str!("../../../../proofs/Hyperdrive/Boundary.lean")),
+    ("Hyperdrive/Registry.lean", include_str!("../../../../proofs/Hyperdrive/Registry.lean")),
+    ("Hyperdrive/Create.lean", include_str!("../../../../proofs/Hyperdrive/Create.lean")),
+    ("Hyperdrive/Frames.lean", include_str!("../../../../proofs/Hyperdrive/Frames.lean")),
 ];
 
 /// The theorems the certificate rests on, with a one-line reading.
@@ -82,6 +85,27 @@ pub const THEOREMS: &[(&str, &str)] = &[
     ),
     ("BoundaryProof.topic_eq", "event topics split into (high, low) felts recombine exactly"),
     ("MemoryProof.pow2_128_eq", "the runtime's `pow2_128` (from the bits of s) is 2^s for every s < 128"),
+    ("RegistryProof.register_ok", "`register` and `claim` keep the alias registry consistent: every alias resolves back to its address"),
+    ("RegistryProof.link_ok", "`link` keeps the alias registry consistent"),
+    ("RegistryProof.alias_injective", "two registered addresses never share an alias"),
+    (
+        "RegistryProof.resolve_registered",
+        "resolving the alias of a registered contract or account gives it back (msg.sender, address(this))",
+    ),
+    ("CreateProof.create_rlp", "the CREATE preimage is the Yellow Paper's RLP([sender, nonce]) for every 64-bit nonce"),
+    ("CreateProof.create2_layout", "the CREATE2 preimage is EIP-1014's 0xff ++ sender ++ salt ++ inithash"),
+    ("CreateProof.BE_minimal", "nonces are encoded big-endian without leading zeros, as RLP requires"),
+    (
+        "CreateProof.create_nonce",
+        "a CREATE advances the creator's EVM nonce by one whether the constructor succeeds or reverts, with the EVM's address and return data",
+    ),
+    ("CreateProof.init_twice", "the deferred Solidity constructor (`__hd_init`) runs at most once"),
+    (
+        "FramesProof.call_outcome",
+        "a callee's return, revert or halt reaches the caller as the EVM's success flag and return data, byte for byte",
+    ),
+    ("FramesProof.rollback", "a failed call leaves the world as the EVM does, under Starknet's inner-call revert"),
+    ("FramesProof.value_call", "a call with value moves exactly the EVM's balances and leaves no token approval behind"),
 ];
 
 /// Axioms a theorem may use: Lean's standard ones. `sorryAx` (an unfinished
@@ -193,7 +217,7 @@ pub fn run(file: Option<&Path>, opts: &Options) -> Result<()> {
     eprintln!();
 
     let Some(file) = file else {
-        ui::ok("the lowering and the runtime word arithmetic, memory, keccak layout, storage and call boundaries are proved correct (no sorry, standard axioms only)");
+        ui::ok("the lowering and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create and the alias registry are proved correct (no sorry, standard axioms only)");
         ui::hint("pass a contract to get its certificate: hyperdrive prove <file.sol>");
         return Ok(());
     };
@@ -261,7 +285,10 @@ fn certificate(b: &pipeline::Built, c: &Checked, opts: &Options) -> String {
         "solc (Solidity to Yul), the Yul parser, the Cairo printer (name mangling, ANF temporaries, `?` propagation), \
          the Cairo compiler and Sierra to CASM, the Starknet OS, and the Lean kernel. Cryptographic: the Keccak-f permutation \
          (Starknet's keccak syscall) and corelib's `u128_byte_reverse`, and Poseidon collision resistance (distinct storage \
-         slots never share a Starknet address: `StorageProof.Injective`)."
+         slots never share a Starknet address: `StorageProof.Injective`). Platform: Starknet v0.13.4+ rolls back a failed \
+         inner call and returns Err to the caller (`FramesProof.rollback`), and only the runtime's revert starts panic \
+         data with 'hd_revert'. Aliases: an unregistered account's number is not a registered alias \
+         (`RegistryProof.resolve_unregistered`)."
     );
     s
 }

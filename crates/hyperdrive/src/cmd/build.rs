@@ -94,7 +94,7 @@ pub(crate) fn assumptions_md(b: &pipeline::Built) -> String {
     let _ = writeln!(s, "- A-STORAGE-HASH: hyperdrive's storage slot hash has no collisions on reachable slots (HD0120).");
     let _ = writeln!(
         s,
-        "- A-ALIAS: no two Starknet addresses share a 160-bit alias; contracts are registered with the HdRegistry passed to their constructor."
+        "- A-ALIAS: contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
     );
     let mut seen = std::collections::BTreeSet::new();
     for f in &b.report.findings {

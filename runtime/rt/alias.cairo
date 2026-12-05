@@ -5,7 +5,9 @@
 //! shared `HdRegistry` contract when the constructor runs. The registry maps
 //! both ways. Starknet addresses that are not registered (accounts) use their
 //! low 160 bits as alias, so small test accounts keep their own number.
-//! Assumption A-ALIAS: no two registered addresses share an alias.
+//! Registered addresses never share an alias and resolve back to themselves
+//! (proofs/Hyperdrive/Registry.lean). Assumption A-ALIAS is what remains: an
+//! unregistered account's low 160 bits are not a registered alias.
 
 use starknet::syscalls::call_contract_syscall;
 use starknet::{SyscallResultTrait, get_contract_address};
