@@ -66,7 +66,7 @@ impl Report {
 }
 
 /// Precompiles rt::precompile implements with the EVM's results.
-const SUPPORTED_PRECOMPILES: &[u64] = &[1, 2, 3, 4, 5, 6, 7, 9];
+const SUPPORTED_PRECOMPILES: &[u64] = &[1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 /// A literal precompile address (0x01..=0x11), restricted to `only` if non-empty.
 fn is_precompile(e: Option<&Expr>, only: &[u64]) -> bool {

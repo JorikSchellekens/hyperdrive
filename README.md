@@ -58,7 +58,7 @@ events, every storage slot and every balance.
 | `delegatecall` | The target's class runs on the caller's storage (library call); proxies work |
 | `new Contract(...)`, `create2` | Deploys the child's declared class at the address CREATE or CREATE2 would give it; init code hashes and predicted addresses match |
 | Native Cairo contracts | A link with `adapter = "IFace"` calls them through a generated adapter |
-| Precompiles | ecrecover, sha256, ripemd160, identity, modexp, bn254 add and mul, blake2f, with the EVM's results; others are reported |
+| Precompiles | ecrecover, sha256, ripemd160, identity, modexp, bn254 add, mul and pairing (zk-SNARK verifiers), blake2f, with the EVM's results; KZG and bls12-381 are reported |
 | `selfdestruct` | Cancun semantics: the balance goes to the beneficiary; deleting a contract in its creation transaction fails loudly |
 | Block number, ... | Reported; divergent ones need an acknowledgement in `hyperdrive.toml`, blocked ones need a source change |
 

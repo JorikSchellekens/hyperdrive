@@ -49,6 +49,15 @@ pub struct Stats {
     pub mismatches: usize,
     pub evm_gas: u64,
     pub cairo_steps: usize,
+    /// AddMod/MulMod builtin instances (not counted in steps).
+    pub mod_ops: usize,
+}
+
+impl Stats {
+    /// ", N mod-builtin ops" when circuits ran (their work is not in steps).
+    pub fn mod_ops_note(&self) -> String {
+        if self.mod_ops == 0 { String::new() } else { format!(" + {} AddMod/MulMod builtin ops", self.mod_ops) }
+    }
 }
 
 // ---- steps -------------------------------------------------------------
@@ -462,6 +471,7 @@ impl Engine<'_> {
 
         let r = self.chain.call(Felt::from(who), sn_addr, &call.calldata, value.to_be_bytes())?;
         self.stats.cairo_steps += r.steps;
+        self.stats.mod_ops += r.mod_ops;
         let created = self.adopt_created()?;
         let sn = sn_obs(&r.outcome);
         let mut sn_events: Vec<Ev> = r.events.iter().map(|e| sn_event(alias, e)).collect();
@@ -718,8 +728,13 @@ pub fn run(file: &Path, opts: &Options, args: RunArgs) -> Result<bool> {
     eprintln!();
     if args.diff {
         let summary = format!(
-            "{} calls, {} storage slots compared, {} mismatch(es). EVM gas {}, Cairo steps {}",
-            s.calls, s.slots, s.mismatches, s.evm_gas, s.cairo_steps
+            "{} calls, {} storage slots compared, {} mismatch(es). EVM gas {}, Cairo steps {}{}",
+            s.calls,
+            s.slots,
+            s.mismatches,
+            s.evm_gas,
+            s.cairo_steps,
+            s.mod_ops_note()
         );
         if s.mismatches == 0 {
             ui::ok(&format!("identical behaviour: {summary}"));
@@ -727,7 +742,7 @@ pub fn run(file: &Path, opts: &Options, args: RunArgs) -> Result<bool> {
             ui::error(&summary);
         }
     } else {
-        ui::ok(&format!("{} calls, {} Cairo steps", s.calls, s.cairo_steps));
+        ui::ok(&format!("{} calls, {} Cairo steps{}", s.calls, s.cairo_steps, s.mod_ops_note()));
         ui::hint("compare against the EVM with `hyperdrive diff` (same arguments)");
     }
     Ok(s.mismatches == 0)

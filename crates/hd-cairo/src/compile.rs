@@ -127,6 +127,22 @@ pub fn contract_class(dir: &Path, corelib: &Path, contract_path: &str) -> Result
     let sierra_len = class.sierra_program.len();
     let sierra_json = serde_json::to_string_pretty(&class)?;
     let extracted = class.extract_sierra_program(false).map_err(|e| anyhow!("{e:?}"))?;
+    // Debug aid: HD_DUMP_SIERRA=path writes the Sierra program, so a CASM
+    // error's statement number (#N) can be traced to its function.
+    if let Ok(path) = std::env::var("HD_DUMP_SIERRA") {
+        let mut program = extracted.program.clone();
+        if let Some(info) = &class.sierra_program_debug_info {
+            info.populate(&mut program);
+        }
+        let mut out = String::new();
+        for f in &program.funcs {
+            out.push_str(&format!("func {} {}\n", f.entry_point.0, f.id));
+        }
+        for (i, st) in program.statements.iter().enumerate() {
+            out.push_str(&format!("{i}: {st}\n"));
+        }
+        std::fs::write(&path, out)?;
+    }
     let casm = CasmContractClass::from_contract_class(class, extracted, false, usize::MAX)
         .map_err(|e| anyhow!("Sierra to CASM failed: {e}"))?;
     Ok(ContractArtifacts {

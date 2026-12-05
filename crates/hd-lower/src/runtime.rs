@@ -12,6 +12,7 @@ pub const FILES: &[(&str, &str)] = &[
     ("rt/call.cairo", include_str!("../../../runtime/rt/call.cairo")),
     ("rt/blake2f.cairo", include_str!("../../../runtime/rt/blake2f.cairo")),
     ("rt/bn254.cairo", include_str!("../../../runtime/rt/bn254.cairo")),
+    ("rt/pairing.cairo", include_str!("../../../runtime/rt/pairing.cairo")),
     ("rt/ripemd.cairo", include_str!("../../../runtime/rt/ripemd.cairo")),
     ("rt/precompile.cairo", include_str!("../../../runtime/rt/precompile.cairo")),
     ("rt/adapter.cairo", include_str!("../../../runtime/rt/adapter.cairo")),

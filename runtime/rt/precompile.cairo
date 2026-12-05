@@ -1,6 +1,7 @@
 //! EVM precompiles (HD0168): 0x01 ecrecover, 0x02 sha256, 0x03 ripemd160,
 //! 0x04 identity, 0x05 modexp (moduli up to 32 bytes), 0x06 ecAdd and 0x07
-//! ecMul on bn254 (rt::bn254), 0x09 blake2f.
+//! ecMul on bn254 (rt::bn254), 0x08 the bn254 pairing check (rt::pairing),
+//! 0x09 blake2f.
 //! The others are unsupported and halt the whole call with an error.
 
 use starknet::secp256_trait::{Signature, recover_public_key};
@@ -16,6 +17,9 @@ pub fn run(addr: u256, input: @Bytes) -> Option<Bytes> {
     }
     if addr == 7 {
         return super::bn254::ec_mul(input);
+    }
+    if addr == 8 {
+        return super::pairing::pairing(input);
     }
     if addr == 9 {
         return super::blake2f::blake2f(input);

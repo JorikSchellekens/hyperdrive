@@ -5,3 +5,4 @@
 .env.*
 /proofs/.lake
 out/
+__pycache__/

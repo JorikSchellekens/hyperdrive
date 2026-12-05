@@ -107,11 +107,12 @@ pub fn run(paths: &[PathBuf], solc: &str) -> Result<bool> {
                         "{} {label}  {}",
                         "pass".if_supports_color(Stdout, |t| t.green().bold().to_string()),
                         format!(
-                            "{} calls, {} slots, EVM gas {}, Cairo steps {}, {:.1}s",
+                            "{} calls, {} slots, EVM gas {}, Cairo steps {}{}, {:.1}s",
                             s.calls,
                             s.slots,
                             s.evm_gas,
                             s.cairo_steps,
+                            s.mod_ops_note(),
                             t.elapsed().as_secs_f64()
                         )
                         .if_supports_color(Stdout, |t| t.dimmed())

@@ -72,7 +72,7 @@ fn precompiles() {
 
     let solc = hd_solc::find(hd_solc::DEFAULT_VERSION).unwrap().unwrap();
     let src = "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.24;\n\
-               contract R { function h(bytes memory d) external view returns (bytes memory o) { assembly { pop(staticcall(gas(), 8, add(d, 32), mload(d), 0, 0)) } o = d; } }";
+               contract R { function h(bytes memory d) external view returns (bytes memory o) { assembly { pop(staticcall(gas(), 10, add(d, 32), mload(d), 0, 0)) } o = d; } }";
     let out = solc.compile(&[("R.sol".to_string(), src.to_string())]).unwrap();
     let c = out.contracts.iter().find(|c| c.name == "R").unwrap();
     let r = check(&hd_yul::parse_object(&c.ir_optimized).unwrap(), &Config::default());

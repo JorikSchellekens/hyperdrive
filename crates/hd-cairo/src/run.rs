@@ -68,6 +68,16 @@ pub struct CallResult {
     pub events: Vec<Event>,
     /// Cairo VM steps of the call, including harness overhead.
     pub steps: usize,
+    /// AddMod and MulMod builtin instances (circuits, e.g. the bn254
+    /// pairing): work not counted in `steps`.
+    pub mod_ops: usize,
+}
+
+/// Resources of one harness call.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Usage {
+    pub steps: usize,
+    pub mod_ops: usize,
 }
 
 /// A local Starknet with hyperdrive's compiled contracts declared.
@@ -192,8 +202,9 @@ impl Chain {
         self.program.funcs.iter().find(|f| &f.id == id).cloned().context("harness function missing from program")
     }
 
-    /// Run a harness entry point; returns its serialized result and steps.
-    fn harness_call(&mut self, name: &str, args: &[Felt252]) -> Result<(Vec<Felt252>, usize)> {
+    /// Run a harness entry point; returns its serialized result and the
+    /// resources it used.
+    fn harness_call(&mut self, name: &str, args: &[Felt252]) -> Result<(Vec<Felt252>, Usage)> {
         let func = self.function(name)?;
         let state = std::mem::take(&mut self.state);
         let res = self
@@ -206,7 +217,14 @@ impl Chain {
             )
             .map_err(|e| anyhow!("Cairo VM error: {e}"))?;
         self.state = res.starknet_state;
-        let steps = res.used_resources.basic_resources.n_steps;
+        let r = &res.used_resources.basic_resources;
+        let mod_ops = r
+            .builtin_instance_counter
+            .iter()
+            .filter(|(k, _)| matches!(k.to_str(), "add_mod" | "mul_mod"))
+            .map(|(_, n)| *n)
+            .sum();
+        let steps = Usage { steps: r.n_steps, mod_ops };
         match res.value {
             RunResultValue::Success(v) => {
                 let [start, end] = v.as_slice() else { bail!("unexpected harness return shape") };
@@ -282,7 +300,7 @@ impl Chain {
             let (lo, hi) = split_word(value);
             a.extend([lo, hi]);
         }
-        let (out, steps) = self.harness_call("call", &a)?;
+        let (out, usage) = self.harness_call("call", &a)?;
         let outcome = if out.first() == Some(&Felt252::ZERO) {
             // [0, span_len, byte_len, chunks...]
             Outcome::Success(decode_bytes(out.get(2..).unwrap_or_default())?)
@@ -292,7 +310,7 @@ impl Chain {
         // Always drain, so events of a failed call never leak into the next one.
         let events = self.drain_events(to)?;
         let events = if matches!(outcome, Outcome::Success(_)) { events } else { Vec::new() };
-        Ok(CallResult { outcome, events, steps })
+        Ok(CallResult { outcome, events, steps: usage.steps, mod_ops: usage.mod_ops })
     }
 
     /// Call the alias registry as its admin (the account that deployed it).

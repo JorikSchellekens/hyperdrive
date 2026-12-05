@@ -191,13 +191,13 @@ codes! {
          along is escrowed in the registry and reaches the child before its constructor runs.";
     PRECOMPILE = "HD0168", Blocked,
         "this precompile is not supported",
-        "precompiles 0x01..0x07 and 0x09 are supported; the bn254 pairing (0x08) and 0x0a and up are not",
+        "precompiles 0x01..0x09 are supported; the KZG point evaluation (0x0a) and bls12-381 (0x0b..0x11) are not",
         "hyperdrive implements ecrecover with Starknet's secp256k1 syscalls, sha256 with its \
          sha256 syscall, ripemd160 in Cairo, identity as a copy and modexp with u256 \
-         modular arithmetic (moduli up to 32 bytes; longer ones fail at run time), and bn254 \
-         ecAdd and ecMul and blake2f in Cairo, all with the EVM's results. The bn254 pairing \
-         check, the bls12-381 operations and the KZG point evaluation \
-         have no Starknet counterpart yet.";
+         modular arithmetic (moduli up to 32 bytes; longer ones fail at run time), bn254 \
+         ecAdd, ecMul and the pairing check (on Cairo's modular-arithmetic builtins) and \
+         blake2f in Cairo, all with the EVM's results. The KZG point evaluation and the \
+         bls12-381 operations are not implemented yet.";
     CREATE2 = "HD0166", Mapped,
         "`new Contract{salt: s}` deploys at the EVM's CREATE2 address",
         "declare each child class once per network, as for create",
