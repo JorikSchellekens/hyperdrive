@@ -67,14 +67,16 @@ codes! {
         "On Starknet every transaction is sent by an account contract. tx.origin maps to that \
          account's alias.";
     VALUE = "HD0110", Mapped,
-        "msg.value is denominated in the profile's native_value token",
-        "set `native_value` in hyperdrive.toml (default: ETH on Starknet)",
-        "Starknet has no native value transfer. msg.value is the amount of the profile's \
-         native_value ERC20 that the value router moved into this contract as part of the call.";
+        "msg.value is an amount of the network's value token",
+        "no action needed; the registry admin sets the value token (ETH or STRK) once per network",
+        "Starknet has no native value. msg.value is the amount of the value token (an ERC20 named \
+         by the alias registry) that the caller approved and the contract pulled on entry \
+         (`__evm_call_value`). A call with value approves the callee, which pulls the amount; \
+         a callee that fails takes nothing. Sending value to an account is a plain transfer.";
     BALANCE = "HD0111", Mapped,
-        "balance reads the native_value token balance",
+        "balance reads the value token balance",
         "no action needed",
-        "address.balance and selfbalance() read the ERC20 balance of the native_value token.";
+        "address.balance and selfbalance() read the value token balance of the address.";
     STORAGE = "HD0120", Exact,
         "storage slot mapped through the hyperdrive storage hash",
         "",
@@ -162,30 +164,71 @@ codes! {
          success flag (try/catch, `(bool ok, ) = a.call(...)`) never observes `false`; the whole \
          transaction reverts instead. When the flag only forwards the revert, which is what solc \
          does for normal high-level calls, behaviour is identical and nothing is reported.";
-    DELEGATECALL = "HD0162", Blocked,
-        "delegatecall is not supported yet",
-        "proxies should use Starknet's replace_class upgrade path",
-        "delegatecall maps naturally to library_call_syscall, which is planned. Until then it is \
-         rejected.";
-    CREATE = "HD0163", Blocked,
-        "contract creation is not supported yet",
-        "deploy child contracts separately and pass their addresses in",
-        "create/create2 will map to deploy_syscall with hyperdrive-compiled classes. Addresses \
-         are derived differently, so CREATE2 address prediction will be mapped, not exact.";
-    SELFDESTRUCT = "HD0164", Blocked,
-        "selfdestruct has no Starknet equivalent",
-        "remove selfdestruct",
-        "Contracts cannot be removed on Starknet.";
+    DELEGATECALL = "HD0162", Mapped,
+        "delegatecall runs the target's class on this contract's storage (library call)",
+        "no action needed",
+        "delegatecall maps to library_call_syscall with the target's class hash: the target's \
+         code runs on this contract's storage with the same caller, value and address, as on the \
+         EVM. The entry point `__evm_delegatecall` only runs when armed by a delegatecall in the \
+         same storage, so it cannot be called directly to forge msg.value. Immutables are the \
+         target's, as on the EVM.";
+    CALLCODE = "HD0167", Blocked,
+        "callcode is deprecated and not supported",
+        "use delegatecall",
+        "callcode is a deprecated precursor of delegatecall with different msg.sender and \
+         msg.value rules.";
+    CREATE = "HD0163", Mapped,
+        "`new Contract` deploys the child's class declared in the alias registry",
+        "declare each child class once per network: registry.declare(selector(name), class_hash)",
+        "create maps to deploy_syscall with the hyperdrive-compiled class of the child, which the \
+         registry admin declares once per network under the contract's name. The child is \
+         registered at the address the EVM's CREATE would give it, so addresses match. Value sent \
+         along is escrowed in the registry and reaches the child before its constructor runs.";
+    PRECOMPILE = "HD0168", Blocked,
+        "this precompile is not supported",
+        "precompiles 0x01..0x07 and 0x09 are supported; the bn254 pairing (0x08) and 0x0a and up are not",
+        "hyperdrive implements ecrecover with Starknet's secp256k1 syscalls, sha256 with its \
+         sha256 syscall, ripemd160 in Cairo, identity as a copy and modexp with u256 \
+         modular arithmetic (moduli up to 32 bytes; longer ones fail at run time), and bn254 \
+         ecAdd and ecMul and blake2f in Cairo, all with the EVM's results. The bn254 pairing \
+         check, the bls12-381 operations and the KZG point evaluation \
+         have no Starknet counterpart yet.";
+    CREATE2 = "HD0166", Mapped,
+        "`new Contract{salt: s}` deploys at the EVM's CREATE2 address",
+        "declare each child class once per network, as for create",
+        "The contract embeds the EVM creation code of its children, so the init code, its hash \
+         and `type(C).creationCode` are the EVM's. The registry gives the child the alias \
+         keccak256(0xff, creator, salt, keccak256(init code))[12..], so predicted addresses \
+         (including hard-coded init code hashes for the same solc version and settings) hold. \
+         The Starknet address itself differs. Value works as for create.";
+    SELFDESTRUCT = "HD0164", Mapped,
+        "selfdestruct sends the balance and stops (EIP-6780)",
+        "no action needed, unless the contract self-destructs in the transaction that created it",
+        "Since Cancun, selfdestruct only moves the contract's balance to the beneficiary and \
+         stops; the contract and its storage stay. hyperdrive does exactly that. Only a contract \
+         created in the same transaction is deleted on the EVM, which Starknet cannot do, so \
+         that case fails the transaction ('hd: selfdestruct new contract') instead of diverging.";
     LINK_LITERAL = "HD0170", Mapped,
-        "hardcoded address becomes a link symbol",
-        "map it in hyperdrive.toml under [profile.<name>.links]",
+        "hardcoded address resolved through a link",
+        "the [links] entry in hyperdrive.toml says what the address is on Starknet",
         "Contracts at fixed Ethereum addresses (WETH, Permit2, oracles) live elsewhere on \
-         Starknet. hyperdrive turns the literal into a link symbol that the profile resolves: \
-         `translate` (compile with hyperdrive), or `native` with an `adapter`.";
+         Starknet. The literal stays a 160-bit alias, and the alias registry resolves it to the \
+         contract the link names: one compiled with hyperdrive and deployed at that alias \
+         (`translate`), or an existing Starknet contract (`native`).";
+    UNLINKED = "HD0172", Blocked,
+        "hardcoded address with no link",
+        "add it to hyperdrive.toml: [links] NAME = { evm = \"0x...\", translate = \"Contract\" }",
+        "A call to a fixed Ethereum address would reach nothing on Starknet. Say what the \
+         address is: `translate = \"Contract\"` deploys a hyperdrive-compiled contract at that \
+         alias (`deploy Contract(...) as x at NAME` in a scenario), `native = \"0x...\"` points \
+         it at an existing Starknet contract that speaks `__evm_call`.";
     LIBRARY = "HD0171", Mapped,
-        "linked library address resolved by the profile",
-        "map the library in hyperdrive.toml",
-        "External library addresses are link symbols resolved at deploy time.";
+        "linked library address resolved through the alias registry",
+        "deploy the library first; its alias is registered under the library name",
+        "An external library's address (`linkersymbol(\"path:Lib\")`) is looked up in the \
+         alias registry under the library's name. `hyperdrive run` and scenarios register \
+         every deployed contract under its name, so `deploy Lib()` before the contract that \
+         uses it.";
     CODE_INTROSPECTION = "HD0180", Blocked,
         "runtime code introspection (codecopy/codesize/data*) is not supported",
         "move constant data into storage or calldata",

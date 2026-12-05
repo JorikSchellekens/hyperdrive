@@ -69,7 +69,21 @@ pub fn setimmutable(name: felt252, v: u256) {
     write_slot('hd.immutable', name.into(), v)
 }
 
-pub fn loadimmutable(name: felt252) -> u256 {
+/// loadimmutable(name): this contract's immutable, or in a delegatecall
+/// frame the immutable of the contract whose code runs.
+pub fn loadimmutable(ref ctx: super::Ctx, name: felt252) -> u256 {
+    if ctx.code_owner == 0 {
+        return read_slot('hd.immutable', name.into());
+    }
+    let ret = starknet::syscalls::call_contract_syscall(
+        ctx.code_owner.try_into().unwrap(), selector!("__hd_immutable"), array![name].span(),
+    )
+        .unwrap_syscall();
+    u256 { low: (*ret[0]).try_into().unwrap(), high: (*ret[1]).try_into().unwrap() }
+}
+
+/// Entry point `__hd_immutable`: this contract's own immutable `name`.
+pub fn own_immutable(name: felt252) -> u256 {
     read_slot('hd.immutable', name.into())
 }
 
@@ -92,13 +106,41 @@ pub fn origin() -> u256 {
 
 /// balance(a) / selfbalance(): 0. Native value is not routed yet (HD0111),
 /// so no address holds a balance.
+/// balance(a): value-token balance of the address with alias a (HD0111)
 pub fn balance(a: u256) -> u256 {
-    let _ = a;
-    0
+    let (addr, _) = super::alias::resolve(a);
+    super::value::balance_of(addr)
 }
 
+/// selfdestruct(b) (HD0164), with Cancun semantics (EIP-6780): send this
+/// contract's whole balance to `b` without running its code; the contract
+/// and its storage stay. Halts the frame (the caller returns Halt::Stop).
+/// A contract created in the same transaction would be deleted on the EVM,
+/// which Starknet cannot do: that case fails instead of diverging.
+pub fn selfdestruct(ref ctx: super::Ctx, b: u256) {
+    super::ctx::require_not_static(ref ctx);
+    assert(!super::alias::created_this_tx(), 'hd: selfdestruct new contract');
+    let me: felt252 = starknet::get_contract_address().into();
+    let bal = super::value::balance_of(me);
+    if bal == 0 {
+        return;
+    }
+    let (to, _) = super::alias::resolve(b & 0xffffffffffffffffffffffffffffffffffffffff);
+    if to == me {
+        return;
+    }
+    assert(super::value::transfer(to, bal), 'hd: selfdestruct transfer');
+}
+
+/// linkersymbol("path:Lib"): the alias of library Lib as registered in the
+/// alias registry (0 if none). `name` is the selector of the library name.
+pub fn linkersymbol(name: felt252) -> u256 {
+    super::alias::library(name)
+}
+
+/// selfbalance(): value-token balance of this contract
 pub fn selfbalance() -> u256 {
-    0
+    super::value::balance_of(starknet::get_contract_address().into())
 }
 
 /// extcodesize(a): 1 if a is the alias of a registered hyperdrive contract,
@@ -106,11 +148,6 @@ pub fn selfbalance() -> u256 {
 pub fn extcodesize(a: u256) -> u256 {
     let (_, is_contract) = super::alias::resolve(a);
     if is_contract { 1 } else { 0 }
-}
-
-/// callvalue(): native value received (0 until the value router lands).
-pub fn callvalue() -> u256 {
-    0
 }
 
 // ---- block context (HD0151, HD0152, HD0154) -----------------------------

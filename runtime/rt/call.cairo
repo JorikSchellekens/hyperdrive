@@ -6,8 +6,15 @@
 //! same result. On Starknet today a failing callee reverts the whole
 //! transaction, which is why inspecting the success flag is reported as
 //! divergent (HD0161).
+//!
+//! A call with value moves value tokens (rt::value): to an address without
+//! code by a plain transfer, to a contract by approving it and calling its
+//! `__evm_call_value`, which pulls the amount. With too small a balance the
+//! call fails without running the callee, as on the EVM.
 
-use starknet::syscalls::call_contract_syscall;
+use starknet::SyscallResultTrait;
+use starknet::syscalls::{call_contract_syscall, get_class_hash_at_syscall, library_call_syscall};
+use super::env::{read_slot, write_slot};
 use super::bytes;
 use super::ctx::{self, Ctx};
 use super::memory::{self, off32};
@@ -16,20 +23,23 @@ use super::memory::{self, off32};
 pub fn call(ref ctx: Ctx, g: u256, a: u256, v: u256, i: u256, isz: u256, o: u256, osz: u256) -> u256 {
     let _ = g;
     if v != 0 {
-        // Transferring value: no address holds a balance (HD0111), so the
-        // EVM fails the call before running the callee.
-        expand(ref ctx, i, isz, o, osz);
-        ctx.returndata = bytes::empty();
-        return 0;
+        // Value in a static frame is an exceptional halt of this frame.
+        ctx::require_not_static(ref ctx);
+        let me: felt252 = starknet::get_contract_address().into();
+        if super::value::balance_of(me) < v {
+            expand(ref ctx, i, isz, o, osz);
+            ctx.returndata = bytes::empty();
+            return 0;
+        }
     }
     let is_static = ctx.is_static;
-    invoke(ref ctx, a, i, isz, o, osz, is_static)
+    invoke(ref ctx, a, v, i, isz, o, osz, is_static)
 }
 
 /// staticcall(g, a, in, insize, out, outsize) -> success
 pub fn staticcall(ref ctx: Ctx, g: u256, a: u256, i: u256, isz: u256, o: u256, osz: u256) -> u256 {
     let _ = g;
-    invoke(ref ctx, a, i, isz, o, osz, true)
+    invoke(ref ctx, a, 0, i, isz, o, osz, true)
 }
 
 fn expand(ref ctx: Ctx, i: u256, isz: u256, o: u256, osz: u256) {
@@ -41,25 +51,76 @@ fn expand(ref ctx: Ctx, i: u256, isz: u256, o: u256, osz: u256) {
     }
 }
 
-fn invoke(ref ctx: Ctx, a: u256, i: u256, isz: u256, o: u256, osz: u256, is_static: bool) -> u256 {
+fn invoke(ref ctx: Ctx, a: u256, v: u256, i: u256, isz: u256, o: u256, osz: u256, is_static: bool) -> u256 {
     expand(ref ctx, i, isz, o, osz);
     let input = ctx::read(ref ctx, i, isz);
     let target = a & 0xffffffffffffffffffffffffffffffffffffffff;
     if target != 0 && target <= 0x11 {
-        core::panics::panic(array!['hd: precompile unsupported', target.low.into()]);
+        if v != 0 {
+            core::panics::panic(array!['hd: value to a precompile']);
+        }
+        match super::precompile::run(target, @input) {
+            Some(out) => {
+                set_returndata(ref ctx, out, o, osz);
+                return 1;
+            },
+            None => {
+                ctx.returndata = bytes::empty();
+                return 0;
+            },
+        }
     }
-    let (addr, is_contract) = super::alias::resolve(target);
+    let (addr, is_contract, adapter) = super::alias::resolve_adapter(target);
+    if adapter != 0 {
+        // A native Cairo contract behind a link: run its adapter here
+        // (library call), so the native contract sees this contract as caller.
+        if v != 0 {
+            core::panics::panic(array!['hd: value to a native link']);
+        }
+        let enc = bytes::to_felts(@input);
+        let mut args = array![addr, enc.len().into()];
+        args.append_span(enc.span());
+        let (ok, data) = decode(library_call_syscall(adapter.try_into().unwrap(), selector!("__evm_adapt"), args.span()));
+        set_returndata(ref ctx, data, o, osz);
+        return if ok { 1 } else { 0 };
+    }
     if !is_contract {
         // An address without code: the EVM call succeeds with no data.
         ctx.returndata = bytes::empty();
+        if v != 0 {
+            return if super::value::transfer(addr, v) { 1 } else { 0 };
+        }
         return 0_u256 + 1;
     }
-    let sel = if is_static { selector!("__evm_staticcall") } else { selector!("__evm_call") };
+    let sel = if is_static {
+        selector!("__evm_staticcall")
+    } else if v != 0 {
+        assert(super::value::approve(addr, v), 'hd: approve failed');
+        selector!("__evm_call_value")
+    } else {
+        selector!("__evm_call")
+    };
     // Serialized `calldata: Span<felt252>` argument: [n, len, chunks...].
     let enc = bytes::to_felts(@input);
     let mut args = array![enc.len().into()];
     args.append_span(enc.span());
-    let (ok, data) = match call_contract_syscall(addr.try_into().unwrap(), sel, args.span()) {
+    if v != 0 {
+        args.append(v.low.into());
+        args.append(v.high.into());
+    }
+    let (ok, data) = decode(call_contract_syscall(addr.try_into().unwrap(), sel, args.span()));
+    if !ok && v != 0 {
+        // The callee did not take the value: withdraw the approval.
+        super::value::approve(addr, 0);
+    }
+    set_returndata(ref ctx, data, o, osz);
+    if ok { 1 } else { 0 }
+}
+
+/// A callee's result: success and return data, or failure and its revert
+/// data (`['hd_revert', len, chunks...]`; other panics carry none).
+fn decode(r: starknet::SyscallResult<Span<felt252>>) -> (bool, bytes::Bytes) {
+    match r {
         // Return value of type Span<felt252>: [n, len, chunks...].
         Ok(ret) => (true, bytes::from_felts(ret.slice(1, ret.len() - 1))),
         Err(panic) => {
@@ -70,11 +131,74 @@ fn invoke(ref ctx: Ctx, a: u256, i: u256, isz: u256, o: u256, osz: u256, is_stat
                 (false, bytes::empty())
             }
         },
-    };
+    }
+}
+
+/// returndata := data; memory[o..o+min(osz, len)] := data
+fn set_returndata(ref ctx: Ctx, data: bytes::Bytes, o: u256, osz: u256) {
     ctx.returndata = data;
     let n = if osz < ctx.returndata.len.into() { off32(osz) } else { ctx.returndata.len };
     if n > 0 {
         memory::copy_from_bytes(ref ctx.mem, off32(o), @ctx.returndata, 0, n);
     }
+}
+
+// ---- delegatecall (HD0162) ----------------------------------------------
+//
+// delegatecall runs the target's code on this contract's storage, keeping
+// caller, value and the static flag: `library_call_syscall` with the
+// target's class, entering `__evm_delegatecall`. That entry point is public,
+// so a one-shot flag in the *executing* storage proves the entry came from
+// a delegatecall of this contract: armed right before the library call and
+// cleared right after (and by the entry itself). A direct external call
+// runs on the target's own storage, where the flag is never armed, and is
+// refused; so nobody can forge msg.value through it.
+
+const NS_DELEGATE: felt252 = 'hd.delegate';
+
+/// delegatecall(g, a, in, insize, out, outsize) -> success
+pub fn delegatecall(ref ctx: Ctx, g: u256, a: u256, i: u256, isz: u256, o: u256, osz: u256) -> u256 {
+    let _ = g;
+    expand(ref ctx, i, isz, o, osz);
+    let input = ctx::read(ref ctx, i, isz);
+    let target = a & 0xffffffffffffffffffffffffffffffffffffffff;
+    if target != 0 && target <= 0x11 {
+        match super::precompile::run(target, @input) {
+            Some(out) => {
+                set_returndata(ref ctx, out, o, osz);
+                return 1;
+            },
+            None => {
+                ctx.returndata = bytes::empty();
+                return 0;
+            },
+        }
+    }
+    let (addr, is_contract) = super::alias::resolve(target);
+    if !is_contract {
+        // No code: the EVM delegatecall succeeds with no data.
+        ctx.returndata = bytes::empty();
+        return 1;
+    }
+    let class = get_class_hash_at_syscall(addr.try_into().unwrap()).unwrap_syscall();
+    write_slot(NS_DELEGATE, 0, 1);
+    write_slot(NS_DELEGATE, 1, ctx.value);
+    write_slot(NS_DELEGATE, 2, if ctx.is_static { 1 } else { 0 });
+    write_slot(NS_DELEGATE, 3, addr.into());
+    let enc = bytes::to_felts(@input);
+    let mut args = array![enc.len().into()];
+    args.append_span(enc.span());
+    let (ok, data) = decode(library_call_syscall(class, selector!("__evm_delegatecall"), args.span()));
+    write_slot(NS_DELEGATE, 0, 0);
+    set_returndata(ref ctx, data, o, osz);
     if ok { 1 } else { 0 }
+}
+
+/// Entry of `__evm_delegatecall`: (value, is_static, code owner) of the
+/// delegating frame. Panics unless armed by `delegatecall` in this storage.
+pub fn delegate_entry() -> (u256, bool, felt252) {
+    assert(read_slot(NS_DELEGATE, 0) == 1, 'hd: not a delegatecall');
+    write_slot(NS_DELEGATE, 0, 0);
+    let owner = read_slot(NS_DELEGATE, 3);
+    (read_slot(NS_DELEGATE, 1), read_slot(NS_DELEGATE, 2) == 1, owner.try_into().unwrap())
 }

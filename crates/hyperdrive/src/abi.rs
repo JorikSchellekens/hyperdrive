@@ -12,6 +12,32 @@ use anyhow::{Result, anyhow, bail};
 /// value is a valid Ethereum address and a valid Starknet address.
 pub const ACCOUNTS: &[(&str, u128)] = &[("alice", 0xA11CE), ("bob", 0xB0B), ("carol", 0xCA401), ("dave", 0xDA5E)];
 
+/// Test accounts controlled by an Ethereum key: on Starknet they live at
+/// their own number and claim their Ethereum address as alias (registry
+/// `claim`), so `msg.sender` is the Ethereum address on both chains.
+pub const ETH_ACCOUNTS: &[(&str, u128)] = &[("erin", 0xE41)];
+
+/// The deterministic test key of an Ethereum-key account.
+pub fn eth_key(name: &str) -> k256::ecdsa::SigningKey {
+    let secret = alloy_primitives::keccak256(format!("hyperdrive test account {name}"));
+    k256::ecdsa::SigningKey::from_slice(secret.as_slice()).expect("valid test key")
+}
+
+pub fn eth_address(key: &k256::ecdsa::SigningKey) -> Address {
+    let point = key.verifying_key().to_encoded_point(false);
+    Address::from_slice(&alloy_primitives::keccak256(&point.as_bytes()[1..])[12..])
+}
+
+/// `personal_sign` of a Starknet address (32 big-endian bytes): (r, s, y_parity).
+pub fn sign_claim(key: &k256::ecdsa::SigningKey, starknet: u128) -> ([u8; 32], [u8; 32], bool) {
+    let mut msg = b"\x19Ethereum Signed Message:\n32".to_vec();
+    msg.extend_from_slice(&U256::from(starknet).to_be_bytes::<32>());
+    let hash = alloy_primitives::keccak256(&msg);
+    let (sig, rec) = key.sign_prehash_recoverable(hash.as_slice()).expect("signing");
+    let (r, s) = sig.split_bytes();
+    (r.into(), s.into(), rec.is_y_odd())
+}
+
 /// Name <-> 160-bit address table: the test accounts plus deployed instances.
 #[derive(Clone)]
 pub struct Names {
@@ -20,7 +46,9 @@ pub struct Names {
 
 impl Default for Names {
     fn default() -> Self {
-        Names { entries: ACCOUNTS.iter().map(|(n, a)| (n.to_string(), small(*a))).collect() }
+        let mut entries: Vec<_> = ACCOUNTS.iter().map(|(n, a)| (n.to_string(), small(*a))).collect();
+        entries.extend(ETH_ACCOUNTS.iter().map(|(n, _)| (n.to_string(), eth_address(&eth_key(n)))));
+        Names { entries }
     }
 }
 
@@ -54,8 +82,11 @@ impl Names {
 
     /// Starknet address of an account name: test accounts live at their own number.
     pub fn account(&self, name: &str) -> Result<u128> {
+        if let Some((_, sn)) = ETH_ACCOUNTS.iter().find(|(n, _)| *n == name) {
+            return Ok(*sn);
+        }
         if !name.starts_with("0x") && !ACCOUNTS.iter().any(|(n, _)| *n == name) && self.contains(name) {
-            bail!("`{name}` is a contract; calls are sent from accounts (alice, bob, carol, dave or 0x...)");
+            bail!("`{name}` is a contract; calls are sent from accounts (alice, bob, carol, dave, erin or 0x...)");
         }
         let a = self.get(name)?;
         let v = U256::from_be_slice(a.as_slice());
@@ -101,6 +132,30 @@ fn coerce(ty: &DynSolType, s: &str, names: &Names) -> Result<DynSolValue> {
         return Ok(DynSolValue::Address(names.get(s)?));
     }
     ty.coerce_str(s.trim_matches('"')).map_err(|e| anyhow!("`{s}` is not a valid {ty}: {e}"))
+}
+
+/// Every test account starts with this much value (100 ether), on both chains.
+pub const FUNDING: u128 = 100_000_000_000_000_000_000;
+
+/// Take the value out of `name{value: 1 ether}(args)`. Units: wei (default),
+/// gwei, ether.
+pub fn split_value(text: &str) -> Result<(String, U256)> {
+    let (Some(open), Some(close)) = (text.find('{'), text.find('}')) else { return Ok((text.to_string(), U256::ZERO)) };
+    if close < open || text[..open].contains('(') {
+        return Ok((text.to_string(), U256::ZERO));
+    }
+    let inner = text[open + 1..close].trim();
+    let amount = inner.strip_prefix("value").map(str::trim_start).and_then(|r| r.strip_prefix(':')).map(str::trim);
+    let amount = amount.ok_or_else(|| anyhow!("expected `{{value: <amount>}}`, got `{{{inner}}}`"))?;
+    let (num, unit) = amount.split_once(' ').map(|(n, u)| (n.trim(), u.trim())).unwrap_or((amount, "wei"));
+    let scale = match unit {
+        "wei" => U256::from(1),
+        "gwei" => U256::from(1_000_000_000u64),
+        "ether" => U256::from(1_000_000_000_000_000_000u64),
+        u => bail!("unknown unit `{u}`; use wei, gwei or ether"),
+    };
+    let n = U256::from_str_radix(num, 10).map_err(|_| anyhow!("bad amount `{num}`"))?;
+    Ok((format!("{}{}", &text[..open], &text[close + 1..]), n * scale))
 }
 
 /// Split `name(args)` into the name and its argument list.
@@ -259,4 +314,28 @@ pub fn fmt_event(abis: &[&JsonAbi], topics: &[[u8; 32]], data: &[u8], names: &Na
         }
     }
     format!("log(topics: {}, data: 0x{})", topics.len(), hex(data))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn values() {
+        assert_eq!(split_value("deposit{value: 2 ether}()").unwrap(), ("deposit()".into(), U256::from(2_000_000_000_000_000_000u128)));
+        assert_eq!(split_value("f(1)").unwrap(), ("f(1)".into(), U256::ZERO));
+        assert_eq!(split_value("f{value: 7}(1)").unwrap(), ("f(1)".into(), U256::from(7)));
+        assert!(split_value("f{gas: 7}()").is_err());
+    }
+
+    #[test]
+    fn claim_signature_recovers_to_the_eth_address() {
+        let key = eth_key("erin");
+        let (r, s, y) = sign_claim(&key, 0xE41);
+        let mut msg = b"\x19Ethereum Signed Message:\n32".to_vec();
+        msg.extend_from_slice(&U256::from(0xE41u64).to_be_bytes::<32>());
+        let hash = alloy_primitives::keccak256(&msg);
+        let sig = alloy_primitives::Signature::new(U256::from_be_bytes(r), U256::from_be_bytes(s), y);
+        assert_eq!(sig.recover_address_from_prehash(&hash).unwrap(), eth_address(&key));
+    }
 }

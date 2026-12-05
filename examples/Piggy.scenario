@@ -1,0 +1,24 @@
+# Native value as the value token: every account starts with 100 ether on
+# both chains, and balances are compared at the end.
+deploy Piggy() as piggy
+deposit{value: 2 ether}()
+bob: deposit{value: 5 gwei}()
+deposits(alice)
+total()
+withdraw(500000000000000000)           # half an ether back to alice
+withdraw(3000000000000000000)          # more than deposited
+balanceOf(alice)
+total{value: 1}()                      # not payable: reverts
+withdraw{value: 1}(1)                  # not payable: reverts
+
+deploy Payee() as payee
+piggy.forward{value: 3 gwei}(payee)
+payee.received()
+piggy.balanceOf(payee)
+deploy Refuser() as refuser
+piggy.forward{value: 3}(refuser)       # refuser has no receive: reverts
+piggy.forward{value: 4}(dave)          # to an account: plain transfer
+
+erin: piggy.deposit{value: 9 ether}()  # Ethereum-key account
+erin: piggy.withdraw(4000000000000000000)
+piggy.total()

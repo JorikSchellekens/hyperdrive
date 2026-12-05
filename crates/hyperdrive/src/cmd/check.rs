@@ -145,7 +145,9 @@ fn compact(unit: &Unit, report: &Report) {
             let extra = if acked {
                 format!("\"{}\"", f.acknowledged.as_deref().unwrap_or(""))
             } else {
-                location(unit, f)
+                let links: std::collections::BTreeSet<_> = fs.iter().filter_map(|f| f.link.as_deref()).collect();
+                let l = links.into_iter().collect::<Vec<_>>().join(", ");
+                if l.is_empty() { location(unit, f) } else { format!("{}  (link {l})", location(unit, f)) }
             };
             eprintln!(
                 "  {}  {:<58} {:>3}x  {}",

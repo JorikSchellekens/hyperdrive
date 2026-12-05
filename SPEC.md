@@ -97,8 +97,10 @@ between a 160-bit alias and a Starknet address, for `caller`, `address`,
   the deployer's hyperdrive deployments. The constructor takes the registry
   address as its first argument and registers itself.
 - Unregistered Starknet addresses (accounts) use their low 160 bits.
-  Planned: accounts controlled by an Ethereum key register their real
-  Ethereum address after a signature check.
+- Accounts controlled by an Ethereum key `claim` their real Ethereum
+  address: the registry checks an EIP-191 `personal_sign` signature over the
+  account's Starknet address (`verify_eth_signature`). Claimed aliases
+  resolve to the account and count as having no code.
 - Assumption A-ALIAS: aliases are unique (the registry refuses duplicates).
 
 ### Calls (implemented)
@@ -109,19 +111,95 @@ into a failure of that frame. Calls to addresses without code succeed with
 no data, and `extcodesize` is 1 exactly for registered contracts, as on the
 EVM. A failing callee returns 0 locally, as on the EVM; on Starknet today it
 reverts the transaction, so inspecting the success flag is HD0161.
-`delegatecall`, `create` and precompiles are not supported yet.
+Precompiles ecrecover (0x01, Starknet's secp256k1 syscalls), sha256 (0x02,
+its sha256 syscall), ripemd160 (0x03, in Cairo), identity (0x04) and
+modexp (0x05, u256 modular arithmetic; moduli over 32 bytes fail at run
+time), and bn254 ecAdd (0x06) and ecMul (0x07) (affine arithmetic in Cairo;
+invalid points make the call fail, as on the EVM) and blake2f (0x09, in
+Cairo) give the EVM's results
+and are exact (also through delegatecall);
+the others are blocked (HD0168). `selfdestruct` (HD0164) has Cancun
+semantics (EIP-6780): the balance moves to the beneficiary and the frame
+stops; a contract created in the same transaction (its creation tx hash is
+recorded) would be deleted on the EVM, which Starknet cannot do, so that
+case fails the transaction. `callcode` (HD0167, deprecated since
+EIP-7 and unreachable from Solidity outside assembly) is not supported. External library addresses (`linkersymbol`, HD0171)
+resolve through the registry by library name. `block.chainid` is the
+Starknet chain id; the local runner and revm both use `'SN_LOCAL'` so
+EIP-712 domains agree in `diff`.
 
-### Links
-Address literals and immutables that flow into call targets become link
-symbols. The profile resolves each one as `translate` (compile with hyperdrive),
-`native` plus `adapter` (generated ABI shim, tested, not proven) or
-leaves it unresolved, which is a build error.
+`delegatecall` (implemented) runs the target's class on this contract's
+storage with `library_call_syscall`, entering `__evm_delegatecall`, so
+caller, `address()`, `msg.value` and the static flag carry over as on the
+EVM. That entry point refuses to run unless a one-shot flag is armed in the
+executing storage, which only a delegatecall of that contract does (armed
+right before the library call, cleared right after and at entry); a direct
+external call cannot forge `msg.value` through it. Immutables in the
+delegated frame are the target's, as on the EVM where they are part of its
+code: the frame records the target's address and reads them through its
+`__hd_immutable` entry point.
 
-### Value
-No address holds native value: `callvalue`, `balance` and `selfbalance`
-are 0, and a call carrying value fails, which is exactly the EVM's
-behaviour in a world without balances. Planned: map `msg.value` to a
-configured ERC20 (`native_value`) through a value router.
+`create` and `create2` (implemented, rt/create.cairo): each contract
+embeds the EVM creation code of the contracts it creates, so `datacopy` of
+a child object yields the EVM's bytes and init code, its hash and
+`type(C).creationCode` match the EVM. `create` deploys the class the
+registry admin declared for that name (`declare`) with the bytes after the
+code as constructor arguments, and returns the child's alias: for CREATE
+`keccak(rlp([creator, nonce]))[12..]` with contract nonces from 1
+(EIP-161), for CREATE2 `keccak(0xff ++ creator ++ salt ++
+keccak(init code))[12..]`, computed by the registry so no contract can pick
+its child's alias. A reverting constructor or a taken address makes
+`create` return 0 with the revert data, and the creator's nonce still
+advances, as on the EVM. Value (`new C{value: v}`) is escrowed in the
+registry (`fund_create`) and moved to the child when it registers, before
+its constructor runs, so `msg.value` and the child's balance are the EVM's;
+a failed creation refunds it, and too small a balance fails before the nonce
+advances. The registry emits `Registered` for every contract,
+which the runner uses to adopt created children as instances.
+
+### Links (implemented)
+An address literal used as a call target (HD0170) must be named in
+`hyperdrive.toml`, otherwise the build stops (HD0172):
+
+```toml
+[links]
+FEED = { evm = "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419", translate = "PriceFeed" }
+```
+
+The literal stays a 160-bit alias; the registry resolves it. `translate`:
+the registry admin calls `pin(deployer, alias)` and the deployer's next
+contract gets that alias (scenario: `deploy PriceFeed(...) at FEED`; the EVM
+side moves the contract there, like Foundry's `deployCodeTo`). `native`:
+`link(alias, starknet_address)` for an existing contract that speaks
+`__evm_call`, or, with `adapter = "IFace"`, an existing Cairo contract
+called through a generated adapter (tested, not proven). The adapter is a
+class the calling contract runs with `library_call_syscall`, so the native
+contract sees the calling contract as caller; it decodes the EVM calldata
+of an interface function, calls the snake_case Cairo entry point
+(`balanceOf` -> `balance_of`) and ABI-encodes the result. Types: uint8 to
+uint256, bool, address (aliases map to Starknet addresses both ways). The
+registry admin calls `link(alias, native)` and `set_adapter(alias, class)`.
+Native links have no EVM twin, so `diff` refuses them; `hyperdrive run`
+exercises them (locally `native = "$value_token"` is the runner's token).
+`build` prints the registry calls and ASSUMPTIONS.md lists each link.
+
+### Value (implemented)
+The registry admin sets the network's value token once (`set_value_token`:
+ETH or STRK; the local runner deploys `HdValue`, a minimal ERC20). Value
+moves by pull, so a failing callee takes nothing, as on the EVM:
+
+- An external call with value: the account approves the contract, then
+  calls `__evm_call_value(calldata, value)`, which `transfer_from`s the
+  amount before running with `callvalue = value`.
+- `call` with value from a contract: fails without running the callee if
+  the balance is too small; to an address without code it is a plain
+  `transfer`; otherwise it approves the callee and calls its
+  `__evm_call_value`. Value in a static frame halts that frame.
+- `balance(a)` and `selfbalance()` read the token balance.
+
+Without a value token every balance is 0 and every value transfer fails.
+`diff` and `test` fund each test account with 100 ether on both chains and
+compare every balance at the end.
 
 ### Two ABIs
 Each compiled contract exposes `__evm_call(calldata)` (raw EVM ABI, for
@@ -140,8 +218,28 @@ parser, the Cairo-Core printer, the Cairo compiler, the runtime library's
 conformance to its specs (tested, and specified in Lean over time), the
 Sierra-to-CASM compiler and the Starknet OS.
 
-Until M6 lands, this is checked by differential testing against revm, not
-proven.
+What is proved (proofs/, Lean 4 core, no Mathlib, no `sorry`):
+
+- `lower_correct`: for every Yul statement execution (big-step, relational,
+  arguments right to left), its Cairo-Core lowering has an execution from
+  any environment agreeing on Yul's variables, ending in the same state with
+  a corresponding outcome (normal, break, continue, leave, halt). Builtins
+  and calls are an oracle shared by both sides, so the result holds for any
+  meaning of sstore, call, keccak256 and so on.
+- `call_correct`: the same for function bodies (return variables, `leave`).
+- `program_correct`: whole programs of user functions over any builtin
+  semantics, at every call depth.
+
+The lowering in Lean (`Hyperdrive.lowerS`) mirrors crates/hd-lower rule by
+rule, including the continue-wrapper (`let stop = loop { body; break false };
+if stop { break }`) used for loops whose body contains `continue`, since a
+Cairo `continue` would skip the `post` block. Name mangling, ANF temporaries
+and `?` propagation live in the trusted printer. The runtime builtins'
+agreement with the EVM is tested against revm, not proved.
+
+`hyperdrive prove` builds the embedded proof with `lake`, rejects `sorry` and
+non-standard axioms, and with a contract writes out/<Name>/CERTIFICATE.md:
+theorems, axioms, environment hypotheses, what is tested and what is trusted.
 
 ## 6. Developer experience
 
@@ -195,6 +293,35 @@ proofs/               Lean 4 project: semantics, lowering, theorems
 - [x] M3 lowering + runtime, `build`, `run`
 - [x] M4 contracts: storage, events, constructor; `diff` and `test` vs revm
       (try: `hyperdrive test examples`)
-- [~] M5 environment mapping: aliases and external calls done
-      (try: `hyperdrive test examples/Bank.scenario`); links and value pending
-- [ ] M6 Lean: Yul semantics, Cairo-Core semantics, lowering proof, `prove`
+- [x] M5 environment mapping: aliases, Ethereum-key accounts, external
+      calls, delegatecall, create, links (translated and native with
+      adapters), value (try: `hyperdrive test examples`,
+      `hyperdrive run examples/Wallet.sol "fund{value: 5}()" "holdings()"`)
+- [x] M6 Lean: Yul semantics, Cairo-Core semantics, lowering proof, `prove`
+      (try: `hyperdrive prove examples/Token.sol`)
+- [x] M7 real code: precompiles, `create2` at the EVM's addresses,
+      immutables under delegatecall, `new` with value, `selfdestruct`,
+      library linking, symlinked dependencies,
+      signed EIP-2612 permits in scenarios (`erin signs token.permit(...)`);
+      unmodified OpenZeppelin v5.1.0 ERC20 (Burnable, Permit, Ownable) and
+      ERC721 (Enumerable, URIStorage, AccessControl) match the EVM
+      (try: `scripts/fetch-oz.sh && hyperdrive test tests/oz`)
+- [x] M8a runtime proofs, word arithmetic: rt/word.cairo transcribed in
+      proofs/Hyperdrive/Word.lean and proved equal to the Yellow Paper
+      definitions (sub, not, slt, sdiv, smod, exp, addmod, shl, shr, sar,
+      byte, signextend); checked by `prove` and listed in certificates
+      (try: `hyperdrive prove`)
+- [x] M8b runtime proofs, memory: rt/memory.cairo's chunked mload and
+      mstore proved to read and write exactly the EVM's bytes at every
+      offset (proofs/Hyperdrive/Memory.lean)
+- [x] M8c runtime proofs, byte copies: mstore8 and copy_from_bytes
+      (calldatacopy, codecopy, returndatacopy, mcopy), aligned fast path
+      included, write exactly the source bytes
+- [x] M8d runtime proofs, keccak and storage: keccak256 hands the syscall
+      exactly memory[p..p+n] and returns the big-endian digest; sload/sstore
+      (and the transient and internal namespaces) behave as the EVM's word
+      map, under Poseidon collision resistance (Keccak.lean, Storage.lean)
+- [x] M8e runtime proofs, boundaries: calldata, returndata, revert data
+      and event data cross a Starknet call as exactly the sender's bytes
+      (Boundary.lean)
+- [ ] M8f runtime proofs: call frames and rollback, create, the registry

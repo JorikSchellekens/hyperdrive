@@ -9,7 +9,14 @@
 //! from alice                          # default sender (optional line)
 //! transfer(bob, 100)                  # call the last deployed instance
 //! bob: token.transfer(vault, 30)      # explicit sender and instance
+//! deposit{value: 1 ether}()           # attach value (wei, gwei, ether)
+//! deploy Feed() at FEED               # place at a [links] address
+//! erin: deposit{value: 5}()           # erin signs with an Ethereum key
 //! ```
+//!
+//! Besides returns, reverts and events, the final storage of every
+//! instance and the value balance of every account and instance are
+//! compared with the EVM.
 //!
 //! Each scenario runs on solc's optimized and unoptimized Yul, so both the
 //! inlined and the function-heavy shapes of the lowering are exercised.

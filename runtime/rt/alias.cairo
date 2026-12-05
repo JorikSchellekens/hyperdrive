@@ -14,25 +14,78 @@ use super::env::{read_slot, write_slot};
 const NS: felt252 = 'hd.alias';
 const SLOT_REGISTRY: u256 = 0;
 const SLOT_SELF: u256 = 1;
+const SLOT_VALUE_TOKEN: u256 = 2;
+const SLOT_SALT: u256 = 3;
+/// Hash of the transaction that created this contract (for EIP-6780).
+const SLOT_CREATED_IN: u256 = 4;
 const LOW160: u256 = 0xffffffffffffffffffffffffffffffffffffffff;
 
 /// Constructor hook: remember the registry and obtain this contract's alias.
-pub fn init(registry: felt252, deployer: felt252) {
+/// Returns the value the creator sent along (`new C{value: v}`), already
+/// moved to this contract: the constructor's `msg.value`.
+pub fn init(registry: felt252, deployer: felt252) -> u256 {
     write_slot(NS, SLOT_REGISTRY, registry.into());
+    let tx: felt252 = starknet::get_execution_info().tx_info.transaction_hash;
+    write_slot(NS, SLOT_CREATED_IN, tx.into());
     if registry == 0 {
         // No registry (standalone deployment): fall back to the low bits.
         let me: felt252 = get_contract_address().into();
         write_slot(NS, SLOT_SELF, low160(me));
-        return;
+        return 0;
     }
     let ret = call_contract_syscall(
         registry.try_into().unwrap(), selector!("register"), array![deployer].span(),
     )
         .unwrap_syscall();
     write_slot(NS, SLOT_SELF, u256 { low: (*ret[0]).try_into().unwrap(), high: (*ret[1]).try_into().unwrap() });
+    let tok = call_contract_syscall(registry.try_into().unwrap(), selector!("value_token"), array![].span())
+        .unwrap_syscall();
+    write_slot(NS, SLOT_VALUE_TOKEN, (*tok[0]).into());
+    u256 { low: (*ret[2]).try_into().unwrap(), high: (*ret[3]).try_into().unwrap() }
 }
 
-fn registry() -> felt252 {
+/// Was this contract created by the current transaction?
+pub fn created_this_tx() -> bool {
+    let tx: felt252 = starknet::get_execution_info().tx_info.transaction_hash;
+    read_slot(NS, SLOT_CREATED_IN) == tx.into()
+}
+
+/// Class hash declared in the registry for Solidity contract `name`
+/// (its selector), or 0.
+pub fn class_of(name: felt252) -> felt252 {
+    let reg = registry();
+    if reg == 0 {
+        return 0;
+    }
+    let ret = call_contract_syscall(reg.try_into().unwrap(), selector!("class_of"), array![name].span())
+        .unwrap_syscall();
+    *ret[0]
+}
+
+/// Alias of the library registered under `name` (its selector), or 0.
+pub fn library(name: felt252) -> u256 {
+    let reg = registry();
+    if reg == 0 {
+        return 0;
+    }
+    let ret = call_contract_syscall(reg.try_into().unwrap(), selector!("library"), array![name].span())
+        .unwrap_syscall();
+    u256 { low: (*ret[0]).try_into().unwrap(), high: (*ret[1]).try_into().unwrap() }
+}
+
+/// A fresh deployment salt for each contract this contract creates.
+pub fn next_salt() -> felt252 {
+    let s = read_slot(NS, SLOT_SALT) + 1;
+    write_slot(NS, SLOT_SALT, s);
+    s.try_into().unwrap()
+}
+
+/// The network's value token (rt::value), or 0 for none.
+pub fn value_token() -> felt252 {
+    read_slot(NS, SLOT_VALUE_TOKEN).try_into().unwrap()
+}
+
+pub fn registry() -> felt252 {
     read_slot(NS, SLOT_REGISTRY).try_into().unwrap()
 }
 
@@ -60,12 +113,19 @@ pub fn alias_of(a: felt252) -> u256 {
     if r == 0 { low160(a) } else { r }
 }
 
-/// Starknet address of an alias, and whether it is a registered contract.
-/// Unregistered aliases are taken to be account addresses as-is.
+/// Starknet address of an alias, and whether it is a contract. Accounts
+/// that claimed an Ethereum address resolve to their Starknet address;
+/// unregistered aliases are taken to be account addresses as-is.
 pub fn resolve(alias: u256) -> (felt252, bool) {
+    let (a, c, _) = resolve_adapter(alias);
+    (a, c)
+}
+
+/// `resolve`, plus the adapter class of a native link (0 if none).
+pub fn resolve_adapter(alias: u256) -> (felt252, bool, felt252) {
     let a = alias & LOW160;
     if a == self_alias() {
-        return (get_contract_address().into(), true);
+        return (get_contract_address().into(), true, 0);
     }
     let reg = registry();
     if reg != 0 {
@@ -75,8 +135,8 @@ pub fn resolve(alias: u256) -> (felt252, bool) {
             .unwrap_syscall();
         let r = *ret[0];
         if r != 0 {
-            return (r, true);
+            return (r, *ret[1] != 0, *ret[2]);
         }
     }
-    (a.try_into().unwrap(), false)
+    (a.try_into().unwrap(), false, 0)
 }

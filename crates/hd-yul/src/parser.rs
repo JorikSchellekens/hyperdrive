@@ -282,11 +282,9 @@ impl Parser {
                 let value = parse_number(&text).ok_or_else(|| Error::at(t.start as usize, format!("invalid number `{text}`")))?;
                 Ok(Expr::Lit(Literal { value, kind: LitKind::Number, text, loc }))
             }
-            Tok::Str(bytes) => Ok(Expr::Lit(Literal {
-                value: left_aligned(&bytes).ok_or_else(|| Error::at(t.start as usize, "string literal longer than 32 bytes"))?,
-                kind: LitKind::String,
-                text: t.text,
-                loc,
+            Tok::Str(bytes) => Ok(Expr::Lit(match left_aligned(&bytes) {
+                Some(value) => Literal { value, kind: LitKind::String, text: t.text, loc },
+                None => Literal { value: U256::ZERO, kind: LitKind::LongString, text: t.text, loc },
             })),
             Tok::Hex(bytes) => Ok(Expr::Lit(Literal {
                 value: left_aligned(&bytes).ok_or_else(|| Error::at(t.start as usize, "hex literal longer than 32 bytes"))?,

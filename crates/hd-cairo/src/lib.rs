@@ -6,4 +6,4 @@ pub mod run;
 pub mod toolchain;
 
 pub use compile::{Compiled, ContractArtifacts, Project, compile, contract_class};
-pub use run::{CallResult, Chain, Event, Outcome};
+pub use run::{CallResult, Chain, Event, Outcome, selector};

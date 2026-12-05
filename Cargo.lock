@@ -2727,8 +2727,10 @@ dependencies = [
  "hd-solc",
  "hd-yul",
  "indicatif",
+ "k256",
  "owo-colors",
  "serde_json",
+ "sha2 0.10.9",
  "starknet-types-core",
 ]
 
@@ -3061,6 +3063,7 @@ dependencies = [
  "elliptic-curve",
  "once_cell",
  "sha2 0.10.9",
+ "signature",
 ]
 
 [[package]]

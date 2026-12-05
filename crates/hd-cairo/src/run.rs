@@ -80,6 +80,8 @@ pub struct Chain {
     pub classes: Vec<Felt252>,
     /// The HdRegistry every deployed contract registers its alias with.
     pub registry: Felt252,
+    /// HdValue, the ERC20 standing in for native value (registry `value_token`).
+    pub value_token: Felt252,
     pub timestamp: u64,
     pub number: u64,
     tx: u64,
@@ -87,7 +89,24 @@ pub struct Chain {
 
 const GAS: usize = 4_000_000_000;
 
-fn selector(name: &str) -> Felt252 {
+/// A big-endian word as the (low, high) halves of a u256.
+fn split_word(w: [u8; 32]) -> (Felt252, Felt252) {
+    let hi = u128::from_be_bytes(w[..16].try_into().unwrap());
+    let lo = u128::from_be_bytes(w[16..].try_into().unwrap());
+    (Felt252::from(lo), Felt252::from(hi))
+}
+
+/// A 160-bit alias as the (low, high) halves of a u256.
+fn split_alias(a: [u8; 20]) -> (Felt252, Felt252) {
+    let mut w = [0u8; 32];
+    w[12..].copy_from_slice(&a);
+    let hi = u128::from_be_bytes(w[..16].try_into().unwrap());
+    let lo = u128::from_be_bytes(w[16..].try_into().unwrap());
+    (Felt252::from(lo), Felt252::from(hi))
+}
+
+/// Starknet selector of a name (`selector!` in Cairo).
+pub fn selector(name: &str) -> Felt252 {
     Felt252::from(cairo_lang_starknet_classes::keccak::starknet_keccak(name.as_bytes()))
 }
 
@@ -109,6 +128,7 @@ impl Chain {
             state: StarknetState::default(),
             classes: Vec::new(),
             registry: Felt252::ZERO,
+            value_token: Felt252::ZERO,
             timestamp: 1_700_000_000,
             number: 1,
             tx: 0,
@@ -116,14 +136,55 @@ impl Chain {
         let out = chain.harness_call("classes", &[])?;
         chain.classes = out.0;
         let (rc, _) = chain.harness_call("registry_class", &[])?;
-        let rc = *rc.first().context("no registry class")?;
-        let a = [rc, Felt252::ZERO, Felt252::from(1u64), chain.timestamp.into(), chain.number.into(), Felt252::ZERO];
-        let (out, _) = chain.harness_call("deploy", &a)?;
-        if out.first() != Some(&Felt252::ZERO) {
-            bail!("deploying the alias registry failed: {}", panic_reason(out.get(1..).unwrap_or_default()));
-        }
-        chain.registry = out[1];
+        let [rc, vc] = rc.as_slice() else { bail!("expected registry and value token classes") };
+        let (rc, vc) = (*rc, *vc);
+        chain.registry = chain.deploy_infra(rc, "alias registry")?;
+        chain.value_token = chain.deploy_infra(vc, "value token")?;
+        let t = chain.value_token;
+        chain.registry_admin("set_value_token", &[t])?;
         Ok(chain)
+    }
+
+    /// Deploy an infrastructure contract (no constructor args) as the admin account 1.
+    fn deploy_infra(&mut self, class: Felt252, what: &str) -> Result<Felt252> {
+        let a = [class, Felt252::ZERO, Felt252::from(1u64), self.timestamp.into(), self.number.into(), Felt252::ZERO, Felt252::ZERO];
+        let (out, _) = self.harness_call("deploy", &a)?;
+        if out.first() != Some(&Felt252::ZERO) {
+            bail!("deploying the {what} failed: {}", panic_reason(out.get(1..).unwrap_or_default()));
+        }
+        Ok(out[1])
+    }
+
+    /// Call `entry` on `to` as `caller` with raw arguments; panics become errors.
+    pub fn invoke(&mut self, caller: Felt252, to: Felt252, entry: &str, args: &[Felt252]) -> Result<Vec<Felt252>> {
+        let mut a = vec![caller, to, selector(entry), self.timestamp.into(), self.number.into(), 0u64.into()];
+        a.push(Felt252::from(args.len() as u64));
+        a.extend_from_slice(args);
+        let (out, _) = self.harness_call("call", &a)?;
+        if out.first() != Some(&Felt252::ZERO) {
+            bail!("{entry} failed: {}", panic_reason(out.get(1..).unwrap_or_default()));
+        }
+        Ok(out[1..].to_vec())
+    }
+
+    /// Give `to` `amount` value tokens (test funding).
+    pub fn mint(&mut self, to: Felt252, amount: [u8; 32]) -> Result<()> {
+        let (lo, hi) = split_word(amount);
+        let t = self.value_token;
+        self.invoke(Felt252::from(1u64), t, "mint", &[to, lo, hi]).map(|_| ())
+    }
+
+    /// Value-token balance of a Starknet address, as a big-endian word.
+    pub fn balance(&mut self, of: Felt252) -> Result<[u8; 32]> {
+        let t = self.value_token;
+        let out = self.invoke(Felt252::ZERO, t, "balance_of", &[of])?;
+        let [lo, hi] = out.as_slice() else { bail!("unexpected balance_of result") };
+        let lo: u128 = lo.to_biguint().try_into()?;
+        let hi: u128 = hi.to_biguint().try_into()?;
+        let mut w = [0u8; 32];
+        w[..16].copy_from_slice(&hi.to_be_bytes());
+        w[16..].copy_from_slice(&lo.to_be_bytes());
+        Ok(w)
     }
 
     fn function(&self, name: &str) -> Result<Function> {
@@ -169,7 +230,15 @@ impl Chain {
     ) -> Result<std::result::Result<(Felt252, Vec<Event>), Outcome>> {
         let class_hash = *self.classes.get(class).context("no such class")?;
         let enc = encode_bytes(args);
-        let mut a = vec![class_hash, Felt252::from(salt), deployer, self.timestamp.into(), self.number.into()];
+        self.tx += 1;
+        let mut a = vec![
+            class_hash,
+            Felt252::from(salt),
+            deployer,
+            self.timestamp.into(),
+            self.number.into(),
+            Felt252::from(self.tx),
+        ];
         // Serialized calldata of `constructor(registry: felt252, args: Span<felt252>)`.
         a.push(Felt252::from(enc.len() as u64 + 2));
         a.push(self.registry);
@@ -184,22 +253,34 @@ impl Chain {
         }
     }
 
-    /// Call `__evm_call` on `to` as `caller` with EVM calldata.
-    pub fn call(&mut self, caller: Felt252, to: Felt252, calldata: &[u8]) -> Result<CallResult> {
+    /// Call `__evm_call` on `to` as `caller` with EVM calldata. With a
+    /// nonzero `value` the caller first approves `to` for it and the call
+    /// goes to `__evm_call_value`, as an account's multicall would.
+    pub fn call(&mut self, caller: Felt252, to: Felt252, calldata: &[u8], value: [u8; 32]) -> Result<CallResult> {
         self.tx += 1;
+        let paid = value != [0u8; 32];
+        if paid {
+            let (lo, hi) = split_word(value);
+            let t = self.value_token;
+            self.invoke(caller, t, "approve", &[to, lo, hi])?;
+        }
         let enc = encode_bytes(calldata);
         let mut a = vec![
             caller,
             to,
-            selector("__evm_call"),
+            selector(if paid { "__evm_call_value" } else { "__evm_call" }),
             self.timestamp.into(),
             self.number.into(),
             Felt252::from(self.tx),
         ];
-        // Serialized calldata of `__evm_call(calldata: Span<felt252>)`.
-        a.push(Felt252::from(enc.len() as u64 + 1));
+        // Serialized calldata of `__evm_call(calldata: Span<felt252>[, value: u256])`.
+        a.push(Felt252::from(enc.len() as u64 + 1 + if paid { 2 } else { 0 }));
         a.push(Felt252::from(enc.len() as u64));
         a.extend(enc);
+        if paid {
+            let (lo, hi) = split_word(value);
+            a.extend([lo, hi]);
+        }
         let (out, steps) = self.harness_call("call", &a)?;
         let outcome = if out.first() == Some(&Felt252::ZERO) {
             // [0, span_len, byte_len, chunks...]
@@ -211,6 +292,76 @@ impl Chain {
         let events = self.drain_events(to)?;
         let events = if matches!(outcome, Outcome::Success(_)) { events } else { Vec::new() };
         Ok(CallResult { outcome, events, steps })
+    }
+
+    /// Call the alias registry as its admin (the account that deployed it).
+    fn registry_admin(&mut self, entry: &str, args: &[Felt252]) -> Result<()> {
+        let r = self.registry;
+        self.invoke(Felt252::from(1u64), r, entry, args).map(|_| ()).context("alias registry")
+    }
+
+    /// Declare class number `class` as what `new <name>(...)` deploys.
+    pub fn declare(&mut self, name: &str, class: usize) -> Result<()> {
+        let c = *self.classes.get(class).context("no such class")?;
+        self.registry_admin("declare", &[selector(name), c])
+    }
+
+    /// Contracts registered since the last call: (Starknet address, alias,
+    /// selector of the Solidity name). Includes contracts created by contracts.
+    pub fn registered(&mut self) -> Result<Vec<(Felt252, [u8; 20], Felt252)>> {
+        let r = self.registry;
+        let mut out = Vec::new();
+        for e in self.drain_events(r)? {
+            // data: [contract, alias.low, alias.high]
+            let [c, lo, hi] = e.data.as_slice() else { continue };
+            let lo: u128 = lo.to_biguint().try_into()?;
+            let hi: u128 = hi.to_biguint().try_into()?;
+            let mut w = [0u8; 32];
+            w[..16].copy_from_slice(&hi.to_be_bytes());
+            w[16..].copy_from_slice(&lo.to_be_bytes());
+            let name = self.invoke(Felt252::ZERO, *c, "__hd_name", &[])?;
+            out.push((*c, w[12..].try_into().unwrap(), name.first().copied().unwrap_or_default()));
+        }
+        Ok(out)
+    }
+
+    /// `linkersymbol("...:name")` resolves to `alias`.
+    pub fn set_library(&mut self, name: &str, alias: [u8; 20]) -> Result<()> {
+        let (lo, hi) = split_alias(alias);
+        self.registry_admin("set_library", &[selector(name), lo, hi])
+    }
+
+    /// The next contract `deployer` deploys gets `alias` (a link target).
+    pub fn pin(&mut self, deployer: Felt252, alias: [u8; 20]) -> Result<()> {
+        let (lo, hi) = split_alias(alias);
+        self.registry_admin("pin", &[deployer, lo, hi])
+    }
+
+    /// Calls to the native contract linked at `alias` go through adapter class number `class`.
+    pub fn set_adapter(&mut self, alias: [u8; 20], class: usize) -> Result<()> {
+        let c = *self.classes.get(class).context("no such class")?;
+        let (lo, hi) = split_alias(alias);
+        self.registry_admin("set_adapter", &[lo, hi, c])
+    }
+
+    /// Resolve `alias` to an existing Starknet contract.
+    pub fn link(&mut self, alias: [u8; 20], target: Felt252) -> Result<()> {
+        let (lo, hi) = split_alias(alias);
+        self.registry_admin("link", &[lo, hi, target])
+    }
+
+    /// `account` claims Ethereum address `eth` as its alias with a
+    /// `personal_sign` signature (r, s, y_parity) over its Starknet address.
+    pub fn claim(&mut self, account: Felt252, eth: [u8; 20], r: [u8; 32], s: [u8; 32], y_parity: bool) -> Result<()> {
+        let (lo, hi) = split_alias(eth);
+        let half = |b: &[u8; 32]| {
+            (Felt252::from(u128::from_be_bytes(b[16..].try_into().unwrap())), Felt252::from(u128::from_be_bytes(b[..16].try_into().unwrap())))
+        };
+        let (rl, rh) = half(&r);
+        let (sl, sh) = half(&s);
+        let args = [lo, hi, rl, rh, sl, sh, Felt252::from(u64::from(y_parity))];
+        let r = self.registry;
+        self.invoke(account, r, "claim", &args).map(|_| ()).context("alias claim")
     }
 
     /// The 160-bit EVM address (alias) of a deployed contract.

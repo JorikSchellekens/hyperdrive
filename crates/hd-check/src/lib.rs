@@ -30,6 +30,9 @@ pub struct Finding {
     pub function: Option<String>,
     /// Set when the profile acknowledges a divergent finding.
     pub acknowledged: Option<String>,
+    /// For hardcoded addresses: the literal, and the link that resolves it.
+    pub literal: Option<U256>,
+    pub link: Option<String>,
 }
 
 impl Finding {
@@ -62,6 +65,24 @@ impl Report {
     }
 }
 
+/// Precompiles rt::precompile implements with the EVM's results.
+const SUPPORTED_PRECOMPILES: &[u64] = &[1, 2, 3, 4, 5, 6, 7, 9];
+
+/// A literal precompile address (0x01..=0x11), restricted to `only` if non-empty.
+fn is_precompile(e: Option<&Expr>, only: &[u64]) -> bool {
+    match e {
+        Some(Expr::Lit(l)) if l.value >= U256::from(1) && l.value <= U256::from(0x11) => {
+            only.is_empty() || only.iter().any(|p| l.value == U256::from(*p))
+        }
+        _ => false,
+    }
+}
+
+/// A string literal naming a nested creation object (not `..._deployed`).
+fn child_object(e: Option<&Expr>) -> bool {
+    matches!(e, Some(Expr::Lit(l)) if l.text.starts_with('"') && !l.text.trim_matches('"').ends_with("_deployed"))
+}
+
 /// Classify a solc Yul object (creation object with nested runtime object).
 pub fn check(object: &Object, config: &Config) -> Report {
     let mut cx = Cx::default();
@@ -81,6 +102,12 @@ pub fn check(object: &Object, config: &Config) -> Report {
         })
         .collect();
     for f in &mut findings {
+        if let Some(v) = f.literal {
+            match config.link_for(v) {
+                Some((name, _)) => f.link = Some(name.to_string()),
+                None => f.code = codes::UNLINKED,
+            }
+        }
         if f.code.tier == Tier::Divergent {
             f.acknowledged = config.acknowledge.get(f.code.code).cloned();
         }
@@ -116,6 +143,8 @@ impl Cx {
             phase: self.phase.unwrap(),
             function: self.function.clone(),
             acknowledged: None,
+            literal: None,
+            link: None,
         });
     }
 
@@ -221,6 +250,7 @@ impl Cx {
             "blockhash" => self.report(BLOCKHASH, loc),
             "coinbase" | "gaslimit" | "basefee" | "gasprice" | "blobbasefee" | "blobhash" => self.report(BLOCK_MISC, loc),
             "prevrandao" | "difficulty" => self.report(RANDOMNESS, loc),
+            "call" | "staticcall" if is_precompile(args.get(1), SUPPORTED_PRECOMPILES) => self.op_exact(),
             "call" | "staticcall" => {
                 self.report(CALL, loc);
                 if !ctx.result_forwarded {
@@ -228,10 +258,18 @@ impl Cx {
                 }
                 self.literal_target(args.get(1));
             }
-            "delegatecall" | "callcode" => self.report(DELEGATECALL, loc),
-            "create" | "create2" => self.report(CREATE, loc),
+            "delegatecall" => self.report(DELEGATECALL, loc),
+            "callcode" => self.report(CALLCODE, loc),
+            "create" => self.report(CREATE, loc),
+            "create2" => self.report(CREATE2, loc),
             "selfdestruct" => self.report(SELFDESTRUCT, loc),
             "linkersymbol" => self.report(LIBRARY, loc),
+            // `new Child(...)`: the size and offset of a nested creation
+            // object, and copying it, only prepare the `create` (HD0163).
+            "datasize" | "dataoffset" if child_object(args.first()) => self.op_exact(),
+            "datacopy" if matches!(args.get(1), Some(Expr::Call { name, args: a, .. }) if name.name == "dataoffset" && child_object(a.first())) => {
+                self.op_exact()
+            }
             "codesize" | "codecopy" | "datasize" | "dataoffset" | "datacopy" if runtime => self.report(CODE_INTROSPECTION, loc),
             _ if n.starts_with("verbatim") => self.report(VERBATIM, loc),
             _ => self.op_exact(),
@@ -241,8 +279,12 @@ impl Cx {
     /// A literal that looks like an address used as a call target.
     fn literal_target(&mut self, arg: Option<&Expr>) {
         if let Some(Expr::Lit(l)) = arg {
+            if is_precompile(arg, &[]) && !is_precompile(arg, SUPPORTED_PRECOMPILES) {
+                self.report(codes::PRECOMPILE, l.loc);
+            }
             if l.value >= U256::from(1u64 << 16) && l.value < (U256::from(1) << 160) {
                 self.report(codes::LINK_LITERAL, l.loc);
+                self.findings.last_mut().unwrap().literal = Some(l.value);
             }
         }
     }

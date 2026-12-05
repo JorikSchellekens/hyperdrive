@@ -22,7 +22,7 @@ fn counter_end_to_end() {
     let out = solc.compile(&[("Counter.sol".into(), src)]).unwrap();
     let c = out.contracts.iter().find(|c| c.name == "Counter").unwrap();
     let yul = hd_yul::parse_object(&c.ir_optimized).unwrap();
-    let lowered = hd_lower::lower_contract("Counter", &yul).unwrap();
+    let lowered = hd_lower::lower_contract("Counter", &yul, &Default::default()).unwrap();
 
     let dir = std::env::temp_dir().join("hd-counter-e2e");
     std::fs::create_dir_all(&dir).unwrap();
@@ -34,26 +34,34 @@ fn counter_end_to_end() {
     let (addr, events) = chain.deploy(0, alice, 1, &word(5)).unwrap().expect("deploys");
     assert!(events.is_empty());
 
-    let r = chain.call(alice, addr, &sel("increment()")).unwrap();
+    let r = chain.call(alice, addr, &sel("increment()"), [0; 32]).unwrap();
     assert_eq!(r.outcome, Outcome::Success(word(6)), "{r:?}");
     assert_eq!(r.events.len(), 1);
 
     let mut cd = sel("add(uint256)");
     cd.extend(word(10));
-    assert_eq!(chain.call(alice, addr, &cd).unwrap().outcome, Outcome::Success(word(16)));
+    assert_eq!(chain.call(alice, addr, &cd, [0; 32]).unwrap().outcome, Outcome::Success(word(16)));
 
     // Overflow reverts with Panic(0x11).
     let mut cd = sel("add(uint256)");
     cd.extend(vec![0xff; 32]);
-    let r = chain.call(alice, addr, &cd).unwrap();
+    let r = chain.call(alice, addr, &cd, [0; 32]).unwrap();
     let mut panic = sel("Panic(uint256)");
     panic.extend(word(0x11));
     assert_eq!(r.outcome, Outcome::Revert(panic));
 
     // Only the owner can reset.
     let bob = Felt::from(0xB0Bu64);
-    let r = chain.call(bob, addr, &sel("reset()")).unwrap();
+    let r = chain.call(bob, addr, &sel("reset()"), [0; 32]).unwrap();
     assert!(matches!(r.outcome, Outcome::Revert(_)), "{r:?}");
-    assert_eq!(chain.call(alice, addr, &sel("reset()")).unwrap().outcome, Outcome::Success(vec![]));
-    assert_eq!(chain.call(alice, addr, &sel("count()")).unwrap().outcome, Outcome::Success(word(0)));
+    assert_eq!(chain.call(alice, addr, &sel("reset()"), [0; 32]).unwrap().outcome, Outcome::Success(vec![]));
+    assert_eq!(chain.call(alice, addr, &sel("count()"), [0; 32]).unwrap().outcome, Outcome::Success(word(0)));
+
+    // `__evm_delegatecall` is only for delegatecalls armed in the executing
+    // storage: called directly (e.g. to forge msg.value) it is refused.
+    let enc = hd_cairo::run::encode_bytes(&sel("count()"));
+    let mut calldata = vec![Felt::from(enc.len() as u64)];
+    calldata.extend(enc);
+    let err = chain.invoke(alice, addr, "__evm_delegatecall", &calldata).unwrap_err();
+    assert!(format!("{err:#}").contains("not a delegatecall"), "{err:#}");
 }

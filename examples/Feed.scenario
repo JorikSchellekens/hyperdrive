@@ -1,0 +1,11 @@
+# Feed reads a price feed at a hard-coded Ethereum address, linked as FEED
+# in hyperdrive.toml.
+deploy Feed() as feed
+feed.feed()                         # the literal is still the 160-bit address
+feed.quote(3)                       # nothing at FEED yet: reverts on both
+deploy PriceFeed(200000000000) as pricefeed at FEED
+feed.quote(3)                       # 3 * 2000.00000000 / 1e8
+pricefeed.set(150000000000)
+feed.quote(2)
+bob: pricefeed.set(1)               # not the owner
+pricefeed.owner()

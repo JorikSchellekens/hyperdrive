@@ -1,0 +1,15 @@
+# delegatecall: Logic's code runs on the proxy's storage, with the proxy's
+# address and the original caller. Calls to the proxy use Logic's ABI.
+deploy Logic(3) as logic
+deploy Proxy(logic) as proxy
+proxy.bump(5)
+bob: proxy.bump(2)
+proxy.count()
+proxy.lastCaller()
+proxy.self()                     # the proxy, not logic
+proxy.paid{value: 7}()           # msg.value carries over
+proxy.fail()                     # the revert reason comes back through
+proxy.step()                     # Logic's immutable, read in the proxy's frame
+proxy.stepUp()
+logic.step()
+logic.count()                    # logic's own storage is untouched

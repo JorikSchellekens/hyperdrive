@@ -203,8 +203,25 @@ impl Solc {
             args.push("--include-path".into());
             args.push(inc.display().to_string());
         }
+        // Libraries are often symlinks (pnpm's node_modules, linked lib/
+        // checkouts); solc checks the resolved path, so allow their targets.
+        let mut allowed = vec![base.display().to_string()];
+        for dir in std::iter::once(base.to_path_buf()).chain(include.iter().cloned()) {
+            for sub in [dir.clone(), dir.join("lib"), dir.join("node_modules")] {
+                let Ok(entries) = std::fs::read_dir(&sub) else { continue };
+                for e in entries.flatten() {
+                    let p = e.path();
+                    if p.is_symlink() {
+                        if let Ok(t) = p.canonicalize() {
+                            allowed.push(t.display().to_string());
+                        }
+                    }
+                }
+            }
+        }
+        allowed.dedup();
         args.push("--allow-paths".into());
-        args.push(base.display().to_string());
+        args.push(allowed.join(","));
         self.run(srcs, Some(remappings), &args)
     }
 

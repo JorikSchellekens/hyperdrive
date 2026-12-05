@@ -47,6 +47,8 @@ pub struct Unit {
     pub yul_text: String,
     /// Every deployable contract in the file (including `contract`), in source order.
     pub deployable: Vec<hd_solc::Contract>,
+    /// ABI of every contract and interface solc saw, by name (for adapters).
+    pub abis: BTreeMap<String, serde_json::Value>,
     pub unoptimized: bool,
 }
 
@@ -97,8 +99,11 @@ pub fn load(path: &Path, opts: &Options) -> Result<Unit> {
 
     let solc = solc(opts.solc)?;
     let out = solc.compile_files(&root, &[name.clone()], &include, &remappings)?;
+    // Errors always; warnings only for the project's own sources, not for
+    // libraries under lib/ or node_modules/.
     for e in &out.errors {
-        if e.severity != "info" {
+        let library = e.formatted.contains("--> lib/") || e.formatted.contains("--> node_modules/");
+        if e.severity == "error" || (e.severity == "warning" && !library) {
             eprint!("{}", e.formatted);
         }
     }
@@ -140,7 +145,8 @@ pub fn load(path: &Path, opts: &Options) -> Result<Unit> {
     let mut deployable: Vec<hd_solc::Contract> = in_file.into_iter().filter(|c| !c.bytecode.is_empty()).collect();
     deployable.extend(out.contracts.iter().filter(|c| c.file != name && !c.bytecode.is_empty()).cloned());
 
-    Ok(Unit { root, config, config_path, sources, contract, yul, yul_text, deployable, unoptimized: opts.unoptimized })
+    let abis = out.contracts.iter().map(|c| (c.name.clone(), c.abi.clone())).collect();
+    Ok(Unit { root, config, config_path, sources, contract, yul, yul_text, deployable, abis, unoptimized: opts.unoptimized })
 }
 
 fn names(cs: &[hd_solc::Contract]) -> String {

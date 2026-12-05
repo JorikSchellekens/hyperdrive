@@ -47,6 +47,9 @@ impl Default for Evm {
     }
 }
 
+/// `'SN_LOCAL'`: the chain id of the local Starknet runner, as a number.
+pub const CHAIN_ID: u64 = 0x534e5f4c4f43414c;
+
 /// A 160-bit address from the low bytes of a word-sized integer.
 pub fn address(v: u128) -> Address {
     let mut b = [0u8; 20];
@@ -58,6 +61,8 @@ impl Evm {
     pub fn new() -> Self {
         let ctx = Context::mainnet().with_db(CacheDB::<EmptyDB>::default()).modify_cfg_chained(|c: &mut CfgEnv| {
             c.disable_nonce_check = true;
+            // The local runner's Starknet chain id, so block.chainid agrees.
+            c.chain_id = CHAIN_ID;
         });
         Evm { evm: ctx.build_mainnet(), timestamp: 1_700_000_000, number: 1 }
     }
@@ -71,13 +76,19 @@ impl Evm {
     }
 
     fn transact(&mut self, caller: Address, kind: TxKind, data: Vec<u8>) -> Result<ExecutionResult> {
+        self.transact_value(caller, kind, data, U256::ZERO)
+    }
+
+    fn transact_value(&mut self, caller: Address, kind: TxKind, data: Vec<u8>, value: U256) -> Result<ExecutionResult> {
         self.set_block();
         let tx = TxEnv::builder()
             .caller(caller)
             .kind(kind)
             .data(Bytes::from(data))
+            .value(value)
             .gas_limit(16_000_000)
             .gas_price(0)
+            .chain_id(Some(CHAIN_ID))
             .build()
             .map_err(|e| anyhow!("building EVM transaction: {e:?}"))?;
         self.evm.transact_commit(tx).map_err(|e| anyhow!("EVM error: {e:?}"))
@@ -97,8 +108,9 @@ impl Evm {
         }
     }
 
-    pub fn call(&mut self, caller: Address, to: Address, calldata: &[u8]) -> Result<CallResult> {
-        let r = self.transact(caller, TxKind::Call(to), calldata.to_vec())?;
+    /// Call `to` with `value` wei attached.
+    pub fn call(&mut self, caller: Address, to: Address, calldata: &[u8], value: U256) -> Result<CallResult> {
+        let r = self.transact_value(caller, TxKind::Call(to), calldata.to_vec(), value)?;
         let gas_used = r.tx_gas_used();
         let (outcome, logs) = outcome(r);
         Ok(CallResult { outcome, logs, gas_used })
@@ -112,6 +124,36 @@ impl Evm {
         let mut info = db.cache.accounts.get(&addr).map(|a| a.info.clone()).unwrap_or_default();
         info.nonce = nonce;
         db.insert_account_info(addr, info);
+    }
+
+    /// Move a deployed contract's code and storage to `to` (as Foundry's
+    /// `deployCodeTo` does): how a scenario places a contract at the fixed
+    /// address the source expects. The old address is left empty.
+    pub fn relocate(&mut self, from: Address, to: Address) -> Result<()> {
+        let db = &mut self.evm.ctx.journaled_state.database;
+        let acc = db.cache.accounts.get(&from).cloned().ok_or_else(|| anyhow!("no account at {from}"))?;
+        db.insert_account_info(to, acc.info.clone());
+        for (k, v) in acc.storage.iter() {
+            db.insert_account_storage(to, *k, *v).map_err(|e| anyhow!("{e:?}"))?;
+        }
+        db.insert_account_info(from, Default::default());
+        if let Some(a) = db.cache.accounts.get_mut(&from) {
+            a.storage.clear();
+        }
+        Ok(())
+    }
+
+    /// Set an account's balance in wei.
+    pub fn set_balance(&mut self, addr: Address, wei: U256) {
+        let db = &mut self.evm.ctx.journaled_state.database;
+        let mut info = db.cache.accounts.get(&addr).map(|a| a.info.clone()).unwrap_or_default();
+        info.balance = wei;
+        db.insert_account_info(addr, info);
+    }
+
+    pub fn balance(&self, addr: Address) -> U256 {
+        let db = &self.evm.ctx.journaled_state.database;
+        db.cache.accounts.get(&addr).map(|a| a.info.balance).unwrap_or_default()
     }
 
     /// Storage slots of `addr` that hold a value (touched by execution).

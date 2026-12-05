@@ -1,0 +1,5 @@
+name = "hyperdrive"
+defaultTargets = ["Hyperdrive"]
+
+[[lean_lib]]
+name = "Hyperdrive"

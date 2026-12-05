@@ -1,0 +1,29 @@
+# An unmodified OpenZeppelin v5.1.0 token (ERC20, Burnable, Permit, Ownable),
+# including an EIP-2612 permit signed with erin's Ethereum key.
+# Needs scripts/fetch-oz.sh once.
+deploy HyperToken(alice) as hyp
+mint(bob, 1000)
+bob: transfer(carol, 100)
+balanceOf(bob)
+bob: approve(alice, 50)
+transferFrom(bob, dave, 20)
+allowance(bob, alice)
+transferFrom(bob, dave, 40)
+bob: burn(10)
+totalSupply()
+carol: mint(carol, 1)
+nonces(bob)
+name()
+symbol()
+decimals()
+eip712Domain()
+DOMAIN_SEPARATOR()
+transferOwnership(bob)
+owner()
+mint(erin, 1000)
+erin signs hyp.permit(bob, 300, 1800000000)
+allowance(erin, bob)
+nonces(erin)
+bob: transferFrom(erin, carol, 120)
+erin signs hyp.permit(bob, 1, 1600000000)      # deadline passed: ERC2612ExpiredSignature
+balanceOf(carol)

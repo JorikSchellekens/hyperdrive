@@ -1,0 +1,3 @@
+[acknowledge]
+HD0151 = "permit deadlines are in seconds; Starknet timestamps are fine for that"
+HD0161 = "safe transfers to a contract that rejects them revert either way; only the revert data differs"

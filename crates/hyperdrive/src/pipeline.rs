@@ -21,6 +21,8 @@ pub struct Built {
     /// `out/<Contract>/`
     pub out_dir: PathBuf,
     pub corelib: PathBuf,
+    /// Adapters of native links: (link name, class index after the contracts).
+    pub adapters: Vec<(String, usize)>,
 }
 
 /// Ensure the Cairo corelib is available, with a progress bar on first use.
@@ -95,9 +97,32 @@ pub fn lower(file: &Path, opts: &Options, with_harness: bool, all: bool) -> Resu
     }
 
     let corelib = corelib()?;
-    let lowered_all =
-        contracts.iter().map(|u| hd_lower::lower_contract(&u.contract.name, &u.yul)).collect::<Result<Vec<_>>>()?;
+    let bytecode: std::collections::BTreeMap<String, Vec<u8>> =
+        unit.deployable.iter().map(|c| (c.name.clone(), c.bytecode.clone())).collect();
+    let lowered_all = contracts
+        .iter()
+        .map(|u| hd_lower::lower_contract(&u.contract.name, &u.yul, &bytecode))
+        .collect::<Result<Vec<_>>>()?;
     let lowered = lowered_all[0].clone();
+    let mut lowered_all = lowered_all;
+    let mut adapters = Vec::new();
+    for (link, l) in &unit.config.links {
+        let Some(iface) = &l.adapter else { continue };
+        if l.native.is_none() {
+            bail!("link {link}: `adapter` is for `native` links; add native = \"0x...\"");
+        }
+        // hyperdrive.toml is per project: only links this file uses need their interface.
+        let used = report.findings.iter().any(|f| f.link.as_deref() == Some(link.as_str()));
+        let Some(abi) = unit.abis.get(iface) else {
+            if used {
+                bail!("link {link}: no interface `{iface}` in the compiled sources");
+            }
+            continue;
+        };
+        let a = hd_lower::adapter::lower_adapter(link, iface, &adapter_functions(abi))?;
+        adapters.push((link.clone(), lowered_all.len()));
+        lowered_all.push(a);
+    }
     let out_dir = unit.root.join("out").join(&unit.contract.name);
     let cairo_dir = out_dir.join("cairo");
     std::fs::create_dir_all(&cairo_dir)?;
@@ -112,7 +137,27 @@ pub fn lower(file: &Path, opts: &Options, with_harness: bool, all: bool) -> Resu
             ui::tilde(&cairo_dir.join("src").join(format!("{}.cairo", lowered.module)))
         ),
     );
-    Ok(Built { unit, report, lowered, contracts, out_dir, corelib })
+    Ok(Built { unit, report, lowered, contracts, out_dir, corelib, adapters })
+}
+
+/// The functions of a JSON ABI, as adapter input.
+fn adapter_functions(abi: &serde_json::Value) -> Vec<hd_lower::adapter::Function> {
+    let tys = |v: &serde_json::Value| -> Vec<String> {
+        v.as_array().map(|a| a.iter().filter_map(|p| p["type"].as_str().map(String::from)).collect()).unwrap_or_default()
+    };
+    abi.as_array()
+        .map(|items| {
+            items
+                .iter()
+                .filter(|i| i["type"] == "function")
+                .map(|i| hd_lower::adapter::Function {
+                    name: i["name"].as_str().unwrap_or_default().to_string(),
+                    inputs: tys(&i["inputs"]),
+                    outputs: tys(&i["outputs"]),
+                })
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// Compile the written project for local execution (with harness).

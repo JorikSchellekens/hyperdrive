@@ -38,14 +38,17 @@ pub fn lower_object(o: &Object) -> Result<String> {
         arity.insert(f.name.name.clone(), (f.params.len(), f.returns.len()));
     }
 
+    // Nested creation objects of `o` (`new Child`), by object name.
+    let children: HashSet<String> =
+        o.objects.iter().filter(|c| child_name(&c.name).is_some()).map(|c| c.name.clone()).collect();
     let mut out = String::new();
     out.push_str("use super::super::rt;\nuse super::super::rt::{Ctx, Halt};\n\n");
     for f in &fns {
-        let mut l = Lowerer::new(&arity, f.returns.iter().map(|r| mangle_var(&r.name)).collect());
+        let mut l = Lowerer::new(&arity, &children, f.returns.iter().map(|r| mangle_var(&r.name)).collect());
         out.push_str(&l.function(f)?);
         out.push('\n');
     }
-    let mut l = Lowerer::new(&arity, Vec::new());
+    let mut l = Lowerer::new(&arity, &children, Vec::new());
     l.indent = 1;
     l.mutated = assigned_vars(&o.code);
     l.block_stmts(&o.code)?;
@@ -142,6 +145,30 @@ fn literal(l: &Literal) -> String {
 }
 
 /// Felt encoding of a string literal's bytes (for immutable names).
+/// `dataoffset("Child_12")` of a nested creation object: the Solidity
+/// contract name `Child`. Deployed objects (`..._deployed`) are not children.
+fn creation_object(e: &Expr, children: &HashSet<String>) -> Option<String> {
+    let Expr::Call { name, args, .. } = e else { return None };
+    let [Expr::Lit(l)] = args.as_slice() else { return None };
+    if name.name != "dataoffset" || !children.contains(l.text.trim_matches('"')) {
+        return None;
+    }
+    child_name(&l.text)
+}
+
+/// `"Child_12"` -> `Child`; `None` for deployed objects (`..._deployed`).
+pub fn child_name(text: &str) -> Option<String> {
+    let obj = text.trim_matches('"');
+    if obj.ends_with("_deployed") {
+        return None;
+    }
+    let base = match obj.rsplit_once('_') {
+        Some((b, id)) if !id.is_empty() && id.chars().all(|c| c.is_ascii_digit()) => b,
+        _ => obj,
+    };
+    Some(base.to_string())
+}
+
 fn literal_felt(l: &Literal) -> Result<String> {
     let bytes = l.value.to_be_bytes::<32>();
     let len = bytes.iter().rposition(|b| *b != 0).map_or(0, |p| p + 1);
@@ -154,12 +181,15 @@ fn literal_felt(l: &Literal) -> Result<String> {
 }
 
 struct LoopFrame {
-    /// Set when the body is wrapped to make `continue` run the post block.
-    break_flag: Option<String>,
+    /// The body runs inside a value-returning wrapper loop (`continue`
+    /// present): `break` becomes `break true`, `continue` becomes `break false`.
+    wrapped: bool,
 }
 
 struct Lowerer<'a> {
     arity: &'a BTreeMap<String, (usize, usize)>,
+    /// Names of the nested creation objects of the object being lowered.
+    children: &'a HashSet<String>,
     /// Mangled return variable names of the current function.
     returns: Vec<String>,
     mutated: HashSet<String>,
@@ -170,8 +200,8 @@ struct Lowerer<'a> {
 }
 
 impl<'a> Lowerer<'a> {
-    fn new(arity: &'a BTreeMap<String, (usize, usize)>, returns: Vec<String>) -> Self {
-        Lowerer { arity, returns, mutated: HashSet::new(), out: String::new(), indent: 0, tmp: 0, loops: Vec::new() }
+    fn new(arity: &'a BTreeMap<String, (usize, usize)>, children: &'a HashSet<String>, returns: Vec<String>) -> Self {
+        Lowerer { arity, children, returns, mutated: HashSet::new(), out: String::new(), indent: 0, tmp: 0, loops: Vec::new() }
     }
 
     fn line(&mut self, s: &str) {
@@ -314,6 +344,7 @@ impl<'a> Lowerer<'a> {
                     Some(d) => {
                         self.nested("} else {", d)?;
                     }
+                    None if cases.is_empty() => return Ok(()),
                     None => {}
                 }
                 self.line("}");
@@ -321,19 +352,17 @@ impl<'a> Lowerer<'a> {
             }
             Stmt::For { init, cond, post, body, .. } => self.for_loop(init, cond, post, body),
             Stmt::Break(_) => {
-                match self.loops.last().and_then(|f| f.break_flag.clone()) {
-                    Some(flag) => {
-                        self.line(&format!("{flag} = true;"));
-                        self.line("break;");
-                    }
-                    None => self.line("break;"),
+                if self.loops.last().is_some_and(|f| f.wrapped) {
+                    self.line("break true;");
+                } else {
+                    self.line("break;");
                 }
                 Ok(())
             }
             Stmt::Continue(_) => {
                 // With a wrapper, leaving the inner loop runs the post block.
-                if self.loops.last().is_some_and(|f| f.break_flag.is_some()) {
-                    self.line("break;");
+                if self.loops.last().is_some_and(|f| f.wrapped) {
+                    self.line("break false;");
                 } else {
                     self.line("continue;");
                 }
@@ -358,24 +387,27 @@ impl<'a> Lowerer<'a> {
         self.line(&format!("if {c} == 0 {{ break; }}"));
         if contains_continue(body) {
             // `continue` must still run `post`: run the body in an inner
-            // loop that `continue` breaks out of; `break` sets a flag.
-            let flag = self.fresh("brk");
-            self.line(&format!("let mut {flag} = false;"));
-            self.loops.push(LoopFrame { break_flag: Some(flag.clone()) });
-            self.line("loop {");
+            // loop whose value says whether the outer loop stops
+            // (`break` -> `break true`, `continue` and the end -> `break false`).
+            let stop = self.fresh("stop");
+            self.loops.push(LoopFrame { wrapped: true });
+            self.line(&format!("let {stop}: bool = loop {{"));
             self.indent += 1;
             self.block_stmts(body)?;
-            self.line("break;");
+            self.line("break false;");
             self.indent -= 1;
             self.line("};");
             self.loops.pop();
-            self.line(&format!("if {flag} {{ break; }}"));
+            self.line(&format!("if {stop} {{ break; }}"));
         } else {
-            self.loops.push(LoopFrame { break_flag: None });
+            self.loops.push(LoopFrame { wrapped: false });
             self.block_stmts(body)?;
             self.loops.pop();
         }
+        // `post` cannot contain break/continue; lower it under a plain frame.
+        self.loops.push(LoopFrame { wrapped: false });
         self.block_stmts(post)?;
+        self.loops.pop();
         self.indent -= 1;
         self.line("};");
         self.indent -= 1;
@@ -388,6 +420,9 @@ impl<'a> Lowerer<'a> {
     /// source for the value.
     fn expr(&mut self, e: &Expr, want: usize) -> Result<String> {
         match e {
+            Expr::Lit(l) if l.kind == hd_yul::LitKind::LongString => {
+                bail!("string literal longer than 32 bytes used as a value: {}", l.text)
+            }
             Expr::Lit(l) => Ok(literal(l)),
             Expr::Ident(i) => Ok(mangle_var(&i.name)),
             Expr::Call { name, args, .. } => {
@@ -460,7 +495,17 @@ impl<'a> Lowerer<'a> {
         }
         // Builtins whose arguments are names, not values.
         match n {
-            "datasize" | "dataoffset" => return Ok(format!("rt::ctx::{n}()")),
+            // Of a nested creation object: its embedded EVM creation code
+            // (offsets are relative to that code, so dataoffset is 0).
+            "datasize" => {
+                if let Some(Expr::Lit(l)) = args.first() {
+                    if let Some(child) = self.children.contains(l.text.trim_matches('"')).then(|| child_name(&l.text)).flatten() {
+                        return Ok(format!("super::children::code(selector!(\"{child}\")).len.into()"));
+                    }
+                }
+                return Ok(format!("rt::ctx::{n}()"));
+            }
+            "dataoffset" => return Ok(format!("rt::ctx::{n}()")),
             "setimmutable" => {
                 let Expr::Lit(key) = &args[1] else { bail!("setimmutable needs a literal name") };
                 let key = literal_felt(key)?;
@@ -469,9 +514,28 @@ impl<'a> Lowerer<'a> {
             }
             "loadimmutable" => {
                 let Expr::Lit(key) = &args[0] else { bail!("loadimmutable needs a literal name") };
-                return Ok(format!("rt::env::loadimmutable({})", literal_felt(key)?));
+                return Ok(format!("rt::env::loadimmutable(ref ctx, {})", literal_felt(key)?));
             }
-            "linkersymbol" => bail!("library linking is not supported yet (HD0171)"),
+            // A library's address: registered in the alias registry under
+            // the library name (HD0171).
+            "linkersymbol" => {
+                let Expr::Lit(l) = &args[0] else { bail!("linkersymbol needs a literal name") };
+                let path = l.text.trim_matches('"');
+                let lib = path.rsplit(':').next().unwrap_or(path);
+                return Ok(format!("rt::env::linkersymbol(selector!(\"{lib}\"))"));
+            }
+            // Copying a nested creation object (`new Child(...)`): copy its
+            // EVM creation code and remember which contract the next
+            // `create` deploys (rt::create).
+            "datacopy" => {
+                if let Some(child) = creation_object(&args[1], self.children) {
+                    let a = self.args(args)?;
+                    return Ok(format!(
+                        "rt::create::prepare(ref ctx, selector!(\"{child}\"), super::children::code(selector!(\"{child}\")), {}, {}, {})",
+                        a[0], a[1], a[2]
+                    ));
+                }
+            }
             _ => {}
         }
         let a = self.args(args)?;
@@ -507,11 +571,15 @@ impl<'a> Lowerer<'a> {
             "memoryguard" => format!("rt::ctx::memoryguard({})", a(0)),
             "sload" | "tload" => env(n, 1),
             "sstore" | "tstore" => format!("rt::env::{n}(ref ctx, {}, {})", a(0), a(1)),
+            "create" => format!("rt::create::create(ref ctx, {}, {}, {})", a(0), a(1), a(2)),
+            "create2" => format!("rt::create::create2(ref ctx, {}, {}, {}, {})", a(0), a(1), a(2), a(3)),
+            "delegatecall" => format!("rt::call::delegatecall(ref ctx, {})", (0..6).map(a).collect::<Vec<_>>().join(", ")),
             "call" => format!("rt::call::call(ref ctx, {})", (0..7).map(a).collect::<Vec<_>>().join(", ")),
             "staticcall" => format!("rt::call::staticcall(ref ctx, {})", (0..6).map(a).collect::<Vec<_>>().join(", ")),
             "extcodesize" | "balance" => env(n, 1),
             "selfbalance" => env(n, 0),
-            "caller" | "address" | "origin" | "callvalue" | "timestamp" | "number" | "chainid" | "coinbase" | "gas" => {
+            "callvalue" => ctxf(n, 0),
+            "caller" | "address" | "origin" | "timestamp" | "number" | "chainid" | "coinbase" | "gas" => {
                 env(n, 0)
             }
             "gaslimit" | "basefee" | "gasprice" | "blobbasefee" => "rt::env::zero()".into(),
@@ -529,6 +597,11 @@ impl<'a> Lowerer<'a> {
             }
             "revert" => {
                 self.line(&format!("return Err(rt::ctx::halt_revert(ref ctx, {}, {}));", a(0), a(1)));
+                String::new()
+            }
+            "selfdestruct" => {
+                self.line(&format!("rt::env::selfdestruct(ref ctx, {});", a(0)));
+                self.line("return Err(Halt::Stop);");
                 String::new()
             }
             "stop" => {

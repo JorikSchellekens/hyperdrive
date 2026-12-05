@@ -5,3 +5,12 @@
 # static-call failure and calls to empty addresses. Locally these behave
 # like the EVM; on Starknet today a failing callee reverts the transaction.
 HD0161 = "demo of call failure semantics; the local runner matches the EVM"
+
+[links]
+# Feed.sol reads a price feed at its Ethereum mainnet address. Locally the
+# scenario deploys PriceFeed at that alias (`deploy PriceFeed(...) at FEED`).
+FEED = { evm = "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419", translate = "PriceFeed" }
+# Wallet.sol calls a native Cairo token through a generated adapter. Locally
+# the native contract is the runner's value token, so `hyperdrive run`
+# shows value paid in with fund{value: ...}() as Wallet's holdings.
+STRK = { evm = "0x4718f5A0FC34cC1AF16A1cdEE98FfB20C31F5cd6", native = "$value_token", adapter = "IStarkToken" }

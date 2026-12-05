@@ -18,6 +18,9 @@ pub struct Config {
     /// Deployment profiles by name.
     #[serde(default)]
     pub profile: BTreeMap<String, Profile>,
+    /// Hard-coded addresses and what they resolve to on Starknet.
+    #[serde(default)]
+    pub links: BTreeMap<String, Link>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -27,21 +30,18 @@ pub struct Profile {
     pub native_value: Option<String>,
     /// Address of the hyperdrive alias registry on this network.
     pub alias_registry: Option<String>,
-    /// Link symbols: name -> resolution.
-    #[serde(default)]
-    pub links: BTreeMap<String, Link>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Link {
-    /// The Ethereum address being replaced (as written in the source).
-    pub evm: Option<String>,
+    /// The Ethereum address as written in the source.
+    pub evm: String,
     /// Starknet address of an existing native contract.
     pub native: Option<String>,
-    /// Adapter used when calling a native contract.
+    /// Adapter used when calling a native contract (planned).
     pub adapter: Option<String>,
-    /// Solidity file to compile with hyperdrive and deploy instead.
+    /// Contract compiled with hyperdrive and deployed at the link, e.g. `PriceFeed`.
     pub translate: Option<String>,
 }
 
@@ -59,5 +59,16 @@ impl Config {
             dir = d.parent();
         }
         Ok((Config::default(), None))
+    }
+}
+
+impl Config {
+    /// The link whose Ethereum address is `addr`.
+    pub fn link_for(&self, addr: alloy_primitives::U256) -> Option<(&str, &Link)> {
+        self.links.iter().find_map(|(n, l)| {
+            let h = l.evm.trim().trim_start_matches("0x");
+            let v = alloy_primitives::U256::from_str_radix(h, 16).ok()?;
+            (v == addr).then_some((n.as_str(), l))
+        })
     }
 }

@@ -9,3 +9,8 @@ bob: reset()                          # NotOwner(bob)
 reset()
 count()
 owner()
+
+# erin is controlled by an Ethereum key and claimed her Ethereum address as
+# alias, so msg.sender is the same 160-bit address on both chains.
+erin: increment()
+erin: reset()                       # not the owner

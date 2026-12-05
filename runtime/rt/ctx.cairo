@@ -28,10 +28,22 @@ pub struct Ctx {
     /// Entered through `staticcall` (directly or transitively): state
     /// changes are an exceptional halt of this frame.
     pub is_static: bool,
+    /// callvalue(): value-token amount moved into this frame (rt::value).
+    pub value: u256,
+    /// Contract named by the last `datacopy` of a nested creation object
+    /// (rt::create), or 0.
+    pub child: felt252,
+    /// Length of that child's EVM creation code, which precedes the
+    /// constructor arguments in the init code `create` receives.
+    pub child_len: u32,
+    /// In a delegatecall frame: the Starknet address of the contract whose
+    /// code runs, which owns the immutables (on the EVM they are part of
+    /// that code). 0 otherwise.
+    pub code_owner: felt252,
 }
 
 pub fn new(calldata: Bytes, code: Bytes, is_static: bool) -> Ctx {
-    Ctx { mem: memory::new(), calldata, returndata: bytes::empty(), code, is_static }
+    Ctx { mem: memory::new(), calldata, returndata: bytes::empty(), code, is_static, value: 0, child: 0, child_len: 0, code_owner: 0 }
 }
 
 /// Exceptional halt for a state change inside a static frame. Panicking
@@ -41,6 +53,11 @@ pub fn require_not_static(ref ctx: Ctx) {
     if ctx.is_static {
         core::panics::panic(array!['hd_static']);
     }
+}
+
+/// callvalue(): the value received by this call frame
+pub fn callvalue(ref ctx: Ctx) -> u256 {
+    ctx.value
 }
 
 // ---- memory ----------------------------------------------------------

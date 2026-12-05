@@ -87,7 +87,7 @@ pub fn compile(dir: &Path, corelib: &Path) -> Result<Compiled> {
     let compiled = compile_test_prepared_db(&db, config, crates, reporter);
     let compiled = match compiled {
         Ok(c) => c,
-        Err(e) => return Err(anyhow!("Cairo compilation failed: {e}\n{diags}")),
+        Err(e) => return Err(anyhow!("Cairo compilation failed: {e}\n{}", errors_only(&diags))),
     };
     Ok(Compiled {
         program: compiled.sierra_program.program,
@@ -123,7 +123,7 @@ pub fn contract_class(dir: &Path, corelib: &Path, contract_path: &str) -> Result
     };
     let crate_ids = CrateInput::into_crate_ids(&db, crates.clone());
     let class = compile_contract_in_prepared_db(&db, Some(contract_path), crate_ids, config)
-        .map_err(|e| anyhow!("Cairo compilation failed: {e}\n{diags}"))?;
+        .map_err(|e| anyhow!("Cairo compilation failed: {e}\n{}", errors_only(&diags)))?;
     let sierra_len = class.sierra_program.len();
     let sierra_json = serde_json::to_string_pretty(&class)?;
     let extracted = class.extract_sierra_program(false).map_err(|e| anyhow!("{e:?}"))?;
@@ -135,4 +135,11 @@ pub fn contract_class(dir: &Path, corelib: &Path, contract_path: &str) -> Result
         casm_json: serde_json::to_string_pretty(&casm)?,
         sierra_len,
     })
+}
+
+/// Cairo diagnostics without the warnings (each diagnostic is a block
+/// separated by a blank line), so a failure shows its errors first.
+fn errors_only(diags: &str) -> String {
+    let errors: Vec<_> = diags.split("\n\n").filter(|b| !b.trim_start().starts_with("warning")).map(str::trim).filter(|b| !b.is_empty()).collect();
+    errors.join("\n\n")
 }

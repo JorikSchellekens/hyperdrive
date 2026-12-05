@@ -56,8 +56,11 @@ enum Cmd {
     Run {
         file: PathBuf,
         /// Steps in order: `name(args)`, `bob: name(args)`, `inst.name(args)`,
-        /// `deploy Name(args) as inst`, `from bob`. Without a deploy step the
-        /// main contract is deployed first with --args.
+        /// `name{value: 1 ether}(args)`, `deploy Name(args) as inst`,
+        /// `deploy Name(args) as inst at LINK`, `from bob`. Without a deploy
+        /// step the main contract is deployed first with --args. Accounts:
+        /// alice, bob, carol, dave, and erin (Ethereum key); each starts with
+        /// 100 ether of the value token.
         steps: Vec<String>,
         #[command(flatten)]
         exec: Exec,
@@ -82,6 +85,13 @@ enum Cmd {
         /// Scenario files, Solidity files or directories (default: current directory).
         paths: Vec<PathBuf>,
     },
+    /// Check the Lean proof that the lowering is correct; with a contract, write its certificate.
+    Prove {
+        /// Solidity file to certify (optional).
+        file: Option<PathBuf>,
+        #[command(flatten)]
+        sel: Select,
+    },
     /// Explain a diagnostic code (or list all codes).
     Explain { code: Option<String> },
 }
@@ -103,7 +113,7 @@ struct Exec {
     /// Constructor arguments, comma separated (e.g. `--args "5, alice"`).
     #[arg(long, default_value = "")]
     args: String,
-    /// Default sender: alice, bob, carol, dave or a 0x address.
+    /// Default sender: alice, bob, carol, dave, erin or a 0x address.
     #[arg(long, default_value = "alice")]
     from: String,
 }
@@ -140,6 +150,7 @@ fn main() {
                 std::process::exit(1)
             }
         }),
+        Cmd::Prove { file, sel } => cmd::prove::run(file.as_deref(), &sel.options(&cli.solc)),
         Cmd::Explain { code } => cmd::check::explain(code.as_deref()),
     };
     if let Err(e) = result {

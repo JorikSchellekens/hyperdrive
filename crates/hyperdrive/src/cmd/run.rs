@@ -18,7 +18,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use alloy_json_abi::JsonAbi;
-use alloy_primitives::Address;
+use alloy_primitives::{Address, U256};
 use anyhow::{Context, Result, anyhow, bail};
 use hd_cairo::{Chain, Outcome as SnOutcome};
 use hd_evm::{Evm, Outcome as EvmOutcome};
@@ -56,9 +56,14 @@ pub struct Stats {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Step {
     /// `contract` None = the main contract.
-    Deploy { contract: Option<String>, args: String, name: Option<String> },
+    /// `at`: a fixed address (or a `[links]` name) to place the contract at.
+    Deploy { contract: Option<String>, args: String, name: Option<String>, at: Option<String> },
     From(String),
     Call { from: Option<String>, target: Option<String>, text: String },
+    /// `erin signs [inst.]permit(spender, value, deadline)`: an EIP-2612
+    /// permit signed with the account's Ethereum key, submitted by the
+    /// current sender.
+    Permit { signer: String, target: Option<String>, args: String },
 }
 
 fn is_ident(s: &str) -> bool {
@@ -70,6 +75,11 @@ pub fn parse_step(line: &str) -> Result<Step> {
     let line = line.trim();
     if let Some(rest) = line.strip_prefix("deploy ").or_else(|| (line == "deploy").then_some("")) {
         let rest = rest.trim();
+        // `... at 0x.. | LINK`
+        let (rest, at) = match rest.rsplit_once(" at ") {
+            Some((b, a)) if is_ident(a.trim()) || a.trim().starts_with("0x") => (b.trim(), Some(a.trim().to_string())),
+            _ => (rest, None),
+        };
         // `... as name`
         let (body, name) = match rest.rsplit_once(" as ") {
             Some((b, n)) if is_ident(n.trim()) => (b.trim(), Some(n.trim().to_string())),
@@ -82,13 +92,26 @@ pub fn parse_step(line: &str) -> Result<Step> {
                     contract: Some(head.to_string()),
                     args: body[open + 1..body.len() - 1].trim().to_string(),
                     name,
+                    at,
                 });
             }
         }
-        return Ok(Step::Deploy { contract: None, args: body.to_string(), name });
+        return Ok(Step::Deploy { contract: None, args: body.to_string(), name, at });
     }
     if let Some(who) = line.strip_prefix("from ") {
         return Ok(Step::From(who.trim().to_string()));
+    }
+    if let Some((signer, rest)) = line.split_once(" signs ") {
+        let rest = rest.trim();
+        let (target, call) = match rest.split_once('.') {
+            Some((inst, c)) if is_ident(inst) => (Some(inst.to_string()), c),
+            _ => (None, rest),
+        };
+        let args = call
+            .strip_prefix("permit(")
+            .and_then(|a| a.strip_suffix(')'))
+            .ok_or_else(|| anyhow!("`{signer} signs` supports EIP-2612 permits: `{signer} signs token.permit(spender, value, deadline)`"))?;
+        return Ok(Step::Permit { signer: signer.trim().to_string(), target, args: args.to_string() });
     }
     // `[sender:] [instance.]name(args)`
     let (from, call) = match line.split_once(':') {
@@ -206,6 +229,8 @@ struct Instance {
     /// 160-bit address: the Starknet alias, equal to the EVM address in diffs.
     alias: Address,
     evm: Option<Address>,
+    /// Created by a contract (`new`), not by a `deploy` step.
+    adopted: bool,
 }
 
 struct Engine<'a> {
@@ -274,7 +299,20 @@ impl Engine<'_> {
         }
     }
 
-    fn deploy(&mut self, contract: Option<&str>, args: &str, name: Option<&str>) -> Result<()> {
+    /// The 160-bit address of an `at` target: a `[links]` name or a 0x literal.
+    fn link_target(&self, at: &str) -> Result<Address> {
+        if at.starts_with("0x") {
+            return self.names.get(at);
+        }
+        let links = &self.built.unit.config.links;
+        let l = links.get(at).ok_or_else(|| {
+            let have: Vec<_> = links.keys().map(String::as_str).collect();
+            anyhow!("no link `{at}` in hyperdrive.toml; links: {}", if have.is_empty() { "none".into() } else { have.join(", ") })
+        })?;
+        self.names.get(l.evm.trim())
+    }
+
+    fn deploy(&mut self, contract: Option<&str>, args: &str, name: Option<&str>, at: Option<&str>) -> Result<()> {
         let idx = match contract {
             None => 0,
             Some(c) => self.built.contracts.iter().position(|u| u.contract.name == c).ok_or_else(|| {
@@ -285,16 +323,7 @@ impl Engine<'_> {
         let cname = self.built.contracts[idx].contract.name.clone();
         let name = match name {
             Some(n) => n.to_string(),
-            None => {
-                let base = cname.to_lowercase();
-                let mut n = base.clone();
-                let mut k = 2;
-                while self.names.contains(&n) {
-                    n = format!("{base}{k}");
-                    k += 1;
-                }
-                n
-            }
+            None => self.fresh_name(&cname),
         };
         if self.names.contains(&name) {
             bail!("the name `{name}` is already taken");
@@ -303,20 +332,42 @@ impl Engine<'_> {
         let deployer = self.names.account(&self.from)?;
         let nonce = *self.deploys.get(&deployer).unwrap_or(&0);
         self.deploys.insert(deployer, nonce + 1);
+        let at_addr = at.map(|a| self.link_target(a)).transpose()?;
+        if let Some(a) = at_addr {
+            self.chain.pin(Felt::from(deployer), a.0.0).with_context(|| format!("placing {cname} at {a}"))?;
+        }
 
         let (sn, sn_events) = match self.chain.deploy(idx, Felt::from(deployer), nonce + 1, &ctor)? {
             Ok(x) => x,
             Err(o) => bail!("constructor of {cname} failed on Starknet: {}", self.describe(None, &sn_obs(&o))),
         };
         let alias = Address::from(self.chain.alias(sn)?);
+        // A deployed library is what `linkersymbol("...:Name")` resolves to.
+        self.chain.set_library(&cname, alias.0.0)?;
         let sn_events: Vec<Ev> = sn_events.iter().map(|e| sn_event(alias, e)).collect();
         let code = self.built.contracts[idx].contract.bytecode.clone();
         let evm_dep = match self.evm.as_mut() {
             Some(e) => {
-                let from = hd_evm::address(deployer);
+                let from = self.names.get(&self.from)?;
                 e.set_nonce(from, nonce);
                 match e.deploy(from, &code, &ctor)? {
-                    Ok((a, logs)) => Some((a, logs.iter().map(evm_event).collect::<Vec<_>>())),
+                    Ok((a, logs)) => {
+                        let a = match at_addr {
+                            Some(t) => {
+                                e.relocate(a, t)?;
+                                t
+                            }
+                            None => a,
+                        };
+                        // Constructor logs carry the creation address; report them at the final one.
+                        let logs: Vec<_> = logs.iter().map(evm_event).map(|mut ev| {
+                            if at_addr.is_some() {
+                                ev.emitter = a;
+                            }
+                            ev
+                        }).collect();
+                        Some((a, logs))
+                    }
                     Err(o) => bail!("constructor of {cname} failed on the EVM: {}", self.describe(None, &evm_obs(&o))),
                 }
             }
@@ -329,8 +380,9 @@ impl Engine<'_> {
         let ok = addr_ok && ev_ok;
         self.stats.mismatches += usize::from(!ok);
         let head = format!(
-            "{:<6} deploy {cname}({args}) as {name}  {}",
+            "{:<6} deploy {cname}({args}) as {name}{}  {}",
             self.from,
+            at.map(|a| format!(" at {a}")).unwrap_or_default(),
             format!("{alias} / starknet {sn:#x}").if_supports_color(Stdout, |t| t.dimmed())
         );
         let mut b = Block::new(self.diff(), ok, head);
@@ -344,8 +396,47 @@ impl Engine<'_> {
             b.push(self.fmt_event(e, alias));
         }
         b.print(self.quiet);
-        self.instances.push(Instance { name, contract: idx, sn, alias, evm: evm_dep.map(|(a, _)| a) });
+        self.instances.push(Instance { name, contract: idx, sn, alias, evm: evm_dep.map(|(a, _)| a), adopted: false });
+        self.adopt_created()?;
         Ok(())
+    }
+
+    /// `pair`, `pair2`, ...: a free name for an instance of `contract`.
+    fn fresh_name(&self, contract: &str) -> String {
+        let base = contract.to_lowercase();
+        let mut n = base.clone();
+        let mut k = 2;
+        while self.names.contains(&n) {
+            n = format!("{base}{k}");
+            k += 1;
+        }
+        n
+    }
+
+    /// Contracts created by contracts (`new Child(...)`) become named
+    /// instances, so their storage and events are compared and scenarios
+    /// can call them. Returns one display line per new instance.
+    fn adopt_created(&mut self) -> Result<Vec<String>> {
+        let mut lines = Vec::new();
+        for (sn, alias, name_sel) in self.chain.registered()? {
+            if self.instances.iter().any(|i| i.sn == sn) {
+                continue;
+            }
+            let Some(idx) = self.built.contracts.iter().position(|u| hd_cairo::selector(&u.contract.name) == name_sel) else {
+                continue;
+            };
+            let cname = self.built.contracts[idx].contract.name.clone();
+            let name = self.fresh_name(&cname);
+            let alias = Address::from(alias);
+            self.names.add(&name, alias);
+            lines.push(format!(
+                "created {cname} as {name}  {}",
+                format!("{alias} / starknet {sn:#x}").if_supports_color(Stdout, |t| t.dimmed())
+            ));
+            let evm = self.evm.is_some().then_some(alias);
+            self.instances.push(Instance { name, contract: idx, sn, alias, evm, adopted: true });
+        }
+        Ok(lines)
     }
 
     fn call(&mut self, from: Option<&str>, target: Option<&str>, text: &str) -> Result<()> {
@@ -355,18 +446,23 @@ impl Engine<'_> {
                 let have: Vec<_> = self.instances.iter().map(|i| i.name.as_str()).collect();
                 anyhow!("no deployed instance `{t}`; deployed: {}", have.join(", "))
             })?,
-            None => self.instances.len().checked_sub(1).context("nothing deployed yet: add a `deploy` step first")?,
+            // The last contract a `deploy` step deployed.
+            None => self.instances.iter().rposition(|i| !i.adopted).context("nothing deployed yet: add a `deploy` step first")?,
         };
         let (idx, sn_addr, alias, evm_addr) = {
             let i = &self.instances[inst];
             (i.contract, i.sn, i.alias, i.evm)
         };
-        let call = abi::encode_call(&self.abis[idx], text, &self.names)?;
+        let (plain, value) = abi::split_value(text)?;
+        let call = self.encode_for(idx, &plain)?;
         let who = self.names.account(&sender)?;
+        // The EVM sender is the account's alias: its Ethereum address for erin.
+        let evm_from = self.names.get(&sender)?;
         self.stats.calls += 1;
 
-        let r = self.chain.call(Felt::from(who), sn_addr, &call.calldata)?;
+        let r = self.chain.call(Felt::from(who), sn_addr, &call.calldata, value.to_be_bytes())?;
         self.stats.cairo_steps += r.steps;
+        let created = self.adopt_created()?;
         let sn = sn_obs(&r.outcome);
         let mut sn_events: Vec<Ev> = r.events.iter().map(|e| sn_event(alias, e)).collect();
         let others = self.drain_sn()?;
@@ -380,7 +476,7 @@ impl Engine<'_> {
 
         let mut b = match (self.evm.as_mut(), evm_addr) {
             (Some(e), Some(ea)) => {
-                let er = e.call(hd_evm::address(who), ea, &call.calldata)?;
+                let er = e.call(evm_from, ea, &call.calldata, value)?;
                 self.stats.evm_gas += er.gas_used;
                 let ev = evm_obs(&er.outcome);
                 let mut evm_events: Vec<Ev> = er.logs.iter().map(evm_event).collect();
@@ -399,6 +495,9 @@ impl Engine<'_> {
             }
             _ => Block::new(false, true, head),
         };
+        for c in created {
+            b.push(c);
+        }
         for e in &sn_events {
             b.push(self.fmt_event(e, alias));
         }
@@ -406,8 +505,110 @@ impl Engine<'_> {
         Ok(())
     }
 
+    /// Index of instance `target`, or of the last contract a `deploy` step deployed.
+    fn instance(&self, target: Option<&str>) -> Result<usize> {
+        match target {
+            Some(t) => self.instances.iter().position(|i| i.name == t).ok_or_else(|| {
+                let have: Vec<_> = self.instances.iter().map(|i| i.name.as_str()).collect();
+                anyhow!("no deployed instance `{t}`; deployed: {}", have.join(", "))
+            }),
+            None => self.instances.iter().rposition(|i| !i.adopted).context("nothing deployed yet: add a `deploy` step first"),
+        }
+    }
+
+    /// Read a view function on Starknet (not shown, not compared).
+    fn view(&mut self, inst: usize, text: &str) -> Result<Vec<u8>> {
+        let call = self.encode_for(self.instances[inst].contract, text)?;
+        let sn = self.instances[inst].sn;
+        match self.chain.call(Felt::ZERO, sn, &call.calldata, [0; 32])?.outcome {
+            SnOutcome::Success(d) => Ok(d),
+            o => bail!("{text} failed: {o:?}"),
+        }
+    }
+
+    /// Sign an EIP-2612 permit with `signer`'s Ethereum key and submit it
+    /// from the current sender: `permit(owner, spender, value, deadline, v, r, s)`.
+    fn permit(&mut self, signer: &str, target: Option<&str>, args: &str) -> Result<()> {
+        if !abi::ETH_ACCOUNTS.iter().any(|(n, _)| *n == signer) {
+            let keyed: Vec<_> = abi::ETH_ACCOUNTS.iter().map(|(n, _)| *n).collect();
+            bail!("`{signer}` has no Ethereum key; accounts that can sign: {}", keyed.join(", "));
+        }
+        let parts = abi::split_args(args);
+        let [spender, value, deadline] = parts.as_slice() else { bail!("permit takes (spender, value, deadline)") };
+        let inst = self.instance(target)?;
+        let owner = self.names.get(signer)?;
+        let word = |b: &[u8]| -> Result<[u8; 32]> { b.get(..32).and_then(|w| w.try_into().ok()).context("short return data") };
+        let nonce = word(&self.view(inst, &format!("nonces({signer})"))?)?;
+        let domain = word(&self.view(inst, "DOMAIN_SEPARATOR()")?)?;
+        let num = |s: &str| U256::from_str_radix(s.trim(), 10).map_err(|_| anyhow!("`{s}` is not a decimal number"));
+        let mut enc = Vec::new();
+        enc.extend_from_slice(alloy_primitives::keccak256("Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)").as_slice());
+        enc.extend_from_slice(&owner.into_word().0);
+        enc.extend_from_slice(&self.names.get(spender)?.into_word().0);
+        enc.extend_from_slice(&num(value)?.to_be_bytes::<32>());
+        enc.extend_from_slice(&nonce);
+        enc.extend_from_slice(&num(deadline)?.to_be_bytes::<32>());
+        let mut msg = vec![0x19, 0x01];
+        msg.extend_from_slice(&domain);
+        msg.extend_from_slice(alloy_primitives::keccak256(&enc).as_slice());
+        let digest = alloy_primitives::keccak256(&msg);
+        let (sig, rec) = abi::eth_key(signer).sign_prehash_recoverable(digest.as_slice()).context("signing")?;
+        let (r, s) = sig.split_bytes();
+        let v = 27 + u8::from(rec.is_y_odd());
+        let text = format!("permit({signer}, {spender}, {value}, {deadline}, {v}, 0x{}, 0x{})", abi::hex(&r), abi::hex(&s));
+        let name = self.instances[inst].name.clone();
+        self.call(None, Some(&name), &text)
+    }
+
+    /// Encode a call against the instance's ABI; a function it does not
+    /// have is looked up in the other contracts' ABIs, so calls through a
+    /// proxy (`proxy.bump(1)`) use the implementation's ABI.
+    fn encode_for(&self, idx: usize, text: &str) -> Result<Call> {
+        let own = abi::encode_call(&self.abis[idx], text, &self.names);
+        let Err(e) = own else { return own };
+        let name = abi::split_call(text)?.0;
+        if self.abis[idx].functions.contains_key(name) {
+            return Err(e);
+        }
+        for (i, other) in self.abis.iter().enumerate() {
+            if i != idx && other.functions.contains_key(name) {
+                return abi::encode_call(other, text, &self.names);
+            }
+        }
+        Err(e)
+    }
+
+    /// Every account and instance holds the same value on both chains.
+    fn compare_balances(&mut self) -> Result<()> {
+        let Some(e) = self.evm.as_ref() else { return Ok(()) };
+        let mut who: Vec<(String, Felt, Address)> = Vec::new();
+        for (n, sn) in abi::ACCOUNTS.iter().chain(abi::ETH_ACCOUNTS) {
+            who.push((n.to_string(), Felt::from(*sn), self.names.get(n)?));
+        }
+        for i in &self.instances {
+            if let Some(ea) = i.evm {
+                who.push((i.name.clone(), i.sn, ea));
+            }
+        }
+        for (name, sn, ea) in who {
+            let want = e.balance(ea).to_be_bytes::<32>();
+            let got = self.chain.balance(sn)?;
+            if want != got {
+                self.stats.mismatches += 1;
+                println!(
+                    "{} {name} balance: evm {} vs starknet {}",
+                    "x".if_supports_color(Stdout, |t| t.red().bold().to_string()),
+                    U256::from_be_bytes(want),
+                    U256::from_be_bytes(got)
+                );
+            }
+        }
+        Ok(())
+    }
+
     /// Every slot the EVM run touched must hold the same value on Starknet.
     fn compare_storage(&mut self) -> Result<()> {
+        self.compare_balances()?;
         let Some(e) = self.evm.as_ref() else { return Ok(()) };
         for i in &self.instances {
             let Some(ea) = i.evm else { continue };
@@ -436,7 +637,7 @@ impl Engine<'_> {
 pub fn execute(file: &Path, opts: &Options, args: &RunArgs) -> Result<Stats> {
     let mut steps = args.steps.iter().map(|s| parse_step(s)).collect::<Result<Vec<_>>>()?;
     if !steps.iter().any(|s| matches!(s, Step::Deploy { .. })) {
-        steps.insert(0, Step::Deploy { contract: None, args: args.ctor_args.to_string(), name: None });
+        steps.insert(0, Step::Deploy { contract: None, args: args.ctor_args.to_string(), name: None, at: None });
     }
     let built = pipeline::lower(file, opts, true, true)?;
     let compiled = pipeline::compile_for_run(&built)?;
@@ -460,14 +661,51 @@ pub fn execute(file: &Path, opts: &Options, args: &RunArgs) -> Result<Stats> {
         quiet: args.quiet,
         stats: Stats::default(),
     };
+    // `new Name(...)` deploys the compiled class of Name.
+    for (i, u) in built.contracts.iter().enumerate() {
+        eng.chain.declare(&u.contract.name, i)?;
+    }
+    // Native links: point the alias at the Starknet contract (the local
+    // runner knows `$value_token`), through its adapter if there is one.
+    for (link, l) in &built.unit.config.links {
+        let Some(native) = &l.native else { continue };
+        if args.diff && built.report.findings.iter().any(|f| f.link.as_deref() == Some(link.as_str())) {
+            bail!("link {link} is a native Cairo contract with no EVM twin, so `diff` and `test` cannot compare calls to it; use `hyperdrive run`");
+        }
+        let target = match native.as_str() {
+            "$value_token" => eng.chain.value_token,
+            n => Felt::from_hex(n).map_err(|_| anyhow!("link {link}: native must be a 0x Starknet address or $value_token"))?,
+        };
+        let alias = eng.names.get(l.evm.trim())?;
+        eng.chain.link(alias.0.0, target)?;
+        if let Some((_, idx)) = built.adapters.iter().find(|(n, _)| n == link) {
+            eng.chain.set_adapter(alias.0.0, *idx)?;
+        }
+        eng.names.add(&link.to_lowercase(), alias);
+    }
+    // Every test account starts with FUNDING value on both chains.
+    for (name, sn) in abi::ACCOUNTS.iter().chain(abi::ETH_ACCOUNTS) {
+        eng.chain.mint(Felt::from(*sn), U256::from(abi::FUNDING).to_be_bytes())?;
+        let a = eng.names.get(name)?;
+        if let Some(e) = eng.evm.as_mut() {
+            e.set_balance(a, U256::from(abi::FUNDING));
+        }
+    }
+    // Ethereum-key accounts claim their Ethereum address as alias.
+    for (name, sn) in abi::ETH_ACCOUNTS {
+        let key = abi::eth_key(name);
+        let (r, s, y) = abi::sign_claim(&key, *sn);
+        eng.chain.claim(Felt::from(*sn), abi::eth_address(&key).0.0, r, s, y).with_context(|| format!("registering {name}"))?;
+    }
     for step in steps {
         match step {
-            Step::Deploy { contract, args, name } => eng.deploy(contract.as_deref(), &args, name.as_deref())?,
+            Step::Deploy { contract, args, name, at } => eng.deploy(contract.as_deref(), &args, name.as_deref(), at.as_deref())?,
             Step::From(who) => {
                 eng.names.account(&who)?;
                 eng.from = who;
             }
             Step::Call { from, target, text } => eng.call(from.as_deref(), target.as_deref(), &text)?,
+            Step::Permit { signer, target, args } => eng.permit(&signer, target.as_deref(), &args)?,
         }
     }
     eng.compare_storage()?;
@@ -503,10 +741,14 @@ mod tests {
     fn steps() {
         assert_eq!(
             parse_step("deploy Token(\"a\", 1) as t").unwrap(),
-            Step::Deploy { contract: Some("Token".into()), args: "\"a\", 1".into(), name: Some("t".into()) }
+            Step::Deploy { contract: Some("Token".into()), args: "\"a\", 1".into(), name: Some("t".into()), at: None }
         );
-        assert_eq!(parse_step("deploy 5").unwrap(), Step::Deploy { contract: None, args: "5".into(), name: None });
-        assert_eq!(parse_step("deploy").unwrap(), Step::Deploy { contract: None, args: "".into(), name: None });
+        assert_eq!(parse_step("deploy 5").unwrap(), Step::Deploy { contract: None, args: "5".into(), name: None, at: None });
+        assert_eq!(parse_step("deploy").unwrap(), Step::Deploy { contract: None, args: "".into(), name: None, at: None });
+        assert_eq!(
+            parse_step("deploy PriceFeed(5) as feed at FEED").unwrap(),
+            Step::Deploy { contract: Some("PriceFeed".into()), args: "5".into(), name: Some("feed".into()), at: Some("FEED".into()) }
+        );
         assert_eq!(parse_step("from bob").unwrap(), Step::From("bob".into()));
         assert_eq!(
             parse_step("bob: token.transfer(vault, 5)").unwrap(),

@@ -31,6 +31,15 @@ pub fn run(file: &Path, opts: &Options) -> Result<()> {
     let reg_path = b.out_dir.join("HdRegistry.contract_class.json");
     std::fs::write(&reg_path, &reg.sierra_json)?;
     std::fs::write(b.out_dir.join("HdRegistry.compiled_contract_class.json"), &reg.casm_json)?;
+    // Adapter classes of native links (declared, never deployed).
+    for (link, _) in &b.adapters {
+        let ident = hd_lower::adapter::ident(link);
+        let path = format!("hd_out::adapter_{}::{ident}", link.to_lowercase());
+        let art = hd_cairo::contract_class(&b.out_dir.join("cairo"), &b.corelib, &path)?;
+        std::fs::write(b.out_dir.join(format!("{ident}.contract_class.json")), &art.sierra_json)?;
+        std::fs::write(b.out_dir.join(format!("{ident}.compiled_contract_class.json")), &art.casm_json)?;
+        ui::row("adapter", link, &ui::tilde(&b.out_dir.join(format!("{ident}.contract_class.json"))));
+    }
     let assumptions = b.out_dir.join("ASSUMPTIONS.md");
     std::fs::write(&assumptions, assumptions_md(&b))?;
 
@@ -43,13 +52,38 @@ pub fn run(file: &Path, opts: &Options) -> Result<()> {
     ui::row("proof", "hypotheses", &ui::tilde(&assumptions));
     eprintln!();
     ui::hint("constructor calldata: [registry_address, len, 16-byte chunks of the ABI-encoded args...]");
+    for (name, l) in &b.unit.config.links {
+        if !b.report.findings.iter().any(|f| f.link.as_deref() == Some(name)) {
+            continue;
+        }
+        match (&l.translate, &l.native) {
+            (Some(c), _) => ui::hint(&format!(
+                "link {name}: as the registry admin call pin(<deployer>, {}), then deploy {c} from <deployer>",
+                l.evm
+            )),
+            (None, Some(n)) if l.adapter.is_some() => ui::hint(&format!(
+                "link {name}: as the registry admin call link({}, {n}), declare {} and call set_adapter({}, <its class hash>)",
+                l.evm,
+                hd_lower::adapter::ident(name),
+                l.evm
+            )),
+            (None, Some(n)) => ui::hint(&format!("link {name}: as the registry admin call link({}, {n})", l.evm)),
+            (None, None) => ui::hint(&format!("link {name}: set `translate` or `native` in hyperdrive.toml")),
+        }
+    }
+    if b.report.findings.iter().any(|f| f.code.code == "HD0163") {
+        ui::hint(&format!(
+            "`new Child(...)`: build each child with `hyperdrive build {} -c Child`, declare its class, then as the registry admin call declare(selector(\"Child\"), <class hash>)",
+            file.display()
+        ));
+    }
     ui::hint(&format!("try it locally: hyperdrive run {} \"<function>(<args>)\"", file.display()));
     Ok(())
 }
 
 /// The environment assumptions this build relies on: the hypotheses of the
 /// correctness statement in SPEC.md section 5.
-fn assumptions_md(b: &pipeline::Built) -> String {
+pub(crate) fn assumptions_md(b: &pipeline::Built) -> String {
     let mut s = String::new();
     let _ = writeln!(s, "# {}: environment assumptions\n", b.unit.contract.name);
     let _ = writeln!(
@@ -66,6 +100,16 @@ fn assumptions_md(b: &pipeline::Built) -> String {
     for f in &b.report.findings {
         if f.code.tier == Tier::Mapped && seen.insert(f.code.code) {
             let _ = writeln!(s, "- {} (mapped): {}", f.code.code, f.code.title);
+        }
+    }
+    for (name, l) in &b.unit.config.links {
+        if b.report.findings.iter().any(|f| f.link.as_deref() == Some(name)) {
+            let to = match (&l.translate, &l.native) {
+                (Some(c), _) => format!("hyperdrive-compiled {c}, deployed at that alias"),
+                (None, Some(n)) => format!("Starknet contract {n}"),
+                (None, None) => "a contract registered at that alias".into(),
+            };
+            let _ = writeln!(s, "- LINK {name}: address {} resolves to {to} (registry link, set by the registry admin).", l.evm);
         }
     }
     for f in &b.report.findings {

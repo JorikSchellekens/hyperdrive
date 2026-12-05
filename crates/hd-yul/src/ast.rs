@@ -34,6 +34,9 @@ pub enum LitKind {
     String,
     Hex,
     Bool,
+    /// A string longer than 32 bytes: only valid as a name (`linkersymbol`,
+    /// object names), never as a value. `value` is 0.
+    LongString,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

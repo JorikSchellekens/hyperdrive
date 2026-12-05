@@ -1,0 +1,10 @@
+# selfdestruct after Cancun: balance to the beneficiary, code and storage stay.
+deploy Jar() as jar
+bob: deposit{value: 3 ether}()
+carol: deposit{value: 2 ether}()
+bob: smash(bob)                  # not owner
+smash(dave)                      # dave gets 5 ether
+deposits()                       # storage is still there
+owner()
+deposit{value: 1 ether}()        # and the contract still works
+smash(jar)                       # to itself: the balance stays
