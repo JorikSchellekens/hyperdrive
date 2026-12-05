@@ -78,13 +78,27 @@ fn deploy(ref ctx: Ctx, v: u256, p: u256, n: u256, salt: Option<u256>) -> u256 {
     let args = ctx::read(ref ctx, p + code_len, n - code_len);
     let class = super::alias::class_of(name);
     assert(class != 0, 'hd: class not declared');
-    // Constructor calldata: (registry, args: Span<felt252>).
+    // Two phases. deploy_syscall with `deferred` runs no Solidity code, so
+    // it cannot fail on a constructor revert (which on Starknet aborts the
+    // whole transaction). `__hd_init` then runs the constructor as an
+    // ordinary call: on failure Starknet rolls back its effects (alias
+    // registration, storage, claimed value) and returns the revert data.
     let enc = bytes::to_felts(@args);
-    let mut calldata = array![super::alias::registry(), enc.len().into()];
-    calldata.append_span(enc.span());
+    let calldata = array![super::alias::registry(), 1, 0, 1];
     let sn_salt = super::alias::next_salt();
-    match deploy_syscall(class.try_into().unwrap(), sn_salt, calldata.span(), false) {
+    let deployed = match deploy_syscall(class.try_into().unwrap(), sn_salt, calldata.span(), false) {
         Ok((addr, _)) => {
+            let mut init = array![enc.len().into()];
+            init.append_span(enc.span());
+            match call_contract_syscall(addr, selector!("__hd_init"), init.span()) {
+                Ok(_) => Ok(addr),
+                Err(panic) => Err(panic),
+            }
+        },
+        Err(panic) => Err(panic),
+    };
+    match deployed {
+        Ok(addr) => {
             ctx.returndata = bytes::empty();
             super::alias::alias_of(addr.into())
         },

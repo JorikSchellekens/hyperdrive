@@ -157,13 +157,18 @@ codes! {
         "call/staticcall resolve the 160-bit target to a Starknet address, then invoke its \
          `__evm_call` entry point with the same calldata. Calls to native Cairo contracts go \
          through a generated adapter listed in the profile.";
-    CALL_FAILURE = "HD0161", Divergent,
-        "a failing external call reverts the whole transaction",
-        "acknowledge, or restructure to avoid try/catch and low-level call success checks",
-        "On Starknet a revert inside a called contract cannot be caught. Code that inspects the \
-         success flag (try/catch, `(bool ok, ) = a.call(...)`) never observes `false`; the whole \
-         transaction reverts instead. When the flag only forwards the revert, which is what solc \
-         does for normal high-level calls, behaviour is identical and nothing is reported.";
+    CALL_FAILURE = "HD0161", Mapped,
+        "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "no action needed; deploy to a network running Starknet v0.13.4 or later",
+        "Since Starknet v0.13.4 (mainnet since March 2025) a panic in a called contract returns \
+         control to the caller, and the callee's storage writes, deployments, events and L1 \
+         messages are rolled back: the EVM's semantics for a failed call, so try/catch and \
+         `(bool ok, ) = a.call(...)` observe `false` and the revert data. The cases where Starknet \
+         still aborts the transaction are avoided by construction: calls to addresses without a \
+         contract never reach a syscall (they succeed with no data, as on the EVM), and contracts \
+         created by `new`/create/create2 run their Solidity constructor in a separate call \
+         (`__hd_init`), so a constructor revert yields address 0 instead of aborting. Older \
+         networks abort the whole transaction on any callee failure.";
     DELEGATECALL = "HD0162", Mapped,
         "delegatecall runs the target's class on this contract's storage (library call)",
         "no action needed",

@@ -103,12 +103,33 @@ pub mod {ident} {{
     /// Runs the Solidity constructor. `registry` is the HdRegistry that
     /// assigns this contract's 160-bit alias (0 for none). `args` are the
     /// ABI-encoded constructor arguments as `[len, 16-byte chunks...]`.
+    /// `deferred` (set by `create` in another hyperdrive contract) only
+    /// records the deployer: the Solidity constructor then runs in
+    /// `__hd_init`, an ordinary call whose failure Starknet rolls back and
+    /// reports to the creator, as a failed CREATE on the EVM. A constructor
+    /// panic inside deploy_syscall would instead abort the transaction.
     #[constructor]
-    fn constructor(ref self: ContractState, registry: felt252, args: Span<felt252>) {{
+    fn constructor(ref self: ContractState, registry: felt252, args: Span<felt252>, deferred: bool) {{
+        if deferred {{
+            rt::alias::defer(registry, starknet::get_caller_address().into());
+            return;
+        }}
+        run_constructor(registry, args);
+    }}
+
+    fn run_constructor(registry: felt252, args: Span<felt252>) {{
         let value = rt::alias::init(registry, starknet::get_caller_address().into());
         let mut ctx = rt::ctx::new(rt::bytes::empty(), rt::bytes::from_felts(args), false);
         ctx.value = value;
         rt::entry::finish_constructor(super::creation::main(ref ctx));
+    }}
+
+    /// Second phase of a deferred deployment: runs the Solidity
+    /// constructor. Only the deployer may call it, once.
+    #[external(v0)]
+    fn __hd_init(ref self: ContractState, args: Span<felt252>) {{
+        let registry = rt::alias::take_deferred(starknet::get_caller_address().into());
+        run_constructor(registry, args);
     }}
 
     /// Executes an EVM call: `calldata` and the result are `[len, 16-byte chunks...]`.

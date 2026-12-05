@@ -51,7 +51,7 @@ pub fn run(file: &Path, opts: &Options) -> Result<()> {
     ui::row("cairo", "source", &ui::tilde(&b.out_dir.join("cairo")));
     ui::row("proof", "hypotheses", &ui::tilde(&assumptions));
     eprintln!();
-    ui::hint("constructor calldata: [registry_address, len, 16-byte chunks of the ABI-encoded args...]");
+    ui::hint("constructor calldata: [registry_address, n, len, 16-byte chunks of the ABI-encoded args..., 0] (n = 1 + chunks)");
     for (name, l) in &b.unit.config.links {
         if !b.report.findings.iter().any(|f| f.link.as_deref() == Some(name)) {
             continue;

@@ -109,8 +109,12 @@ between a 160-bit alias and a Starknet address, for `caller`, `address`,
 back into `returndata`. A static frame turns `sstore`, `tstore` and `log`
 into a failure of that frame. Calls to addresses without code succeed with
 no data, and `extcodesize` is 1 exactly for registered contracts, as on the
-EVM. A failing callee returns 0 locally, as on the EVM; on Starknet today it
-reverts the transaction, so inspecting the success flag is HD0161.
+EVM. A failing callee returns 0 with its revert data and its effects rolled
+back, as on the EVM: Starknet does this natively since v0.13.4 (HD0161,
+mapped). Contracts created by other contracts are deployed in two phases
+(an inert Starknet constructor, then `__hd_init` running the Solidity
+constructor as an ordinary call), so a constructor revert yields address 0
+instead of aborting the transaction, which a failing deploy_syscall would.
 Precompiles ecrecover (0x01, Starknet's secp256k1 syscalls), sha256 (0x02,
 its sha256 syscall), ripemd160 (0x03, in Cairo), identity (0x04) and
 modexp (0x05, u256 modular arithmetic; moduli over 32 bytes fail at run

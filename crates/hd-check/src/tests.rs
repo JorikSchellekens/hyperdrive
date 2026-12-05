@@ -46,7 +46,7 @@ fn vault_finds_every_difference() {
 fn acknowledging_clears_divergence() {
     let obj = compile("Vault.sol");
     let mut cfg = Config::default();
-    for code in ["HD0143", "HD0151", "HD0161"] {
+    for code in ["HD0143", "HD0151"] {
         cfg.acknowledge.insert(code.into(), "test".into());
     }
     // The hard-coded address still has no link.

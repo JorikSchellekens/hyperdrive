@@ -18,6 +18,8 @@ const SLOT_VALUE_TOKEN: u256 = 2;
 const SLOT_SALT: u256 = 3;
 /// Hash of the transaction that created this contract (for EIP-6780).
 const SLOT_CREATED_IN: u256 = 4;
+/// Deployer allowed to run the deferred constructor (`__hd_init`), or 0.
+const SLOT_DEFERRED: u256 = 5;
 const LOW160: u256 = 0xffffffffffffffffffffffffffffffffffffffff;
 
 /// Constructor hook: remember the registry and obtain this contract's alias.
@@ -42,6 +44,22 @@ pub fn init(registry: felt252, deployer: felt252) -> u256 {
         .unwrap_syscall();
     write_slot(NS, SLOT_VALUE_TOKEN, (*tok[0]).into());
     u256 { low: (*ret[2]).try_into().unwrap(), high: (*ret[3]).try_into().unwrap() }
+}
+
+/// First phase of a deferred deployment: remember the registry and the
+/// deployer, who alone may run the Solidity constructor (`take_deferred`).
+pub fn defer(registry: felt252, deployer: felt252) {
+    write_slot(NS, SLOT_REGISTRY, registry.into());
+    write_slot(NS, SLOT_DEFERRED, deployer.into());
+}
+
+/// Second phase: `caller` must be the recorded deployer; clears the record
+/// (so the constructor runs once) and returns the registry.
+pub fn take_deferred(caller: felt252) -> felt252 {
+    let d = read_slot(NS, SLOT_DEFERRED);
+    assert(d != 0 && d == caller.into(), 'hd: not the deployer');
+    write_slot(NS, SLOT_DEFERRED, 0);
+    read_slot(NS, SLOT_REGISTRY).try_into().unwrap()
 }
 
 /// Was this contract created by the current transaction?
