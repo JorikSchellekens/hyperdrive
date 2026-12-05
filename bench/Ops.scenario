@@ -1,0 +1,22 @@
+# Micro-benchmarks for `hyperdrive bench bench/`. Loops run with n = 0 and
+# n = 10: per-iteration cost = difference / 10.
+deploy Ops() as ops
+noop()
+load()
+store(1)
+store(2)
+load()
+mapRead(bob)
+mapWrite(bob, 5)
+mapWrite(bob, 6)
+mapRead(bob)
+sender()
+ping(7)
+hashes(0)
+hashes(10)
+arith(0)
+arith(10)
+mem(0)
+mem(10)
+loads(0)
+loads(10)

@@ -21,6 +21,19 @@ pub struct Config {
     /// Hard-coded addresses and what they resolve to on Starknet.
     #[serde(default)]
     pub links: BTreeMap<String, Link>,
+    /// Class splitting of contracts over Starknet's class size limit.
+    #[serde(default)]
+    pub split: Split,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Split {
+    /// Function signatures to keep in the main class, e.g.
+    /// `"transfer(address,uint256)"`: calls to them skip the library call a
+    /// part class costs. Common token functions are kept by default.
+    #[serde(default)]
+    pub main: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

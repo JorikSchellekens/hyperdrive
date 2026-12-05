@@ -17,6 +17,9 @@ pub fn header(title: &str) {
 
 /// `  label  value  detail` rows with an aligned label column.
 pub fn row(label: &str, value: &str, detail: &str) {
+    if QUIET.load(Ordering::Relaxed) {
+        return;
+    }
     eprintln!(
         "  {:<10} {:<10} {}",
         label.if_supports_color(Stderr, |t| t.cyan()),
@@ -41,6 +44,9 @@ pub fn error(msg: &str) {
 }
 
 pub fn hint(msg: &str) {
+    if QUIET.load(Ordering::Relaxed) {
+        return;
+    }
     eprintln!("  {} {msg}", "hint:".if_supports_color(Stderr, |t| t.blue().bold().to_string()));
 }
 
@@ -54,4 +60,11 @@ pub fn tilde(path: &std::path::Path) -> String {
 
 fn dirs_home() -> Option<String> {
     std::env::var("HOME").ok()
+}
+
+/// A blank line on stderr, unless quiet.
+pub fn blank() {
+    if !QUIET.load(Ordering::Relaxed) {
+        eprintln!();
+    }
 }

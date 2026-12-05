@@ -2,7 +2,7 @@
 //! `Harness` contract (deploys and calls with chosen caller and block context).
 
 use anyhow::{Context, Result, anyhow, bail};
-use cairo_lang_runner::{Arg, RunResultValue, SierraCasmRunner, StarknetState};
+use cairo_lang_runner::{Arg, ProfilingInfoCollectionConfig, RunResultValue, SierraCasmRunner, StarknetState};
 use cairo_lang_sierra::program::Function;
 use cairo_lang_starknet::contract::ContractInfo;
 use starknet_types_core::felt::Felt as Felt252;
@@ -71,18 +71,27 @@ pub struct CallResult {
     /// AddMod and MulMod builtin instances (circuits, e.g. the bn254
     /// pairing): work not counted in `steps`.
     pub mod_ops: usize,
+    /// Everything the call used, nested calls included (for `bench`).
+    pub usage: Usage,
 }
 
-/// Resources of one harness call.
-#[derive(Clone, Copy, Debug, Default)]
+/// Resources of one harness call: VM steps of the contract code, builtin
+/// instances by builtin name, and syscalls by Starknet syscall name. The
+/// Starknet OS's own work per syscall is not included (see `bench`).
+#[derive(Clone, Debug, Default)]
 pub struct Usage {
     pub steps: usize,
     pub mod_ops: usize,
+    pub builtins: std::collections::BTreeMap<String, usize>,
+    pub syscalls: std::collections::BTreeMap<String, usize>,
 }
 
 /// A local Starknet with hyperdrive's compiled contracts declared.
 pub struct Chain {
     runner: SierraCasmRunner,
+    /// A second runner with the profiler on, built on first use (`profile`).
+    profiler: Option<SierraCasmRunner>,
+    compiled_info: (cairo_lang_sierra_to_casm::metadata::MetadataComputationConfig, cairo_lang_utils::ordered_hash_map::OrderedHashMap<Felt252, ContractInfo>),
     program: cairo_lang_sierra::program::Program,
     harness: ContractInfo,
     state: StarknetState,
@@ -133,6 +142,8 @@ impl Chain {
             .map_err(|e| anyhow!("preparing Cairo runner: {e}"))?;
         let mut chain = Chain {
             runner,
+            profiler: None,
+            compiled_info: (compiled.metadata_config(), compiled.contracts_info.clone()),
             program: compiled.program,
             harness,
             state: StarknetState::default(),
@@ -146,12 +157,19 @@ impl Chain {
         let out = chain.harness_call("classes", &[])?;
         chain.classes = out.0;
         let (rc, _) = chain.harness_call("registry_class", &[])?;
-        let [rc, vc] = rc.as_slice() else { bail!("expected registry and value token classes") };
-        let (rc, vc) = (*rc, *vc);
+        // [registry, value token, (name, class hash) of each precompile class]
+        let [rc, vc, pcs @ ..] = rc.as_slice() else { bail!("expected registry, value token and precompile classes") };
+        if pcs.is_empty() || pcs.len() % 2 != 0 {
+            bail!("expected (name, class hash) pairs of the precompile classes");
+        }
+        let (rc, vc, pcs) = (*rc, *vc, pcs.to_vec());
         chain.registry = chain.deploy_infra(rc, "alias registry")?;
         chain.value_token = chain.deploy_infra(vc, "value token")?;
         let t = chain.value_token;
         chain.registry_admin("set_value_token", &[t])?;
+        for p in pcs.chunks(2) {
+            chain.registry_admin("declare", p)?;
+        }
         Ok(chain)
     }
 
@@ -165,16 +183,68 @@ impl Chain {
         Ok(out[1])
     }
 
+    /// Steps of contract `index`'s runtime code on `calldata`, by Sierra
+    /// function (inlined callees count toward their caller), largest first.
+    /// Runs in the harness frame on a copy of the state: storage and the
+    /// caller are the harness's, so this profiles a first, cold call.
+    pub fn profile(&mut self, index: usize, calldata: &[u8]) -> Result<Vec<(String, usize)>> {
+        if self.profiler.is_none() {
+            let (meta, info) = self.compiled_info.clone();
+            let r = SierraCasmRunner::new(self.program.clone(), Some(meta), info, Some(ProfilingInfoCollectionConfig::default()))
+                .map_err(|e| anyhow!("preparing the profiling runner: {e}"))?;
+            self.profiler = Some(r);
+        }
+        let func = self.function("profile")?;
+        let enc = encode_bytes(calldata);
+        let mut a = vec![Felt252::from(index as u64), Felt252::from(enc.len() as u64)];
+        a.extend(enc);
+        let res = self
+            .profiler
+            .as_ref()
+            .unwrap()
+            .run_function_with_starknet_context(
+                &func,
+                vec![Arg::Array(a.into_iter().map(Arg::Value).collect())],
+                Some(GAS),
+                self.state.clone(),
+            )
+            .map_err(|e| anyhow!("Cairo VM error: {e}"))?;
+        let info = res.profiling_info.context("profiler returned no data")?;
+        let mut entries: Vec<(usize, String)> =
+            self.program.funcs.iter().map(|f| (f.entry_point.0, f.id.to_string())).collect();
+        entries.sort();
+        let mut by_fn: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+        for (idx, w) in info.sierra_statement_weights.iter_sorted_by_key(|(k, _)| k.0) {
+            let i = entries.partition_point(|(e, _)| *e <= idx.0);
+            let name = if i == 0 { "?".to_string() } else { entries[i - 1].1.clone() };
+            *by_fn.entry(name).or_default() += *w;
+        }
+        let mut out: Vec<(String, usize)> = by_fn.into_iter().collect();
+        out.sort_by(|a, b| b.1.cmp(&a.1));
+        Ok(out)
+    }
+
     /// Call `entry` on `to` as `caller` with raw arguments; panics become errors.
     pub fn invoke(&mut self, caller: Felt252, to: Felt252, entry: &str, args: &[Felt252]) -> Result<Vec<Felt252>> {
+        self.invoke_measured(caller, to, entry, args).map(|(out, _)| out)
+    }
+
+    /// `invoke`, with the resources the call used (native baselines in `bench`).
+    pub fn invoke_measured(
+        &mut self,
+        caller: Felt252,
+        to: Felt252,
+        entry: &str,
+        args: &[Felt252],
+    ) -> Result<(Vec<Felt252>, Usage)> {
         let mut a = vec![caller, to, selector(entry), self.timestamp.into(), self.number.into(), 0u64.into()];
         a.push(Felt252::from(args.len() as u64));
         a.extend_from_slice(args);
-        let (out, _) = self.harness_call("call", &a)?;
+        let (out, usage) = self.harness_call("call", &a)?;
         if out.first() != Some(&Felt252::ZERO) {
             bail!("{entry} failed: {}", panic_reason(out.get(1..).unwrap_or_default()));
         }
-        Ok(out[1..].to_vec())
+        Ok((out[1..].to_vec(), usage))
     }
 
     /// Give `to` `amount` value tokens (test funding).
@@ -224,7 +294,12 @@ impl Chain {
             .filter(|(k, _)| matches!(k.to_str(), "add_mod" | "mul_mod"))
             .map(|(_, n)| *n)
             .sum();
-        let steps = Usage { steps: r.n_steps, mod_ops };
+        let steps = Usage {
+            steps: r.n_steps,
+            mod_ops,
+            builtins: r.builtin_instance_counter.iter().map(|(k, n)| (k.to_str().to_string(), *n)).collect(),
+            syscalls: res.used_resources.syscalls.iter().map(|(k, n)| (k.clone(), *n)).collect(),
+        };
         match res.value {
             RunResultValue::Success(v) => {
                 let [start, end] = v.as_slice() else { bail!("unexpected harness return shape") };
@@ -310,7 +385,7 @@ impl Chain {
         // Always drain, so events of a failed call never leak into the next one.
         let events = self.drain_events(to)?;
         let events = if matches!(outcome, Outcome::Success(_)) { events } else { Vec::new() };
-        Ok(CallResult { outcome, events, steps: usage.steps, mod_ops: usage.mod_ops })
+        Ok(CallResult { outcome, events, steps: usage.steps, mod_ops: usage.mod_ops, usage })
     }
 
     /// Call the alias registry as its admin (the account that deployed it).

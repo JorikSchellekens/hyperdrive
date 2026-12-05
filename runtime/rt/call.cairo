@@ -20,6 +20,7 @@ use super::ctx::{self, Ctx};
 use super::memory::{self, off32};
 
 /// call(g, a, v, in, insize, out, outsize) -> success
+#[inline(never)]
 pub fn call(ref ctx: Ctx, g: u256, a: u256, v: u256, i: u256, isz: u256, o: u256, osz: u256) -> u256 {
     let _ = g;
     if v != 0 {
@@ -28,15 +29,16 @@ pub fn call(ref ctx: Ctx, g: u256, a: u256, v: u256, i: u256, isz: u256, o: u256
         let me: felt252 = starknet::get_contract_address().into();
         if super::value::balance_of(me) < v {
             expand(ref ctx, i, isz, o, osz);
-            ctx.returndata = bytes::empty();
+            ctx::set_returndata(ref ctx, bytes::empty());
             return 0;
         }
     }
-    let is_static = ctx.is_static;
+    let is_static = ctx.f.is_static;
     invoke(ref ctx, a, v, i, isz, o, osz, is_static)
 }
 
 /// staticcall(g, a, in, insize, out, outsize) -> success
+#[inline(never)]
 pub fn staticcall(ref ctx: Ctx, g: u256, a: u256, i: u256, isz: u256, o: u256, osz: u256) -> u256 {
     let _ = g;
     invoke(ref ctx, a, 0, i, isz, o, osz, true)
@@ -59,13 +61,13 @@ fn invoke(ref ctx: Ctx, a: u256, v: u256, i: u256, isz: u256, o: u256, osz: u256
         if v != 0 {
             core::panics::panic(array!['hd: value to a precompile']);
         }
-        match super::precompile::run(target, @input) {
+        match super::precompile::call(target, @input) {
             Some(out) => {
-                set_returndata(ref ctx, out, o, osz);
+                store_returndata(ref ctx, out, o, osz);
                 return 1;
             },
             None => {
-                ctx.returndata = bytes::empty();
+                ctx::set_returndata(ref ctx, bytes::empty());
                 return 0;
             },
         }
@@ -81,12 +83,12 @@ fn invoke(ref ctx: Ctx, a: u256, v: u256, i: u256, isz: u256, o: u256, osz: u256
         let mut args = array![addr, enc.len().into()];
         args.append_span(enc.span());
         let (ok, data) = decode(library_call_syscall(adapter.try_into().unwrap(), selector!("__evm_adapt"), args.span()));
-        set_returndata(ref ctx, data, o, osz);
+        store_returndata(ref ctx, data, o, osz);
         return if ok { 1 } else { 0 };
     }
     if !is_contract {
         // An address without code: the EVM call succeeds with no data.
-        ctx.returndata = bytes::empty();
+        ctx::set_returndata(ref ctx, bytes::empty());
         if v != 0 {
             return if super::value::transfer(addr, v) { 1 } else { 0 };
         }
@@ -113,7 +115,7 @@ fn invoke(ref ctx: Ctx, a: u256, v: u256, i: u256, isz: u256, o: u256, osz: u256
         // The callee did not take the value: withdraw the approval.
         super::value::approve(addr, 0);
     }
-    set_returndata(ref ctx, data, o, osz);
+    store_returndata(ref ctx, data, o, osz);
     if ok { 1 } else { 0 }
 }
 
@@ -135,11 +137,11 @@ fn decode(r: starknet::SyscallResult<Span<felt252>>) -> (bool, bytes::Bytes) {
 }
 
 /// returndata := data; memory[o..o+min(osz, len)] := data
-fn set_returndata(ref ctx: Ctx, data: bytes::Bytes, o: u256, osz: u256) {
-    ctx.returndata = data;
-    let n = if osz < ctx.returndata.len.into() { off32(osz) } else { ctx.returndata.len };
+fn store_returndata(ref ctx: Ctx, data: bytes::Bytes, o: u256, osz: u256) {
+    ctx::set_returndata(ref ctx, data);
+    let n = if osz < ctx.f.returndata.len.into() { off32(osz) } else { ctx.f.returndata.len };
     if n > 0 {
-        memory::copy_from_bytes(ref ctx.mem, off32(o), @ctx.returndata, 0, n);
+        memory::copy_from_bytes(ref ctx.mem, off32(o), @ctx.f.returndata, 0, n);
     }
 }
 
@@ -157,19 +159,20 @@ fn set_returndata(ref ctx: Ctx, data: bytes::Bytes, o: u256, osz: u256) {
 const NS_DELEGATE: felt252 = 'hd.delegate';
 
 /// delegatecall(g, a, in, insize, out, outsize) -> success
+#[inline(never)]
 pub fn delegatecall(ref ctx: Ctx, g: u256, a: u256, i: u256, isz: u256, o: u256, osz: u256) -> u256 {
     let _ = g;
     expand(ref ctx, i, isz, o, osz);
     let input = ctx::read(ref ctx, i, isz);
     let target = a & 0xffffffffffffffffffffffffffffffffffffffff;
     if super::precompile::is_precompile(target) {
-        match super::precompile::run(target, @input) {
+        match super::precompile::call(target, @input) {
             Some(out) => {
-                set_returndata(ref ctx, out, o, osz);
+                store_returndata(ref ctx, out, o, osz);
                 return 1;
             },
             None => {
-                ctx.returndata = bytes::empty();
+                ctx::set_returndata(ref ctx, bytes::empty());
                 return 0;
             },
         }
@@ -177,25 +180,26 @@ pub fn delegatecall(ref ctx: Ctx, g: u256, a: u256, i: u256, isz: u256, o: u256,
     let (addr, is_contract) = super::alias::resolve(target);
     if !is_contract {
         // No code: the EVM delegatecall succeeds with no data.
-        ctx.returndata = bytes::empty();
+        ctx::set_returndata(ref ctx, bytes::empty());
         return 1;
     }
     let class = get_class_hash_at_syscall(addr.try_into().unwrap()).unwrap_syscall();
     write_slot(NS_DELEGATE, 0, 1);
-    write_slot(NS_DELEGATE, 1, ctx.value);
-    write_slot(NS_DELEGATE, 2, if ctx.is_static { 1 } else { 0 });
+    write_slot(NS_DELEGATE, 1, ctx.f.value);
+    write_slot(NS_DELEGATE, 2, if ctx.f.is_static { 1 } else { 0 });
     write_slot(NS_DELEGATE, 3, addr.into());
     let enc = bytes::to_felts(@input);
     let mut args = array![enc.len().into()];
     args.append_span(enc.span());
     let (ok, data) = decode(library_call_syscall(class, selector!("__evm_delegatecall"), args.span()));
     write_slot(NS_DELEGATE, 0, 0);
-    set_returndata(ref ctx, data, o, osz);
+    store_returndata(ref ctx, data, o, osz);
     if ok { 1 } else { 0 }
 }
 
 /// Entry of `__evm_delegatecall`: (value, is_static, code owner) of the
 /// delegating frame. Panics unless armed by `delegatecall` in this storage.
+#[inline(never)]
 pub fn delegate_entry() -> (u256, bool, felt252) {
     assert(read_slot(NS_DELEGATE, 0) == 1, 'hd: not a delegatecall');
     write_slot(NS_DELEGATE, 0, 0);

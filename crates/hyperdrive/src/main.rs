@@ -1,5 +1,6 @@
 mod abi;
 mod cmd;
+mod cost;
 mod pipeline;
 mod project;
 mod ui;
@@ -85,6 +86,17 @@ enum Cmd {
         /// Scenario files, Solidity files or directories (default: current directory).
         paths: Vec<PathBuf>,
     },
+    /// Price every scenario call in Starknet L2 gas, with class sizes and native baselines.
+    Bench {
+        /// Scenario files, Solidity files or directories (default: current directory).
+        paths: Vec<PathBuf>,
+        /// Also write the per-call table as CSV.
+        #[arg(long)]
+        csv: Option<PathBuf>,
+        /// Profile each call and show its N most expensive functions.
+        #[arg(long, value_name = "N", default_value_t = 0)]
+        profile: usize,
+    },
     /// Check the Lean proof that the lowering is correct; with a contract, write its certificate.
     Prove {
         /// Solidity file to certify (optional).
@@ -125,7 +137,7 @@ impl Select {
 }
 
 fn run(file: &std::path::Path, steps: &[String], exec: &Exec, opts: &project::Options, diff: bool) -> anyhow::Result<()> {
-    let args = cmd::run::RunArgs { ctor_args: &exec.args, from: &exec.from, steps, diff, quiet: false };
+    let args = cmd::run::RunArgs { ctor_args: &exec.args, from: &exec.from, steps, diff, quiet: false, bench: false, profile: 0 };
     if !cmd::run::run(file, opts, args)? {
         std::process::exit(1);
     }
@@ -150,6 +162,7 @@ fn main() {
                 std::process::exit(1)
             }
         }),
+        Cmd::Bench { paths, csv, profile } => cmd::bench::run(&paths, &cli.solc, csv.as_deref(), profile).map(|_| ()),
         Cmd::Prove { file, sel } => cmd::prove::run(file.as_deref(), &sel.options(&cli.solc)),
         Cmd::Explain { code } => cmd::check::explain(code.as_deref()),
     };

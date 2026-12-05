@@ -35,11 +35,13 @@ pub(crate) fn write_slot(ns: felt252, slot: u256, v: u256) {
 }
 
 /// sload(s): storage[s]
+#[inline(never)]
 pub fn sload(s: u256) -> u256 {
     read_slot(0, s)
 }
 
 /// sstore(s, v): storage[s] := v (exceptional halt in a static frame)
+#[inline(never)]
 pub fn sstore(ref ctx: Ctx, s: u256, v: u256) {
     ctx::require_not_static(ref ctx);
     write_slot(0, s, v)
@@ -52,10 +54,12 @@ fn tx_ns() -> felt252 {
     poseidon_hash_span(array!['hd.transient', tx].span())
 }
 
+#[inline(never)]
 pub fn tload(s: u256) -> u256 {
     read_slot(tx_ns(), s)
 }
 
+#[inline(never)]
 pub fn tstore(ref ctx: Ctx, s: u256, v: u256) {
     ctx::require_not_static(ref ctx);
     write_slot(tx_ns(), s, v)
@@ -65,24 +69,27 @@ pub fn tstore(ref ctx: Ctx, s: u256, v: u256) {
 
 /// setimmutable(p, name, v): store v under `name` (the code offset p is
 /// irrelevant: classes are shared, so immutables live in storage).
+#[inline(never)]
 pub fn setimmutable(name: felt252, v: u256) {
     write_slot('hd.immutable', name.into(), v)
 }
 
 /// loadimmutable(name): this contract's immutable, or in a delegatecall
 /// frame the immutable of the contract whose code runs.
+#[inline(never)]
 pub fn loadimmutable(ref ctx: super::Ctx, name: felt252) -> u256 {
-    if ctx.code_owner == 0 {
+    if ctx.f.code_owner == 0 {
         return read_slot('hd.immutable', name.into());
     }
     let ret = starknet::syscalls::call_contract_syscall(
-        ctx.code_owner.try_into().unwrap(), selector!("__hd_immutable"), array![name].span(),
+        ctx.f.code_owner.try_into().unwrap(), selector!("__hd_immutable"), array![name].span(),
     )
         .unwrap_syscall();
     u256 { low: (*ret[0]).try_into().unwrap(), high: (*ret[1]).try_into().unwrap() }
 }
 
 /// Entry point `__hd_immutable`: this contract's own immutable `name`.
+#[inline(never)]
 pub fn own_immutable(name: felt252) -> u256 {
     read_slot('hd.immutable', name.into())
 }
@@ -90,16 +97,19 @@ pub fn own_immutable(name: felt252) -> u256 {
 // ---- call context (HD0101, HD0102, HD0103, HD0110) ----------------------
 
 /// caller(): the caller's 160-bit alias.
+#[inline(never)]
 pub fn caller() -> u256 {
     super::alias::alias_of(get_execution_info().caller_address.into())
 }
 
 /// address(): this contract's 160-bit alias (its EVM CREATE address).
+#[inline(never)]
 pub fn address() -> u256 {
     super::alias::self_alias()
 }
 
 /// origin(): the alias of the transaction's account contract.
+#[inline(never)]
 pub fn origin() -> u256 {
     super::alias::alias_of(get_execution_info().tx_info.account_contract_address.into())
 }
@@ -107,6 +117,7 @@ pub fn origin() -> u256 {
 /// balance(a) / selfbalance(): 0. Native value is not routed yet (HD0111),
 /// so no address holds a balance.
 /// balance(a): value-token balance of the address with alias a (HD0111)
+#[inline(never)]
 pub fn balance(a: u256) -> u256 {
     let (addr, _) = super::alias::resolve(a);
     super::value::balance_of(addr)
@@ -117,6 +128,7 @@ pub fn balance(a: u256) -> u256 {
 /// and its storage stay. Halts the frame (the caller returns Halt::Stop).
 /// A contract created in the same transaction would be deleted on the EVM,
 /// which Starknet cannot do: that case fails instead of diverging.
+#[inline(never)]
 pub fn selfdestruct(ref ctx: super::Ctx, b: u256) {
     super::ctx::require_not_static(ref ctx);
     assert(!super::alias::created_this_tx(), 'hd: selfdestruct new contract');
@@ -134,17 +146,20 @@ pub fn selfdestruct(ref ctx: super::Ctx, b: u256) {
 
 /// linkersymbol("path:Lib"): the alias of library Lib as registered in the
 /// alias registry (0 if none). `name` is the selector of the library name.
+#[inline(never)]
 pub fn linkersymbol(name: felt252) -> u256 {
     super::alias::library(name)
 }
 
 /// selfbalance(): value-token balance of this contract
+#[inline(never)]
 pub fn selfbalance() -> u256 {
     super::value::balance_of(starknet::get_contract_address().into())
 }
 
 /// extcodesize(a): 1 if a is the alias of a registered hyperdrive contract,
 /// else 0 (HD0140). Callers only ever compare it with 0.
+#[inline(never)]
 pub fn extcodesize(a: u256) -> u256 {
     let (_, is_contract) = super::alias::resolve(a);
     if is_contract { 1 } else { 0 }
@@ -152,28 +167,34 @@ pub fn extcodesize(a: u256) -> u256 {
 
 // ---- block context (HD0151, HD0152, HD0154) -----------------------------
 
+#[inline(never)]
 pub fn timestamp() -> u256 {
     get_execution_info().block_info.block_timestamp.into()
 }
 
+#[inline(never)]
 pub fn number() -> u256 {
     get_execution_info().block_info.block_number.into()
 }
 
+#[inline(never)]
 pub fn chainid() -> u256 {
     get_execution_info().tx_info.chain_id.into()
 }
 
+#[inline(never)]
 pub fn coinbase() -> u256 {
     let s: felt252 = get_execution_info().block_info.sequencer_address.into();
     s.into()
 }
 
 /// gas(): a fixed large value; Starknet gas is not EVM gas (HD0150).
+#[inline(never)]
 pub fn gas() -> u256 {
     0xffffffffffffffff
 }
 
+#[inline(never)]
 pub fn zero() -> u256 {
     0
 }
@@ -182,6 +203,7 @@ pub fn zero() -> u256 {
 
 /// logN(p, s, t1..tN): event with keys = topics (each as high, low) and
 /// data = memory[p..p+s] in hyperdrive's `[len, chunks...]` encoding.
+#[inline(never)]
 pub fn log(ref ctx: Ctx, p: u256, s: u256, topics: Span<u256>) {
     ctx::require_not_static(ref ctx);
     let data = ctx::read(ref ctx, p, s);

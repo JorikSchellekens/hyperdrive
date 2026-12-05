@@ -26,22 +26,24 @@ use super::memory::{self, off32};
 
 /// datacopy(t, f, s) of the nested creation object of contract `name`
 /// (its selector), whose EVM creation code is `code`.
+#[inline(never)]
 pub fn prepare(ref ctx: Ctx, name: felt252, code: Bytes, t: u256, f: u256, s: u256) {
     let len = off32(s);
     if len != 0 {
         let src = if f >= code.len.into() { code.len } else { f.try_into().unwrap() };
         memory::copy_from_bytes(ref ctx.mem, off32(t), @code, src, len);
     }
-    ctx.child = name;
-    ctx.child_len = code.len;
+    ctx::set_child(ref ctx, name, code.len);
 }
 
 /// create(v, p, n) -> address of the new contract, or 0 if it failed
+#[inline(never)]
 pub fn create(ref ctx: Ctx, v: u256, p: u256, n: u256) -> u256 {
     deploy(ref ctx, v, p, n, Option::None)
 }
 
 /// create2(v, p, n, salt) -> address of the new contract, or 0 if it failed
+#[inline(never)]
 pub fn create2(ref ctx: Ctx, v: u256, p: u256, n: u256, salt: u256) -> u256 {
     deploy(ref ctx, v, p, n, Option::Some(salt))
 }
@@ -52,17 +54,16 @@ fn registry_call(sel: felt252, args: Span<felt252>) -> Span<felt252> {
 
 fn deploy(ref ctx: Ctx, v: u256, p: u256, n: u256, salt: Option<u256>) -> u256 {
     ctx::require_not_static(ref ctx);
-    let name = ctx.child;
+    let name = ctx.f.child;
     assert(name != 0, 'hd: create of unknown object');
-    let code_len: u256 = ctx.child_len.into();
-    ctx.child = 0;
-    ctx.child_len = 0;
+    let code_len: u256 = ctx.f.child_len.into();
+    ctx::set_child(ref ctx, 0, 0);
     assert(n >= code_len, 'hd: init code too short');
     if v != 0 {
         // Too small a balance: fails before the nonce advances, as on the EVM.
         let me: felt252 = starknet::get_contract_address().into();
         if super::value::balance_of(me) < v {
-            ctx.returndata = bytes::empty();
+            ctx::set_returndata(ref ctx, bytes::empty());
             return 0;
         }
         assert(super::value::approve(super::alias::registry(), v), 'hd: value approve failed');
@@ -99,18 +100,18 @@ fn deploy(ref ctx: Ctx, v: u256, p: u256, n: u256, salt: Option<u256>) -> u256 {
     };
     match deployed {
         Ok(addr) => {
-            ctx.returndata = bytes::empty();
+            ctx::set_returndata(ref ctx, bytes::empty());
             super::alias::alias_of(addr.into())
         },
         Err(panic) => {
             registry_call(selector!("create_failed"), array![].span());
             let p = panic.span();
-            ctx.returndata =
-                if p.len() > 1 && *p[0] == 'hd_revert' {
-                    bytes::from_felts_prefix(p.slice(1, p.len() - 1))
-                } else {
-                    bytes::empty()
-                };
+            let data = if p.len() > 1 && *p[0] == 'hd_revert' {
+                bytes::from_felts_prefix(p.slice(1, p.len() - 1))
+            } else {
+                bytes::empty()
+            };
+            ctx::set_returndata(ref ctx, data);
             0
         },
     }

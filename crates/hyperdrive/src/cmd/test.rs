@@ -60,7 +60,7 @@ fn strip_comment(line: &str) -> &str {
     line
 }
 
-fn find(paths: &[PathBuf]) -> Result<Vec<PathBuf>> {
+pub fn find(paths: &[PathBuf]) -> Result<Vec<PathBuf>> {
     let mut out = Vec::new();
     let roots = if paths.is_empty() { vec![PathBuf::from(".")] } else { paths.to_vec() };
     for root in roots {
@@ -97,7 +97,7 @@ pub fn run(paths: &[PathBuf], solc: &str) -> Result<bool> {
         let sc = parse(f)?;
         for unoptimized in [false, true] {
             let opts = Options { solc, contract: None, unoptimized };
-            let args = RunArgs { ctor_args: "", from: "alice", steps: &sc.steps, diff: true, quiet: true };
+            let args = RunArgs { ctor_args: "", from: "alice", steps: &sc.steps, diff: true, quiet: true, bench: false, profile: 0 };
             let label = format!("{} ({})", ui::tilde(&sc.path), if unoptimized { "unoptimized Yul" } else { "optimized Yul" });
             let t = Instant::now();
             match run::execute(&sc.sol, &opts, &args) {

@@ -13,9 +13,7 @@ use crate::ui;
 
 pub fn run(file: &Path, opts: &Options) -> Result<()> {
     let t = Instant::now();
-    let b = pipeline::lower(file, opts, false, false)?;
-    let contract_path = format!("hd_out::{}::{}", b.lowered.module, b.lowered.name.replace('$', "_S"));
-    let art = hd_cairo::contract_class(&b.out_dir.join("cairo"), &b.corelib, &contract_path)?;
+    let (b, art) = build_fitting(file, opts)?;
     ui::step(
         "Compiled",
         &format!("Sierra ({} felts) and CASM ({} words) with Cairo {}", art.sierra_len, art.casm_len, hd_cairo::toolchain::CAIRO_VERSION),
@@ -31,6 +29,16 @@ pub fn run(file: &Path, opts: &Options) -> Result<()> {
     let reg_path = b.out_dir.join("HdRegistry.contract_class.json");
     std::fs::write(&reg_path, &reg.sierra_json)?;
     std::fs::write(b.out_dir.join("HdRegistry.compiled_contract_class.json"), &reg.casm_json)?;
+    // The precompile classes, declared once per network and registered with
+    // the registry as `declare(name, class_hash)`.
+    let mut pre_paths = Vec::new();
+    for (ident, _, _) in hd_lower::runtime::PRECOMPILE_CLASSES {
+        let pre = hd_cairo::contract_class(&b.out_dir.join("cairo"), &b.corelib, &format!("hd_out::precompiles::{ident}"))?;
+        let path = b.out_dir.join(format!("{ident}.contract_class.json"));
+        std::fs::write(&path, &pre.sierra_json)?;
+        std::fs::write(b.out_dir.join(format!("{ident}.compiled_contract_class.json")), &pre.casm_json)?;
+        pre_paths.push(path);
+    }
     // Adapter classes of native links (declared, never deployed).
     for (link, _) in &b.adapters {
         let ident = hd_lower::adapter::ident(link);
@@ -44,13 +52,38 @@ pub fn run(file: &Path, opts: &Options) -> Result<()> {
     std::fs::write(&assumptions, assumptions_md(&b))?;
 
     ui::step("Finished", &format!("{name} in {:.1}s", t.elapsed().as_secs_f64()));
-    eprintln!();
+    ui::blank();
     ui::row("class", "sierra", &ui::tilde(&sierra));
     ui::row("", "casm", &ui::tilde(&casm));
     ui::row("", "registry", &ui::tilde(&reg_path));
+    for p in &pre_paths {
+        ui::row("", "precompiles", &ui::tilde(p));
+    }
+    if let Some(plan) = std::fs::read_to_string(pipeline::split_path(&b.unit)).ok().and_then(|t| hd_lower::split::Plan::from_json(&t))
+        && plan.is_split()
+    {
+        let ident = name.replace('$', "_S");
+        let mut parts = Vec::new();
+        if plan.ctor {
+            parts.push(format!("{ident}_Ctor"));
+        }
+        parts.extend((1..=plan.parts.len()).map(|i| format!("{ident}_P{i}")));
+        for (p, h) in parts.iter().zip(&plan.hashes) {
+            ui::row("", "part", &format!("{} ({h})", ui::tilde(&b.out_dir.join(format!("{p}.contract_class.json")))));
+        }
+        ui::hint(&format!("declare the {} part classes before deploying {name}; their class hashes above are embedded in it", parts.len()));
+    }
     ui::row("cairo", "source", &ui::tilde(&b.out_dir.join("cairo")));
     ui::row("proof", "hypotheses", &ui::tilde(&assumptions));
-    eprintln!();
+    ui::blank();
+    ui::hint(&format!(
+        "once per network: deploy HdRegistry, then declare each precompile class and, as the registry admin, call declare(name, <class hash>) for it: {}",
+        hd_lower::runtime::PRECOMPILE_CLASSES
+            .iter()
+            .map(|(ident, name, addrs)| format!("{ident} as '{name}' ({addrs})"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    ));
     ui::hint("constructor calldata: [registry_address, n, len, 16-byte chunks of the ABI-encoded args..., 0] (n = 1 + chunks)");
     for (name, l) in &b.unit.config.links {
         if !b.report.findings.iter().any(|f| f.link.as_deref() == Some(name)) {
@@ -83,6 +116,104 @@ pub fn run(file: &Path, opts: &Options) -> Result<()> {
 
 /// The environment assumptions this build relies on: the hypotheses of the
 /// correctness statement in SPEC.md section 5.
+/// Functions most calls go to, kept in the main class when splitting.
+const HOT: &[&str] = &[
+    "transfer(address,uint256)",
+    "transferFrom(address,address,uint256)",
+    "approve(address,uint256)",
+    "balanceOf(address)",
+    "allowance(address,address)",
+    "totalSupply()",
+    "ownerOf(uint256)",
+    "safeTransferFrom(address,address,uint256)",
+    "safeTransferFrom(address,address,uint256,bytes)",
+    "safeTransferFrom(address,address,uint256,uint256,bytes)",
+    "balanceOf(address,uint256)",
+    "deposit(uint256,address)",
+    "withdraw(uint256,address,address)",
+    "swap(uint256)",
+];
+
+/// CASM felts of a class Starknet will still declare.
+const LIMIT: usize = 81_920;
+
+/// Build the main class; if it is over Starknet's class size limit, split
+/// it by selector (hd_lower::split) until every class fits, writing the
+/// part classes and `split.json`. Returns the main class.
+fn build_fitting(file: &Path, opts: &Options) -> Result<(pipeline::Built, hd_cairo::compile::ContractArtifacts)> {
+    use hd_lower::split::{self, Plan};
+    // Start unsplit: a plan from an earlier build may no longer be needed.
+    let unit_probe = crate::project::load(file, opts)?;
+    let plan_file = pipeline::split_path(&unit_probe);
+    let _ = std::fs::remove_file(&plan_file);
+    let b = pipeline::lower(file, opts, false, false)?;
+    let path = |b: &pipeline::Built, ident: &str| format!("hd_out::{}::{ident}", b.lowered.module);
+    let ident = b.lowered.name.replace('$', "_S");
+    let art = hd_cairo::contract_class(&b.out_dir.join("cairo"), &b.corelib, &path(&b, &ident))?;
+    if art.casm_len <= LIMIT {
+        return Ok((b, art));
+    }
+    let Some(runtime) = b.unit.yul.runtime() else { return Ok((b, art)) };
+    let Some((cases, total)) = split::cases(runtime) else {
+        ui::hint(&format!("{ident} is {} CASM felts, over the {LIMIT} limit, and has no selector dispatcher to split by", art.casm_len));
+        return Ok((b, art));
+    };
+    let in_cases: usize = cases.iter().map(|(_, w)| w).sum();
+    let base = total.saturating_sub(in_cases.min(total));
+    // Felts per unit of Yul weight, from the unsplit class; aim below the limit.
+    let per = art.casm_len as f64 / total.max(1) as f64;
+    let mut capacity = (0.85 * LIMIT as f64 / per) as usize;
+    // Kept in the main class first: [split] main, then common token entry points.
+    let mut sigs = b.unit.config.split.main.clone();
+    sigs.extend(HOT.iter().map(|s| s.to_string()));
+    let prefer: Vec<alloy_primitives::U256> = sigs
+        .iter()
+        .map(|s| alloy_primitives::U256::from_be_slice(&alloy_primitives::keccak256(s.as_bytes())[..4]))
+        .collect();
+    for round in 1..=5 {
+        let Some(parts) = split::assign(&cases, base, capacity, &prefer) else {
+            anyhow::bail!("{ident} cannot be split under the class size limit: one external function alone is too large");
+        };
+        let mut plan = Plan { ctor: true, parts, hashes: Vec::new() };
+        std::fs::write(&plan_file, plan.to_json())?;
+        ui::set_quiet(true);
+        let b = pipeline::lower(file, opts, false, false);
+        ui::set_quiet(false);
+        let b = b?;
+        // Parts do not depend on the hashes: compile them, then the main class with their hashes.
+        let mut names = vec![format!("{ident}_Ctor")];
+        names.extend((1..=plan.parts.len()).map(|i| format!("{ident}_P{i}")));
+        let mut sizes = Vec::new();
+        for n in &names {
+            let a = hd_cairo::contract_class(&b.out_dir.join("cairo"), &b.corelib, &path(&b, n))?;
+            // Part classes carry the ABI `[]`, so their hash is the same whatever tool declares them.
+            let mut v: serde_json::Value = serde_json::from_str(&a.sierra_json)?;
+            v["abi"] = serde_json::json!([]);
+            let sierra = serde_json::to_string_pretty(&v)?;
+            let h = hd_cairo::class_hash::sierra_class_hash(&sierra, "[]")?;
+            plan.hashes.push(format!("{h:#x}"));
+            std::fs::write(b.out_dir.join(format!("{n}.contract_class.json")), &sierra)?;
+            std::fs::write(b.out_dir.join(format!("{n}.compiled_contract_class.json")), &a.casm_json)?;
+            sizes.push((n.clone(), a.casm_len));
+        }
+        std::fs::write(&plan_file, plan.to_json())?;
+        ui::set_quiet(true);
+        let b = pipeline::lower(file, opts, false, false);
+        ui::set_quiet(false);
+        let b = b?;
+        let main = hd_cairo::contract_class(&b.out_dir.join("cairo"), &b.corelib, &path(&b, &ident))?;
+        sizes.insert(0, (ident.clone(), main.casm_len));
+        let list: Vec<String> = sizes.iter().map(|(n, c)| format!("{n} {c}")).collect();
+        if sizes.iter().all(|(_, c)| *c <= LIMIT) {
+            ui::step("Split", &format!("into {} classes by selector to fit Starknet's {LIMIT}-felt limit: {} CASM felts", sizes.len(), list.join(", ")));
+            return Ok((b, main));
+        }
+        ui::step("Split", &format!("round {round}: {} (over the limit; packing tighter)", list.join(", ")));
+        capacity = capacity * 3 / 4;
+    }
+    anyhow::bail!("{ident} could not be split under Starknet's class size limit in 5 rounds")
+}
+
 pub(crate) fn assumptions_md(b: &pipeline::Built) -> String {
     let mut s = String::new();
     let _ = writeln!(s, "# {}: environment assumptions\n", b.unit.contract.name);
@@ -96,6 +227,13 @@ pub(crate) fn assumptions_md(b: &pipeline::Built) -> String {
         s,
         "- A-ALIAS: contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
     );
+    let plan = std::fs::read_to_string(pipeline::split_path(&b.unit)).ok().and_then(|t| hd_lower::split::Plan::from_json(&t));
+    if plan.as_ref().is_some_and(|p| p.is_split()) {
+        let _ = writeln!(
+            s,
+            "- A-SPLIT: the contract is split into several classes (split.json). A library call runs the part class with this contract's storage, caller and address, and its revert data reaches the caller unchanged; the part classes declared on the network are the ones whose class hashes are embedded here."
+        );
+    }
     let mut seen = std::collections::BTreeSet::new();
     for f in &b.report.findings {
         if f.code.tier == Tier::Mapped && seen.insert(f.code.code) {

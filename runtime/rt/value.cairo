@@ -22,6 +22,7 @@ fn u(ret: Span<felt252>) -> u256 {
 }
 
 /// Token balance of a Starknet address.
+#[inline(never)]
 pub fn balance_of(who: felt252) -> u256 {
     let t = token();
     if t == 0 {
@@ -45,16 +46,19 @@ fn token_call(sel: felt252, args: Array<felt252>) -> bool {
 }
 
 /// Send `amount` from this contract to `to`.
+#[inline(never)]
 pub fn transfer(to: felt252, amount: u256) -> bool {
     token_call(selector!("transfer"), array![to, amount.low.into(), amount.high.into()])
 }
 
 /// Let `spender` take `amount` from this contract.
+#[inline(never)]
 pub fn approve(spender: felt252, amount: u256) -> bool {
     token_call(selector!("approve"), array![spender, amount.low.into(), amount.high.into()])
 }
 
 /// Entry hook of `__evm_call_value`: take `value` from the caller.
+#[inline(never)]
 pub fn receive(value: u256) {
     if value == 0 {
         return;

@@ -27,6 +27,7 @@ const LOW160: u256 = 0xffffffffffffffffffffffffffffffffffffffff;
 /// Constructor hook: remember the registry and obtain this contract's alias.
 /// Returns the value the creator sent along (`new C{value: v}`), already
 /// moved to this contract: the constructor's `msg.value`.
+#[inline(never)]
 pub fn init(registry: felt252, deployer: felt252) -> u256 {
     write_slot(NS, SLOT_REGISTRY, registry.into());
     let tx: felt252 = starknet::get_execution_info().tx_info.transaction_hash;
@@ -50,6 +51,7 @@ pub fn init(registry: felt252, deployer: felt252) -> u256 {
 
 /// First phase of a deferred deployment: remember the registry and the
 /// deployer, who alone may run the Solidity constructor (`take_deferred`).
+#[inline(never)]
 pub fn defer(registry: felt252, deployer: felt252) {
     write_slot(NS, SLOT_REGISTRY, registry.into());
     write_slot(NS, SLOT_DEFERRED, deployer.into());
@@ -57,6 +59,7 @@ pub fn defer(registry: felt252, deployer: felt252) {
 
 /// Second phase: `caller` must be the recorded deployer; clears the record
 /// (so the constructor runs once) and returns the registry.
+#[inline(never)]
 pub fn take_deferred(caller: felt252) -> felt252 {
     let d = read_slot(NS, SLOT_DEFERRED);
     assert(d != 0 && d == caller.into(), 'hd: not the deployer');
@@ -65,6 +68,7 @@ pub fn take_deferred(caller: felt252) -> felt252 {
 }
 
 /// Was this contract created by the current transaction?
+#[inline(never)]
 pub fn created_this_tx() -> bool {
     let tx: felt252 = starknet::get_execution_info().tx_info.transaction_hash;
     read_slot(NS, SLOT_CREATED_IN) == tx.into()
@@ -72,6 +76,7 @@ pub fn created_this_tx() -> bool {
 
 /// Class hash declared in the registry for Solidity contract `name`
 /// (its selector), or 0.
+#[inline(never)]
 pub fn class_of(name: felt252) -> felt252 {
     let reg = registry();
     if reg == 0 {
@@ -83,6 +88,7 @@ pub fn class_of(name: felt252) -> felt252 {
 }
 
 /// Alias of the library registered under `name` (its selector), or 0.
+#[inline(never)]
 pub fn library(name: felt252) -> u256 {
     let reg = registry();
     if reg == 0 {
@@ -94,6 +100,7 @@ pub fn library(name: felt252) -> u256 {
 }
 
 /// A fresh deployment salt for each contract this contract creates.
+#[inline(never)]
 pub fn next_salt() -> felt252 {
     let s = read_slot(NS, SLOT_SALT) + 1;
     write_slot(NS, SLOT_SALT, s);
@@ -101,10 +108,12 @@ pub fn next_salt() -> felt252 {
 }
 
 /// The network's value token (rt::value), or 0 for none.
+#[inline(never)]
 pub fn value_token() -> felt252 {
     read_slot(NS, SLOT_VALUE_TOKEN).try_into().unwrap()
 }
 
+#[inline(never)]
 pub fn registry() -> felt252 {
     read_slot(NS, SLOT_REGISTRY).try_into().unwrap()
 }
@@ -115,11 +124,13 @@ fn low160(a: felt252) -> u256 {
 }
 
 /// This contract's alias.
+#[inline(never)]
 pub fn self_alias() -> u256 {
     read_slot(NS, SLOT_SELF)
 }
 
 /// Alias of any Starknet address.
+#[inline(never)]
 pub fn alias_of(a: felt252) -> u256 {
     if a == get_contract_address().into() {
         return self_alias();
@@ -136,12 +147,14 @@ pub fn alias_of(a: felt252) -> u256 {
 /// Starknet address of an alias, and whether it is a contract. Accounts
 /// that claimed an Ethereum address resolve to their Starknet address;
 /// unregistered aliases are taken to be account addresses as-is.
+#[inline(never)]
 pub fn resolve(alias: u256) -> (felt252, bool) {
     let (a, c, _) = resolve_adapter(alias);
     (a, c)
 }
 
 /// `resolve`, plus the adapter class of a native link (0 if none).
+#[inline(never)]
 pub fn resolve_adapter(alias: u256) -> (felt252, bool, felt252) {
     let a = alias & LOW160;
     if a == self_alias() {

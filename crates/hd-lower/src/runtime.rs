@@ -21,4 +21,15 @@ pub const FILES: &[(&str, &str)] = &[
     ("rt/value.cairo", include_str!("../../../runtime/rt/value.cairo")),
     ("registry.cairo", include_str!("../../../runtime/registry.cairo")),
     ("value_token.cairo", include_str!("../../../runtime/value_token.cairo")),
+    ("precompiles.cairo", include_str!("../../../runtime/precompiles.cairo")),
+];
+
+/// The precompile classes of runtime/precompiles.cairo: (contract, registry
+/// name, addresses). Each is declared once per network and registered with
+/// the HdRegistry as `declare(name, class_hash)`; rt::precompile::class_of
+/// routes by address. Split so that every class fits Starknet's class size
+/// limit.
+pub const PRECOMPILE_CLASSES: &[(&str, &str, &str)] = &[
+    ("HdPrecompiles", "hd.precompiles", "0x01..0x09, 0x100"),
+    ("HdPrecompilesBls", "hd.precompiles.bls", "0x0a..0x11"),
 ];

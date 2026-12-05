@@ -20,22 +20,53 @@ pub fn is_precompile(addr: u256) -> bool {
     (addr != 0 && addr <= 0x11) || addr == 0x100
 }
 
+/// Registry names of the precompile classes (runtime/precompiles.cairo).
+/// One class with every precompile is over Starknet's class size limit
+/// (81,920 CASM felts), so they are split by address: HdPrecompiles
+/// (0x01..0x09, 0x100) and HdPrecompilesBls (0x0a..0x11).
+pub const CLASS: felt252 = 'hd.precompiles';
+pub const CLASS_BLS: felt252 = 'hd.precompiles.bls';
+
+/// Registry name of the class that runs precompile `addr`.
+pub fn class_of(addr: u256) -> felt252 {
+    if addr >= 0x0a && addr <= 0x11 {
+        CLASS_BLS
+    } else {
+        CLASS
+    }
+}
+
+/// Precompile `addr` on `input`, run in its shared class (class_of) by
+/// library call: `run` below, with the same result.
+pub fn call(addr: u256, input: @Bytes) -> Option<Bytes> {
+    let registry: starknet::ContractAddress = super::alias::registry().try_into().unwrap();
+    let class = *starknet::syscalls::call_contract_syscall(registry, selector!("class_of"), array![class_of(addr)].span())
+        .unwrap_syscall()[0];
+    assert(class != 0, 'hd: precompiles not declared');
+    let enc = bytes::to_felts(input);
+    let mut args = array![addr.low.into(), addr.high.into(), enc.len().into()];
+    args.append_span(enc.span());
+    let r = starknet::syscalls::library_call_syscall(class.try_into().unwrap(), selector!("run"), args.span())
+        .unwrap_syscall();
+    // r is the serialized Span: [n, ok, len, chunks...].
+    if *r[1] == 0 {
+        return None;
+    }
+    Some(bytes::from_felts(r.slice(2, r.len() - 2)))
+}
+
+/// Output of precompile `addr` on `input`, or None if the precompile fails.
+/// Each class runs its group (run_misc, run_bls); this is their union.
 pub fn run(addr: u256, input: @Bytes) -> Option<Bytes> {
-    if addr == 0x100 {
-        return Some(p256verify(input));
+    if class_of(addr) == CLASS_BLS {
+        run_bls(addr, input)
+    } else {
+        run_misc(addr, input)
     }
-    if addr == 6 {
-        return super::bn254::ec_add(input);
-    }
-    if addr == 7 {
-        return super::bn254::ec_mul(input);
-    }
-    if addr == 8 {
-        return super::pairing::pairing(input);
-    }
-    if addr == 9 {
-        return super::blake2f::blake2f(input);
-    }
+}
+
+/// The precompiles of HdPrecompilesBls: 0x0a..0x11.
+pub fn run_bls(addr: u256, input: @Bytes) -> Option<Bytes> {
     if addr == 0x0a {
         return super::bls::kzg(input);
     }
@@ -59,6 +90,26 @@ pub fn run(addr: u256, input: @Bytes) -> Option<Bytes> {
     }
     if addr == 0x11 {
         return super::bls::map_fp2_to_g2(input);
+    }
+    core::panics::panic(array!['hd: precompile class mismatch', addr.low.into()])
+}
+
+/// The precompiles of HdPrecompiles: 0x01..0x09 and 0x100.
+pub fn run_misc(addr: u256, input: @Bytes) -> Option<Bytes> {
+    if addr == 0x100 {
+        return Some(p256verify(input));
+    }
+    if addr == 6 {
+        return super::bn254::ec_add(input);
+    }
+    if addr == 7 {
+        return super::bn254::ec_mul(input);
+    }
+    if addr == 8 {
+        return super::pairing::pairing(input);
+    }
+    if addr == 9 {
+        return super::blake2f::blake2f(input);
     }
     Some(run_total(addr, input))
 }

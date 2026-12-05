@@ -8,6 +8,7 @@ use anyhow::{Context, Result};
 use hd_yul::Object;
 
 use crate::lower::lower_object;
+use crate::split::{self, Plan};
 
 /// One Solidity contract lowered to a Cairo module.
 #[derive(Clone)]
@@ -46,6 +47,11 @@ pub fn module_name(name: &str) -> String {
 /// contract it may create (`new Child`): it is embedded, so init code and
 /// `type(Child).creationCode` match the EVM.
 pub fn lower_contract(name: &str, creation: &Object, bytecode: &BTreeMap<String, Vec<u8>>) -> Result<Lowered> {
+    lower_contract_split(name, creation, bytecode, &Plan::default())
+}
+
+/// `lower_contract`, split into several classes as `plan` says (crate::split).
+pub fn lower_contract_split(name: &str, creation: &Object, bytecode: &BTreeMap<String, Vec<u8>>, plan: &Plan) -> Result<Lowered> {
     let runtime = creation.runtime().with_context(|| format!("`{}` has no runtime object", creation.name))?;
     let mut kids: Vec<String> = creation
         .objects
@@ -79,7 +85,22 @@ pub fn lower_contract(name: &str, creation: &Object, bytecode: &BTreeMap<String,
     let nested = creation.objects.iter().filter(|o| crate::lower::child_name(&o.name).is_some()).cloned().collect();
     let creation_code = lower_object(&Object { objects: nested, ..creation.clone() })
         .with_context(|| format!("lowering constructor of {name}"))?;
-    let runtime_code = lower_object(runtime).with_context(|| format!("lowering {name}"))?;
+    // Only selectors the dispatcher has: a plan from an older build of
+    // changed source must not send a call to a class without its case.
+    let known: Vec<_> = split::cases(runtime).map(|(c, _)| c.into_iter().map(|(s, _)| s).collect()).unwrap_or_default();
+    let plan = &Plan {
+        ctor: plan.ctor,
+        parts: plan.parts.iter().map(|p| p.iter().copied().filter(|s| known.contains(s)).collect::<Vec<_>>()).filter(|p| !p.is_empty()).collect(),
+        hashes: plan.hashes.clone(),
+    };
+    let routes = split::routes(plan);
+    let main_runtime = if routes.is_empty() { runtime.clone() } else { split::prune(runtime, &|s| s.is_none_or(|s| !routes.contains_key(&s))) };
+    let runtime_code = lower_object(&main_runtime).with_context(|| format!("lowering {name}"))?;
+    let mut part_code = Vec::new();
+    for i in 1..=plan.parts.len() {
+        let o = split::prune(runtime, &|s| s.is_some_and(|s| routes.get(&s) == Some(&i)));
+        part_code.push(lower_object(&o).with_context(|| format!("lowering part {i} of {name}"))?);
+    }
     let ident = contract_ident(name);
     let solname = name;
 
@@ -90,7 +111,29 @@ pub fn lower_contract(name: &str, creation: &Object, bytecode: &BTreeMap<String,
     src.push_str("}\n\n/// Deployed code: solc's runtime object.\npub mod runtime {\n");
     src.push_str(&indent(&runtime_code));
     src.push_str("}\n\n");
+    for (i, code) in part_code.iter().enumerate() {
+        let _ = writeln!(src, "/// Part {} of the runtime object (class split, see `split.json`): only its selectors' cases.\npub mod runtime_p{} {{", i + 1, i + 1);
+        src.push_str(&indent(code));
+        src.push_str("}\n\n");
+    }
     src.push_str(&children);
+    src.push_str(&split_classes(&ident, plan));
+    let ctor_body = if plan.ctor {
+        "        rt::entry::run_ctor_part(part_class(0), args, value);\n".to_string()
+    } else {
+        "        let mut ctx = rt::ctx::new(rt::bytes::empty(), rt::bytes::from_felts(args), false);\n        rt::ctx::set_value(ref ctx, value);\n        rt::entry::finish_constructor(super::creation::main(ref ctx));\n".to_string()
+    };
+    let routed = !routes.is_empty();
+    let route = |v: &str, st: &str, owner: &str| {
+        if routed {
+            format!("        let part = route(calldata);\n        if part != 0 {{\n            return rt::entry::run_part(part, calldata, {v}, {st}, {owner});\n        }}\n")
+        } else {
+            String::new()
+        }
+    };
+    let (route_call, route_value, route_delegate, route_static) =
+        (route("0", "false", "0"), route("value", "false", "0"), route("value", "is_static", "code_owner"), route("0", "true", "0"));
+    let router = router(&ident, plan);
     let _ = write!(
         src,
         r#"#[starknet::contract]
@@ -119,10 +162,8 @@ pub mod {ident} {{
 
     fn run_constructor(registry: felt252, args: Span<felt252>) {{
         let value = rt::alias::init(registry, starknet::get_caller_address().into());
-        let mut ctx = rt::ctx::new(rt::bytes::empty(), rt::bytes::from_felts(args), false);
-        ctx.value = value;
-        rt::entry::finish_constructor(super::creation::main(ref ctx));
-    }}
+{ctor_body}    }}
+{router}
 
     /// Second phase of a deferred deployment: runs the Solidity
     /// constructor. Only the deployer may call it, once.
@@ -135,7 +176,7 @@ pub mod {ident} {{
     /// Executes an EVM call: `calldata` and the result are `[len, 16-byte chunks...]`.
     #[external(v0)]
     fn __evm_call(ref self: ContractState, calldata: Span<felt252>) -> Span<felt252> {{
-        let mut ctx = rt::ctx::new(rt::bytes::from_felts(calldata), rt::bytes::empty(), false);
+{route_call}        let mut ctx = rt::ctx::new(rt::bytes::from_felts(calldata), rt::bytes::empty(), false);
         rt::entry::finish_call(super::runtime::main(ref ctx))
     }}
 
@@ -144,8 +185,8 @@ pub mod {ident} {{
     #[external(v0)]
     fn __evm_call_value(ref self: ContractState, calldata: Span<felt252>, value: u256) -> Span<felt252> {{
         rt::value::receive(value);
-        let mut ctx = rt::ctx::new(rt::bytes::from_felts(calldata), rt::bytes::empty(), false);
-        ctx.value = value;
+{route_value}        let mut ctx = rt::ctx::new(rt::bytes::from_felts(calldata), rt::bytes::empty(), false);
+        rt::ctx::set_value(ref ctx, value);
         rt::entry::finish_call(super::runtime::main(ref ctx))
     }}
 
@@ -154,9 +195,9 @@ pub mod {ident} {{
     #[external(v0)]
     fn __evm_delegatecall(ref self: ContractState, calldata: Span<felt252>) -> Span<felt252> {{
         let (value, is_static, code_owner) = rt::call::delegate_entry();
-        let mut ctx = rt::ctx::new(rt::bytes::from_felts(calldata), rt::bytes::empty(), is_static);
-        ctx.value = value;
-        ctx.code_owner = code_owner;
+{route_delegate}        let mut ctx = rt::ctx::new(rt::bytes::from_felts(calldata), rt::bytes::empty(), is_static);
+        rt::ctx::set_value(ref ctx, value);
+        rt::ctx::set_code_owner(ref ctx, code_owner);
         rt::entry::finish_call(super::runtime::main(ref ctx))
     }}
 
@@ -170,7 +211,7 @@ pub mod {ident} {{
     /// Executes an EVM staticcall: like `__evm_call`, but state changes halt.
     #[external(v0)]
     fn __evm_staticcall(ref self: ContractState, calldata: Span<felt252>) -> Span<felt252> {{
-        let mut ctx = rt::ctx::new(rt::bytes::from_felts(calldata), rt::bytes::empty(), true);
+{route_static}        let mut ctx = rt::ctx::new(rt::bytes::from_felts(calldata), rt::bytes::empty(), true);
         rt::entry::finish_call(super::runtime::main(ref ctx))
     }}
 
@@ -205,6 +246,23 @@ fn indent(s: &str) -> String {
 /// calls them as a given account, with chosen block context.
 fn harness(contracts: &[Lowered]) -> String {
     let mut classes = String::new();
+    let mut profile = String::new();
+    // Adapters (native links) have no EVM runtime to profile.
+    for (i, c) in contracts.iter().enumerate().filter(|(_, c)| c.source.contains("pub mod runtime {")) {
+        let _ = writeln!(
+            profile,
+            "        if index == {i} {{\n            let _ = crate::{}::runtime::main(ref ctx);\n        }}",
+            c.module
+        );
+    }
+    // Registry name and class hash of each precompile class.
+    let mut precompiles = String::new();
+    for (ident, name, _) in crate::runtime::PRECOMPILE_CLASSES {
+        let _ = writeln!(
+            precompiles,
+            "        out.append('{name}');\n        out.append(crate::precompiles::{ident}::TEST_CLASS_HASH.into());"
+        );
+    }
     for c in contracts {
         let _ = writeln!(
             classes,
@@ -231,9 +289,17 @@ pub mod Harness {{
 {classes}        out.span()
     }}
 
+    /// Profiling (`hyperdrive bench --profile`): run contract `index`'s
+    /// runtime code on `calldata` in this frame, so the profiler sees it.
+    #[external(v0)]
+    fn profile(ref self: ContractState, index: felt252, calldata: Span<felt252>) {{
+        let mut ctx = crate::rt::ctx::new(crate::rt::bytes::from_felts(calldata), crate::rt::bytes::empty(), false);
+{profile}    }}
+
     #[external(v0)]
     fn registry_class(self: @ContractState) -> Span<felt252> {{
-        array![crate::registry::HdRegistry::TEST_CLASS_HASH.into(), crate::value_token::HdValue::TEST_CLASS_HASH.into()].span()
+        let mut out = array![crate::registry::HdRegistry::TEST_CLASS_HASH.into(), crate::value_token::HdValue::TEST_CLASS_HASH.into()];
+{precompiles}        out.span()
     }}
 
     /// Deploy `class_hash` as `deployer`. Returns `[0, address]` or `[1, panic data...]`.
@@ -307,7 +373,7 @@ pub mod Harness {{
 pub fn project_files(contracts: &[Lowered], with_harness: bool) -> Vec<(String, String)> {
     let mut files: Vec<(String, String)> =
         crate::runtime::FILES.iter().map(|(p, t)| (p.to_string(), t.to_string())).collect();
-    let mut lib = String::from("//! Generated by hyperdrive.\n\npub mod rt;\npub mod registry;\npub mod value_token;\n");
+    let mut lib = String::from("//! Generated by hyperdrive.\n\npub mod rt;\npub mod registry;\npub mod value_token;\npub mod precompiles;\n");
     for c in contracts {
         let _ = writeln!(lib, "pub mod {};", c.module);
         files.push((format!("{}.cairo", c.module), c.source.clone()));
@@ -318,4 +384,99 @@ pub fn project_files(contracts: &[Lowered], with_harness: bool) -> Vec<(String, 
     }
     files.push(("lib.cairo".into(), lib));
     files
+}
+
+/// The class-split glue of the main contract: `part_class` (deployed class
+/// hashes from the plan; Cairo's test class hashes on the local runner) and
+/// `route` (the part serving a call's selector, 0 for this class).
+fn router(ident: &str, plan: &Plan) -> String {
+    if !plan.is_split() {
+        return String::new();
+    }
+    let mut names = Vec::new();
+    if plan.ctor {
+        names.push(format!("{ident}_Ctor"));
+    }
+    for i in 1..=plan.parts.len() {
+        names.push(format!("{ident}_P{i}"));
+    }
+    let mut test = String::new();
+    let mut deployed = String::new();
+    for (i, n) in names.iter().enumerate() {
+        let h = plan.hashes.get(i).cloned().unwrap_or_else(|| "0".into());
+        let _ = writeln!(test, "        if i == {i} {{\n            return super::{n}::TEST_CLASS_HASH.into();\n        }}");
+        let _ = writeln!(deployed, "        if i == {i} {{\n            return {h};\n        }}");
+    }
+    let mut out = format!(
+        "\n    /// Class hash of split class `i` ({}).\n    #[cfg(test)]\n    fn part_class(i: u32) -> felt252 {{\n{test}        0\n    }}\n\n    #[cfg(not(test))]\n    fn part_class(i: u32) -> felt252 {{\n{deployed}        0\n    }}\n",
+        names.join(", ")
+    );
+    if !plan.parts.is_empty() {
+        let base = usize::from(plan.ctor);
+        let mut arms = String::new();
+        for (i, p) in plan.parts.iter().enumerate() {
+            let cond: Vec<String> = p.iter().map(|s| format!("sel == {s:#x}")).collect();
+            let _ = writeln!(arms, "        if {} {{\n            return part_class({});\n        }}", cond.join(" || "), base + i);
+        }
+        let _ = write!(
+            out,
+            "\n    /// The split class serving this call: its dispatcher value `shr(224, calldataload(0))`\n    /// selects the case, so the class holding that case runs the call. 0: this class.\n    fn route(calldata: Span<felt252>) -> felt252 {{\n        let sel: u32 = rt::entry::dispatch_value(calldata);\n{arms}        0\n    }}\n"
+        );
+    }
+    out
+}
+
+/// The part classes of a split contract: the constructor and each runtime part.
+fn split_classes(ident: &str, plan: &Plan) -> String {
+    let mut out = String::new();
+    if plan.ctor {
+        let _ = write!(
+            out,
+            r#"/// {ident}'s constructor as its own class (class split). Run once, by
+/// library call from {ident}'s constructor; never deployed.
+#[starknet::contract]
+pub mod {ident}_Ctor {{
+    use super::super::rt;
+
+    #[storage]
+    struct Storage {{}}
+
+    #[external(v0)]
+    fn __hd_ctor(ref self: ContractState, args: Span<felt252>, value: u256) {{
+        let mut ctx = rt::ctx::new(rt::bytes::empty(), rt::bytes::from_felts(args), false);
+        rt::ctx::set_value(ref ctx, value);
+        rt::entry::finish_constructor(super::creation::main(ref ctx));
+    }}
+}}
+
+"#
+        );
+    }
+    for i in 1..=plan.parts.len() {
+        let _ = write!(
+            out,
+            r#"/// Part {i} of {ident}'s runtime (class split): run by library call from
+/// {ident}'s entry points for its selectors; never deployed.
+#[starknet::contract]
+pub mod {ident}_P{i} {{
+    use super::super::rt;
+
+    #[storage]
+    struct Storage {{}}
+
+    #[external(v0)]
+    fn __hd_part(
+        ref self: ContractState, calldata: Span<felt252>, value: u256, is_static: bool, code_owner: felt252,
+    ) -> Span<felt252> {{
+        let mut ctx = rt::ctx::new(rt::bytes::from_felts(calldata), rt::bytes::empty(), is_static);
+        rt::ctx::set_value(ref ctx, value);
+        rt::ctx::set_code_owner(ref ctx, code_owner);
+        rt::entry::finish_call(super::runtime_p{i}::main(ref ctx))
+    }}
+}}
+
+"#
+        );
+    }
+    out
 }

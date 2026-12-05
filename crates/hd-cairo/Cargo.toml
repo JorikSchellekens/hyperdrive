@@ -32,6 +32,7 @@ serde_json.workspace = true
 hd-solc.workspace = true
 
 [dev-dependencies]
+cairo-lang-sierra-type-size = "=2.22.0"
 hd-lower.workspace = true
 hd-yul.workspace = true
 sha3 = "0.10"

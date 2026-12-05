@@ -57,6 +57,15 @@ fn count_functions(o: &hd_yul::Object) -> usize {
     walk(&o.code) + o.objects.iter().map(count_functions).sum::<usize>()
 }
 
+/// `out/<Contract>/split.json`: how `build` split the contract into classes.
+pub fn split_path(u: &Unit) -> PathBuf {
+    u.root.join("out").join(&u.contract.name).join("split.json")
+}
+
+fn split_plan(u: &Unit) -> hd_lower::split::Plan {
+    std::fs::read_to_string(split_path(u)).ok().and_then(|s| hd_lower::split::Plan::from_json(&s)).unwrap_or_default()
+}
+
 /// Check one contract, printing the full report and failing if it is unclean.
 fn check(unit: &Unit) -> Result<Report> {
     let report = hd_check::check(&unit.yul, &unit.config);
@@ -101,7 +110,7 @@ pub fn lower(file: &Path, opts: &Options, with_harness: bool, all: bool) -> Resu
         unit.deployable.iter().map(|c| (c.name.clone(), c.bytecode.clone())).collect();
     let lowered_all = contracts
         .iter()
-        .map(|u| hd_lower::lower_contract(&u.contract.name, &u.yul, &bytecode))
+        .map(|u| hd_lower::lower_contract_split(&u.contract.name, &u.yul, &bytecode, &split_plan(u)))
         .collect::<Result<Vec<_>>>()?;
     let lowered = lowered_all[0].clone();
     let mut lowered_all = lowered_all;

@@ -60,12 +60,26 @@ impl Compiled {
     }
 }
 
+/// The lowering's inlining strategy. `HD_INLINE` = `avoid` or a weight
+/// threshold overrides Cairo's default (experiments only).
+fn optimizations() -> cairo_lang_lowering::optimizations::config::Optimizations {
+    use cairo_lang_lowering::optimizations::config::Optimizations;
+    use cairo_lang_lowering::utils::InliningStrategy;
+    let s = match std::env::var("HD_INLINE").ok().as_deref() {
+        Some("avoid") => InliningStrategy::Avoid,
+        Some(n) => n.parse().map(InliningStrategy::InlineSmallFunctions).unwrap_or_default(),
+        None => InliningStrategy::Default,
+    };
+    Optimizations::enabled_with_default_movable_functions(s)
+}
+
 /// Compile the project written at `dir`. Errors carry the Cairo diagnostics.
 pub fn compile(dir: &Path, corelib: &Path) -> Result<Compiled> {
     let mut db = RootDatabase::builder()
         .with_default_plugin_suite(starknet_plugin_suite())
         .with_default_plugin_suite(test_plugin_suite())
         .with_cfg(CfgSet::from_iter([Cfg::name("test"), Cfg::kv("target", "test")]))
+        .with_optimizations(optimizations())
         .build()?;
     init_dev_corelib(&mut db, corelib.join("src"));
     let crates: Vec<CrateInput> = setup_project(&mut db, dir).map_err(|e| anyhow!("{e}"))?;
@@ -112,7 +126,7 @@ pub fn contract_class(dir: &Path, corelib: &Path, contract_path: &str) -> Result
     use cairo_lang_starknet::compile::compile_contract_in_prepared_db;
     use cairo_lang_starknet_classes::casm_contract_class::CasmContractClass;
 
-    let mut db = RootDatabase::builder().with_default_plugin_suite(starknet_plugin_suite()).build()?;
+    let mut db = RootDatabase::builder().with_default_plugin_suite(starknet_plugin_suite()).with_optimizations(optimizations()).build()?;
     init_dev_corelib(&mut db, corelib.join("src"));
     let crates: Vec<CrateInput> = setup_project(&mut db, dir).map_err(|e| anyhow!("{e}"))?;
     let mut diags = String::new();
@@ -141,7 +155,11 @@ pub fn contract_class(dir: &Path, corelib: &Path, contract_path: &str) -> Result
         for (i, st) in program.statements.iter().enumerate() {
             out.push_str(&format!("{i}: {st}\n"));
         }
-        std::fs::write(&path, out)?;
+        // One file per class: HD_DUMP_SIERRA=dir/x.sierra writes dir/x.<Contract>.sierra.
+        let name = contract_path.rsplit("::").next().unwrap_or("class");
+        let path = std::path::Path::new(&path);
+        let file = path.with_extension(format!("{name}.sierra"));
+        std::fs::write(&file, out)?;
     }
     let casm = CasmContractClass::from_contract_class(class, extracted, false, usize::MAX)
         .map_err(|e| anyhow!("Sierra to CASM failed: {e}"))?;

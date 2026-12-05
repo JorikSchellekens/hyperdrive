@@ -4,7 +4,7 @@
 
 use super::word::pow2_128;
 
-#[derive(Drop, Clone, Serde, Debug)]
+#[derive(Copy, Drop, Serde, Debug)]
 pub struct Bytes {
     pub chunks: Span<u128>,
     pub len: u32,

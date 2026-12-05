@@ -40,9 +40,29 @@ pub struct RunArgs<'a> {
     pub diff: bool,
     /// Print only mismatches (used by `hyperdrive test`).
     pub quiet: bool,
+    /// Record each call's resources and measure native baselines (`bench`).
+    pub bench: bool,
+    /// With `bench`: profile each call and keep its top functions by steps.
+    pub profile: usize,
 }
 
-#[derive(Debug, Default, Clone, Copy)]
+/// One call's measured resources (for `hyperdrive bench`).
+#[derive(Debug, Clone)]
+pub struct CallCost {
+    pub label: String,
+    /// The call returned (did not revert).
+    pub ok: bool,
+    /// EVM gas of the same transaction (revm), intrinsic gas included.
+    pub evm_gas: Option<u64>,
+    pub usage: hd_cairo::Usage,
+    pub calldata_felts: usize,
+    pub event_keys: usize,
+    pub event_data: usize,
+    /// Top functions by steps (cold first call, contract code only), with `profile`.
+    pub profile: Vec<(String, usize)>,
+}
+
+#[derive(Debug, Default, Clone)]
 pub struct Stats {
     pub calls: usize,
     pub slots: usize,
@@ -51,6 +71,10 @@ pub struct Stats {
     pub cairo_steps: usize,
     /// AddMod/MulMod builtin instances (not counted in steps).
     pub mod_ops: usize,
+    /// Per-call resources, with `bench`.
+    pub costs: Vec<CallCost>,
+    /// Native Cairo baselines measured in the same runner, with `bench`.
+    pub native: Vec<CallCost>,
 }
 
 impl Stats {
@@ -253,6 +277,8 @@ struct Engine<'a> {
     deploys: HashMap<u128, u64>,
     from: String,
     quiet: bool,
+    bench: bool,
+    profile: usize,
     stats: Stats,
 }
 
@@ -484,10 +510,12 @@ impl Engine<'_> {
         let label = if self.instances.len() > 1 { format!("{}.{text}", self.instances[inst].name) } else { text.to_string() };
         let head = format!("{sender:<6} {label:<28} {shown}");
 
+        let mut evm_gas = None;
         let mut b = match (self.evm.as_mut(), evm_addr) {
             (Some(e), Some(ea)) => {
                 let er = e.call(evm_from, ea, &call.calldata, value)?;
                 self.stats.evm_gas += er.gas_used;
+                evm_gas = Some(er.gas_used);
                 let ev = evm_obs(&er.outcome);
                 let mut evm_events: Vec<Ev> = er.logs.iter().map(evm_event).collect();
                 evm_events.sort_by_key(|e| e.emitter);
@@ -505,6 +533,26 @@ impl Engine<'_> {
             }
             _ => Block::new(false, true, head),
         };
+        if self.bench {
+            let profile = if self.profile > 0 {
+                let mut p = self.chain.profile(idx, &call.calldata)?;
+                p.truncate(self.profile);
+                p
+            } else {
+                Vec::new()
+            };
+            self.stats.costs.push(CallCost {
+                profile,
+                label: label.clone(),
+                ok: matches!(sn, Obs::Ok(_)),
+                evm_gas,
+                usage: r.usage.clone(),
+                // __evm_call(calldata: Span<felt252>[, value]): span length, byte length, 16-byte chunks.
+                calldata_felts: 2 + call.calldata.len().div_ceil(16) + if value.is_zero() { 0 } else { 2 },
+                event_keys: r.events.iter().map(|e| e.keys.len()).sum(),
+                event_data: r.events.iter().map(|e| e.data.len()).sum(),
+            });
+        }
         for c in created {
             b.push(c);
         }
@@ -512,6 +560,18 @@ impl Engine<'_> {
             b.push(self.fmt_event(e, alias));
         }
         b.print(self.quiet);
+        Ok(())
+    }
+
+    /// The runner's native Cairo ERC20 (HdValue): a read and a transfer
+    /// between funded accounts, measured like the compiled calls.
+    fn native_baselines(&mut self) -> Result<()> {
+        let t = self.chain.value_token;
+        let (alice, bob) = (Felt::from(self.names.account("alice")?), Felt::from(self.names.account("bob")?));
+        let (_, u) = self.chain.invoke_measured(alice, t, "balance_of", &[alice])?;
+        self.stats.native.push(CallCost { label: "native ERC20 balance_of".into(), ok: true, evm_gas: None, usage: u, calldata_felts: 1, event_keys: 0, event_data: 0, profile: Vec::new() });
+        let (_, u) = self.chain.invoke_measured(alice, t, "transfer", &[bob, Felt::from(7u64), Felt::ZERO])?;
+        self.stats.native.push(CallCost { label: "native ERC20 transfer (no event)".into(), ok: true, evm_gas: None, usage: u, calldata_felts: 3, event_keys: 0, event_data: 0, profile: Vec::new() });
         Ok(())
     }
 
@@ -669,6 +729,8 @@ pub fn execute(file: &Path, opts: &Options, args: &RunArgs) -> Result<Stats> {
         deploys: HashMap::new(),
         from: args.from.to_string(),
         quiet: args.quiet,
+        bench: args.bench,
+        profile: args.profile,
         stats: Stats::default(),
     };
     // `new Name(...)` deploys the compiled class of Name.
@@ -719,6 +781,9 @@ pub fn execute(file: &Path, opts: &Options, args: &RunArgs) -> Result<Stats> {
         }
     }
     eng.compare_storage()?;
+    if args.bench {
+        eng.native_baselines()?;
+    }
     Ok(eng.stats)
 }
 
