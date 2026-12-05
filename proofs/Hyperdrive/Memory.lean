@@ -38,11 +38,45 @@ end Spec
 /-! ## The runtime, transcribed -/
 namespace Rt
 
-/-- `pow2_128`: 2^s from the bits of s (s < 128). -/
-def pow2_128 (s : Nat) : Nat :=
-  (if s &&& 1 ≠ 0 then 2 else 1) * (if s &&& 2 ≠ 0 then 4 else 1) * (if s &&& 4 ≠ 0 then 0x10 else 1) *
-  (if s &&& 8 ≠ 0 then 0x100 else 1) * (if s &&& 16 ≠ 0 then 0x10000 else 1) *
-  (if s &&& 32 ≠ 0 then 0x100000000 else 1) * (if s &&& 64 ≠ 0 then 0x10000000000000000 else 1)
+/-- `word::POW2`, the constant table: entry s is 2^s, written out as in the Cairo source. -/
+def pow2Table : List Nat := [
+  0x1, 0x2, 0x4, 0x8,
+  0x10, 0x20, 0x40, 0x80,
+  0x100, 0x200, 0x400, 0x800,
+  0x1000, 0x2000, 0x4000, 0x8000,
+  0x10000, 0x20000, 0x40000, 0x80000,
+  0x100000, 0x200000, 0x400000, 0x800000,
+  0x1000000, 0x2000000, 0x4000000, 0x8000000,
+  0x10000000, 0x20000000, 0x40000000, 0x80000000,
+  0x100000000, 0x200000000, 0x400000000, 0x800000000,
+  0x1000000000, 0x2000000000, 0x4000000000, 0x8000000000,
+  0x10000000000, 0x20000000000, 0x40000000000, 0x80000000000,
+  0x100000000000, 0x200000000000, 0x400000000000, 0x800000000000,
+  0x1000000000000, 0x2000000000000, 0x4000000000000, 0x8000000000000,
+  0x10000000000000, 0x20000000000000, 0x40000000000000, 0x80000000000000,
+  0x100000000000000, 0x200000000000000, 0x400000000000000, 0x800000000000000,
+  0x1000000000000000, 0x2000000000000000, 0x4000000000000000, 0x8000000000000000,
+  0x10000000000000000, 0x20000000000000000, 0x40000000000000000, 0x80000000000000000,
+  0x100000000000000000, 0x200000000000000000, 0x400000000000000000, 0x800000000000000000,
+  0x1000000000000000000, 0x2000000000000000000, 0x4000000000000000000, 0x8000000000000000000,
+  0x10000000000000000000, 0x20000000000000000000, 0x40000000000000000000, 0x80000000000000000000,
+  0x100000000000000000000, 0x200000000000000000000, 0x400000000000000000000, 0x800000000000000000000,
+  0x1000000000000000000000, 0x2000000000000000000000, 0x4000000000000000000000, 0x8000000000000000000000,
+  0x10000000000000000000000, 0x20000000000000000000000, 0x40000000000000000000000, 0x80000000000000000000000,
+  0x100000000000000000000000, 0x200000000000000000000000, 0x400000000000000000000000, 0x800000000000000000000000,
+  0x1000000000000000000000000, 0x2000000000000000000000000, 0x4000000000000000000000000, 0x8000000000000000000000000,
+  0x10000000000000000000000000, 0x20000000000000000000000000, 0x40000000000000000000000000, 0x80000000000000000000000000,
+  0x100000000000000000000000000, 0x200000000000000000000000000, 0x400000000000000000000000000, 0x800000000000000000000000000,
+  0x1000000000000000000000000000, 0x2000000000000000000000000000, 0x4000000000000000000000000000, 0x8000000000000000000000000000,
+  0x10000000000000000000000000000, 0x20000000000000000000000000000, 0x40000000000000000000000000000, 0x80000000000000000000000000000,
+  0x100000000000000000000000000000, 0x200000000000000000000000000000, 0x400000000000000000000000000000, 0x800000000000000000000000000000,
+  0x1000000000000000000000000000000, 0x2000000000000000000000000000000, 0x4000000000000000000000000000000, 0x8000000000000000000000000000000,
+  0x10000000000000000000000000000000, 0x20000000000000000000000000000000, 0x40000000000000000000000000000000, 0x80000000000000000000000000000000
+
+]
+
+/-- `pow2_128`: entry s of the table (s < 128; Cairo panics past the end). -/
+def pow2_128 (s : Nat) : Nat := pow2Table.getD s 0
 
 /-- `bytes::window`, as (high, low). -/
 def window (c0 c1 c2 r : Nat) : Nat × Nat :=
@@ -85,27 +119,69 @@ def storeByte (c : Nat → Nat) (off v : Nat) : Nat → Nat :=
 /-- A `Bytes` value: chunk k is `sc k`; byte i is digit i % 16 of chunk i / 16. -/
 def sbyte (sc : Nat → Nat) (i : Nat) : Nat := sc (i / 16) / 256 ^ (15 - i % 16) % 256
 
-/-- The byte-by-byte loop of `copy_from_bytes`, from index i. -/
-def slow (sc : Nat → Nat) (srcLen dst srcOff len : Nat) (i : Nat) (c : Nat → Nat) : Nat → Nat :=
-  if i < len then
-    slow sc srcLen dst srcOff len (i + 1)
+/-- `memory::chunk_at` and `bytes::chunk_at`: the 16 bytes at `off` as one
+big-endian chunk (chunk k, or the window over chunks k and k + 1). -/
+def chunkAt (c : Nat → Nat) (off : Nat) : Nat :=
+  let k := off / 16
+  let r := off % 16
+  if r = 0 then c k else
+  let s := pow2_128 (8 * r)
+  let t := pow2_128 (8 * (16 - r))
+  (c k % t) * s + c (k + 1) / t
+
+/-- The byte-by-byte loops of `copy_from_bytes` (head and tail), from index i up to `stop`. -/
+def slow (sc : Nat → Nat) (srcLen dst srcOff stop : Nat) (i : Nat) (c : Nat → Nat) : Nat → Nat :=
+  if i < stop then
+    slow sc srcLen dst srcOff stop (i + 1)
       (storeByte c (dst + i) (if srcOff + i < srcLen then sbyte sc (srcOff + i) else 0))
   else c
-termination_by len - i
+termination_by stop - i
 
-/-- The aligned fast path: whole chunks while 16 bytes remain. Returns (i, chunks). -/
-def fast (sc : Nat → Nat) (dst srcOff len : Nat) (i : Nat) (c : Nat → Nat) : Nat × (Nat → Nat) :=
+/-- The chunk loop: whole destination chunks while 16 bytes remain, each the
+source window at srcOff + i (0 once that starts past the end). Returns (i, chunks). -/
+def fast (sc : Nat → Nat) (srcLen dst srcOff len : Nat) (i : Nat) (c : Nat → Nat) : Nat × (Nat → Nat) :=
   if i + 16 ≤ len then
-    fast sc dst srcOff len (i + 16) (fun j => if j = (dst + i) / 16 then sc ((srcOff + i) / 16) else c j)
+    fast sc srcLen dst srcOff len (i + 16)
+      (fun j => if j = (dst + i) / 16 then (if srcOff + i < srcLen then chunkAt sc (srcOff + i) else 0) else c j)
   else (i, c)
 termination_by len - i
 
-/-- `copy_from_bytes(m, dst, src, src_off, len)`. -/
+/-- `copy_from_bytes(m, dst, src, src_off, len)`: head bytes up to chunk
+alignment, whole chunks, tail bytes. -/
 def copy (sc : Nat → Nat) (srcLen dst srcOff len : Nat) (c : Nat → Nat) : Nat → Nat :=
-  if dst % 16 = 0 ∧ srcOff % 16 = 0 then
-    let r := fast sc dst srcOff len 0 c
-    slow sc srcLen dst srcOff len r.1 r.2
-  else slow sc srcLen dst srcOff len 0 c
+  let head0 := (16 - dst % 16) % 16
+  let head := if head0 > len then len else head0
+  let c1 := slow sc srcLen dst srcOff head 0 c
+  let r := fast sc srcLen dst srcOff len head c1
+  slow sc srcLen dst srcOff len r.1 r.2
+
+/-- The aligned chunk loop of `memory::read`: chunk k is memory chunk k. Returns (i, chunks). -/
+def loopA (c : Nat → Nat) (len : Nat) (i k : Nat) (acc : List Nat) : Nat × List Nat :=
+  if i + 16 ≤ len then loopA c len (i + 16) (k + 1) (acc ++ [c k]) else (i, acc)
+termination_by len - i
+
+/-- The unaligned chunk loop of `memory::read`: each chunk is the window over
+the previous memory chunk and the next one. Returns (i, chunks). -/
+def loopU (c : Nat → Nat) (len s t : Nat) (i k prev : Nat) (acc : List Nat) : Nat × List Nat :=
+  if i + 16 ≤ len then
+    let next := c (k + 1)
+    loopU c len s t (i + 16) (k + 1) next (acc ++ [(prev % t) * s + next / t])
+  else (i, acc)
+termination_by len - i
+
+/-- `memory::read(m, off, len)`: the chunks of the resulting `Bytes`; a
+partial last chunk keeps its first len - i bytes. -/
+def read (c : Nat → Nat) (off len : Nat) : List Nat :=
+  let k := off / 16
+  let r := off % 16
+  let p := if r = 0 then loopA c len 0 k [] else
+    let s := pow2_128 (8 * r)
+    let t := pow2_128 (8 * (16 - r))
+    loopU c len s t 0 k (c k) []
+  if p.1 < len then
+    let drop := pow2_128 (8 * (16 - (len - p.1)))
+    p.2 ++ [chunkAt c (off + p.1) / drop * drop]
+  else p.2
 
 end Rt
 
@@ -430,14 +506,86 @@ theorem sbyte_lt (sc : Nat → Nat) (i : Nat) : Rt.sbyte sc i < 256 := Nat.mod_l
 def srcAt (sc : Nat → Nat) (srcLen srcOff d : Nat) : Nat :=
   if srcOff + d < srcLen then Rt.sbyte sc (srcOff + d) else 0
 
-theorem slow_eq (sc : Nat → Nat) (srcLen dst srcOff len : Nat) (M : Nat → Nat)
-    (i : Nat) (c : Nat → Nat) (hi : i ≤ len)
+/-! ### Windows: the 16 bytes at any offset -/
+
+/-- Digit p of the window at `off` is byte off + p. -/
+theorem chunkAt_digit (c : Nat → Nat) (hc : Chunked c) (off p : Nat) (hp : p < 16) :
+    digit (Rt.chunkAt c off) p = byteOf c (off + p) := by
+  have hoff : off = 16 * (off / 16) + off % 16 := by omega
+  unfold Rt.chunkAt
+  generalize hk : off / 16 = k at *
+  generalize hr : off % 16 = r at *
+  have rl : r < 16 := by omega
+  subst hoff
+  dsimp only
+  rw [byteOf_eq]
+  split
+  · rename_i r0
+    subst r0
+    have q : (16 * k + 0 + p) / 16 = k := by omega
+    have m : (16 * k + 0 + p) % 16 = p := by omega
+    rw [q, m]
+  · rename_i r0
+    rw [pow2_128_eq _ (by omega), pow2_128_eq _ (by omega), Nat.pow_mul, Nat.pow_mul]
+    simp only [show (2 : Nat) ^ 8 = 256 from rfl]
+    have hq : 16 - (16 - r) = r := by omega
+    have hk1 := hc (k + 1)
+    rw [two128] at hk1
+    have hB : c (k + 1) / 256 ^ (16 - r) < 256 ^ (16 - (16 - r)) := by
+      rw [hq]
+      apply Nat.div_lt_of_lt_mul
+      rw [← Nat.pow_add, Nat.sub_add_cancel (by omega)]
+      exact hk1
+    have ds := digit_split (c k % 256 ^ (16 - r)) (c (k + 1) / 256 ^ (16 - r)) (16 - r) p (by omega) hp hB
+    rw [hq] at ds
+    rw [ds]
+    by_cases pr : p < 16 - r
+    · have q : (16 * k + r + p) / 16 = k := by omega
+      have m : (16 * k + r + p) % 16 = r + p := by omega
+      simp only [pr, ↓reduceIte, q, m]
+      unfold digit
+      rw [keep _ _ _ (by omega)]
+      exact byte_exp _ _ _ (by omega)
+    · have q : (16 * k + r + p) / 16 = k + 1 := by omega
+      have m : (16 * k + r + p) % 16 = r + p - 16 := by omega
+      simp only [pr, ↓reduceIte, q, m]
+      unfold digit
+      rw [div_pow_div]
+      exact byte_exp _ _ _ (by omega)
+
+/-- A window is a u128. -/
+theorem chunkAt_lt (c : Nat → Nat) (hc : Chunked c) (off : Nat) : Rt.chunkAt c off < 2 ^ 128 := by
+  unfold Rt.chunkAt
+  dsimp only
+  split
+  · exact hc _
+  · rename_i r0
+    have rl : off % 16 < 16 := Nat.mod_lt _ (by decide)
+    rw [pow2_128_eq _ (by omega), pow2_128_eq _ (by omega)]
+    have st : (2 : Nat) ^ 128 = 2 ^ (8 * (16 - off % 16)) * 2 ^ (8 * (off % 16)) := by
+      rw [← Nat.pow_add]; congr 1; omega
+    have hk1 := hc (off / 16 + 1)
+    rw [st] at hk1 ⊢
+    generalize 2 ^ (8 * (16 - off % 16)) = t at *
+    generalize 2 ^ (8 * (off % 16)) = s at *
+    have t0 : 0 < t := by
+      rcases Nat.eq_zero_or_pos t with h | h
+      · subst h; simp at hk1
+      · exact h
+    have h1 : c (off / 16) % t + 1 ≤ t := Nat.mod_lt _ t0
+    have h2 : c (off / 16 + 1) / t < s := Nat.div_lt_of_lt_mul hk1
+    calc c (off / 16) % t * s + c (off / 16 + 1) / t < c (off / 16) % t * s + s := by omega
+      _ = (c (off / 16) % t + 1) * s := by rw [Nat.succ_mul]
+      _ ≤ t * s := Nat.mul_le_mul_right _ h1
+
+theorem slow_eq (sc : Nat → Nat) (srcLen dst srcOff stop : Nat) (M : Nat → Nat)
+    (i : Nat) (c : Nat → Nat) (hi : i ≤ stop)
     (h : ∀ a, byteOf c a = copied (srcAt sc srcLen srcOff) M dst i a) (a : Nat) :
-    byteOf (Rt.slow sc srcLen dst srcOff len i c) a = copied (srcAt sc srcLen srcOff) M dst len a := by
+    byteOf (Rt.slow sc srcLen dst srcOff stop i c) a = copied (srcAt sc srcLen srcOff) M dst stop a := by
   rw [Rt.slow]
   split
   · rename_i hl
-    apply slow_eq sc srcLen dst srcOff len M (i + 1) _ (by omega) _ a
+    apply slow_eq sc srcLen dst srcOff stop M (i + 1) _ (by omega) _ a
     intro a'
     have hv : (if srcOff + i < srcLen then Rt.sbyte sc (srcOff + i) else 0) < 256 := by
       split
@@ -451,23 +599,23 @@ theorem slow_eq (sc : Nat → Nat) (srcLen dst srcOff len : Nat) (M : Nat → Na
       simp only [hin, ↓reduceIte, Nat.add_sub_cancel_left, and_self]
     · have same : (dst ≤ a' ∧ a' < dst + i) ↔ (dst ≤ a' ∧ a' < dst + (i + 1)) := by omega
       simp only [e, ↓reduceIte, same]
-  · have : i = len := by omega
+  · have : i = stop := by omega
     subst this
     exact h a
-termination_by len - i
+termination_by stop - i
 
-theorem fast_eq (sc : Nat → Nat) (srcLen dst srcOff len : Nat) (M : Nat → Nat)
-    (hd : dst % 16 = 0) (hs : srcOff % 16 = 0)
+theorem fast_eq (sc : Nat → Nat) (srcLen dst srcOff len : Nat) (M : Nat → Nat) (hsc : Chunked sc)
     (hz : ∀ d, srcLen ≤ srcOff + d → Rt.sbyte sc (srcOff + d) = 0)
-    (i : Nat) (c : Nat → Nat) (hi : i ≤ len) (h16 : i % 16 = 0)
+    (i : Nat) (c : Nat → Nat) (hi : i ≤ len) (hal : (dst + i) % 16 = 0 ∨ len < i + 16)
     (h : ∀ a, byteOf c a = copied (srcAt sc srcLen srcOff) M dst i a) :
-    (Rt.fast sc dst srcOff len i c).1 ≤ len ∧
-      ∀ a, byteOf (Rt.fast sc dst srcOff len i c).2 a =
-        copied (srcAt sc srcLen srcOff) M dst (Rt.fast sc dst srcOff len i c).1 a := by
+    (Rt.fast sc srcLen dst srcOff len i c).1 ≤ len ∧
+      ∀ a, byteOf (Rt.fast sc srcLen dst srcOff len i c).2 a =
+        copied (srcAt sc srcLen srcOff) M dst (Rt.fast sc srcLen dst srcOff len i c).1 a := by
   rw [Rt.fast]
   split
   · rename_i hl
-    apply fast_eq sc srcLen dst srcOff len M hd hs hz (i + 16) _ hl (by omega)
+    have hal' : (dst + i) % 16 = 0 := by omega
+    apply fast_eq sc srcLen dst srcOff len M hsc hz (i + 16) _ hl (Or.inl (by omega))
     intro a
     unfold byteOf
     simp only
@@ -476,16 +624,21 @@ theorem fast_eq (sc : Nat → Nat) (srcLen dst srcOff len : Nat) (M : Nat → Na
       have hin : dst ≤ a ∧ a < dst + (i + 16) := by omega
       unfold copied srcAt
       rw [if_pos hin]
-      have q : (srcOff + (a - dst)) / 16 = (srcOff + i) / 16 := by omega
-      have r : (srcOff + (a - dst)) % 16 = a % 16 := by omega
       split
-      · unfold Rt.sbyte
-        rw [q, r]
-      · rename_i past
-        have z := hz (a - dst) (by omega)
-        unfold Rt.sbyte at z
-        rw [q, r] at z
-        exact z
+      · rename_i inside
+        have cd := chunkAt_digit sc hsc (srcOff + i) (a % 16) (Nat.mod_lt _ (by decide))
+        unfold digit at cd
+        rw [cd]
+        have q : srcOff + i + a % 16 = srcOff + (a - dst) := by omega
+        rw [q]
+        split
+        · rfl
+        · rename_i past
+          exact hz (a - dst) (by omega)
+      · rename_i outside
+        have n : ¬ (srcOff + (a - dst) < srcLen) := by omega
+        rw [if_neg n]
+        simp
     · rw [if_neg e]
       have := h a
       unfold byteOf at this
@@ -498,16 +651,175 @@ termination_by len - i
 
 /-- `copy_from_bytes` writes the source bytes (zero past its end) to
 [dst, dst + len) and leaves every other byte unchanged. -/
-theorem copy_eq (sc : Nat → Nat) (srcLen dst srcOff len : Nat) (c : Nat → Nat)
+theorem copy_eq (sc : Nat → Nat) (srcLen dst srcOff len : Nat) (c : Nat → Nat) (hsc : Chunked sc)
     (hz : ∀ d, srcLen ≤ srcOff + d → Rt.sbyte sc (srcOff + d) = 0) (a : Nat) :
     byteOf (Rt.copy sc srcLen dst srcOff len c) a = copied (srcAt sc srcLen srcOff) (byteOf c) dst len a := by
   have h0 : ∀ a, byteOf c a = copied (srcAt sc srcLen srcOff) (byteOf c) dst 0 a := by
     intro a; unfold copied; simp only [Nat.add_zero]; split <;> first | rfl | omega
   unfold Rt.copy
+  dsimp only
+  generalize hh : (if (16 - dst % 16) % 16 > len then len else (16 - dst % 16) % 16) = head
+  have hhl : head ≤ len := by split at hh <;> omega
+  have hal : (dst + head) % 16 = 0 ∨ len < head + 16 := by split at hh <;> omega
+  have h1 := slow_eq sc srcLen dst srcOff head (byteOf c) 0 c (by omega) h0
+  obtain ⟨hl, hf⟩ := fast_eq sc srcLen dst srcOff len (byteOf c) hsc hz head _ hhl hal h1
+  exact slow_eq sc srcLen dst srcOff len (byteOf c) _ _ hl hf a
+
+/-! ## Reading memory into a `Bytes` value (return, revert, keccak256, mcopy) -/
+
+theorem getD_app_left (l l' : List Nat) (j : Nat) (h : j < l.length) : (l ++ l').getD j 0 = l.getD j 0 := by
+  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_left h]
+
+theorem getD_app_right (l l' : List Nat) (j : Nat) (h : l.length ≤ j) :
+    (l ++ l').getD j 0 = l'.getD (j - l.length) 0 := by
+  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_right h]
+
+theorem getD_past (l : List Nat) (j : Nat) (h : l.length ≤ j) : l.getD j 0 = 0 := by
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none h]; rfl
+
+/-- What both chunk loops of `read` establish: whole windows up to i. -/
+def ReadInv (c : Nat → Nat) (off len : Nat) (r : Nat × List Nat) : Prop :=
+  r.1 % 16 = 0 ∧ r.1 ≤ len ∧ len < r.1 + 16 ∧ r.2.length = r.1 / 16 ∧
+    ∀ j, j < r.2.length → r.2.getD j 0 = Rt.chunkAt c (off + 16 * j)
+
+theorem loopA_spec (c : Nat → Nat) (off len : Nat) (h0 : off % 16 = 0) (i k : Nat) (acc : List Nat)
+    (h16 : i % 16 = 0) (hi : i ≤ len) (hk : k = off / 16 + i / 16) (hlen : acc.length = i / 16)
+    (hacc : ∀ j, j < acc.length → acc.getD j 0 = Rt.chunkAt c (off + 16 * j)) :
+    ReadInv c off len (Rt.loopA c len i k acc) := by
+  rw [Rt.loopA]
   split
-  · rename_i al
-    obtain ⟨hl, hf⟩ := fast_eq sc srcLen dst srcOff len (byteOf c) al.1 al.2 hz 0 c (by omega) rfl h0
-    exact slow_eq sc srcLen dst srcOff len (byteOf c) _ _ hl hf a
-  · exact slow_eq sc srcLen dst srcOff len (byteOf c) 0 c (by omega) h0 a
+  · rename_i hl
+    apply loopA_spec c off len h0 (i + 16) (k + 1) _ (by omega) hl (by omega)
+    · simp only [List.length_append, List.length_singleton, hlen]; omega
+    · intro j hj
+      simp only [List.length_append, List.length_singleton] at hj
+      by_cases e : j < acc.length
+      · rw [getD_app_left _ _ _ e]; exact hacc j e
+      · rw [getD_app_right _ _ _ (by omega)]
+        simp only [show j - acc.length = 0 by omega, List.getD_cons_zero]
+        unfold Rt.chunkAt
+        simp only [show (off + 16 * j) % 16 = 0 by omega, ↓reduceIte]
+        congr 1; omega
+  · exact ⟨h16, hi, by omega, hlen, hacc⟩
+termination_by len - i
+
+theorem loopU_spec (c : Nat → Nat) (off len : Nat) (h0 : off % 16 ≠ 0) (i k prev : Nat) (acc : List Nat)
+    (h16 : i % 16 = 0) (hi : i ≤ len) (hk : k = off / 16 + i / 16) (hp : prev = c k)
+    (hlen : acc.length = i / 16)
+    (hacc : ∀ j, j < acc.length → acc.getD j 0 = Rt.chunkAt c (off + 16 * j)) :
+    ReadInv c off len (Rt.loopU c len (Rt.pow2_128 (8 * (off % 16))) (Rt.pow2_128 (8 * (16 - off % 16)))
+      i k prev acc) := by
+  rw [Rt.loopU]
+  split
+  · rename_i hl
+    apply loopU_spec c off len h0 (i + 16) (k + 1) _ _ (by omega) hl (by omega) rfl
+    · simp only [List.length_append, List.length_singleton, hlen]; omega
+    · intro j hj
+      simp only [List.length_append, List.length_singleton] at hj
+      by_cases e : j < acc.length
+      · rw [getD_app_left _ _ _ e]; exact hacc j e
+      · rw [getD_app_right _ _ _ (by omega)]
+        simp only [show j - acc.length = 0 by omega, List.getD_cons_zero]
+        unfold Rt.chunkAt
+        have r : (off + 16 * j) % 16 = off % 16 := by omega
+        have q : (off + 16 * j) / 16 = k := by omega
+        simp only [r, q, h0, ↓reduceIte, hp]
+  · exact ⟨h16, hi, by omega, hlen, hacc⟩
+termination_by len - i
+
+theorem read_spec (c : Nat → Nat) (off len : Nat) :
+    (Rt.read c off len).length = (len + 15) / 16 ∧
+      (∀ j, j < len / 16 → (Rt.read c off len).getD j 0 = Rt.chunkAt c (off + 16 * j)) ∧
+      (len % 16 ≠ 0 → (Rt.read c off len).getD (len / 16) 0 =
+        Rt.chunkAt c (off + 16 * (len / 16)) / 256 ^ (16 - len % 16) * 256 ^ (16 - len % 16)) := by
+  have inv : ReadInv c off len (if off % 16 = 0 then Rt.loopA c len 0 (off / 16) [] else
+      Rt.loopU c len (Rt.pow2_128 (8 * (off % 16))) (Rt.pow2_128 (8 * (16 - off % 16))) 0 (off / 16) (c (off / 16)) []) := by
+    split
+    · rename_i h0
+      exact loopA_spec c off len h0 0 _ [] rfl (by omega) (by omega) rfl (fun j h => by simp at h)
+    · rename_i h0
+      exact loopU_spec c off len h0 0 _ _ [] rfl (by omega) (by omega) rfl rfl (fun j h => by simp at h)
+  unfold Rt.read
+  dsimp only
+  generalize (if off % 16 = 0 then Rt.loopA c len 0 (off / 16) [] else
+      Rt.loopU c len (Rt.pow2_128 (8 * (off % 16))) (Rt.pow2_128 (8 * (16 - off % 16))) 0 (off / 16) (c (off / 16)) []) = p at inv
+  obtain ⟨h16, hi, hlt, hlen, hacc⟩ := inv
+  split
+  · rename_i hl
+    have e1 : len / 16 = p.1 / 16 := by omega
+    have e2 : len % 16 = len - p.1 := by omega
+    refine ⟨?_, ?_, ?_⟩
+    · simp only [List.length_append, List.length_singleton, hlen]; omega
+    · intro j hj
+      rw [getD_app_left _ _ _ (by omega)]
+      exact hacc j (by omega)
+    · intro _
+      rw [getD_app_right _ _ _ (by omega)]
+      simp only [hlen, e1, Nat.sub_self, List.getD_cons_zero]
+      rw [pow2_128_eq _ (by omega), Nat.pow_mul, e2]
+      simp only [show (2 : Nat) ^ 8 = 256 from rfl]
+      congr 3; omega
+  · rename_i hl
+    have e : p.1 = len := by omega
+    refine ⟨?_, ?_, ?_⟩
+    · rw [hlen]; omega
+    · intro j hj; exact hacc j (by omega)
+    · intro h; omega
+
+/-- High digits survive cutting off the low d bytes. -/
+theorem mask_hi (X d e : Nat) (h : d ≤ e) : X / 256 ^ d * 256 ^ d / 256 ^ e % 256 = X / 256 ^ e % 256 := by
+  have p : 256 ^ e = 256 ^ d * 256 ^ (e - d) := by rw [← Nat.pow_add]; congr 1; omega
+  rw [p, ← Nat.div_div_eq_div_mul, Nat.mul_div_cancel _ (Nat.pow_pos (by decide)), Nat.div_div_eq_div_mul]
+
+/-- Low digits are zero after cutting off the low d bytes. -/
+theorem mask_lo (X d e : Nat) (h : e < d) : X / 256 ^ d * 256 ^ d / 256 ^ e % 256 = 0 := by
+  have p : 256 ^ d = 256 ^ e * (256 * 256 ^ (d - e - 1)) := by
+    rw [← Nat.pow_succ', ← Nat.pow_add]; congr 1; omega
+  rw [p, ← Nat.mul_assoc, Nat.mul_comm _ (256 ^ e), Nat.mul_assoc, Nat.mul_div_cancel_left _ (Nat.pow_pos (by decide))]
+  rw [Nat.mul_left_comm]
+  exact Nat.mul_mod_right _ _
+
+/-- `memory::read` yields a `Bytes` value whose byte i is memory byte off + i
+for i < len, zero past len (the `Bytes` invariant), with u128 chunks. -/
+theorem read_eq (c : Nat → Nat) (hc : Chunked c) (off len : Nat) :
+    (∀ i, i < len → Rt.sbyte (fun j => (Rt.read c off len).getD j 0) i = byteOf c (off + i)) ∧
+      (∀ i, len ≤ i → Rt.sbyte (fun j => (Rt.read c off len).getD j 0) i = 0) ∧
+      Chunked (fun j => (Rt.read c off len).getD j 0) := by
+  obtain ⟨hl, hf, hp⟩ := read_spec c off len
+  refine ⟨?_, ?_, ?_⟩
+  · intro i hi
+    unfold Rt.sbyte
+    simp only
+    by_cases j : i / 16 < len / 16
+    · rw [hf _ j]
+      have := chunkAt_digit c hc (off + 16 * (i / 16)) (i % 16) (Nat.mod_lt _ (by decide))
+      unfold digit at this
+      rw [this]
+      congr 1; omega
+    · have n0 : len % 16 ≠ 0 := by omega
+      have je : i / 16 = len / 16 := by omega
+      rw [je, hp n0, mask_hi _ _ _ (by omega)]
+      have := chunkAt_digit c hc (off + 16 * (len / 16)) (i % 16) (Nat.mod_lt _ (by decide))
+      unfold digit at this
+      rw [this]
+      congr 1; omega
+  · intro i hi
+    unfold Rt.sbyte
+    simp only
+    by_cases j : i / 16 = len / 16 ∧ len % 16 ≠ 0
+    · rw [j.1, hp j.2, mask_lo _ _ _ (by omega)]
+    · rw [getD_past _ _ (by omega)]
+      simp
+  · intro j
+    simp only
+    by_cases a : j < len / 16
+    · rw [hf _ a]; exact chunkAt_lt c hc _
+    · by_cases b : j = len / 16 ∧ len % 16 ≠ 0
+      · rw [b.1, hp b.2]
+        have := chunkAt_lt c hc (off + 16 * (len / 16))
+        have := Nat.div_mul_le_self (Rt.chunkAt c (off + 16 * (len / 16))) (256 ^ (16 - len % 16))
+        omega
+      · rw [getD_past _ _ (by omega)]
+        decide
 
 end Hyperdrive.MemoryProof

@@ -101,15 +101,26 @@ pub fn store_byte(ref m: Memory, off: u32, v: u8) {
 /// Copy `len` bytes of `src` starting at `src_off` into memory at `dst`
 /// (zero-padded past the end of src). Used by calldatacopy, codecopy,
 /// returndatacopy.
+///
+/// Single bytes until dst + i is chunk-aligned, then whole destination
+/// chunks (each the 16-byte window of src at src_off + i, whatever the
+/// source alignment; zero once it starts past the end of src), then single
+/// bytes for the tail. Relies on the Bytes invariant (zeros past `len`) for
+/// windows that straddle the end of src.
 pub fn copy_from_bytes(ref m: Memory, dst: u32, src: @Bytes, src_off: u32, len: u32) {
     expand(ref m, dst, len);
+    let mut head = (16 - dst % 16) % 16;
+    if head > len { head = len; }
     let mut i = 0;
-    // Fast path: both sides chunk-aligned.
-    if dst % 16 == 0 && src_off % 16 == 0 {
-        while i + 16 <= len {
-            set(ref m, (dst + i) / 16, bytes::chunk(src, (src_off + i) / 16));
-            i += 16;
-        }
+    while i < head {
+        let b = if src_off + i < src.len { bytes::byte_at(src, src_off + i) } else { 0 };
+        store_byte_raw(ref m, dst + i, b);
+        i += 1;
+    }
+    while i + 16 <= len {
+        let c = if src_off + i < src.len { bytes::chunk_at(src, src_off + i) } else { 0 };
+        set(ref m, (dst + i) / 16, c);
+        i += 16;
     }
     while i < len {
         let b = if src_off + i < src.len { bytes::byte_at(src, src_off + i) } else { 0 };
@@ -134,20 +145,49 @@ pub fn copy_within(ref m: Memory, dst: u32, src: u32, len: u32) {
     copy_from_bytes(ref m, dst, @data, 0, len);
 }
 
-/// The bytes [off, off + len) as an immutable value.
+/// The 16 bytes at `off`, big-endian (one chunk if aligned, else the
+/// window over chunks off / 16 and off / 16 + 1).
+fn chunk_at(ref m: Memory, off: u32) -> u128 {
+    let k = off / 16;
+    let r = off % 16;
+    if r == 0 {
+        return get(ref m, k);
+    }
+    let s = pow2_128(8 * r); // 2^(8r)
+    let t = pow2_128(8 * (16 - r)); // 2^(128 - 8r)
+    (get(ref m, k) % t) * s + get(ref m, k + 1) / t
+}
+
+/// The bytes [off, off + len) as an immutable value: chunk j is the
+/// 16-byte window at off + 16j, the last one cut to its first len % 16
+/// bytes (the Bytes invariant: zeros past len).
 pub fn read(ref m: Memory, off: u32, len: u32) -> Bytes {
     expand(ref m, off, len);
-    let mut b = bytes::builder();
+    let mut chunks: Array<u128> = array![];
     let mut i = 0;
-    if off % 16 == 0 {
+    let mut k = off / 16;
+    let r = off % 16;
+    if r == 0 {
         while i + 16 <= len {
-            bytes::push_chunk(ref b, get(ref m, (off + i) / 16));
+            chunks.append(get(ref m, k));
+            k += 1;
+            i += 16;
+        }
+    } else {
+        let s = pow2_128(8 * r); // 2^(8r)
+        let t = pow2_128(8 * (16 - r)); // 2^(128 - 8r)
+        let mut prev = get(ref m, k);
+        while i + 16 <= len {
+            let next = get(ref m, k + 1);
+            chunks.append((prev % t) * s + next / t);
+            prev = next;
+            k += 1;
             i += 16;
         }
     }
-    while i < len {
-        bytes::push(ref b, load_byte(ref m, off + i));
-        i += 1;
+    if i < len {
+        let drop = pow2_128(8 * (16 - (len - i)));
+        chunks.append(chunk_at(ref m, off + i) / drop * drop);
     }
-    bytes::finish(b)
+    Bytes { chunks: chunks.span(), len }
 }

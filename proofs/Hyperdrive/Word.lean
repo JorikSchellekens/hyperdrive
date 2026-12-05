@@ -75,8 +75,29 @@ def smod (x y : Nat) : Nat :=
 def slt (x y : Nat) : Bool :=
   if is_neg x != is_neg y then is_neg x else decide (x < y)
 
-def shl (s x : Nat) : Nat := if s ≥ 256 then 0 else x * 2 ^ s % W
-def shr (s x : Nat) : Nat := if s ≥ 256 then 0 else x / 2 ^ s
+/-- `shl` on the 128-bit halves (`pow2_128 s` is 2^s, Memory.lean). -/
+def shl (s x : Nat) : Nat :=
+  if s ≥ 256 then 0 else
+  if s = 0 then x else
+  let xh := x / 2 ^ 128
+  let xl := x % 2 ^ 128
+  if s ≥ 128 then
+    (if s = 128 then xl * 2 ^ 128 else ((xl % 2 ^ (256 - s)) * 2 ^ (s - 128)) * 2 ^ 128)
+  else
+  let p := 2 ^ s
+  let q := 2 ^ (128 - s)
+  ((xh % q) * p + xl / q) * 2 ^ 128 + (xl % q) * p
+
+/-- `shr` on the 128-bit halves. -/
+def shr (s x : Nat) : Nat :=
+  if s ≥ 256 then 0 else
+  if s = 0 then x else
+  let xh := x / 2 ^ 128
+  let xl := x % 2 ^ 128
+  if s ≥ 128 then xh / 2 ^ (s - 128) else
+  let p := 2 ^ s
+  let q := 2 ^ (128 - s)
+  (xh / p) * 2 ^ 128 + (xl / p + (xh % p) * q)
 
 def byte (i x : Nat) : Nat := if i ≥ 32 then 0 else shr (8 * (31 - i)) x % 256
 
@@ -125,16 +146,112 @@ theorem sub_eq (x y : Nat) (hx : x < W) (hy : y < W) : Rt.wsub x y = Spec.sub x 
   wnorm
   omega
 
-theorem shl_eq (s x : Nat) : Rt.shl s x = Spec.shl s x := by
-  unfold Rt.shl Spec.shl
+theorem shr_val (s x : Nat) : Rt.shr s x = if s ≥ 256 then 0 else x / 2 ^ s := by
+  unfold Rt.shr
+  split
+  · rfl
+  · rename_i hs
+    split
+    · rename_i s0; subst s0; simp
+    · rename_i s0
+      dsimp only
+      split
+      · rename_i big
+        rw [Nat.div_div_eq_div_mul, ← Nat.pow_add, Nat.add_sub_cancel' big]
+      · rename_i small
+        have pq : (2 : Nat) ^ 128 = 2 ^ s * 2 ^ (128 - s) := by rw [← Nat.pow_add]; congr 1; omega
+        have hp : 0 < 2 ^ s := Nat.two_pow_pos s
+        have dx := Nat.div_add_mod x (2 ^ 128)
+        have dh := Nat.div_add_mod (x / 2 ^ 128) (2 ^ s)
+        generalize x / 2 ^ 128 = xh at *
+        generalize x % 2 ^ 128 = xl at *
+        generalize xh / 2 ^ s = a at *
+        generalize xh % 2 ^ s = b at *
+        rw [pq] at dx ⊢
+        generalize 2 ^ s = P at *
+        generalize 2 ^ (128 - s) = Q at *
+        have e : x = xl + P * (a * (P * Q) + b * Q) := by subst dx dh; grind
+        rw [e, Nat.add_mul_div_left _ _ hp]
+        omega
+
+theorem shl_val (s x : Nat) (hx : x < W) : Rt.shl s x = if s ≥ 256 then 0 else x * 2 ^ s % W := by
+  unfold Rt.shl
+  split
+  · rfl
+  · rename_i hs
+    split
+    · rename_i s0; subst s0; simp only [Nat.pow_zero, Nat.mul_one]; wnorm; omega
+    · rename_i s0
+      dsimp only
+      have dx := Nat.div_add_mod x (2 ^ 128)
+      have hl : x % 2 ^ 128 < 2 ^ 128 := Nat.mod_lt _ (by decide)
+      split
+      · rename_i big
+        -- x * 2^s mod 2^256 = ((x * 2^t) mod 2^128) * 2^128 with t = s - 128,
+        -- and (x * 2^t) mod 2^128 = (xl mod 2^(128 - t)) * 2^t
+        have st : (2 : Nat) ^ s = 2 ^ (s - 128) * 2 ^ 128 := by
+          rw [← Nat.pow_add, show s - 128 + 128 = s by omega]
+        have hw : W = 2 ^ 128 * 2 ^ 128 := by rw [← Nat.pow_add]
+        have q : (2 : Nat) ^ 128 = 2 ^ (256 - s) * 2 ^ (s - 128) := by
+          rw [← Nat.pow_add, show 256 - s + (s - 128) = 128 by omega]
+        have m1 : x * 2 ^ s % W = x * 2 ^ (s - 128) % 2 ^ 128 * 2 ^ 128 := by
+          rw [st, hw, ← Nat.mul_assoc, Nat.mul_mod_mul_right]
+        have m2 : x * 2 ^ (s - 128) % 2 ^ 128 = x % 2 ^ 128 % 2 ^ (256 - s) * 2 ^ (s - 128) := by
+          rw [← Nat.mod_mul_mod]
+          generalize x % 2 ^ 128 = xl
+          rw [q, Nat.mul_mod_mul_right]
+        rw [m1, m2]
+        split
+        · rename_i s128
+          subst s128
+          simp
+        · rfl
+      · rename_i small
+        have pq : (2 : Nat) ^ 128 = 2 ^ (128 - s) * 2 ^ s := by rw [← Nat.pow_add]; congr 1; omega
+        have hw : W = 2 ^ 128 * 2 ^ 128 := by rw [← Nat.pow_add]
+        have dh := Nat.div_add_mod (x / 2 ^ 128) (2 ^ (128 - s))
+        have dl := Nat.div_add_mod (x % 2 ^ 128) (2 ^ (128 - s))
+        have hq : 0 < 2 ^ (128 - s) := Nat.two_pow_pos _
+        have hp : 0 < 2 ^ s := Nat.two_pow_pos _
+        have f1 : x / 2 ^ 128 % 2 ^ (128 - s) < 2 ^ (128 - s) := Nat.mod_lt _ hq
+        have d1 : x % 2 ^ 128 % 2 ^ (128 - s) < 2 ^ (128 - s) := Nat.mod_lt _ hq
+        have c1 : x % 2 ^ 128 / 2 ^ (128 - s) < 2 ^ s := Nat.div_lt_of_lt_mul (by rw [← pq]; exact hl)
+        rw [hw]
+        generalize x / 2 ^ 128 = xh at *
+        generalize x % 2 ^ 128 = xl at *
+        generalize xh / 2 ^ (128 - s) = e at *
+        generalize xh % 2 ^ (128 - s) = f at *
+        generalize xl / 2 ^ (128 - s) = c at *
+        generalize xl % 2 ^ (128 - s) = d at *
+        rw [pq] at dx ⊢
+        generalize 2 ^ (128 - s) = Q at *
+        generalize 2 ^ s = P at *
+        have hi : f * P + c < Q * P := by
+          calc f * P + c < f * P + P := by omega
+            _ = (f + 1) * P := by rw [Nat.succ_mul]
+            _ ≤ Q * P := Nat.mul_le_mul_right _ f1
+        have lo : d * P < Q * P := Nat.mul_lt_mul_of_pos_right d1 hp
+        have R : (f * P + c) * (Q * P) + d * P < Q * P * (Q * P) := by
+          calc (f * P + c) * (Q * P) + d * P < (f * P + c) * (Q * P) + Q * P := by omega
+            _ = (f * P + c + 1) * (Q * P) := by rw [Nat.succ_mul]
+            _ ≤ Q * P * (Q * P) := Nat.mul_le_mul_right _ hi
+        have eq : x * P = (f * P + c) * (Q * P) + d * P + Q * P * (Q * P) * e := by
+          subst dx dh dl; grind
+        rw [eq, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt R]
+
+theorem shl_eq (s x : Nat) (hx : x < W) : Rt.shl s x = Spec.shl s x := by
+  rw [shl_val _ _ hx]
+  unfold Spec.shl
   split <;> split <;> omega
 
 theorem shr_eq (s x : Nat) : Rt.shr s x = Spec.shr s x := by
-  unfold Rt.shr Spec.shr
+  rw [shr_val]
+  unfold Spec.shr
   split <;> split <;> omega
 
 theorem byte_eq (i x : Nat) : Rt.byte i x = Spec.byte i x := by
-  unfold Rt.byte Spec.byte Rt.shr
+  unfold Rt.byte Spec.byte
+  rw [shr_val]
   split <;> split <;> (try split) <;> omega
 
 theorem addmod_eq (x y n : Nat) : Rt.addmod x y n = Spec.addmod x y n := by
@@ -305,12 +422,12 @@ theorem sar_eq (s x : Nat) (hx : x < W) : Rt.sar s x = Spec.sar s x := by
       have n2 : Rt.not ((W - 1 - x) / 2 ^ s) = W - 1 - (W - 1 - x) / 2 ^ s := by
         rw [not_eq _ (by omega)]; rfl
       have sh : Rt.shr s (Rt.not x) = (W - 1 - x) / 2 ^ s := by
-        unfold Rt.shr; simp only [hs, ↓reduceIte]; rw [n1]
+        rw [shr_val]; simp only [hs, ↓reduceIte]; rw [n1]
       simp only [hs, ↓reduceIte]; rw [m, sh, n2]
       wnorm; omega
   · have da : decide (2 ^ 255 ≤ x) = false := by simp [a]
     rw [da]; simp only [Bool.false_eq_true, ↓reduceIte]; rw [toInt_pos x a, ← Int.natCast_ediv, ofInt_nat]
-    unfold Rt.shr
+    rw [shr_val]
     by_cases hs : s ≥ 256
     · have m : min s 256 = 256 := by omega
       simp only [hs, ↓reduceIte]; rw [m, Nat.div_eq_of_lt (by wnorm; omega)]; rfl

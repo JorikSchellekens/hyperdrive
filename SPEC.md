@@ -369,10 +369,13 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       mstore proved to read and write exactly the EVM's bytes at every
       offset (proofs/Hyperdrive/Memory.lean)
 - [x] M8c runtime proofs, byte copies: mstore8 and copy_from_bytes
-      (calldatacopy, codecopy, returndatacopy, mcopy), aligned fast path
-      included, write exactly the source bytes
+      (calldatacopy, codecopy, returndatacopy, mcopy), whole-chunk windows
+      at any source alignment included, write exactly the source bytes;
+      memory reads into Bytes (return, revert, keccak256) are chunk-wise
+      and exact
 - [x] M8d runtime proofs, keccak and storage: keccak256 hands the syscall
-      exactly memory[p..p+n] and returns the big-endian digest; sload/sstore
+      exactly memory[p..p+n] (byte-reversed 16-byte chunks, given
+      corelib's u128_byte_reverse spec) and returns the big-endian digest; sload/sstore
       (and the transient and internal namespaces) behave as the EVM's word
       map, under Poseidon collision resistance (Keccak.lean, Storage.lean)
 - [x] M8e runtime proofs, boundaries: calldata, returndata, revert data

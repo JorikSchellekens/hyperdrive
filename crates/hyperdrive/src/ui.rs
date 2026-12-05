@@ -11,6 +11,10 @@ pub fn set_quiet(q: bool) {
     QUIET.store(q, Ordering::Relaxed);
 }
 
+pub fn is_quiet() -> bool {
+    QUIET.load(Ordering::Relaxed)
+}
+
 pub fn header(title: &str) {
     eprintln!("{}", title.if_supports_color(Stderr, |t| t.bold()));
 }

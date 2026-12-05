@@ -176,9 +176,10 @@ fn build_fitting(file: &Path, opts: &Options) -> Result<(pipeline::Built, hd_cai
         };
         let mut plan = Plan { ctor: true, parts, hashes: Vec::new() };
         std::fs::write(&plan_file, plan.to_json())?;
+        let was = ui::is_quiet();
         ui::set_quiet(true);
         let b = pipeline::lower(file, opts, false, false);
-        ui::set_quiet(false);
+        ui::set_quiet(was);
         let b = b?;
         // Parts do not depend on the hashes: compile them, then the main class with their hashes.
         let mut names = vec![format!("{ident}_Ctor")];
@@ -197,9 +198,10 @@ fn build_fitting(file: &Path, opts: &Options) -> Result<(pipeline::Built, hd_cai
             sizes.push((n.clone(), a.casm_len));
         }
         std::fs::write(&plan_file, plan.to_json())?;
+        let was = ui::is_quiet();
         ui::set_quiet(true);
         let b = pipeline::lower(file, opts, false, false);
-        ui::set_quiet(false);
+        ui::set_quiet(was);
         let b = b?;
         let main = hd_cairo::contract_class(&b.out_dir.join("cairo"), &b.corelib, &path(&b, &ident))?;
         sizes.insert(0, (ident.clone(), main.casm_len));

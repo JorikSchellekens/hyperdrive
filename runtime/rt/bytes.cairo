@@ -65,6 +65,19 @@ pub fn byte_at(b: @Bytes, off: u32) -> u8 {
     ((c / shift) & 0xff).try_into().unwrap()
 }
 
+/// The 16 bytes at byte offset `off` as a big-endian u128, zero past the
+/// end (the window over chunks off / 16 and off / 16 + 1).
+pub fn chunk_at(b: @Bytes, off: u32) -> u128 {
+    let k = off / 16;
+    let r = off % 16;
+    if r == 0 {
+        return chunk(b, k);
+    }
+    let s = pow2_128(8 * r); // 2^(8r)
+    let t = pow2_128(8 * (16 - r)); // 2^(128 - 8r)
+    (chunk(b, k) % t) * s + chunk(b, k + 1) / t
+}
+
 /// Read the 32-byte big-endian word at byte offset `off`, zero-padded.
 pub fn load_word(b: @Bytes, off: u32) -> u256 {
     let k = off / 16;
