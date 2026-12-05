@@ -35,3 +35,10 @@ allowance(alice, dave)
 holders(3)
 holders(4)                            # out of bounds: Panic(0x32)
 checkpoints(0)
+
+# Unlimited allowance: type(uint256).max needs more than one felt in storage.
+approve(dave, 115792089237316195423570985008687907853269984665640564039457584007913129639935)
+dave: transferFrom(alice, dave, 1)    # max allowance is not decremented
+allowance(alice, dave)
+approve(dave, 7)                      # back to a one-felt word
+allowance(alice, dave)

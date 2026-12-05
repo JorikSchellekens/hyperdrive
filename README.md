@@ -79,7 +79,7 @@ by its Cairo-Core lowering, for any meaning of the builtins, and the
 runtime's 256-bit word arithmetic (signed division, shifts, signextend,
 exp, ...) and its chunked memory (mload, mstore, mstore8 at any offset,
 and the byte copies behind calldatacopy, returndatacopy and mcopy), the
-keccak256 input and output layout, and storage (two felts per EVM slot,
+keccak256 input and output layout, and storage (one felt per EVM word below 2^251,
 under Poseidon collision resistance) equal the Yellow Paper's definitions. The
 certificate lists the environment hypotheses of the contract, what is
 tested rather than proved (the runtime builtins, against revm) and what is

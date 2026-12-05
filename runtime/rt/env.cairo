@@ -3,7 +3,8 @@
 
 use core::poseidon::poseidon_hash_span;
 use starknet::storage_access::{
-    StorageAddress, storage_address_from_base_and_offset, storage_base_address_from_felt252,
+    StorageBaseAddress, storage_address_from_base, storage_address_from_base_and_offset,
+    storage_base_address_from_felt252,
 };
 use starknet::syscalls::{emit_event_syscall, storage_read_syscall, storage_write_syscall};
 use starknet::{SyscallResultTrait, get_execution_info};
@@ -12,26 +13,54 @@ use super::ctx::{self, Ctx};
 
 // ---- storage (HD0120) -------------------------------------------------
 
-/// Starknet storage address of half `part` (0 = low, 1 = high) of a slot in
-/// a namespace. Namespace 0 is contract storage; others are hyperdrive's.
-fn slot_address(ns: felt252, slot: u256, part: u8) -> StorageAddress {
+/// Starknet storage base of a slot in a namespace: poseidon(ns?, s.high,
+/// s.low) mod (2^251 - 256). Namespace 0 is contract storage; others are
+/// hyperdrive's. The slot owns offsets 0 and 1 of the base.
+fn slot_base(ns: felt252, slot: u256) -> StorageBaseAddress {
     let h = if ns == 0 {
         poseidon_hash_span(array![slot.high.into(), slot.low.into()].span())
     } else {
         poseidon_hash_span(array![ns, slot.high.into(), slot.low.into()].span())
     };
-    storage_address_from_base_and_offset(storage_base_address_from_felt252(h), part)
+    storage_base_address_from_felt252(h)
 }
 
+/// 2^128 as a felt.
+const TWO_128: felt252 = 0x100000000000000000000000000000000;
+/// The tag base 2^251. Felts are below P = 2^251 + 17 * 2^192 + 1, so
+/// [2^251, 2^251 + 2^128) is a range of felts no one-felt word reaches.
+const TAG: felt252 = 0x800000000000000000000000000000000000000000000000000000000000000;
+/// A word fits one felt (is below 2^251) iff its high half is below 2^123.
+const SMALL_HIGH: u128 = 0x8000000000000000000000000000000;
+
+/// read_slot(ns, s): the word in slot s of namespace ns.
+/// Encoding (see write_slot): x := felt at offset 0, read as a u256. If
+/// x.high < 2^123, x is the word (one storage read). Otherwise x is the tag
+/// 2^251 + v.high, so x.low = v.high, and v.low is the felt at offset 1.
+/// Unwritten storage reads 0, the encoding of 0. Proved: StorageProof.write_eq.
 pub(crate) fn read_slot(ns: felt252, slot: u256) -> u256 {
-    let lo = storage_read_syscall(0, slot_address(ns, slot, 0)).unwrap_syscall();
-    let hi = storage_read_syscall(0, slot_address(ns, slot, 1)).unwrap_syscall();
-    u256 { low: lo.try_into().unwrap(), high: hi.try_into().unwrap() }
+    let base = slot_base(ns, slot);
+    let x: u256 = storage_read_syscall(0, storage_address_from_base(base)).unwrap_syscall().into();
+    if x.high < SMALL_HIGH {
+        return x;
+    }
+    let lo = storage_read_syscall(0, storage_address_from_base_and_offset(base, 1)).unwrap_syscall();
+    u256 { low: lo.try_into().unwrap(), high: x.low }
 }
 
+/// write_slot(ns, s, v): store v in slot s of namespace ns.
+/// v < 2^251 (v.high < 2^123): the felt v at offset 0 (one storage write;
+/// offset 1 is left as is and never read for this value).
+/// Otherwise: the tag 2^251 + v.high at offset 0 and v.low at offset 1.
 pub(crate) fn write_slot(ns: felt252, slot: u256, v: u256) {
-    storage_write_syscall(0, slot_address(ns, slot, 0), v.low.into()).unwrap_syscall();
-    storage_write_syscall(0, slot_address(ns, slot, 1), v.high.into()).unwrap_syscall();
+    let base = slot_base(ns, slot);
+    if v.high < SMALL_HIGH {
+        let f: felt252 = v.high.into() * TWO_128 + v.low.into();
+        storage_write_syscall(0, storage_address_from_base(base), f).unwrap_syscall();
+    } else {
+        storage_write_syscall(0, storage_address_from_base(base), TAG + v.high.into()).unwrap_syscall();
+        storage_write_syscall(0, storage_address_from_base_and_offset(base, 1), v.low.into()).unwrap_syscall();
+    }
 }
 
 /// sload(s): storage[s]

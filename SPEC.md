@@ -66,8 +66,12 @@ Toolchain is self-contained: `hyperdrive` embeds the Cairo compiler
   works. `msize` is tracked.
 - Calldata and returndata: `Span<u128>` chunks plus a byte length.
 - Storage: a u256 slot maps to the Starknet storage base address
-  `h(slot) = poseidon(slot.high, slot.low) mod (2^251 - 256)`, with the value's
-  low half at offset 0 and high half at offset 1. Assumption A-STORAGE-HASH:
+  `h(slot) = poseidon(slot.high, slot.low) mod (2^251 - 256)`. A value below
+  2^251 (balances, addresses, small ints) is the single felt v at offset 0, so
+  sload and sstore cost one storage syscall; a larger value is the tag felt
+  2^251 + v.high at offset 0 (felts reach P = 2^251 + 17 * 2^192 + 1, so tags
+  never equal a one-felt value) and v.low at offset 1. Zero is the felt 0, so
+  unwritten storage reads 0. Assumption A-STORAGE-HASH:
   `h` has no collisions on reachable slots. This is the same kind of
   assumption the EVM already makes for keccak-based mapping slots.
 

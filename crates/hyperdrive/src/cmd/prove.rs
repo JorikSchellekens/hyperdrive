@@ -79,10 +79,15 @@ pub const THEOREMS: &[(&str, &str)] = &[
     ("KeccakProof.digest_eq", "the digest's byte reversal yields the EVM's big-endian word"),
     (
         "StorageProof.write_eq",
-        "runtime `sstore`/`tstore` (two 128-bit felts per slot) update exactly one EVM word, given injective slot addresses",
+        "runtime `sstore`/`tstore` (one felt per word below 2^251, a tag and two felts above) update exactly one EVM word, given injective slot addresses",
     ),
+    ("StorageProof.decode_encode", "`read_slot` decodes what `write_slot` encoded, for every 256-bit word"),
     ("StorageProof.fresh", "fresh Starknet storage reads as the EVM's all-zero storage"),
-    ("StorageProof.halves_fit", "stored halves stay below 2^128, so `sload`'s conversions never fail"),
+    ("StorageProof.fresh_wf", "fresh Starknet storage is well formed (felts below P, every tag followed by a u128)"),
+    (
+        "StorageProof.write_wf",
+        "every stored felt is below P and `write_slot` keeps storage well formed, so `sload`'s u128 conversion never fails",
+    ),
     (
         "BoundaryProof.decode_eq",
         "calldata, return data, revert data and event data decode to exactly the sender's bytes, zero past their length",

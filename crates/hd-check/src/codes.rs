@@ -81,7 +81,8 @@ codes! {
         "storage slot mapped through the hyperdrive storage hash",
         "",
         "A 256-bit slot s is stored at Starknet storage address poseidon(s.high, s.low) mod \
-         (2^251 - 256), low half at offset 0, high half at offset 1. Assumption A-STORAGE-HASH: \
+         (2^251 - 256): a word below 2^251 as one felt at offset 0 (one storage read or write), a \
+         larger word as the tag 2^251 + high at offset 0 and low at offset 1. Assumption A-STORAGE-HASH: \
          no two reachable slots collide. This is the same kind of assumption Solidity mappings \
          already make about keccak.";
     TRANSIENT = "HD0121", Mapped,

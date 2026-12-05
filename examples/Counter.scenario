@@ -14,3 +14,16 @@ owner()
 # alias, so msg.sender is the same 160-bit address on both chains.
 erin: increment()
 erin: reset()                       # not the owner
+
+# Storage words on both sides of the one-felt bound 2^251.
+reset()
+add(3618502788666131106986593281521497120414687020801267626233049500247285301247)   # 2^251 - 1: one felt
+count()
+increment()                         # 2^251: tag and two felts
+count()
+add(112173586448650064316584391727166410732855297644839296413224534507665844338687)  # 2^256 - 1
+count()
+reset()                             # large to zero
+count()
+add(57896044618658097711785492504343953926634992332820282019728792003956564819968)   # 2^255
+count()
