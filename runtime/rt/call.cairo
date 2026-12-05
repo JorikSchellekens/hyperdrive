@@ -55,7 +55,7 @@ fn invoke(ref ctx: Ctx, a: u256, v: u256, i: u256, isz: u256, o: u256, osz: u256
     expand(ref ctx, i, isz, o, osz);
     let input = ctx::read(ref ctx, i, isz);
     let target = a & 0xffffffffffffffffffffffffffffffffffffffff;
-    if target != 0 && target <= 0x11 {
+    if super::precompile::is_precompile(target) {
         if v != 0 {
             core::panics::panic(array!['hd: value to a precompile']);
         }
@@ -162,7 +162,7 @@ pub fn delegatecall(ref ctx: Ctx, g: u256, a: u256, i: u256, isz: u256, o: u256,
     expand(ref ctx, i, isz, o, osz);
     let input = ctx::read(ref ctx, i, isz);
     let target = a & 0xffffffffffffffffffffffffffffffffffffffff;
-    if target != 0 && target <= 0x11 {
+    if super::precompile::is_precompile(target) {
         match super::precompile::run(target, @input) {
             Some(out) => {
                 set_returndata(ref ctx, out, o, osz);

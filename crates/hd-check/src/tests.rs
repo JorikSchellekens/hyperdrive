@@ -60,7 +60,7 @@ fn acknowledging_clears_divergence() {
     assert!(r.findings.iter().any(|f| f.code.code == "HD0170" && f.link.as_deref() == Some("WETH")));
 }
 
-/// ecrecover, sha256 and identity are exact; other precompiles are blocked.
+/// Precompiles are exact, including P256VERIFY at 0x100.
 #[test]
 fn precompiles() {
     let r = check(&compile("Crypto.sol"), &Config::default());
@@ -72,12 +72,12 @@ fn precompiles() {
 
     let solc = hd_solc::find(hd_solc::DEFAULT_VERSION).unwrap().unwrap();
     let src = "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.24;\n\
-               contract R { function h(bytes memory d) external view returns (bytes memory o) { assembly { pop(staticcall(gas(), 10, add(d, 32), mload(d), 0, 0)) } o = d; } }";
+               contract R { function h(bytes memory d) external view returns (bytes memory o) { assembly { pop(staticcall(gas(), 0x100, add(d, 32), mload(d), 0, 0)) } o = d; } }";
     let out = solc.compile(&[("R.sol".to_string(), src.to_string())]).unwrap();
     let c = out.contracts.iter().find(|c| c.name == "R").unwrap();
     let r = check(&hd_yul::parse_object(&c.ir_optimized).unwrap(), &Config::default());
-    assert!(codes(&r).contains(&"HD0168"), "{:?}", codes(&r));
-    assert!(!r.is_clean());
+    assert!(!codes(&r).contains(&"HD0168"), "{:?}", codes(&r));
+    assert!(r.is_clean(), "{:#?}", r.findings);
 }
 
 /// create2 is mapped (EVM addresses kept), not blocked.

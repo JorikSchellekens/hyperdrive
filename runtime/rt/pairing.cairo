@@ -21,10 +21,6 @@ use core::circuit::{
     AddInputResultTrait, CircuitElement, CircuitInput, CircuitInputs, CircuitModulus, CircuitOutputsTrait,
     EvalCircuitTrait, circuit_add, circuit_inverse, circuit_mul, circuit_sub, u384,
 };
-use super::bytes::{self, Bytes};
-
-const P: u256 = 0x30644e72e131a029b85045b68181585d97816a916871ca8d3c208c16d87cfd47;
-const R: u256 = 0x30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000001;
 
 fn modulus() -> CircuitModulus {
     TryInto::<_, CircuitModulus>::try_into([0x6871ca8d3c208c16d87cfd47, 0xb85045b68181585d97816a91, 0x30644e72e131a029, 0x0]).unwrap()
@@ -73,6 +69,11 @@ fn f12_one() -> F12 {
     let z = f2_zero();
     F12 { c0: F2 { a: one(), b: zero() }, c1: z, c2: z, c3: z, c4: z, c5: z }
 }
+
+use super::bytes::{self, Bytes};
+
+const P: u256 = 0x30644e72e131a029b85045b68181585d97816a916871ca8d3c208c16d87cfd47;
+const R: u256 = 0x30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000001;
 
 #[inline(never)]
 fn mul12(f: F12, g: F12) -> F12 {
@@ -496,7 +497,7 @@ fn mul12(f: F12, g: F12) -> F12 {
         .next(g.c4.b)
         .next(g.c5.a)
         .next(g.c5.b)
-        .next(u384_const(9))
+        .next(u384 { limb0: 0x9, limb1: 0x0, limb2: 0x0, limb3: 0x0 })
         .done()
         .eval(modulus())
         .unwrap();
@@ -774,7 +775,7 @@ fn sq12(f: F12) -> F12 {
         .next(f.c4.b)
         .next(f.c5.a)
         .next(f.c5.b)
-        .next(u384_const(9))
+        .next(u384 { limb0: 0x9, limb1: 0x0, limb2: 0x0, limb3: 0x0 })
         .done()
         .eval(modulus())
         .unwrap();
@@ -878,17 +879,17 @@ fn frob12(f: F12) -> F12 {
         .next(f.c4.b)
         .next(f.c5.a)
         .next(f.c5.b)
-        .next(u384_const(0))
-        .next(u384_const(8376118865763821496583973867626364092589906065868298776909617916018768340080))
-        .next(u384_const(16469823323077808223889137241176536799009286646108169935659301613961712198316))
-        .next(u384_const(21575463638280843010398324269430826099269044274347216827212613867836435027261))
-        .next(u384_const(10307601595873709700152284273816112264069230130616436755625194854815875713954))
-        .next(u384_const(2821565182194536844548159561693502659359617185244120367078079554186484126554))
-        .next(u384_const(3505843767911556378687030309984248845540243509899259641013678093033130930403))
-        .next(u384_const(2581911344467009335267311115468803099551665605076196740867805258568234346338))
-        .next(u384_const(19937756971775647987995932169929341994314640652964949448313374472400716661030))
-        .next(u384_const(685108087231508774477564247770172212460312782337200605669322048753928464687))
-        .next(u384_const(8447204650696766136447902020341177575205426561248465145919723016860428151883))
+        .next(u384 { limb0: 0x0, limb1: 0x0, limb2: 0x0, limb3: 0x0 })
+        .next(u384 { limb0: 0x292f2176d60b35dadcc9e470, limb1: 0xe8b99fdd76e68b605c521e08, limb2: 0x1284b71c2865a7df, limb3: 0x0 })
+        .next(u384 { limb0: 0x8eeec7e5ca5cf05f80f362ac, limb1: 0xa6327cfe12150b8e74799277, limb2: 0x246996f3b4fae7e6, limb3: 0x0 })
+        .next(u384 { limb0: 0xc2c3330c99e39557176f553d, limb1: 0x4c0bec3cf559b143b78cc310, limb2: 0x2fb347984f7911f7, limb3: 0x0 })
+        .next(u384 { limb0: 0xb7c9dce1665d51c640fcba2, limb1: 0x4ba4cc8bd75a079432ae2a1d, limb2: 0x16c9e55061ebae20, limb3: 0x0 })
+        .next(u384 { limb0: 0xa9c95998dc54014671a0135a, limb1: 0xdc5ec698b6e2f9b9dbaae0ed, limb2: 0x63cf305489af5dc, limb3: 0x0 })
+        .next(u384 { limb0: 0x8fa25bd282d37f632623b0e3, limb1: 0x704b5a7ec796f2b21807dc9, limb2: 0x7c03cbcac41049a, limb3: 0x0 })
+        .next(u384 { limb0: 0xbe94ec72848a1f55921ea762, limb1: 0x80f3c0b75a181e84d33365f7, limb2: 0x5b54f5e64eea801, limb3: 0x0 })
+        .next(u384 { limb0: 0x1bdec763c13b4711cd2b8126, limb1: 0x9f3a80b03b0b1c923685d2ea, limb2: 0x2c145edbe7fd8aee, limb3: 0x0 })
+        .next(u384 { limb0: 0x55aa1bd32ea2c810eab7692f, limb1: 0xe93a3661a4353ff4425c459b, limb2: 0x183c1e74f798649, limb3: 0x0 })
+        .next(u384 { limb0: 0x678e2ac024c6b8ee6e0c2c4b, limb1: 0xa27fb246c7729f7db080cb99, limb2: 0x12acf2ca76fd0675, limb3: 0x0 })
         .done()
         .eval(modulus())
         .unwrap();
@@ -942,7 +943,7 @@ fn conj12(f: F12) -> F12 {
         .next(f.c4.b)
         .next(f.c5.a)
         .next(f.c5.b)
-        .next(u384_const(0))
+        .next(u384 { limb0: 0x0, limb1: 0x0, limb2: 0x0, limb3: 0x0 })
         .done()
         .eval(modulus())
         .unwrap();
@@ -2518,18 +2519,18 @@ fn easy(f: F12) -> F12 {
         .next(f.c4.b)
         .next(f.c5.a)
         .next(f.c5.b)
-        .next(u384_const(0))
-        .next(u384_const(9))
-        .next(u384_const(8376118865763821496583973867626364092589906065868298776909617916018768340080))
-        .next(u384_const(16469823323077808223889137241176536799009286646108169935659301613961712198316))
-        .next(u384_const(21575463638280843010398324269430826099269044274347216827212613867836435027261))
-        .next(u384_const(10307601595873709700152284273816112264069230130616436755625194854815875713954))
-        .next(u384_const(2821565182194536844548159561693502659359617185244120367078079554186484126554))
-        .next(u384_const(3505843767911556378687030309984248845540243509899259641013678093033130930403))
-        .next(u384_const(2581911344467009335267311115468803099551665605076196740867805258568234346338))
-        .next(u384_const(19937756971775647987995932169929341994314640652964949448313374472400716661030))
-        .next(u384_const(685108087231508774477564247770172212460312782337200605669322048753928464687))
-        .next(u384_const(8447204650696766136447902020341177575205426561248465145919723016860428151883))
+        .next(u384 { limb0: 0x0, limb1: 0x0, limb2: 0x0, limb3: 0x0 })
+        .next(u384 { limb0: 0x9, limb1: 0x0, limb2: 0x0, limb3: 0x0 })
+        .next(u384 { limb0: 0x292f2176d60b35dadcc9e470, limb1: 0xe8b99fdd76e68b605c521e08, limb2: 0x1284b71c2865a7df, limb3: 0x0 })
+        .next(u384 { limb0: 0x8eeec7e5ca5cf05f80f362ac, limb1: 0xa6327cfe12150b8e74799277, limb2: 0x246996f3b4fae7e6, limb3: 0x0 })
+        .next(u384 { limb0: 0xc2c3330c99e39557176f553d, limb1: 0x4c0bec3cf559b143b78cc310, limb2: 0x2fb347984f7911f7, limb3: 0x0 })
+        .next(u384 { limb0: 0xb7c9dce1665d51c640fcba2, limb1: 0x4ba4cc8bd75a079432ae2a1d, limb2: 0x16c9e55061ebae20, limb3: 0x0 })
+        .next(u384 { limb0: 0xa9c95998dc54014671a0135a, limb1: 0xdc5ec698b6e2f9b9dbaae0ed, limb2: 0x63cf305489af5dc, limb3: 0x0 })
+        .next(u384 { limb0: 0x8fa25bd282d37f632623b0e3, limb1: 0x704b5a7ec796f2b21807dc9, limb2: 0x7c03cbcac41049a, limb3: 0x0 })
+        .next(u384 { limb0: 0xbe94ec72848a1f55921ea762, limb1: 0x80f3c0b75a181e84d33365f7, limb2: 0x5b54f5e64eea801, limb3: 0x0 })
+        .next(u384 { limb0: 0x1bdec763c13b4711cd2b8126, limb1: 0x9f3a80b03b0b1c923685d2ea, limb2: 0x2c145edbe7fd8aee, limb3: 0x0 })
+        .next(u384 { limb0: 0x55aa1bd32ea2c810eab7692f, limb1: 0xe93a3661a4353ff4425c459b, limb2: 0x183c1e74f798649, limb3: 0x0 })
+        .next(u384 { limb0: 0x678e2ac024c6b8ee6e0c2c4b, limb1: 0xa27fb246c7729f7db080cb99, limb2: 0x12acf2ca76fd0675, limb3: 0x0 })
         .done()
         .eval(modulus())
         .unwrap();
@@ -2616,277 +2617,277 @@ fn miller_dbl(f: F12, t: G2, xp: u384, yp: u384) -> (F12, G2) {
     let g42 = circuit_sub(g41, g36);
     let g43 = circuit_sub(g40, in14);
     let g44 = circuit_sub(g42, in15);
-    let g45 = circuit_mul(g21, in16);
-    let g46 = circuit_mul(g23, in16);
-    let g47 = circuit_sub(in19, g45);
-    let g48 = circuit_sub(in19, g46);
-    let g49 = circuit_mul(g21, in12);
-    let g50 = circuit_mul(g23, in13);
-    let g51 = circuit_add(g21, g23);
-    let g52 = circuit_add(in12, in13);
-    let g53 = circuit_mul(g51, g52);
-    let g54 = circuit_sub(g49, g50);
-    let g55 = circuit_sub(g53, g49);
-    let g56 = circuit_sub(g55, g50);
-    let g57 = circuit_sub(g54, in14);
-    let g58 = circuit_sub(g56, in15);
-    let g59 = circuit_mul(in0, in1);
-    let g60 = circuit_add(in0, in1);
-    let g61 = circuit_sub(in0, in1);
-    let g62 = circuit_mul(g60, g61);
-    let g63 = circuit_add(g59, g59);
-    let g64 = circuit_mul(in0, in2);
-    let g65 = circuit_mul(in1, in3);
-    let g66 = circuit_add(in0, in1);
-    let g67 = circuit_add(in2, in3);
-    let g68 = circuit_mul(g66, g67);
-    let g69 = circuit_sub(g64, g65);
-    let g70 = circuit_sub(g68, g64);
-    let g71 = circuit_sub(g70, g65);
-    let g72 = circuit_add(g69, g69);
-    let g73 = circuit_add(g71, g71);
-    let g74 = circuit_mul(in0, in4);
-    let g75 = circuit_mul(in1, in5);
-    let g76 = circuit_add(in0, in1);
-    let g77 = circuit_add(in4, in5);
-    let g78 = circuit_mul(g76, g77);
-    let g79 = circuit_sub(g74, g75);
-    let g80 = circuit_sub(g78, g74);
-    let g81 = circuit_sub(g80, g75);
-    let g82 = circuit_add(g79, g79);
-    let g83 = circuit_add(g81, g81);
-    let g84 = circuit_mul(in0, in6);
-    let g85 = circuit_mul(in1, in7);
-    let g86 = circuit_add(in0, in1);
-    let g87 = circuit_add(in6, in7);
-    let g88 = circuit_mul(g86, g87);
-    let g89 = circuit_sub(g84, g85);
-    let g90 = circuit_sub(g88, g84);
-    let g91 = circuit_sub(g90, g85);
-    let g92 = circuit_add(g89, g89);
-    let g93 = circuit_add(g91, g91);
-    let g94 = circuit_mul(in0, in8);
-    let g95 = circuit_mul(in1, in9);
-    let g96 = circuit_add(in0, in1);
-    let g97 = circuit_add(in8, in9);
-    let g98 = circuit_mul(g96, g97);
-    let g99 = circuit_sub(g94, g95);
-    let g100 = circuit_sub(g98, g94);
-    let g101 = circuit_sub(g100, g95);
-    let g102 = circuit_add(g99, g99);
-    let g103 = circuit_add(g101, g101);
-    let g104 = circuit_mul(in0, in10);
-    let g105 = circuit_mul(in1, in11);
-    let g106 = circuit_add(in0, in1);
-    let g107 = circuit_add(in10, in11);
-    let g108 = circuit_mul(g106, g107);
-    let g109 = circuit_sub(g104, g105);
-    let g110 = circuit_sub(g108, g104);
-    let g111 = circuit_sub(g110, g105);
-    let g112 = circuit_add(g109, g109);
-    let g113 = circuit_add(g111, g111);
-    let g114 = circuit_mul(in2, in3);
-    let g115 = circuit_add(in2, in3);
-    let g116 = circuit_sub(in2, in3);
-    let g117 = circuit_mul(g115, g116);
-    let g118 = circuit_add(g114, g114);
-    let g119 = circuit_add(g82, g117);
-    let g120 = circuit_add(g83, g118);
-    let g121 = circuit_mul(in2, in4);
-    let g122 = circuit_mul(in3, in5);
-    let g123 = circuit_add(in2, in3);
-    let g124 = circuit_add(in4, in5);
-    let g125 = circuit_mul(g123, g124);
-    let g126 = circuit_sub(g121, g122);
-    let g127 = circuit_sub(g125, g121);
-    let g128 = circuit_sub(g127, g122);
-    let g129 = circuit_add(g126, g126);
-    let g130 = circuit_add(g128, g128);
-    let g131 = circuit_add(g92, g129);
-    let g132 = circuit_add(g93, g130);
-    let g133 = circuit_mul(in2, in6);
-    let g134 = circuit_mul(in3, in7);
-    let g135 = circuit_add(in2, in3);
-    let g136 = circuit_add(in6, in7);
-    let g137 = circuit_mul(g135, g136);
-    let g138 = circuit_sub(g133, g134);
-    let g139 = circuit_sub(g137, g133);
-    let g140 = circuit_sub(g139, g134);
-    let g141 = circuit_add(g138, g138);
-    let g142 = circuit_add(g140, g140);
-    let g143 = circuit_add(g102, g141);
-    let g144 = circuit_add(g103, g142);
-    let g145 = circuit_mul(in2, in8);
-    let g146 = circuit_mul(in3, in9);
-    let g147 = circuit_add(in2, in3);
-    let g148 = circuit_add(in8, in9);
-    let g149 = circuit_mul(g147, g148);
-    let g150 = circuit_sub(g145, g146);
-    let g151 = circuit_sub(g149, g145);
-    let g152 = circuit_sub(g151, g146);
-    let g153 = circuit_add(g150, g150);
-    let g154 = circuit_add(g152, g152);
-    let g155 = circuit_add(g112, g153);
-    let g156 = circuit_add(g113, g154);
-    let g157 = circuit_mul(in2, in10);
-    let g158 = circuit_mul(in3, in11);
-    let g159 = circuit_add(in2, in3);
-    let g160 = circuit_add(in10, in11);
-    let g161 = circuit_mul(g159, g160);
-    let g162 = circuit_sub(g157, g158);
-    let g163 = circuit_sub(g161, g157);
-    let g164 = circuit_sub(g163, g158);
-    let g165 = circuit_add(g162, g162);
-    let g166 = circuit_add(g164, g164);
-    let g167 = circuit_mul(in4, in5);
-    let g168 = circuit_add(in4, in5);
-    let g169 = circuit_sub(in4, in5);
-    let g170 = circuit_mul(g168, g169);
-    let g171 = circuit_add(g167, g167);
-    let g172 = circuit_add(g143, g170);
-    let g173 = circuit_add(g144, g171);
-    let g174 = circuit_mul(in4, in6);
-    let g175 = circuit_mul(in5, in7);
-    let g176 = circuit_add(in4, in5);
-    let g177 = circuit_add(in6, in7);
-    let g178 = circuit_mul(g176, g177);
-    let g179 = circuit_sub(g174, g175);
-    let g180 = circuit_sub(g178, g174);
-    let g181 = circuit_sub(g180, g175);
-    let g182 = circuit_add(g179, g179);
-    let g183 = circuit_add(g181, g181);
-    let g184 = circuit_add(g155, g182);
-    let g185 = circuit_add(g156, g183);
-    let g186 = circuit_mul(in4, in8);
-    let g187 = circuit_mul(in5, in9);
-    let g188 = circuit_add(in4, in5);
-    let g189 = circuit_add(in8, in9);
-    let g190 = circuit_mul(g188, g189);
-    let g191 = circuit_sub(g186, g187);
-    let g192 = circuit_sub(g190, g186);
-    let g193 = circuit_sub(g192, g187);
-    let g194 = circuit_add(g191, g191);
-    let g195 = circuit_add(g193, g193);
-    let g196 = circuit_add(g165, g194);
-    let g197 = circuit_add(g166, g195);
-    let g198 = circuit_mul(in4, in10);
-    let g199 = circuit_mul(in5, in11);
-    let g200 = circuit_add(in4, in5);
-    let g201 = circuit_add(in10, in11);
-    let g202 = circuit_mul(g200, g201);
-    let g203 = circuit_sub(g198, g199);
-    let g204 = circuit_sub(g202, g198);
-    let g205 = circuit_sub(g204, g199);
-    let g206 = circuit_add(g203, g203);
-    let g207 = circuit_add(g205, g205);
-    let g208 = circuit_mul(in6, in7);
-    let g209 = circuit_add(in6, in7);
-    let g210 = circuit_sub(in6, in7);
-    let g211 = circuit_mul(g209, g210);
-    let g212 = circuit_add(g208, g208);
-    let g213 = circuit_add(g196, g211);
-    let g214 = circuit_add(g197, g212);
-    let g215 = circuit_mul(in6, in8);
-    let g216 = circuit_mul(in7, in9);
-    let g217 = circuit_add(in6, in7);
-    let g218 = circuit_add(in8, in9);
-    let g219 = circuit_mul(g217, g218);
-    let g220 = circuit_sub(g215, g216);
-    let g221 = circuit_sub(g219, g215);
-    let g222 = circuit_sub(g221, g216);
-    let g223 = circuit_add(g220, g220);
-    let g224 = circuit_add(g222, g222);
-    let g225 = circuit_add(g206, g223);
-    let g226 = circuit_add(g207, g224);
-    let g227 = circuit_mul(in6, in10);
-    let g228 = circuit_mul(in7, in11);
-    let g229 = circuit_add(in6, in7);
-    let g230 = circuit_add(in10, in11);
-    let g231 = circuit_mul(g229, g230);
-    let g232 = circuit_sub(g227, g228);
-    let g233 = circuit_sub(g231, g227);
-    let g234 = circuit_sub(g233, g228);
-    let g235 = circuit_add(g232, g232);
-    let g236 = circuit_add(g234, g234);
-    let g237 = circuit_mul(in8, in9);
-    let g238 = circuit_add(in8, in9);
-    let g239 = circuit_sub(in8, in9);
-    let g240 = circuit_mul(g238, g239);
-    let g241 = circuit_add(g237, g237);
-    let g242 = circuit_add(g235, g240);
-    let g243 = circuit_add(g236, g241);
-    let g244 = circuit_mul(in8, in10);
-    let g245 = circuit_mul(in9, in11);
-    let g246 = circuit_add(in8, in9);
-    let g247 = circuit_add(in10, in11);
-    let g248 = circuit_mul(g246, g247);
-    let g249 = circuit_sub(g244, g245);
-    let g250 = circuit_sub(g248, g244);
-    let g251 = circuit_sub(g250, g245);
-    let g252 = circuit_add(g249, g249);
-    let g253 = circuit_add(g251, g251);
-    let g254 = circuit_mul(in10, in11);
-    let g255 = circuit_add(in10, in11);
-    let g256 = circuit_sub(in10, in11);
-    let g257 = circuit_mul(g255, g256);
-    let g258 = circuit_add(g254, g254);
-    let g259 = circuit_mul(in20, g213);
-    let g260 = circuit_sub(g259, g214);
-    let g261 = circuit_mul(in20, g214);
-    let g262 = circuit_add(g213, g261);
-    let g263 = circuit_add(g62, g260);
-    let g264 = circuit_add(g63, g262);
-    let g265 = circuit_mul(in20, g225);
-    let g266 = circuit_sub(g265, g226);
-    let g267 = circuit_mul(in20, g226);
-    let g268 = circuit_add(g225, g267);
-    let g269 = circuit_add(g72, g266);
-    let g270 = circuit_add(g73, g268);
-    let g271 = circuit_mul(in20, g242);
-    let g272 = circuit_sub(g271, g243);
-    let g273 = circuit_mul(in20, g243);
-    let g274 = circuit_add(g242, g273);
-    let g275 = circuit_add(g119, g272);
-    let g276 = circuit_add(g120, g274);
-    let g277 = circuit_mul(in20, g252);
-    let g278 = circuit_sub(g277, g253);
-    let g279 = circuit_mul(in20, g253);
-    let g280 = circuit_add(g252, g279);
-    let g281 = circuit_add(g131, g278);
-    let g282 = circuit_add(g132, g280);
-    let g283 = circuit_mul(in20, g257);
-    let g284 = circuit_sub(g283, g258);
-    let g285 = circuit_mul(in20, g258);
-    let g286 = circuit_add(g257, g285);
-    let g287 = circuit_add(g172, g284);
-    let g288 = circuit_add(g173, g286);
-    let g289 = circuit_mul(g263, in17);
-    let g290 = circuit_mul(g264, in19);
-    let g291 = circuit_add(g263, g264);
+    let g45 = circuit_mul(in0, in1);
+    let g46 = circuit_add(in0, in1);
+    let g47 = circuit_sub(in0, in1);
+    let g48 = circuit_mul(g46, g47);
+    let g49 = circuit_add(g45, g45);
+    let g50 = circuit_mul(in0, in2);
+    let g51 = circuit_mul(in1, in3);
+    let g52 = circuit_add(in0, in1);
+    let g53 = circuit_add(in2, in3);
+    let g54 = circuit_mul(g52, g53);
+    let g55 = circuit_sub(g50, g51);
+    let g56 = circuit_sub(g54, g50);
+    let g57 = circuit_sub(g56, g51);
+    let g58 = circuit_add(g55, g55);
+    let g59 = circuit_add(g57, g57);
+    let g60 = circuit_mul(in0, in4);
+    let g61 = circuit_mul(in1, in5);
+    let g62 = circuit_add(in0, in1);
+    let g63 = circuit_add(in4, in5);
+    let g64 = circuit_mul(g62, g63);
+    let g65 = circuit_sub(g60, g61);
+    let g66 = circuit_sub(g64, g60);
+    let g67 = circuit_sub(g66, g61);
+    let g68 = circuit_add(g65, g65);
+    let g69 = circuit_add(g67, g67);
+    let g70 = circuit_mul(in0, in6);
+    let g71 = circuit_mul(in1, in7);
+    let g72 = circuit_add(in0, in1);
+    let g73 = circuit_add(in6, in7);
+    let g74 = circuit_mul(g72, g73);
+    let g75 = circuit_sub(g70, g71);
+    let g76 = circuit_sub(g74, g70);
+    let g77 = circuit_sub(g76, g71);
+    let g78 = circuit_add(g75, g75);
+    let g79 = circuit_add(g77, g77);
+    let g80 = circuit_mul(in0, in8);
+    let g81 = circuit_mul(in1, in9);
+    let g82 = circuit_add(in0, in1);
+    let g83 = circuit_add(in8, in9);
+    let g84 = circuit_mul(g82, g83);
+    let g85 = circuit_sub(g80, g81);
+    let g86 = circuit_sub(g84, g80);
+    let g87 = circuit_sub(g86, g81);
+    let g88 = circuit_add(g85, g85);
+    let g89 = circuit_add(g87, g87);
+    let g90 = circuit_mul(in0, in10);
+    let g91 = circuit_mul(in1, in11);
+    let g92 = circuit_add(in0, in1);
+    let g93 = circuit_add(in10, in11);
+    let g94 = circuit_mul(g92, g93);
+    let g95 = circuit_sub(g90, g91);
+    let g96 = circuit_sub(g94, g90);
+    let g97 = circuit_sub(g96, g91);
+    let g98 = circuit_add(g95, g95);
+    let g99 = circuit_add(g97, g97);
+    let g100 = circuit_mul(in2, in3);
+    let g101 = circuit_add(in2, in3);
+    let g102 = circuit_sub(in2, in3);
+    let g103 = circuit_mul(g101, g102);
+    let g104 = circuit_add(g100, g100);
+    let g105 = circuit_add(g68, g103);
+    let g106 = circuit_add(g69, g104);
+    let g107 = circuit_mul(in2, in4);
+    let g108 = circuit_mul(in3, in5);
+    let g109 = circuit_add(in2, in3);
+    let g110 = circuit_add(in4, in5);
+    let g111 = circuit_mul(g109, g110);
+    let g112 = circuit_sub(g107, g108);
+    let g113 = circuit_sub(g111, g107);
+    let g114 = circuit_sub(g113, g108);
+    let g115 = circuit_add(g112, g112);
+    let g116 = circuit_add(g114, g114);
+    let g117 = circuit_add(g78, g115);
+    let g118 = circuit_add(g79, g116);
+    let g119 = circuit_mul(in2, in6);
+    let g120 = circuit_mul(in3, in7);
+    let g121 = circuit_add(in2, in3);
+    let g122 = circuit_add(in6, in7);
+    let g123 = circuit_mul(g121, g122);
+    let g124 = circuit_sub(g119, g120);
+    let g125 = circuit_sub(g123, g119);
+    let g126 = circuit_sub(g125, g120);
+    let g127 = circuit_add(g124, g124);
+    let g128 = circuit_add(g126, g126);
+    let g129 = circuit_add(g88, g127);
+    let g130 = circuit_add(g89, g128);
+    let g131 = circuit_mul(in2, in8);
+    let g132 = circuit_mul(in3, in9);
+    let g133 = circuit_add(in2, in3);
+    let g134 = circuit_add(in8, in9);
+    let g135 = circuit_mul(g133, g134);
+    let g136 = circuit_sub(g131, g132);
+    let g137 = circuit_sub(g135, g131);
+    let g138 = circuit_sub(g137, g132);
+    let g139 = circuit_add(g136, g136);
+    let g140 = circuit_add(g138, g138);
+    let g141 = circuit_add(g98, g139);
+    let g142 = circuit_add(g99, g140);
+    let g143 = circuit_mul(in2, in10);
+    let g144 = circuit_mul(in3, in11);
+    let g145 = circuit_add(in2, in3);
+    let g146 = circuit_add(in10, in11);
+    let g147 = circuit_mul(g145, g146);
+    let g148 = circuit_sub(g143, g144);
+    let g149 = circuit_sub(g147, g143);
+    let g150 = circuit_sub(g149, g144);
+    let g151 = circuit_add(g148, g148);
+    let g152 = circuit_add(g150, g150);
+    let g153 = circuit_mul(in4, in5);
+    let g154 = circuit_add(in4, in5);
+    let g155 = circuit_sub(in4, in5);
+    let g156 = circuit_mul(g154, g155);
+    let g157 = circuit_add(g153, g153);
+    let g158 = circuit_add(g129, g156);
+    let g159 = circuit_add(g130, g157);
+    let g160 = circuit_mul(in4, in6);
+    let g161 = circuit_mul(in5, in7);
+    let g162 = circuit_add(in4, in5);
+    let g163 = circuit_add(in6, in7);
+    let g164 = circuit_mul(g162, g163);
+    let g165 = circuit_sub(g160, g161);
+    let g166 = circuit_sub(g164, g160);
+    let g167 = circuit_sub(g166, g161);
+    let g168 = circuit_add(g165, g165);
+    let g169 = circuit_add(g167, g167);
+    let g170 = circuit_add(g141, g168);
+    let g171 = circuit_add(g142, g169);
+    let g172 = circuit_mul(in4, in8);
+    let g173 = circuit_mul(in5, in9);
+    let g174 = circuit_add(in4, in5);
+    let g175 = circuit_add(in8, in9);
+    let g176 = circuit_mul(g174, g175);
+    let g177 = circuit_sub(g172, g173);
+    let g178 = circuit_sub(g176, g172);
+    let g179 = circuit_sub(g178, g173);
+    let g180 = circuit_add(g177, g177);
+    let g181 = circuit_add(g179, g179);
+    let g182 = circuit_add(g151, g180);
+    let g183 = circuit_add(g152, g181);
+    let g184 = circuit_mul(in4, in10);
+    let g185 = circuit_mul(in5, in11);
+    let g186 = circuit_add(in4, in5);
+    let g187 = circuit_add(in10, in11);
+    let g188 = circuit_mul(g186, g187);
+    let g189 = circuit_sub(g184, g185);
+    let g190 = circuit_sub(g188, g184);
+    let g191 = circuit_sub(g190, g185);
+    let g192 = circuit_add(g189, g189);
+    let g193 = circuit_add(g191, g191);
+    let g194 = circuit_mul(in6, in7);
+    let g195 = circuit_add(in6, in7);
+    let g196 = circuit_sub(in6, in7);
+    let g197 = circuit_mul(g195, g196);
+    let g198 = circuit_add(g194, g194);
+    let g199 = circuit_add(g182, g197);
+    let g200 = circuit_add(g183, g198);
+    let g201 = circuit_mul(in6, in8);
+    let g202 = circuit_mul(in7, in9);
+    let g203 = circuit_add(in6, in7);
+    let g204 = circuit_add(in8, in9);
+    let g205 = circuit_mul(g203, g204);
+    let g206 = circuit_sub(g201, g202);
+    let g207 = circuit_sub(g205, g201);
+    let g208 = circuit_sub(g207, g202);
+    let g209 = circuit_add(g206, g206);
+    let g210 = circuit_add(g208, g208);
+    let g211 = circuit_add(g192, g209);
+    let g212 = circuit_add(g193, g210);
+    let g213 = circuit_mul(in6, in10);
+    let g214 = circuit_mul(in7, in11);
+    let g215 = circuit_add(in6, in7);
+    let g216 = circuit_add(in10, in11);
+    let g217 = circuit_mul(g215, g216);
+    let g218 = circuit_sub(g213, g214);
+    let g219 = circuit_sub(g217, g213);
+    let g220 = circuit_sub(g219, g214);
+    let g221 = circuit_add(g218, g218);
+    let g222 = circuit_add(g220, g220);
+    let g223 = circuit_mul(in8, in9);
+    let g224 = circuit_add(in8, in9);
+    let g225 = circuit_sub(in8, in9);
+    let g226 = circuit_mul(g224, g225);
+    let g227 = circuit_add(g223, g223);
+    let g228 = circuit_add(g221, g226);
+    let g229 = circuit_add(g222, g227);
+    let g230 = circuit_mul(in8, in10);
+    let g231 = circuit_mul(in9, in11);
+    let g232 = circuit_add(in8, in9);
+    let g233 = circuit_add(in10, in11);
+    let g234 = circuit_mul(g232, g233);
+    let g235 = circuit_sub(g230, g231);
+    let g236 = circuit_sub(g234, g230);
+    let g237 = circuit_sub(g236, g231);
+    let g238 = circuit_add(g235, g235);
+    let g239 = circuit_add(g237, g237);
+    let g240 = circuit_mul(in10, in11);
+    let g241 = circuit_add(in10, in11);
+    let g242 = circuit_sub(in10, in11);
+    let g243 = circuit_mul(g241, g242);
+    let g244 = circuit_add(g240, g240);
+    let g245 = circuit_mul(in20, g199);
+    let g246 = circuit_sub(g245, g200);
+    let g247 = circuit_mul(in20, g200);
+    let g248 = circuit_add(g199, g247);
+    let g249 = circuit_add(g48, g246);
+    let g250 = circuit_add(g49, g248);
+    let g251 = circuit_mul(in20, g211);
+    let g252 = circuit_sub(g251, g212);
+    let g253 = circuit_mul(in20, g212);
+    let g254 = circuit_add(g211, g253);
+    let g255 = circuit_add(g58, g252);
+    let g256 = circuit_add(g59, g254);
+    let g257 = circuit_mul(in20, g228);
+    let g258 = circuit_sub(g257, g229);
+    let g259 = circuit_mul(in20, g229);
+    let g260 = circuit_add(g228, g259);
+    let g261 = circuit_add(g105, g258);
+    let g262 = circuit_add(g106, g260);
+    let g263 = circuit_mul(in20, g238);
+    let g264 = circuit_sub(g263, g239);
+    let g265 = circuit_mul(in20, g239);
+    let g266 = circuit_add(g238, g265);
+    let g267 = circuit_add(g117, g264);
+    let g268 = circuit_add(g118, g266);
+    let g269 = circuit_mul(in20, g243);
+    let g270 = circuit_sub(g269, g244);
+    let g271 = circuit_mul(in20, g244);
+    let g272 = circuit_add(g243, g271);
+    let g273 = circuit_add(g158, g270);
+    let g274 = circuit_add(g159, g272);
+    let g275 = circuit_mul(g21, in16);
+    let g276 = circuit_mul(g23, in16);
+    let g277 = circuit_sub(in19, g275);
+    let g278 = circuit_sub(in19, g276);
+    let g279 = circuit_mul(g21, in12);
+    let g280 = circuit_mul(g23, in13);
+    let g281 = circuit_add(g21, g23);
+    let g282 = circuit_add(in12, in13);
+    let g283 = circuit_mul(g281, g282);
+    let g284 = circuit_sub(g279, g280);
+    let g285 = circuit_sub(g283, g279);
+    let g286 = circuit_sub(g285, g280);
+    let g287 = circuit_sub(g284, in14);
+    let g288 = circuit_sub(g286, in15);
+    let g289 = circuit_mul(g249, in17);
+    let g290 = circuit_mul(g250, in19);
+    let g291 = circuit_add(g249, g250);
     let g292 = circuit_add(in17, in19);
     let g293 = circuit_mul(g291, g292);
     let g294 = circuit_sub(g289, g290);
     let g295 = circuit_sub(g293, g289);
     let g296 = circuit_sub(g295, g290);
-    let g297 = circuit_mul(g263, g47);
-    let g298 = circuit_mul(g264, g48);
-    let g299 = circuit_add(g263, g264);
-    let g300 = circuit_add(g47, g48);
+    let g297 = circuit_mul(g249, g277);
+    let g298 = circuit_mul(g250, g278);
+    let g299 = circuit_add(g249, g250);
+    let g300 = circuit_add(g277, g278);
     let g301 = circuit_mul(g299, g300);
     let g302 = circuit_sub(g297, g298);
     let g303 = circuit_sub(g301, g297);
     let g304 = circuit_sub(g303, g298);
-    let g305 = circuit_mul(g263, g57);
-    let g306 = circuit_mul(g264, g58);
-    let g307 = circuit_add(g263, g264);
-    let g308 = circuit_add(g57, g58);
+    let g305 = circuit_mul(g249, g287);
+    let g306 = circuit_mul(g250, g288);
+    let g307 = circuit_add(g249, g250);
+    let g308 = circuit_add(g287, g288);
     let g309 = circuit_mul(g307, g308);
     let g310 = circuit_sub(g305, g306);
     let g311 = circuit_sub(g309, g305);
     let g312 = circuit_sub(g311, g306);
-    let g313 = circuit_mul(g269, in17);
-    let g314 = circuit_mul(g270, in19);
-    let g315 = circuit_add(g269, g270);
+    let g313 = circuit_mul(g255, in17);
+    let g314 = circuit_mul(g256, in19);
+    let g315 = circuit_add(g255, g256);
     let g316 = circuit_add(in17, in19);
     let g317 = circuit_mul(g315, g316);
     let g318 = circuit_sub(g313, g314);
@@ -2894,25 +2895,25 @@ fn miller_dbl(f: F12, t: G2, xp: u384, yp: u384) -> (F12, G2) {
     let g320 = circuit_sub(g319, g314);
     let g321 = circuit_add(g302, g318);
     let g322 = circuit_add(g304, g320);
-    let g323 = circuit_mul(g269, g47);
-    let g324 = circuit_mul(g270, g48);
-    let g325 = circuit_add(g269, g270);
-    let g326 = circuit_add(g47, g48);
+    let g323 = circuit_mul(g255, g277);
+    let g324 = circuit_mul(g256, g278);
+    let g325 = circuit_add(g255, g256);
+    let g326 = circuit_add(g277, g278);
     let g327 = circuit_mul(g325, g326);
     let g328 = circuit_sub(g323, g324);
     let g329 = circuit_sub(g327, g323);
     let g330 = circuit_sub(g329, g324);
-    let g331 = circuit_mul(g269, g57);
-    let g332 = circuit_mul(g270, g58);
-    let g333 = circuit_add(g269, g270);
-    let g334 = circuit_add(g57, g58);
+    let g331 = circuit_mul(g255, g287);
+    let g332 = circuit_mul(g256, g288);
+    let g333 = circuit_add(g255, g256);
+    let g334 = circuit_add(g287, g288);
     let g335 = circuit_mul(g333, g334);
     let g336 = circuit_sub(g331, g332);
     let g337 = circuit_sub(g335, g331);
     let g338 = circuit_sub(g337, g332);
-    let g339 = circuit_mul(g275, in17);
-    let g340 = circuit_mul(g276, in19);
-    let g341 = circuit_add(g275, g276);
+    let g339 = circuit_mul(g261, in17);
+    let g340 = circuit_mul(g262, in19);
+    let g341 = circuit_add(g261, g262);
     let g342 = circuit_add(in17, in19);
     let g343 = circuit_mul(g341, g342);
     let g344 = circuit_sub(g339, g340);
@@ -2920,27 +2921,27 @@ fn miller_dbl(f: F12, t: G2, xp: u384, yp: u384) -> (F12, G2) {
     let g346 = circuit_sub(g345, g340);
     let g347 = circuit_add(g328, g344);
     let g348 = circuit_add(g330, g346);
-    let g349 = circuit_mul(g275, g47);
-    let g350 = circuit_mul(g276, g48);
-    let g351 = circuit_add(g275, g276);
-    let g352 = circuit_add(g47, g48);
+    let g349 = circuit_mul(g261, g277);
+    let g350 = circuit_mul(g262, g278);
+    let g351 = circuit_add(g261, g262);
+    let g352 = circuit_add(g277, g278);
     let g353 = circuit_mul(g351, g352);
     let g354 = circuit_sub(g349, g350);
     let g355 = circuit_sub(g353, g349);
     let g356 = circuit_sub(g355, g350);
     let g357 = circuit_add(g310, g354);
     let g358 = circuit_add(g312, g356);
-    let g359 = circuit_mul(g275, g57);
-    let g360 = circuit_mul(g276, g58);
-    let g361 = circuit_add(g275, g276);
-    let g362 = circuit_add(g57, g58);
+    let g359 = circuit_mul(g261, g287);
+    let g360 = circuit_mul(g262, g288);
+    let g361 = circuit_add(g261, g262);
+    let g362 = circuit_add(g287, g288);
     let g363 = circuit_mul(g361, g362);
     let g364 = circuit_sub(g359, g360);
     let g365 = circuit_sub(g363, g359);
     let g366 = circuit_sub(g365, g360);
-    let g367 = circuit_mul(g281, in17);
-    let g368 = circuit_mul(g282, in19);
-    let g369 = circuit_add(g281, g282);
+    let g367 = circuit_mul(g267, in17);
+    let g368 = circuit_mul(g268, in19);
+    let g369 = circuit_add(g267, g268);
     let g370 = circuit_add(in17, in19);
     let g371 = circuit_mul(g369, g370);
     let g372 = circuit_sub(g367, g368);
@@ -2948,27 +2949,27 @@ fn miller_dbl(f: F12, t: G2, xp: u384, yp: u384) -> (F12, G2) {
     let g374 = circuit_sub(g373, g368);
     let g375 = circuit_add(g357, g372);
     let g376 = circuit_add(g358, g374);
-    let g377 = circuit_mul(g281, g47);
-    let g378 = circuit_mul(g282, g48);
-    let g379 = circuit_add(g281, g282);
-    let g380 = circuit_add(g47, g48);
+    let g377 = circuit_mul(g267, g277);
+    let g378 = circuit_mul(g268, g278);
+    let g379 = circuit_add(g267, g268);
+    let g380 = circuit_add(g277, g278);
     let g381 = circuit_mul(g379, g380);
     let g382 = circuit_sub(g377, g378);
     let g383 = circuit_sub(g381, g377);
     let g384 = circuit_sub(g383, g378);
     let g385 = circuit_add(g336, g382);
     let g386 = circuit_add(g338, g384);
-    let g387 = circuit_mul(g281, g57);
-    let g388 = circuit_mul(g282, g58);
-    let g389 = circuit_add(g281, g282);
-    let g390 = circuit_add(g57, g58);
+    let g387 = circuit_mul(g267, g287);
+    let g388 = circuit_mul(g268, g288);
+    let g389 = circuit_add(g267, g268);
+    let g390 = circuit_add(g287, g288);
     let g391 = circuit_mul(g389, g390);
     let g392 = circuit_sub(g387, g388);
     let g393 = circuit_sub(g391, g387);
     let g394 = circuit_sub(g393, g388);
-    let g395 = circuit_mul(g287, in17);
-    let g396 = circuit_mul(g288, in19);
-    let g397 = circuit_add(g287, g288);
+    let g395 = circuit_mul(g273, in17);
+    let g396 = circuit_mul(g274, in19);
+    let g397 = circuit_add(g273, g274);
     let g398 = circuit_add(in17, in19);
     let g399 = circuit_mul(g397, g398);
     let g400 = circuit_sub(g395, g396);
@@ -2976,27 +2977,27 @@ fn miller_dbl(f: F12, t: G2, xp: u384, yp: u384) -> (F12, G2) {
     let g402 = circuit_sub(g401, g396);
     let g403 = circuit_add(g385, g400);
     let g404 = circuit_add(g386, g402);
-    let g405 = circuit_mul(g287, g47);
-    let g406 = circuit_mul(g288, g48);
-    let g407 = circuit_add(g287, g288);
-    let g408 = circuit_add(g47, g48);
+    let g405 = circuit_mul(g273, g277);
+    let g406 = circuit_mul(g274, g278);
+    let g407 = circuit_add(g273, g274);
+    let g408 = circuit_add(g277, g278);
     let g409 = circuit_mul(g407, g408);
     let g410 = circuit_sub(g405, g406);
     let g411 = circuit_sub(g409, g405);
     let g412 = circuit_sub(g411, g406);
     let g413 = circuit_add(g364, g410);
     let g414 = circuit_add(g366, g412);
-    let g415 = circuit_mul(g287, g57);
-    let g416 = circuit_mul(g288, g58);
-    let g417 = circuit_add(g287, g288);
-    let g418 = circuit_add(g57, g58);
+    let g415 = circuit_mul(g273, g287);
+    let g416 = circuit_mul(g274, g288);
+    let g417 = circuit_add(g273, g274);
+    let g418 = circuit_add(g287, g288);
     let g419 = circuit_mul(g417, g418);
     let g420 = circuit_sub(g415, g416);
     let g421 = circuit_sub(g419, g415);
     let g422 = circuit_sub(g421, g416);
-    let g423 = circuit_mul(g184, in17);
-    let g424 = circuit_mul(g185, in19);
-    let g425 = circuit_add(g184, g185);
+    let g423 = circuit_mul(g170, in17);
+    let g424 = circuit_mul(g171, in19);
+    let g425 = circuit_add(g170, g171);
     let g426 = circuit_add(in17, in19);
     let g427 = circuit_mul(g425, g426);
     let g428 = circuit_sub(g423, g424);
@@ -3004,20 +3005,20 @@ fn miller_dbl(f: F12, t: G2, xp: u384, yp: u384) -> (F12, G2) {
     let g430 = circuit_sub(g429, g424);
     let g431 = circuit_add(g413, g428);
     let g432 = circuit_add(g414, g430);
-    let g433 = circuit_mul(g184, g47);
-    let g434 = circuit_mul(g185, g48);
-    let g435 = circuit_add(g184, g185);
-    let g436 = circuit_add(g47, g48);
+    let g433 = circuit_mul(g170, g277);
+    let g434 = circuit_mul(g171, g278);
+    let g435 = circuit_add(g170, g171);
+    let g436 = circuit_add(g277, g278);
     let g437 = circuit_mul(g435, g436);
     let g438 = circuit_sub(g433, g434);
     let g439 = circuit_sub(g437, g433);
     let g440 = circuit_sub(g439, g434);
     let g441 = circuit_add(g392, g438);
     let g442 = circuit_add(g394, g440);
-    let g443 = circuit_mul(g184, g57);
-    let g444 = circuit_mul(g185, g58);
-    let g445 = circuit_add(g184, g185);
-    let g446 = circuit_add(g57, g58);
+    let g443 = circuit_mul(g170, g287);
+    let g444 = circuit_mul(g171, g288);
+    let g445 = circuit_add(g170, g171);
+    let g446 = circuit_add(g287, g288);
     let g447 = circuit_mul(g445, g446);
     let g448 = circuit_sub(g443, g444);
     let g449 = circuit_sub(g447, g443);
@@ -3060,9 +3061,9 @@ fn miller_dbl(f: F12, t: G2, xp: u384, yp: u384) -> (F12, G2) {
         .next(t.y.b)
         .next(xp)
         .next(yp)
-        .next(u384_const(3))
-        .next(u384_const(0))
-        .next(u384_const(9))
+        .next(u384 { limb0: 0x3, limb1: 0x0, limb2: 0x0, limb3: 0x0 })
+        .next(u384 { limb0: 0x0, limb1: 0x0, limb2: 0x0, limb3: 0x0 })
+        .next(u384 { limb0: 0x9, limb1: 0x0, limb2: 0x0, limb3: 0x0 })
         .done()
         .eval(modulus())
         .unwrap();
@@ -3369,8 +3370,8 @@ fn miller_add(f: F12, t: G2, q: G2, xp: u384, yp: u384) -> (F12, G2) {
         .next(q.y.b)
         .next(xp)
         .next(yp)
-        .next(u384_const(0))
-        .next(u384_const(9))
+        .next(u384 { limb0: 0x0, limb1: 0x0, limb2: 0x0, limb3: 0x0 })
+        .next(u384 { limb0: 0x9, limb1: 0x0, limb2: 0x0, limb3: 0x0 })
         .done()
         .eval(modulus())
         .unwrap();
@@ -3448,11 +3449,11 @@ fn frob_pts(q: G2) -> (G2, G2) {
         .next(q.x.b)
         .next(q.y.a)
         .next(q.y.b)
-        .next(u384_const(0))
-        .next(u384_const(21575463638280843010398324269430826099269044274347216827212613867836435027261))
-        .next(u384_const(10307601595873709700152284273816112264069230130616436755625194854815875713954))
-        .next(u384_const(2821565182194536844548159561693502659359617185244120367078079554186484126554))
-        .next(u384_const(3505843767911556378687030309984248845540243509899259641013678093033130930403))
+        .next(u384 { limb0: 0x0, limb1: 0x0, limb2: 0x0, limb3: 0x0 })
+        .next(u384 { limb0: 0xc2c3330c99e39557176f553d, limb1: 0x4c0bec3cf559b143b78cc310, limb2: 0x2fb347984f7911f7, limb3: 0x0 })
+        .next(u384 { limb0: 0xb7c9dce1665d51c640fcba2, limb1: 0x4ba4cc8bd75a079432ae2a1d, limb2: 0x16c9e55061ebae20, limb3: 0x0 })
+        .next(u384 { limb0: 0xa9c95998dc54014671a0135a, limb1: 0xdc5ec698b6e2f9b9dbaae0ed, limb2: 0x63cf305489af5dc, limb3: 0x0 })
+        .next(u384 { limb0: 0x8fa25bd282d37f632623b0e3, limb1: 0x704b5a7ec796f2b21807dc9, limb2: 0x7c03cbcac41049a, limb3: 0x0 })
         .done()
         .eval(modulus())
         .unwrap();
@@ -3526,8 +3527,8 @@ fn g2_dbl(t: G2) -> G2 {
         .next(t.x.b)
         .next(t.y.a)
         .next(t.y.b)
-        .next(u384_const(3))
-        .next(u384_const(0))
+        .next(u384 { limb0: 0x3, limb1: 0x0, limb2: 0x0, limb3: 0x0 })
+        .next(u384 { limb0: 0x0, limb1: 0x0, limb2: 0x0, limb3: 0x0 })
         .done()
         .eval(modulus())
         .unwrap();
@@ -3599,7 +3600,7 @@ fn g2_add_distinct(t: G2, q: G2) -> G2 {
         .next(q.x.b)
         .next(q.y.a)
         .next(q.y.b)
-        .next(u384_const(0))
+        .next(u384 { limb0: 0x0, limb1: 0x0, limb2: 0x0, limb3: 0x0 })
         .done()
         .eval(modulus())
         .unwrap();
@@ -3624,7 +3625,7 @@ fn g1_curve(x: u384, y: u384) -> u384 {
         .new_inputs()
         .next(x)
         .next(y)
-        .next(u384_const(3))
+        .next(u384 { limb0: 0x3, limb1: 0x0, limb2: 0x0, limb3: 0x0 })
         .done()
         .eval(modulus())
         .unwrap();
@@ -3668,8 +3669,8 @@ fn g2_curve(q: G2) -> (u384, u384) {
         .next(q.x.b)
         .next(q.y.a)
         .next(q.y.b)
-        .next(u384_const(19485874751759354771024239261021720505790618469301721065564631296452457478373))
-        .next(u384_const(266929791119991161246907387137283842545076965332900288569378510910307636690))
+        .next(u384 { limb0: 0x59dbefa33267e6dc24a138e5, limb1: 0x81be18991be06ac3b5b4c5e5, limb2: 0x2b149d40ceb8aaae, limb3: 0x0 })
+        .next(u384 { limb0: 0xe52d1852e4a2bd0685c315d2, limb1: 0xcd2cafadeed8fdf4a74fa084, limb2: 0x9713b03af0fed4, limb3: 0x0 })
         .done()
         .eval(modulus())
         .unwrap();

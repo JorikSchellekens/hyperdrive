@@ -66,12 +66,12 @@ impl Report {
 }
 
 /// Precompiles rt::precompile implements with the EVM's results.
-const SUPPORTED_PRECOMPILES: &[u64] = &[1, 2, 3, 4, 5, 6, 7, 8, 9];
+const SUPPORTED_PRECOMPILES: &[u64] = &[1, 2, 3, 4, 5, 6, 7, 8, 9, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f, 0x10, 0x11, 0x100];
 
-/// A literal precompile address (0x01..=0x11), restricted to `only` if non-empty.
+/// A literal precompile address (0x01..=0x11 or 0x100), restricted to `only` if non-empty.
 fn is_precompile(e: Option<&Expr>, only: &[u64]) -> bool {
     match e {
-        Some(Expr::Lit(l)) if l.value >= U256::from(1) && l.value <= U256::from(0x11) => {
+        Some(Expr::Lit(l)) if (l.value >= U256::from(1) && l.value <= U256::from(0x11)) || l.value == U256::from(0x100) => {
             only.is_empty() || only.iter().any(|p| l.value == U256::from(*p))
         }
         _ => false,

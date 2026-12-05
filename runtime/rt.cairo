@@ -20,6 +20,7 @@ pub mod precompile;
 pub mod ripemd;
 pub mod bn254;
 pub mod pairing;
+pub mod bls;
 pub mod blake2f;
 pub mod entry;
 

@@ -1,17 +1,29 @@
 //! EVM precompiles (HD0168): 0x01 ecrecover, 0x02 sha256, 0x03 ripemd160,
 //! 0x04 identity, 0x05 modexp (moduli up to 32 bytes), 0x06 ecAdd and 0x07
 //! ecMul on bn254 (rt::bn254), 0x08 the bn254 pairing check (rt::pairing),
-//! 0x09 blake2f.
-//! The others are unsupported and halt the whole call with an error.
+//! 0x09 blake2f, 0x0a KZG point evaluation and 0x0b..0x11 bls12-381
+//! (rt::bls), 0x100 P256VERIFY (secp256r1 syscalls).
 
 use starknet::secp256_trait::{Signature, recover_public_key};
 use starknet::secp256k1::Secp256k1Point;
+use starknet::secp256r1::Secp256r1Point;
+use starknet::secp256_trait::{Secp256PointTrait, Secp256Trait};
+use starknet::SyscallResultTrait;
+use core::math::{u256_inv_mod, u256_mul_mod_n};
 use starknet::eth_signature::public_key_point_to_eth_address;
 use super::bytes::{self, Bytes};
 
 /// Output of precompile `addr` on `input`, or None if the precompile fails
 /// (invalid bn254 points), which makes the call return 0 as on the EVM.
+/// The precompile addresses of the Osaka EVM: 0x01..0x11 and 0x100.
+pub fn is_precompile(addr: u256) -> bool {
+    (addr != 0 && addr <= 0x11) || addr == 0x100
+}
+
 pub fn run(addr: u256, input: @Bytes) -> Option<Bytes> {
+    if addr == 0x100 {
+        return Some(p256verify(input));
+    }
     if addr == 6 {
         return super::bn254::ec_add(input);
     }
@@ -23,6 +35,30 @@ pub fn run(addr: u256, input: @Bytes) -> Option<Bytes> {
     }
     if addr == 9 {
         return super::blake2f::blake2f(input);
+    }
+    if addr == 0x0a {
+        return super::bls::kzg(input);
+    }
+    if addr == 0x0b {
+        return super::bls::g1add(input);
+    }
+    if addr == 0x0c {
+        return super::bls::g1msm(input);
+    }
+    if addr == 0x0d {
+        return super::bls::g2add(input);
+    }
+    if addr == 0x0e {
+        return super::bls::g2msm(input);
+    }
+    if addr == 0x0f {
+        return super::bls::pairing(input);
+    }
+    if addr == 0x10 {
+        return super::bls::map_fp_to_g1(input);
+    }
+    if addr == 0x11 {
+        return super::bls::map_fp2_to_g2(input);
     }
     Some(run_total(addr, input))
 }
@@ -80,8 +116,48 @@ fn ecrecover(input: @Bytes) -> Bytes {
     }
 }
 
+const P256_P: u256 = 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff;
+const P256_N: u256 = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551;
+
+/// P256VERIFY (EIP-7951): input h, r, s, qx, qy (32 bytes each). A 32-byte 1
+/// if r, s are in [1, n), Q is a point on secp256r1 (not infinity) and the
+/// x coordinate of h/s G + r/s Q is r mod n; empty output otherwise. The
+/// call itself always succeeds.
+fn p256verify(input: @Bytes) -> Bytes {
+    if input.len != 160 {
+        return bytes::empty();
+    }
+    let h = word(input, 0);
+    let r = word(input, 1);
+    let s = word(input, 2);
+    let qx = word(input, 3);
+    let qy = word(input, 4);
+    if r == 0 || r >= P256_N || s == 0 || s >= P256_N || qx >= P256_P || qy >= P256_P || (qx == 0 && qy == 0) {
+        return bytes::empty();
+    }
+    let q = match Secp256Trait::<Secp256r1Point>::secp256_ec_new_syscall(qx, qy).unwrap_syscall() {
+        Some(q) => q,
+        None => { return bytes::empty(); },
+    };
+    let n: NonZero<u256> = P256_N.try_into().unwrap();
+    let s_inv: u256 = u256_inv_mod(s, n).unwrap().into();
+    let u1 = u256_mul_mod_n(h, s_inv, n);
+    let u2 = u256_mul_mod_n(r, s_inv, n);
+    let g = Secp256Trait::<Secp256r1Point>::get_generator_point();
+    let sum = g.mul(u1).unwrap_syscall().add(q.mul(u2).unwrap_syscall()).unwrap_syscall();
+    let (x, y) = sum.get_coordinates().unwrap_syscall();
+    if x == 0 && y == 0 {
+        return bytes::empty();
+    }
+    if x % P256_N == r {
+        one_word(1)
+    } else {
+        bytes::empty()
+    }
+}
+
 /// sha256(input) as one big-endian word
-fn sha256(input: @Bytes) -> Bytes {
+pub(crate) fn sha256(input: @Bytes) -> Bytes {
     let mut arr: ByteArray = "";
     let mut i = 0;
     let n = input.len;

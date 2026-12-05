@@ -1,226 +1,79 @@
-"""Generate runtime/rt/pairing.cairo: the bn254 pairing check on Cairo's
-modular-arithmetic builtins (core::circuit). Every heavy operation is written
-once below as symbolic Fp arithmetic (the formulas of ref.py, which is
-checked against py_ecc) and emitted as one circuit.
+"""Generate runtime/rt/pairing.cairo: the bn254 pairing check (precompile
+0x08) on Cairo's modular-arithmetic builtins, from the reference in ref.py
+(checked against py_ecc). Circuits come from the shared engine
+(scripts/circuits.py).
 
     uv run --with py_ecc scripts/pairing/ref.py        # self-checks
     uv run --with py_ecc scripts/pairing/gen.py runtime/rt/pairing.cairo
     uv run --with py_ecc scripts/pairing/vectors.py examples/Pairing.scenario
 """
+import os
 import sys
-from ref import GAMMA, B2, ATE, X, R, P
 
-# ---------------------------------------------------------------- symbolic Fp
-class Circ:
-    def __init__(self, name):
-        self.name, self.inputs, self.lines, self.n = name, [], [], 0
-        self.consts = {}
-    def inp(self, expr):
-        """A circuit input whose value is the Cairo u384 expression `expr`."""
-        i = len(self.inputs)
-        self.inputs.append(expr)
-        return f"in{i}"
-    def const(self, v):
-        v %= P
-        if v not in self.consts:
-            self.consts[v] = self.inp(f"u384_const({v})")
-        return self.consts[v]
-    def gate(self, op, a, b=None):
-        g = f"g{self.n}"; self.n += 1
-        self.lines.append(f"    let {g} = {op}({a}{', ' + b if b else ''});")
-        return g
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from circuits import (Circ, Tower, emit, f12_expr, f12_in, flat12, flat_g2, g2_expr, g2_in, mul, prelude, sub)
+from ref import ATE, B2, GAMMA, P, R, X, XI
 
-def add(c, a, b): return c.gate("circuit_add", a, b)
-def sub(c, a, b): return c.gate("circuit_sub", a, b)
-def mul(c, a, b): return c.gate("circuit_mul", a, b)
-def inv(c, a): return c.gate("circuit_inverse", a)
-def neg(c, a): return sub(c, c.const(0), a)
-
-# Fp2 as (a, b) of symbols
-def f2add(c, x, y): return (add(c, x[0], y[0]), add(c, x[1], y[1]))
-def f2sub(c, x, y): return (sub(c, x[0], y[0]), sub(c, x[1], y[1]))
-def f2neg(c, x): return (neg(c, x[0]), neg(c, x[1]))
-def f2mul(c, x, y):
-    ac = mul(c, x[0], y[0]); bd = mul(c, x[1], y[1])
-    m = mul(c, add(c, x[0], x[1]), add(c, y[0], y[1]))
-    return (sub(c, ac, bd), sub(c, sub(c, m, ac), bd))
-def f2sq(c, x):
-    # (a + bu)^2 = (a + b)(a - b) + 2ab u
-    a, b = x
-    ab = mul(c, a, b)
-    return (mul(c, add(c, a, b), sub(c, a, b)), add(c, ab, ab))
-def f2scl(c, x, k): return (mul(c, x[0], k), mul(c, x[1], k))
-def f2conj(c, x): return (x[0], neg(c, x[1]))
-def f2xi(c, x):
-    nine = c.const(9)
-    return (sub(c, mul(c, nine, x[0]), x[1]), add(c, x[0], mul(c, nine, x[1])))
-def f2inv(c, x):
-    n = add(c, mul(c, x[0], x[0]), mul(c, x[1], x[1]))
-    i = inv(c, n)
-    return (mul(c, x[0], i), neg(c, mul(c, x[1], i)))
-def f2const(c, v): return (c.const(v[0]), c.const(v[1]))
-
-# Fp12 = Fp2[w]/(w^6 - xi): list of 6 Fp2 (None = known zero)
-def f12mul(c, f, g):
-    acc = [None] * 11
-    for i in range(6):
-        if f[i] is None: continue
-        for j in range(6):
-            if g[j] is None: continue
-            t = f2mul(c, f[i], g[j])
-            acc[i + j] = t if acc[i + j] is None else f2add(c, acc[i + j], t)
-    out = acc[:6]
-    for k in range(6, 11):
-        if acc[k] is None: continue
-        t = f2xi(c, acc[k])
-        out[k - 6] = t if out[k - 6] is None else f2add(c, out[k - 6], t)
-    return out
-def f12sq(c, f):
-    # symmetric schoolbook: c_i c_j counted twice for i != j
-    acc = [None] * 11
-    for i in range(6):
-        for j in range(i, 6):
-            if i == j:
-                t = f2sq(c, f[i])
-            else:
-                t = f2mul(c, f[i], f[j]); t = f2add(c, t, t)
-            acc[i + j] = t if acc[i + j] is None else f2add(c, acc[i + j], t)
-    out = acc[:6]
-    for k in range(6, 11):
-        t = f2xi(c, acc[k])
-        out[k - 6] = f2add(c, out[k - 6], t)
-    return out
-def f12conj(c, f): return [f[i] if i % 2 == 0 else f2neg(c, f[i]) for i in range(6)]
-def f12frob(c, f):
-    return [f2conj(c, f[0])] + [f2mul(c, f2conj(c, f[i]), f2const(c, GAMMA[i])) for i in range(1, 6)]
-def f6inv(c, a0, a1, a2):
-    t0 = f2sub(c, f2mul(c, a0, a0), f2xi(c, f2mul(c, a1, a2)))
-    t1 = f2sub(c, f2xi(c, f2mul(c, a2, a2)), f2mul(c, a0, a1))
-    t2 = f2sub(c, f2mul(c, a1, a1), f2mul(c, a0, a2))
-    d = f2add(c, f2mul(c, a0, t0), f2xi(c, f2add(c, f2mul(c, a2, t1), f2mul(c, a1, t2))))
-    di = f2inv(c, d)
-    return f2mul(c, t0, di), f2mul(c, t1, di), f2mul(c, t2, di)
-def f12inv(c, f):
-    cj = f12conj(c, f)
-    nn = f12mul(c, f, cj)
-    i0, i2, i4 = f6inv(c, nn[0], nn[2], nn[4])
-    return f12mul(c, cj, [i0, None, i2, None, i4, None])
-
-# Miller-loop pieces (ref.py: step_dbl, step_add, line)
-def line(c, l, T, xp, yp):
-    return [(yp, c.const(0)), f2neg(c, f2scl(c, l, xp)), None, f2sub(c, f2mul(c, l, T[0]), T[1]), None, None]
-def step_dbl(c, T, xp, yp):
-    x, y = T
-    l = f2mul(c, f2scl(c, f2sq(c, x), c.const(3)), f2inv(c, f2add(c, y, y)))
-    x3 = f2sub(c, f2sub(c, f2sq(c, l), x), x)
-    return (x3, f2sub(c, f2mul(c, l, f2sub(c, x, x3)), y)), line(c, l, T, xp, yp)
-def step_add(c, T, Q, xp, yp):
-    l = f2mul(c, f2sub(c, Q[1], T[1]), f2inv(c, f2sub(c, Q[0], T[0])))
-    x3 = f2sub(c, f2sub(c, f2sq(c, l), T[0]), Q[0])
-    return (x3, f2sub(c, f2mul(c, l, f2sub(c, T[0], x3)), T[1])), line(c, l, T, xp, yp)
-
-# ---------------------------------------------------------------- emission
-def f12_in(c, v):  # v: Cairo F12 expression
-    return [(c.inp(f"{v}.c{i}.a"), c.inp(f"{v}.c{i}.b")) for i in range(6)]
-def f2_in(c, v): return (c.inp(f"{v}.a"), c.inp(f"{v}.b"))
-def pt_in(c, v): return (f2_in(c, f"{v}.x"), f2_in(c, f"{v}.y"))
-
-def emit(c, sig, outs, build):
-    """`outs`: list of symbols; `build`: Cairo expression over o0..oN."""
-    names = []
-    seen = {}
-    for s in outs:
-        if s in seen:  # an output listed twice: reuse the value
-            names.append(seen[s]); continue
-        seen[s] = f"o{len(seen)}"
-        names.append(seen[s])
-    uniq = list(seen.keys())
-    body = [f"#[inline(never)]", f"fn {c.name}({sig} {{", "    core::internal::revoke_ap_tracking();"]
-    for i in range(len(c.inputs)):
-        body.append(f"    let in{i} = CircuitElement::<CircuitInput<{i}>> {{}};")
-    body += c.lines
-    tup = "(" + ", ".join(uniq) + ("," if len(uniq) == 1 else "") + ")"
-    body.append(f"    let outputs = {tup}")
-    body.append("        .new_inputs()")
-    for e in c.inputs:
-        body.append(f"        .next({e})")
-    body.append("        .done()")
-    body.append("        .eval(modulus())")
-    body.append("        .unwrap();")
-    for s, nm in seen.items():
-        body.append(f"    let {nm} = outputs.get_output({s});")
-    # map duplicate names back
-    expr = build
-    for i, nm in enumerate(names):
-        expr = expr.replace(f"@{i}@", nm)
-    body.append(f"    {expr}")
-    body.append("}")
-    return "\n".join(body)
-
-def f12_expr(start):
-    return "F12 { " + ", ".join(f"c{i}: F2 {{ a: @{start + 2 * i}@, b: @{start + 2 * i + 1}@ }}" for i in range(6)) + " }"
-def pt_expr(start):
-    return f"G2 {{ x: F2 {{ a: @{start}@, b: @{start + 1}@ }}, y: F2 {{ a: @{start + 2}@, b: @{start + 3}@ }} }}"
-def flat12(f): return [s for p in f for s in p]
-def flatpt(T): return [T[0][0], T[0][1], T[1][0], T[1][1]]
-
+T = Tower(XI, GAMMA)
 fns = []
 
-c = Circ("mul12"); f = f12_in(c, "f"); g = f12_in(c, "g")
-fns.append(emit(c, "f: F12, g: F12) -> F12", flat12(f12mul(c, f, g)), f12_expr(0)))
 
-c = Circ("sq12"); f = f12_in(c, "f")
-fns.append(emit(c, "f: F12) -> F12", flat12(f12sq(c, f)), f12_expr(0)))
+def circuit(name, sig, build_outs, build_expr):
+    c = Circ(name, P)
+    fns.append(emit(c, sig, build_outs(c), build_expr))
 
-c = Circ("frob12"); f = f12_in(c, "f")
-fns.append(emit(c, "f: F12) -> F12", flat12(f12frob(c, f)), f12_expr(0)))
 
-c = Circ("conj12"); f = f12_in(c, "f")
-fns.append(emit(c, "f: F12) -> F12", flat12(f12conj(c, f)), f12_expr(0)))
+circuit("mul12", "f: F12, g: F12) -> F12", lambda c: flat12(T.mul12(c, f12_in(c, "f"), f12_in(c, "g"))), f12_expr(0))
+circuit("sq12", "f: F12) -> F12", lambda c: flat12(T.sq12(c, f12_in(c, "f"))), f12_expr(0))
+circuit("frob12", "f: F12) -> F12", lambda c: flat12(T.frob12(c, f12_in(c, "f"))), f12_expr(0))
+circuit("conj12", "f: F12) -> F12", lambda c: flat12(T.conj12(c, f12_in(c, "f"))), f12_expr(0))
+circuit("easy", "f: F12) -> F12", lambda c: flat12(T.easy(c, f12_in(c, "f"))), f12_expr(0))
 
-# easy part of the final exponentiation: g = conj(f) / f; g * frob^2(g)
-c = Circ("easy"); f = f12_in(c, "f")
-g = f12mul(c, f12conj(c, f), f12inv(c, f))
-fns.append(emit(c, "f: F12) -> F12", flat12(f12mul(c, f12frob(c, f12frob(c, g)), g)), f12_expr(0)))
 
-# Miller loop: f <- f^2 * line, T <- 2T
-c = Circ("miller_dbl"); f = f12_in(c, "f"); T = pt_in(c, "t"); xp = c.inp("xp"); yp = c.inp("yp")
-T2, l = step_dbl(c, T, xp, yp)
-fns.append(emit(c, "f: F12, t: G2, xp: u384, yp: u384) -> (F12, G2)",
-                 flat12(f12mul(c, f12sq(c, f), l)) + flatpt(T2), f"({f12_expr(0)}, {pt_expr(12)})"))
+def line(c, l, t, xp, yp):
+    """D-type twist: yp - l xp w + (l x_T - y_T) w^3."""
+    return [(yp, c.const(0)), T.neg(c, T.scl(c, l, xp)), None, T.sub(c, T.mul(c, l, t[0]), t[1]), None, None]
 
-# Miller loop: f <- f * line, T <- T + Q
-c = Circ("miller_add"); f = f12_in(c, "f"); T = pt_in(c, "t"); Q = pt_in(c, "q"); xp = c.inp("xp"); yp = c.inp("yp")
-T2, l = step_add(c, T, Q, xp, yp)
-fns.append(emit(c, "f: F12, t: G2, q: G2, xp: u384, yp: u384) -> (F12, G2)",
-                 flat12(f12mul(c, f, l)) + flatpt(T2), f"({f12_expr(0)}, {pt_expr(12)})"))
 
-# pi(Q) and -pi^2(Q) on the twist
-c = Circ("frob_pts"); Q = pt_in(c, "q")
-def frob_pt(Q): return (f2mul(c, f2conj(c, Q[0]), f2const(c, GAMMA[2])), f2mul(c, f2conj(c, Q[1]), f2const(c, GAMMA[3])))
-Q1 = frob_pt(Q); Q2 = frob_pt(Q1); Q2 = (Q2[0], f2neg(c, Q2[1]))
-fns.append(emit(c, "q: G2) -> (G2, G2)", flatpt(Q1) + flatpt(Q2), f"({pt_expr(0)}, {pt_expr(4)})"))
+def miller_dbl(c):
+    f = f12_in(c, "f"); t = g2_in(c, "t"); xp = c.inp("xp"); yp = c.inp("yp")
+    l, t2 = T.tangent(c, t)
+    return flat12(T.mul12(c, T.sq12(c, f), line(c, l, t, xp, yp))) + flat_g2(t2)
 
-# G2 doubling and addition (no line), for the subgroup check
-c = Circ("g2_dbl"); T = pt_in(c, "t")
-x, y = T
-l = f2mul(c, f2scl(c, f2sq(c, x), c.const(3)), f2inv(c, f2add(c, y, y)))
-x3 = f2sub(c, f2sub(c, f2sq(c, l), x), x)
-fns.append(emit(c, "t: G2) -> G2", flatpt((x3, f2sub(c, f2mul(c, l, f2sub(c, x, x3)), y))), pt_expr(0)))
-c = Circ("g2_add_distinct"); T = pt_in(c, "t"); Q = pt_in(c, "q")
-l = f2mul(c, f2sub(c, Q[1], T[1]), f2inv(c, f2sub(c, Q[0], T[0])))
-x3 = f2sub(c, f2sub(c, f2sq(c, l), T[0]), Q[0])
-fns.append(emit(c, "t: G2, q: G2) -> G2", flatpt((x3, f2sub(c, f2mul(c, l, f2sub(c, T[0], x3)), T[1]))), pt_expr(0)))
 
-# on-curve checks: y^2 - x^3 - 3 and y^2 - x^3 - b2 (zero iff on the curve)
-c = Circ("g1_curve"); x = c.inp("x"); y = c.inp("y")
-fns.append(emit(c, "x: u384, y: u384) -> u384", [sub(c, sub(c, mul(c, y, y), mul(c, mul(c, x, x), x)), c.const(3))], "@0@"))
-c = Circ("g2_curve"); T = pt_in(c, "q")
-x, y = T
-d = f2sub(c, f2sub(c, f2sq(c, y), f2mul(c, f2sq(c, x), x)), f2const(c, B2))
-fns.append(emit(c, "q: G2) -> (u384, u384)", [d[0], d[1]], "(@0@, @1@)"))
+def miller_add(c):
+    f = f12_in(c, "f"); t = g2_in(c, "t"); q = g2_in(c, "q"); xp = c.inp("xp"); yp = c.inp("yp")
+    l, t2 = T.chord(c, t, q)
+    return flat12(T.mul12(c, f, line(c, l, t, xp, yp))) + flat_g2(t2)
 
-def limbs(v): return [(v >> (96 * i)) & ((1 << 96) - 1) for i in range(4)]
+
+def frob_pts(c):
+    """pi(q) and -pi^2(q) on the twist."""
+    q = g2_in(c, "q")
+    def frob(q): return (T.mul(c, T.conj(c, q[0]), T.const(c, GAMMA[2])), T.mul(c, T.conj(c, q[1]), T.const(c, GAMMA[3])))
+    q1 = frob(q)
+    q2 = frob(q1)
+    return flat_g2(q1) + flat_g2((q2[0], T.neg(c, q2[1])))
+
+
+def g1_curve(c):
+    x = c.inp("x"); y = c.inp("y")
+    return [sub(c, sub(c, mul(c, y, y), mul(c, mul(c, x, x), x)), c.const(3))]
+
+
+def g2_curve(c):
+    x, y = g2_in(c, "q")
+    d = T.sub(c, T.sub(c, T.sq(c, y), T.mul(c, T.sq(c, x), x)), T.const(c, B2))
+    return [d[0], d[1]]
+
+
+circuit("miller_dbl", "f: F12, t: G2, xp: u384, yp: u384) -> (F12, G2)", miller_dbl, f"({f12_expr(0)}, {g2_expr(12)})")
+circuit("miller_add", "f: F12, t: G2, q: G2, xp: u384, yp: u384) -> (F12, G2)", miller_add, f"({f12_expr(0)}, {g2_expr(12)})")
+circuit("frob_pts", "q: G2) -> (G2, G2)", frob_pts, f"({g2_expr(0)}, {g2_expr(4)})")
+circuit("g2_dbl", "t: G2) -> G2", lambda c: flat_g2(T.tangent(c, g2_in(c, "t"))[1]), g2_expr(0))
+circuit("g2_add_distinct", "t: G2, q: G2) -> G2", lambda c: flat_g2(T.chord(c, g2_in(c, "t"), g2_in(c, "q"))[1]), g2_expr(0))
+circuit("g1_curve", "x: u384, y: u384) -> u384", g1_curve, "@0@")
+circuit("g2_curve", "q: G2) -> (u384, u384)", g2_curve, "(@0@, @1@)")
 
 src = f'''//! alt_bn128 pairing check: precompile 0x08 (EIP-197).
 //!
@@ -241,62 +94,11 @@ src = f'''//! alt_bn128 pairing check: precompile 0x08 (EIP-197).
 //! against revm (examples/Pairing.scenario). Do not edit by hand:
 //! regenerate with scripts/pairing/gen.py.
 
-use core::circuit::{{
-    AddInputResultTrait, CircuitElement, CircuitInput, CircuitInputs, CircuitModulus, CircuitOutputsTrait,
-    EvalCircuitTrait, circuit_add, circuit_inverse, circuit_mul, circuit_sub, u384,
-}};
+{prelude(P)}
 use super::bytes::{{self, Bytes}};
 
 const P: u256 = {hex(P)};
 const R: u256 = {hex(R)};
-
-fn modulus() -> CircuitModulus {{
-    TryInto::<_, CircuitModulus>::try_into([{", ".join(hex(l) for l in limbs(P))}]).unwrap()
-}}
-
-fn u384_const(v: u256) -> u384 {{
-    v.into()
-}}
-
-fn zero() -> u384 {{
-    u384 {{ limb0: 0, limb1: 0, limb2: 0, limb3: 0 }}
-}}
-
-fn one() -> u384 {{
-    u384 {{ limb0: 1, limb1: 0, limb2: 0, limb3: 0 }}
-}}
-
-#[derive(Copy, Drop, PartialEq)]
-struct F2 {{
-    a: u384,
-    b: u384,
-}}
-
-#[derive(Copy, Drop, PartialEq)]
-struct F12 {{
-    c0: F2,
-    c1: F2,
-    c2: F2,
-    c3: F2,
-    c4: F2,
-    c5: F2,
-}}
-
-/// A point on the twist (affine).
-#[derive(Copy, Drop, PartialEq)]
-struct G2 {{
-    x: F2,
-    y: F2,
-}}
-
-fn f2_zero() -> F2 {{
-    F2 {{ a: zero(), b: zero() }}
-}}
-
-fn f12_one() -> F12 {{
-    let z = f2_zero();
-    F12 {{ c0: F2 {{ a: one(), b: zero() }}, c1: z, c2: z, c3: z, c4: z, c5: z }}
-}}
 
 {chr(10).join(fns)}
 
