@@ -2,8 +2,13 @@
 
 pub mod adapter;
 pub mod contract;
+pub mod fold;
+pub mod halts;
 pub mod lower;
+pub mod memfwd;
+pub mod passes;
 pub mod runtime;
+pub mod slots;
 pub mod split;
 
 pub use contract::{Lowered, lower_contract, lower_contract_split, project_files};

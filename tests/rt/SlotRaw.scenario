@@ -1,0 +1,8 @@
+# A slot from calldata keeps keccak256 slots (note HD0125): extsload reads
+# a mapping entry by its EVM slot number, as on the EVM.
+deploy SlotRaw()
+set(bob, 5)
+slotOf(bob)
+balanceVia(bob)
+balanceOf(bob)
+extsload(0x0000000000000000000000000000000000000000000000000000000000000000)

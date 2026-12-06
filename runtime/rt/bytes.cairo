@@ -29,17 +29,18 @@ pub fn from_felts_prefix(data: Span<felt252>) -> Bytes {
     let len: u32 = (*data[0]).try_into().expect('hd: bad length');
     let n = (len + 15) / 16;
     assert(data.len() >= n + 1, 'hd: truncated bytes');
+    let keep = len % 16; // bytes of the last chunk to keep, from the left
+    // Chunks 0 .. full - 1 as they are, then the last one masked when it
+    // is partial (chunk k is data[k + 1]).
+    let full = if keep == 0 { n } else { n - 1 };
     let mut chunks: Array<u128> = array![];
-    let mut i = 0;
-    while i < n {
-        let mut c: u128 = (*data[i + 1]).try_into().expect('hd: chunk > u128');
-        if i == n - 1 && len % 16 != 0 {
-            let keep = len % 16; // bytes to keep, from the left
-            let drop = pow2_128(8 * (16 - keep));
-            c = (c / drop) * drop;
-        }
-        chunks.append(c);
-        i += 1;
+    for d in data.slice(1, full) {
+        chunks.append((*d).try_into().expect('hd: chunk > u128'));
+    }
+    if keep != 0 {
+        let c: u128 = (*data[n]).try_into().expect('hd: chunk > u128');
+        let drop = pow2_128(8 * (16 - keep));
+        chunks.append((c / drop) * drop);
     }
     Bytes { chunks: chunks.span(), len }
 }
@@ -75,7 +76,7 @@ pub fn chunk_at(b: @Bytes, off: u32) -> u128 {
     }
     let s = pow2_128(8 * r); // 2^(8r)
     let t = pow2_128(8 * (16 - r)); // 2^(128 - 8r)
-    (chunk(b, k) % t) * s + chunk(b, k + 1) / t
+    join(chunk(b, k) % t, s, chunk(b, k + 1) / t)
 }
 
 /// Read the 32-byte big-endian word at byte offset `off`, zero-padded.
@@ -89,13 +90,25 @@ pub fn load_word(b: @Bytes, off: u32) -> u256 {
 }
 
 /// The 32 bytes starting `r` bytes into the 48-byte window c0 c1 c2
-/// (1 <= r <= 15).
+/// (1 <= r <= 15). Inlined, so a constant `r` (calldataload at the ABI's
+/// offsets 4 + 32i) makes s and t constants.
+#[inline]
 pub fn window(c0: u128, c1: u128, c2: u128, r: u32) -> u256 {
     let s = pow2_128(8 * r); // 2^(8r)
     let t = pow2_128(8 * (16 - r)); // 2^(128 - 8r)
-    let high = (c0 % t) * s + c1 / t;
-    let low = (c1 % t) * s + c2 / t;
+    let high = join(c0 % t, s, c1 / t);
+    let low = join(c1 % t, s, c2 / t);
     u256 { high, low }
+}
+
+/// `a * s + q` for a < t, q < s and s * t = 2^128 (a window over two
+/// chunks): below 2^128 (MemoryProof: "a window is a u128"), so it is
+/// computed exactly in felt252 arithmetic, without u128 overflow checks,
+/// and converted back with one range check, which cannot fail.
+#[inline]
+pub fn join(a: u128, s: u128, q: u128) -> u128 {
+    let v: felt252 = a.into() * s.into() + q.into();
+    v.try_into().unwrap()
 }
 
 /// calldataload semantics for offsets given as u256.

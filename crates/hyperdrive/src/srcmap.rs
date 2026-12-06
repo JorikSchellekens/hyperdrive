@@ -98,7 +98,13 @@ impl<'a> SrcMap<'a> {
         }
         // The deepest point of the final run of non-increasing depth: where
         // the unwinding started if it passed through other statements.
-        let deep = (1..tail.len()).rev().find(|&i| tail[i].0 > tail[i - 1].0).unwrap_or(0);
+        // Its last statement: a function lowered without `Result`
+        // (crate::halts in hd-lower) panics where it halts, so the run ends
+        // at the halt rather than at an `Err` propagation.
+        let mut deep = (1..tail.len()).rev().find(|&i| tail[i].0 > tail[i - 1].0).unwrap_or(0);
+        while deep + 1 < tail.len() && tail[deep + 1].0 == tail[deep].0 {
+            deep += 1;
+        }
         let strict = self.resolve(&tail, s, revert);
         // Prefer a candidate that reaches the contract's own code.
         let own = |fr: &Option<Vec<(String, u32)>>| fr.as_ref().is_some_and(|f| self.srcs(f).iter().any(|x| !self.is_contract_level(*x)));

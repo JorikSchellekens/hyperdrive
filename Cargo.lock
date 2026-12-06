@@ -2584,6 +2584,7 @@ version = "0.1.0"
 dependencies = [
  "alloy-primitives",
  "anyhow",
+ "hd-lower",
  "hd-solc",
  "hd-yul",
  "serde",
@@ -2604,6 +2605,7 @@ version = "0.1.0"
 dependencies = [
  "alloy-primitives",
  "anyhow",
+ "hd-evm",
  "hd-yul",
 ]
 

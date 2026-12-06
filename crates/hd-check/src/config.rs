@@ -24,6 +24,26 @@ pub struct Config {
     /// Class splitting of contracts over Starknet's class size limit.
     #[serde(default)]
     pub split: Split,
+    /// How mapping and array storage slots are computed.
+    #[serde(default)]
+    pub storage: Storage,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Storage {
+    /// `"auto"` (default): Poseidon slots where the contract allows them
+    /// (HD0123); `"keccak"`: always solc's keccak256 slots.
+    #[serde(default)]
+    pub slots: SlotsSetting,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SlotsSetting {
+    #[default]
+    Auto,
+    Keccak,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

@@ -35,6 +35,8 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Registry.lean", include_str!("../../../../proofs/Hyperdrive/Registry.lean")),
     ("Hyperdrive/Create.lean", include_str!("../../../../proofs/Hyperdrive/Create.lean")),
     ("Hyperdrive/Frames.lean", include_str!("../../../../proofs/Hyperdrive/Frames.lean")),
+    ("Hyperdrive/Passes.lean", include_str!("../../../../proofs/Hyperdrive/Passes.lean")),
+    ("Hyperdrive/Slots.lean", include_str!("../../../../proofs/Hyperdrive/Slots.lean")),
 ];
 
 /// The theorems the certificate rests on, with a one-line reading.
@@ -77,6 +79,9 @@ pub const THEOREMS: &[(&str, &str)] = &[
     ),
     ("KeccakProof.input_u64", "every packed keccak input word fits in a u64, and the last partial word in its byte count"),
     ("KeccakProof.digest_eq", "the digest's byte reversal yields the EVM's big-endian word"),
+    ("PassesProof.fold_call", "constant folding: a pure builtin applied to literals evaluates exactly like the literal of its value"),
+    ("PassesProof.mload_mstore", "memory forwarding: mload(o) right after mstore(o, v) returns v"),
+    ("PassesProof.mload_frame", "memory forwarding: a write that leaves bytes [o, o + 32) alone does not change mload(o)"),
     (
         "KeccakProof.cache_eq",
         "runtime `keccak256`'s per-frame digest cache returns the digest of the current input and stays sound, given an injective cache key",
@@ -119,6 +124,11 @@ pub const THEOREMS: &[(&str, &str)] = &[
     ),
     ("FramesProof.rollback", "a failed call leaves the world as the EVM does, under Starknet's inner-call revert"),
     ("FramesProof.value_call", "a call with value moves exactly the EVM's balances and leaves no token approval behind"),
+    (
+        "SlotsProof.slot_hashing_preserves_storage",
+        "the slot hashing pass (keccak256 mapping slots renamed to Poseidon slots) reads and leaves the same storage words, given separated hash regions on both sides (A-SLOT-HASH)",
+    ),
+    ("SlotsProof.poseidon_small_consts", "Poseidon slots (at or above 2^255) never meet a constant slot below 2^255"),
 ];
 
 /// Axioms a theorem may use: Lean's standard ones. `sorryAx` (an unfinished
@@ -298,7 +308,8 @@ fn certificate(b: &pipeline::Built, c: &Checked, opts: &Options) -> String {
         "solc (Solidity to Yul), the Yul parser, the Cairo printer (name mangling, ANF temporaries, `?` propagation), \
          the Cairo compiler and Sierra to CASM, the Starknet OS, and the Lean kernel. Cryptographic: the Keccak-f permutation \
          (Starknet's keccak syscall) and corelib's `u128_byte_reverse`, and Poseidon collision resistance (distinct storage \
-         slots never share a Starknet address: `StorageProof.Injective`). Platform: Starknet v0.13.4+ rolls back a failed \
+         slots never share a Starknet address: `StorageProof.Injective`; with Poseidon mapping slots, A-SLOT-HASH: \
+         `SlotsProof.Separated` for keccak256 and for rt::ctx::slot_hash). Platform: Starknet v0.13.4+ rolls back a failed \
          inner call and returns Err to the caller (`FramesProof.rollback`), and only the runtime's revert starts panic \
          data with 'hd_revert'. Aliases: an unregistered account's number is not a registered alias \
          (`RegistryProof.resolve_unregistered`)."

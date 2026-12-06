@@ -73,11 +73,136 @@ Toolchain is self-contained: `hyperdrive` embeds the Cairo compiler
   never equal a one-felt value) and v.low at offset 1. Zero is the felt 0, so
   unwritten storage reads 0. Assumption A-STORAGE-HASH:
   `h` has no collisions on reachable slots. This is the same kind of
-  assumption the EVM already makes for keccak-based mapping slots.
+  assumption the EVM already makes for keccak-based mapping slots. With
+  slot hashing (HD0123) the reachable slots include Poseidon slot hashes
+  2^255 + Poseidon(preimage); A-SLOT-HASH below states their own
+  separation.
 - keccak256 caches digests per call frame, keyed by Poseidon of the input's
   length and chunks (KeccakProof.cache_eq; A-STORAGE-HASH covers the key).
   Solidity hashes a mapping key again for each access (an ERC20 transfer
   runs 5 keccaks on 3 inputs), and each Keccak syscall costs ~175k L2 gas.
+
+### Halts: values for success, panics for failure
+
+A successful halt (`return`, `stop`) commits the frame, so it reaches the
+entry point as `Err(Halt::..)` through `?`. A failing halt (`revert`,
+`invalid`, `returndatacopy` past the end) undoes the whole Starknet call
+anyway: the entry point (`rt::entry::finish_call`, `finish_constructor`)
+always turns `Err(Halt::Revert(b))` into a panic with `['hd_revert', b..]`,
+and nothing between a halt and the entry point can catch it (other frames
+are other Starknet calls). So `rt::ctx::revert` and `rt::ctx::invalid`
+panic at the halt with exactly that data, and a Yul function that cannot
+reach `return`/`stop`/`selfdestruct` (hd-lower `halts.rs`, a fixed point
+over the call graph) is lowered without `Result`: it returns its values
+and its call sites have no `?`. In the Lean model this is the printer's
+realisation of a `halt` outcome; Cairo-Core and `lower_correct` are
+unchanged. Measured on examples/Token.sol: 92,626 -> 87,739 CASM felts.
+
+### Passes before the lowering
+
+Yul -> Yul passes (hd-lower `passes.rs`) run on each object before it is
+lowered; `HD_NO_OPT=fold,memfwd` (or `all`) switches them off to measure
+them. Each is separate from the lowering and justified on its own:
+
+- Constant folding (`fold.rs`): a pure builtin applied to literals becomes
+  the literal of its EVM value (Lean `PassesProof.fold_call`; `eval` is
+  tested against revm opcode by opcode), never-assigned variables bound to
+  a literal are replaced by it, `iszero(iszero(c))` as a condition is `c`,
+  and `if`/`switch` on a literal keep only the branch taken. solc's
+  optimized Yul still computes `shl(160, 1)`, `not(31)` and error
+  selectors at run time.
+- Memory forwarding (`memfwd.rs`): `mload(o)` at a literal offset is
+  replaced by the value last stored there when it is a literal or a
+  never-reassigned variable in scope, tracked along control flow, across
+  calls by a write summary per function and into a function from the facts
+  common to all its call sites. Memory writes are untouched, so memory and
+  `msize` are exactly as before; only reads of solc's free memory pointer
+  and scratch words disappear (Lean `PassesProof.mload_mstore`,
+  `mload_frame`; precise rules M1-M5 in the module comment). Folding then
+  turns allocations at 0x80 into literal offsets.
+- Conditions (lowering, `Lowerer::cond`): `if lt(a, b)` is printed as
+  `if a < b` instead of building the 0/1 word and testing it against 0
+  (likewise `gt`, `eq`, `iszero`): these builtins return 1 exactly when
+  the comparison holds.
+
+Runtime (`rt::bytes::join`, `window`, `chunk_at`): joining two parts of
+16-byte chunks into one 16-byte window is done in felt arithmetic,
+`a * s + q` with a single range check back to u128, instead of u128
+`*` and `+` with overflow checks: `MemoryProof.chunkAt_lt` shows the
+window is below 2^128, so the felt result never wraps and the final
+`try_into` never fails.
+
+Range analysis proper (felt252 variables for provably small values) was
+not built: on Token transfer the u256 word operations are a small part of
+the steps (dictionary memory, calldata decoding, keccak and storage
+dominate, see M10). It remains the next lever for code size.
+
+### Storage slot hashing (M10b, HD0123)
+
+solc puts mapping values and dynamic array data at `keccak256(key . slot)`
+and `keccak256(slot)`, plus an offset for struct members and elements.
+Those hashes only name storage locations, so a separate Yul -> Yul pass
+(hd-lower `slots.rs`, run after `check` and before the lowering, which
+stays 1:1) renames each such `keccak256(p, n)` to `hd.slot_hash(p, n)`:
+`rt::ctx::slot_hash`, 2^255 + Poseidon(n, 16-byte chunks of memory[p..p+n]).
+sload/sstore then map the slot to a Starknet address as before
+(Poseidon again). Hashing straight to the Starknet address would save that
+second Poseidon (one builtin, about 500 L2 gas plus a few steps, against
+~175k for the Keccak syscall it replaces), but would break `slot + offset`
+arithmetic and the two-felt word encoding, so the slot stays a u256.
+
+Eligibility is whole-contract (creation and runtime objects) and
+conservative. An abstract interpretation (flow-sensitive in functions,
+context-sensitive across calls, fixpoint over loops and recursion) tracks
+for every value whether it may be a constant, a constant plus an offset, a
+free-memory pointer, a hash from given keccak256 call sites plus an
+offset, or anything else, and tracks the scratch space (bytes 0..64) byte
+by byte, with "torn" hash words after partial overwrites. The pass applies
+only if:
+
+- every slot of sload/sstore/tload/tstore is a constant, a constant plus an
+  offset, or a hash plus an offset; a slot from calldata, memory, storage
+  or a call (extsload, `StorageSlot.getUint256Slot(userSlot)`) keeps
+  keccak256 for the whole contract, with note HD0125 at the Solidity line;
+- slot material (hashes that reach a slot, and every hash stored into the
+  preimage of one: nested mappings, arrays in mappings) is used for
+  nothing else: no comparison, other arithmetic, condition, stored value,
+  call argument, return or revert data, event, heap memory, partial or
+  untracked memory read; else note HD0124 at the line. All slot material
+  is renamed, at every call site, so one EVM slot is never split in two;
+- every object uses solc's memory-safe layout (`memoryguard`), so pointers
+  from the free memory pointer never address the scratch space.
+
+`[storage] slots = "keccak"` in hyperdrive.toml turns the pass off.
+
+Why storage is unchanged: no slot hash is observable, so both programs
+take the same steps; the original accesses slot c + o or E(m) + o, the
+rewritten one c + o or P(m') + o at the same point (m' is m with embedded
+hashes renamed the same way, inductively). If on each side the regions
+[H(m), H(m) + 2^64) of distinct reachable preimages are disjoint from each
+other and from the constant slots (A-SLOT-HASH: keccak's side is what
+Solidity's layout already assumes; Poseidon's is collision resistance,
+and constants below 2^255 are clear of [2^255, 2^255 + 2^252) by
+construction) and offsets stay below 2^64 (solc caps array lengths at 2^64
+and bounds-checks indices), renaming is injective and every read returns
+the original's word: `SlotsProof.slot_hashing_preserves_storage`
+(proofs/Hyperdrive/Slots.lean).
+
+Slot modes and delegatecall (A-SLOT-MODE): code of different modes must
+never share storage. A contract whose code hashes slots records its mode
+(1 keccak, 2 poseidon) in its storage (namespace `hd.slotmode`) in the
+constructor, and every delegatecall frame of such code (`__evm_delegatecall`)
+records the mode in the storage owner if unset, and reverts with
+`Error("hyperdrive: storage slot mode mismatch")` if it differs. Code with
+only constant slots (a plain ERC-1967 proxy) is neutral: no marker. Not
+covered: `replace_class` upgrades must keep the slot mode (listed in
+ASSUMPTIONS.md).
+
+Testing keeps full strength: `diff`/`test` builds (never `build` or
+`bench`) emit each slot hash's preimage as an `hd.slot_trace` event; the
+runner checks it against slot_hash's spec, recovers the EVM's keccak256
+slot of each Poseidon slot (crates/hyperdrive/src/slotmap.rs), and compares
+every slot revm touched at its renamed place.
 
 ### Fitting Starknet's class size limit
 
@@ -288,6 +413,14 @@ What is proved (proofs/, Lean 4 core, no Mathlib, no `sorry`):
 - `call_correct`: the same for function bodies (return variables, `leave`).
 - `program_correct`: whole programs of user functions over any builtin
   semantics, at every call depth.
+- `SlotsProof.slot_hashing_preserves_storage`: running the same storage
+  operation sequence on slots c + o / keccak(m) + o and on c + o /
+  P(m') + o reads the same words, if both hash regions are separated
+  (A-SLOT-HASH) and offsets are below 2^64; `poseidon_small_consts` shows
+  constants below 2^255 never meet the Poseidon region. The eligibility
+  analysis (that the rewritten program accesses exactly those slots and
+  never observes a hash otherwise) is an argument in "Storage slot
+  hashing", checked by revm comparison, not proved.
 
 The lowering in Lean (`Hyperdrive.lowerS`) mirrors crates/hd-lower rule by
 rule, including the continue-wrapper (`let stop = loop { body; break false };
@@ -475,9 +608,22 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       Poseidon slots when no slot hash escapes storage and no slot comes
       from outside (else keccak, with a diagnostic at the Solidity line);
       delegatecall frames check a per-storage slot-mode marker so code
-      compiled with different modes never shares storage;
+      compiled with different modes never shares storage. Done (M10b, see
+      "Storage slot hashing"; try: `hyperdrive check tests/rt/SlotRaw.sol`
+      for the HD0125 note, `hyperdrive bench examples/Token.scenario`
+      for the cost: ERC20 transfer 2.44M -> 1.70M L2 gas, no Keccak
+      syscalls left in Token, HyperToken or HyperNFT calls);
       (c) range analysis: provably small values (addresses, bools,
       lengths, counters) in felt arithmetic instead of u256;
       (d) solc's scratch space and free memory pointer (0x00-0x7f) in
       locals instead of the memory dictionary.
       Open for discussion: msg.sender registry lookup and value-token cost.
+      Status 2026-12-06 (c, d partly): constant folding, memory
+      forwarding of the free memory pointer and scratch words (memory
+      itself and `msize` unchanged), halts as panics, native conditions
+      and felt-arithmetic memory windows (§3). Measured against 56db701
+      with `hyperdrive bench`: Token transfer 10,129 -> 8,669 steps
+      (code L2 gas 1,140k -> 978k), Token unsplit 97,952 -> 75,808 CASM
+      felts (fits without splitting). Not done: felt252 range
+      specialization proper, and solc's scratch words as locals (forwarding
+      removes the reads but keeps the writes).

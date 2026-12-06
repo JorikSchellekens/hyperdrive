@@ -77,7 +77,7 @@ pub fn measure(corelib: &Path) -> Result<Native> {
     let lowered: Vec<hd_lower::Lowered> =
         SOURCES.iter().map(|(name, module, src)| hd_lower::Lowered { name: name.to_string(), module: module.to_string(), source: src.to_string() }).collect();
     let dir = std::env::temp_dir().join(format!("hyperdrive-native-{}", std::process::id()));
-    let project = Project { name: "hd_native".into(), files: hd_lower::project_files(&lowered, true) };
+    let project = Project { name: "hd_native".into(), files: hd_lower::project_files(&lowered, true, false) };
     project.write_with_deps(&dir, &deps)?;
     let result = (|| {
         let paths: Vec<String> = SOURCES.iter().map(|(name, module, _)| format!("hd_native::{module}::{name}")).collect();

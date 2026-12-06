@@ -82,3 +82,36 @@ fn openzeppelin_matches_evm() {
     // HyperToken, HyperNFT, Vault4626 and Multi, each optimized and unoptimized.
     assert_eq!(stdout.matches("pass ").count(), 8, "{stdout}");
 }
+
+/// Code with Poseidon storage slots and code with keccak256 slots never
+/// share storage (HD0123, A-SLOT-MODE): after a slot-mode neutral proxy has
+/// run a Poseidon-slot implementation, an upgrade to a keccak-slot one
+/// reverts in its delegatecall frame instead of reading another layout.
+/// Starknet deliberately differs from the EVM here, so this runs without `diff`.
+#[test]
+fn slot_mode_marker_refuses_mixed_storage() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+    let out = Command::new(env!("CARGO_BIN_EXE_hyperdrive"))
+        .args([
+            "run",
+            "tests/rt/SlotModeClash.sol",
+            "deploy PoseidonImpl() as p",
+            "deploy KeccakImpl() as k",
+            "deploy ClashProxy(p) as proxy",
+            "proxy.bump()",
+            "proxy.bump()",
+            "proxy.upgradeTo(k)",
+            "proxy.bump()",
+            "k.bump()",
+        ])
+        .current_dir(root)
+        .output()
+        .expect("running hyperdrive");
+    let all = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    assert!(out.status.success(), "{all}");
+    let lines: Vec<&str> = all.lines().filter(|l| l.contains("bump()")).collect();
+    assert_eq!(lines.len(), 4, "{all}");
+    assert!(lines[0].trim_end().ends_with("(1)") && lines[1].trim_end().ends_with("(2)"), "{all}");
+    assert!(lines[2].contains("reverted") && lines[2].contains("hyperdrive: storage slot mode mismatch"), "{all}");
+    assert!(lines[3].trim_end().ends_with("(1)"), "{all}");
+}

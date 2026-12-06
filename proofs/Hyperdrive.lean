@@ -11,3 +11,5 @@ import Hyperdrive.Boundary
 import Hyperdrive.Registry
 import Hyperdrive.Create
 import Hyperdrive.Frames
+import Hyperdrive.Passes
+import Hyperdrive.Slots

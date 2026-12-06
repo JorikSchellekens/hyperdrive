@@ -119,6 +119,10 @@ pub struct Chain {
     pub timestamp: u64,
     pub number: u64,
     tx: u64,
+    /// `hd.slot_trace` events (test builds with Poseidon storage slots):
+    /// `[slot.high, slot.low, len, chunks...]` of each slot hash's
+    /// preimage. Kept out of the events `drain_events` returns.
+    pub slot_trace: Vec<Vec<Felt252>>,
 }
 
 const GAS: usize = 4_000_000_000;
@@ -170,6 +174,7 @@ impl Chain {
             timestamp: 1_700_000_000,
             number: 1,
             tx: 0,
+            slot_trace: Vec::new(),
         };
         let out = chain.harness_call("classes", &[])?;
         chain.classes = out.0;
@@ -643,6 +648,10 @@ impl Chain {
             let keys = out[1..1 + nk].to_vec();
             let nd = felt_u64(&out[1 + nk])? as usize;
             let data = out[2 + nk..2 + nk + nd].to_vec();
+            if keys.len() == 1 && keys[0] == Felt252::from_bytes_be_slice(b"hd.slot_trace") {
+                self.slot_trace.push(data);
+                continue;
+            }
             events.push(Event { keys, data });
         }
     }

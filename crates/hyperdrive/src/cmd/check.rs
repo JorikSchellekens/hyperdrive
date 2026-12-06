@@ -29,7 +29,7 @@ pub fn render(unit: &Unit, report: &Report, verbose: bool) {
     let mut groups: Vec<(&str, Vec<&Finding>)> = Vec::new();
     for f in &report.findings {
         let loud = match f.code.tier {
-            Tier::Blocked => true,
+            Tier::Blocked | Tier::Info => true,
             Tier::Divergent => f.acknowledged.is_none(),
             _ => verbose,
         };
@@ -68,7 +68,7 @@ fn line_col(text: &str, offset: usize) -> (usize, usize) {
     (before.matches('\n').count() + 1, before.len() - before.rfind('\n').map_or(0, |n| n + 1) + 1)
 }
 
-fn diagnostic(unit: &Unit, fs: &[&Finding]) {
+pub(crate) fn diagnostic(unit: &Unit, fs: &[&Finding]) {
     let f = fs[0];
     let (kind, color) = match f.code.tier {
         Tier::Blocked => (ReportKind::Error, Color::Red),
@@ -83,11 +83,12 @@ fn diagnostic(unit: &Unit, fs: &[&Finding]) {
     let Some((first, first_name)) = located.first().cloned() else {
         // No Solidity location: compiler-generated code.
         eprintln!(
-            "{}[{}]: {}\n  in {}\n  help: {}\n",
+            "{}[{}]: {}\n  in {}{}\n  help: {}\n",
             kind_word(f.code.tier),
             f.code.code,
             f.code.title,
             location(unit, f),
+            f.detail.as_deref().map(|d| format!(": {d}")).unwrap_or_default(),
             f.code.help
         );
         return;
@@ -117,7 +118,11 @@ fn kind_word(t: Tier) -> &'static str {
 }
 
 fn label_for(f: &Finding) -> String {
+    if let Some(d) = &f.detail {
+        return d.clone();
+    }
     match f.code.tier {
+        Tier::Info => "note".into(),
         Tier::Blocked => "cannot be preserved on Starknet".into(),
         Tier::Divergent => "behaves differently on Starknet".into(),
         Tier::Mapped => "mapped".into(),
@@ -200,6 +205,7 @@ fn to_json(unit: &Unit, report: &Report) -> serde_json::Value {
             "help": f.code.help,
             "location": location(unit, f),
             "acknowledged": f.acknowledged,
+            "detail": f.detail,
         })).collect::<Vec<_>>(),
     })
 }

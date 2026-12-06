@@ -6,6 +6,7 @@ mod pipeline;
 mod project;
 mod srcmap;
 mod timings;
+mod slotmap;
 mod ui;
 mod validate;
 

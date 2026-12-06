@@ -163,16 +163,15 @@ pub fn returndatasize(ref ctx: Ctx) -> u256 {
 }
 
 /// returndatacopy(t, f, s): like calldatacopy, but reading past the end of
-/// returndata is an exceptional halt.
-pub fn returndatacopy(ref ctx: Ctx, t: u256, f: u256, s: u256) -> Result<(), Halt> {
+/// returndata is an exceptional halt (as `invalid()`).
+pub fn returndatacopy(ref ctx: Ctx, t: u256, f: u256, s: u256) {
     let end = super::word::add(f, s);
     if end < f || end > ctx.f.returndata.len.into() {
-        return Err(Halt::Invalid);
+        invalid();
     }
     let len = off32(s);
-    if len == 0 { return Ok(()); }
+    if len == 0 { return; }
     memory::copy_from_bytes(ref ctx.mem, off32(t), @ctx.f.returndata, off32(f), len);
-    Ok(())
 }
 
 pub fn codesize(ref ctx: Ctx) -> u256 {
@@ -214,6 +213,31 @@ pub fn keccak256(ref ctx: Ctx, p: u256, n: u256) -> u256 {
             d
         },
     }
+}
+
+/// Bit 255 (the top bit of the high half): hashed storage slots lie in
+/// [2^255, 2^256).
+const SLOT_TAG: u128 = 0x80000000000000000000000000000000;
+
+/// slot_hash(p, n): the storage slot hyperdrive uses instead of
+/// keccak256(memory[p..p+n]) where hd-lower's slot hashing pass
+/// (crates/hd-lower/src/slots.rs) proved that hash is only a storage slot.
+/// Spec: 2^255 + poseidon(n, c_1, .., c_k), the c_i the 16-byte big-endian
+/// chunks of memory[p..p+n] with the tail chunk zero-padded (keccak_key's
+/// hash: equal results mean equal bytes unless Poseidon collides,
+/// A-SLOT-HASH). The Poseidon felt is below 2^252, so the slot lies in
+/// [2^255, 2^255 + 2^252): it never equals a constant slot below 2^255
+/// (solc's layout slots), and a slot plus an offset below 2^64 stays in the
+/// range. A keccak-derived constant slot (ERC-1967, ERC-7201) at or above
+/// 2^255 meets it only if Poseidon hits a range of 2^64 values fixed in
+/// advance. `crate::slot_trace::record` is empty except in `diff`/`test`
+/// builds, where it reports the preimage to the runner.
+pub fn slot_hash(ref ctx: Ctx, p: u256, n: u256) -> u256 {
+    let data = memory::read(ref ctx.mem, off32(p), off32(n));
+    let h: u256 = keccak_key(@data).into();
+    let slot = u256 { high: h.high + SLOT_TAG, low: h.low };
+    crate::slot_trace::record(slot, @data);
+    slot
 }
 
 /// Cache key of a keccak input: Poseidon over its length and chunks.
@@ -287,9 +311,20 @@ pub fn halt_return(ref ctx: Ctx, p: u256, s: u256) -> Halt {
     Halt::Return(read(ref ctx, p, s))
 }
 
-/// revert(p, s): end the call, undoing state changes, with memory[p..p+s]
-pub fn halt_revert(ref ctx: Ctx, p: u256, s: u256) -> Halt {
-    Halt::Revert(read(ref ctx, p, s))
+/// revert(p, s): end the call, undoing state changes, with memory[p..p+s].
+/// A failing halt undoes the whole Starknet call, so it panics here with
+/// the data `rt::entry::finish_call` would panic with for
+/// `Err(Halt::Revert(memory[p..p+s]))` (see hd-lower `halts.rs`).
+#[inline(never)]
+pub fn revert(ref ctx: Ctx, p: u256, s: u256) -> core::never {
+    core::panics::panic(super::entry::revert_data(@read(ref ctx, p, s)))
+}
+
+/// invalid(): exceptional halt; the panic `finish_call` makes of
+/// `Err(Halt::Invalid)`.
+#[inline(never)]
+pub fn invalid() -> core::never {
+    core::panics::panic(array!['hd_invalid'])
 }
 
 pub fn read(ref ctx: Ctx, p: u256, s: u256) -> Bytes {

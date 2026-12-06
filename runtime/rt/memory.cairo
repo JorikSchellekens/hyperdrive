@@ -64,15 +64,26 @@ pub fn load(ref m: Memory, off: u32) -> u256 {
 }
 
 /// mstore(off, v): write 32 bytes big-endian.
+///
+/// The aligned case is small and inlined, so a store at a constant aligned
+/// offset (solc's scratch and free memory pointer words) folds to two
+/// dictionary writes; the unaligned case is one shared function.
 pub fn store(ref m: Memory, off: u32, v: u256) {
+    if off % 16 == 0 {
+        expand(ref m, off, 32);
+        let k = off / 16;
+        set(ref m, k, v.high);
+        set(ref m, k + 1, v.low);
+    } else {
+        store_unaligned(ref m, off, v);
+    }
+}
+
+#[inline(never)]
+fn store_unaligned(ref m: Memory, off: u32, v: u256) {
     expand(ref m, off, 32);
     let k = off / 16;
     let r = off % 16;
-    if r == 0 {
-        set(ref m, k, v.high);
-        set(ref m, k + 1, v.low);
-        return;
-    }
     let s = pow2_128(8 * r); // 2^(8r)
     let t = pow2_128(8 * (16 - r)); // 2^(128 - 8r)
     let c0 = get(ref m, k);
@@ -155,7 +166,7 @@ fn chunk_at(ref m: Memory, off: u32) -> u128 {
     }
     let s = pow2_128(8 * r); // 2^(8r)
     let t = pow2_128(8 * (16 - r)); // 2^(128 - 8r)
-    (get(ref m, k) % t) * s + get(ref m, k + 1) / t
+    bytes::join(get(ref m, k) % t, s, get(ref m, k + 1) / t)
 }
 
 /// The bytes [off, off + len) as an immutable value: chunk j is the
@@ -179,7 +190,7 @@ pub fn read(ref m: Memory, off: u32, len: u32) -> Bytes {
         let mut prev = get(ref m, k);
         while i + 16 <= len {
             let next = get(ref m, k + 1);
-            chunks.append((prev % t) * s + next / t);
+            chunks.append(bytes::join(prev % t, s, next / t));
             prev = next;
             k += 1;
             i += 16;

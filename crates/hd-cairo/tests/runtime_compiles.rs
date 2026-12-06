@@ -5,7 +5,8 @@ fn runtime_compiles() {
     let corelib = toolchain::find_corelib().unwrap().expect("run `hyperdrive doctor` first");
     let mut files: Vec<(String, String)> =
         hd_lower::runtime::FILES.iter().map(|(p, t)| (p.to_string(), t.to_string())).collect();
-    files.push(("lib.cairo".into(), "pub mod rt;\n".into()));
+    files.push(("slot_trace.cairo".into(), hd_lower::contract::slot_trace(true)));
+    files.push(("lib.cairo".into(), "pub mod rt;\npub mod slot_trace;\n".into()));
     let dir = std::env::temp_dir().join("hd-runtime-compiles");
     std::fs::create_dir_all(&dir).unwrap();
     Project { name: "hd_test".into(), files }.write(&dir).unwrap();

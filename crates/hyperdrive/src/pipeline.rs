@@ -26,6 +26,10 @@ pub struct Built {
     /// The generated Cairo project (also written to `out/<Contract>/cairo`
     /// unless lowered for `test`).
     pub project: hd_cairo::Project,
+    /// The storage slot hashing pass's verdict for the main contract.
+    pub slots: hd_lower::slots::Analysis,
+    /// Some compiled contract hashes storage slots with Poseidon (HD0123).
+    pub any_poseidon: bool,
 }
 
 /// Ensure the Cairo corelib is available, with a progress bar on first use.
@@ -84,22 +88,24 @@ fn check(unit: &Unit) -> Result<Report> {
 /// With `all`, every deployable contract of the file is included (for local
 /// execution, where contracts call each other); otherwise only the main one.
 pub fn lower(file: &Path, opts: &Options, with_harness: bool, all: bool) -> Result<Built> {
-    lower_to(file, opts, with_harness, all, true)
+    lower_to(file, opts, with_harness, all, true, false)
 }
 
 /// [`lower`], writing `out/` only with `write` (parallel `hyperdrive test`
-/// runs must not write the same files).
-pub fn lower_to(file: &Path, opts: &Options, with_harness: bool, all: bool, write: bool) -> Result<Built> {
+/// runs must not write the same files). With `trace` (diff/test on the
+/// local runner), Poseidon storage slots report their preimages so EVM
+/// slots can be compared (hd_lower::project_files).
+pub fn lower_to(file: &Path, opts: &Options, with_harness: bool, all: bool, write: bool, trace: bool) -> Result<Built> {
     let name = file.file_name().unwrap_or_default().to_string_lossy();
     ui::step("Compiling", &format!("{name} with solc {} (via Yul)", opts.solc));
     let unit = project::load(file, opts)?;
-    lower_unit(unit, with_harness, all, write)
+    lower_unit(unit, with_harness, all, write, trace)
 }
 
 /// [`lower`] for a loaded unit. With `write`, the Cairo project is also
 /// written to `out/<Contract>/cairo` for reading; compilation never reads
 /// it back (see [`compile_for_run`]), so parallel runs do not share files.
-pub fn lower_unit(unit: Unit, with_harness: bool, all: bool, write: bool) -> Result<Built> {
+pub fn lower_unit(unit: Unit, with_harness: bool, all: bool, write: bool, trace: bool) -> Result<Built> {
 
     let report = check(&unit)?;
     ui::step(
@@ -112,11 +118,14 @@ pub fn lower_unit(unit: Unit, with_harness: bool, all: bool, write: bool) -> Res
         ),
     );
 
+    slot_note(&unit, &report);
     let mut contracts = vec![unit.clone()];
+    let mut analyses = vec![report.slots.clone().expect("check runs the slot analysis")];
     if all {
         for c in unit.deployable.iter().filter(|c| c.name != unit.contract.name) {
             let u = unit.focus(c)?;
-            check(&u)?;
+            let r = check(&u)?;
+            analyses.push(r.slots.clone().expect("check runs the slot analysis"));
             contracts.push(u);
         }
     }
@@ -127,7 +136,11 @@ pub fn lower_unit(unit: Unit, with_harness: bool, all: bool, write: bool) -> Res
     let lowered_all = crate::timings::time("lower", || {
         contracts
             .iter()
-            .map(|u| hd_lower::lower_contract_split(&u.contract.name, &u.yul, &bytecode, &split_plan(u)))
+            .zip(&analyses)
+            .map(|(u, a)| {
+                let yul = hd_lower::slots::rewrite(&u.yul, a);
+                hd_lower::lower_contract_split(&u.contract.name, &yul, &bytecode, &split_plan(u), a.mode)
+            })
             .collect::<Result<Vec<_>>>()
     })?;
     let lowered = lowered_all[0].clone();
@@ -152,7 +165,7 @@ pub fn lower_unit(unit: Unit, with_harness: bool, all: bool, write: bool) -> Res
     }
     let out_dir = unit.root.join("out").join(&unit.contract.name);
     let cairo_dir = out_dir.join("cairo");
-    let project = hd_cairo::Project { name: "hd_out".into(), files: hd_lower::project_files(&lowered_all, with_harness) };
+    let project = hd_cairo::Project { name: "hd_out".into(), files: hd_lower::project_files(&lowered_all, with_harness, trace) };
     if write {
         std::fs::create_dir_all(&cairo_dir)?;
         project.write(&cairo_dir)?;
@@ -169,7 +182,29 @@ pub fn lower_unit(unit: Unit, with_harness: bool, all: bool, write: bool) -> Res
             ),
         );
     }
-    Ok(Built { unit, report, lowered, contracts, out_dir, corelib, adapters, project })
+    let any_poseidon = analyses.iter().any(|a| a.mode == hd_lower::slots::Mode::Poseidon);
+    let slots = analyses.swap_remove(0);
+    Ok(Built { unit, report, lowered, contracts, out_dir, corelib, adapters, project, slots, any_poseidon })
+}
+
+/// One line on the storage slot mode, and the note (HD0124/HD0125) that
+/// says which Solidity line keeps the slot hashing pass off.
+fn slot_note(unit: &Unit, report: &Report) {
+    let Some(a) = &report.slots else { return };
+    let msg = match (a.mode, &a.blocker) {
+        (hd_lower::slots::Mode::Poseidon, _) => format!("{} keccak256 slot computation(s) use Poseidon (HD0123)", a.sites.len()),
+        (hd_lower::slots::Mode::Neutral, _) => return,
+        (_, Some(_)) => format!("keccak256 for all {} slot computation(s)", a.slot_keccaks),
+        (_, None) => format!("keccak256 for all {} slot computation(s) ([storage] slots = \"keccak\")", a.slot_keccaks),
+    };
+    ui::step("Storage", &msg);
+    if ui::is_quiet() {
+        return;
+    }
+    let notes: Vec<&hd_check::Finding> = report.findings.iter().filter(|f| f.code.tier == hd_check::Tier::Info).collect();
+    if !notes.is_empty() {
+        crate::cmd::check::diagnostic(unit, &notes);
+    }
 }
 
 /// The functions of a JSON ABI, as adapter input.

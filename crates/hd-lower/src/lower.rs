@@ -13,7 +13,11 @@
 //! | `switch e case k { B } ...` | `let s = e; if s == k { B } else ...`              |
 //! | `for {I} c {P} {B}`         | `{ I loop { if c == 0 { break; } B P } }`          |
 //! | `leave`                     | `return Ok(returns);`                              |
-//! | `return/revert/stop/invalid`| `return Err(Halt::..);`                            |
+//! | `return/stop`               | `return Err(Halt::..);`                            |
+//! | `revert/invalid`            | `rt::ctx::revert(..)` / `invalid()`: a panic       |
+//!
+//! A function that cannot reach `return`/`stop` (crate::halts) returns its
+//! values without `Result`, and its call sites have no `?`.
 //! | user call `f(a)`            | `f(ref ctx, a)?`                                   |
 //! | builtin `b(a)`              | `rt::..::b(..)` (one runtime function per builtin) |
 
@@ -27,6 +31,7 @@ use hd_yul::{Block, Expr, FunctionDef, Ident, Literal, Object, Stmt};
 /// Lower one Yul object's code into a Cairo module body (functions plus
 /// `pub fn main(ref ctx: Ctx) -> Result<(), Halt>`).
 pub fn lower_object(o: &Object) -> Result<String> {
+    let o = &crate::passes::run(o);
     let mut fns: Vec<&FunctionDef> = Vec::new();
     collect_functions(&o.code, &mut fns);
     let mut seen = HashSet::new();
@@ -41,14 +46,16 @@ pub fn lower_object(o: &Object) -> Result<String> {
     // Nested creation objects of `o` (`new Child`), by object name.
     let children: HashSet<String> =
         o.objects.iter().filter(|c| child_name(&c.name).is_some()).map(|c| c.name.clone()).collect();
+    let results = crate::halts::result_functions(&fns);
     let mut out = String::new();
     out.push_str("use super::super::rt;\nuse super::super::rt::{Ctx, Halt};\n\n");
     for f in &fns {
-        let mut l = Lowerer::new(&arity, &children, f.returns.iter().map(|r| mangle_var(&r.name)).collect());
+        let mut l = Lowerer::new(&arity, &children, &results, f.returns.iter().map(|r| mangle_var(&r.name)).collect());
+        l.in_result = results.contains(&f.name.name);
         out.push_str(&l.function(f)?);
         out.push('\n');
     }
-    let mut l = Lowerer::new(&arity, &children, Vec::new());
+    let mut l = Lowerer::new(&arity, &children, &results, Vec::new());
     l.indent = 1;
     l.mutated = assigned_vars(&o.code);
     l.block_stmts(&o.code)?;
@@ -190,6 +197,10 @@ struct Lowerer<'a> {
     arity: &'a BTreeMap<String, (usize, usize)>,
     /// Names of the nested creation objects of the object being lowered.
     children: &'a HashSet<String>,
+    /// User functions lowered with a `Result` (crate::halts).
+    results: &'a HashSet<String>,
+    /// The current function returns `Result` (always for `main`).
+    in_result: bool,
     /// Mangled return variable names of the current function.
     returns: Vec<String>,
     mutated: HashSet<String>,
@@ -202,8 +213,13 @@ struct Lowerer<'a> {
 }
 
 impl<'a> Lowerer<'a> {
-    fn new(arity: &'a BTreeMap<String, (usize, usize)>, children: &'a HashSet<String>, returns: Vec<String>) -> Self {
-        Lowerer { arity, children, returns, mutated: HashSet::new(), out: String::new(), indent: 0, tmp: 0, loops: Vec::new(), src: None }
+    fn new(
+        arity: &'a BTreeMap<String, (usize, usize)>,
+        children: &'a HashSet<String>,
+        results: &'a HashSet<String>,
+        returns: Vec<String>,
+    ) -> Self {
+        Lowerer { arity, children, results, in_result: true, returns, mutated: HashSet::new(), out: String::new(), indent: 0, tmp: 0, loops: Vec::new(), src: None }
     }
 
     fn line(&mut self, s: &str) {
@@ -219,12 +235,15 @@ impl<'a> Lowerer<'a> {
         format!("{base}{}", self.tmp)
     }
 
+    /// The current function's return value: `Ok(..)` of its return
+    /// variables, or the bare values when it returns no `Result`.
     fn ok_returns(&self) -> String {
-        match self.returns.len() {
-            0 => "Ok(())".into(),
-            1 => format!("Ok({})", self.returns[0]),
-            _ => format!("Ok(({}))", self.returns.join(", ")),
-        }
+        let v = match self.returns.len() {
+            0 => "()".to_string(),
+            1 => self.returns[0].clone(),
+            _ => format!("({})", self.returns.join(", ")),
+        };
+        if self.in_result { format!("Ok({v})") } else { v }
     }
 
     fn function(&mut self, f: &FunctionDef) -> Result<String> {
@@ -248,7 +267,11 @@ impl<'a> Lowerer<'a> {
             sig.push_str(", ");
             sig.push_str(p);
         }
-        let _ = write!(sig, ") -> Result<{ret_ty}, Halt> {{");
+        if self.in_result {
+            let _ = write!(sig, ") -> Result<{ret_ty}, Halt> {{");
+        } else {
+            let _ = write!(sig, ") -> {ret_ty} {{");
+        }
         self.line(&sig);
         self.indent += 1;
         for r in f.returns.clone() {
@@ -346,8 +369,8 @@ impl<'a> Lowerer<'a> {
                 Ok(())
             }
             Stmt::If { cond, body, .. } => {
-                let c = self.expr(cond, 1)?;
-                self.nested(&format!("if {c} != 0 {{"), body)?;
+                let c = self.cond(cond)?;
+                self.nested(&format!("if {c} {{"), body)?;
                 self.line("}");
                 Ok(())
             }
@@ -394,7 +417,11 @@ impl<'a> Lowerer<'a> {
             }
             Stmt::Leave(_) => {
                 let ok = self.ok_returns();
-                self.line(&format!("return {ok};"));
+                if ok == "()" {
+                    self.line("return;");
+                } else {
+                    self.line(&format!("return {ok};"));
+                }
                 Ok(())
             }
             Stmt::Expr(e) => self.expr_stmt(e),
@@ -407,8 +434,8 @@ impl<'a> Lowerer<'a> {
         self.block_stmts(init)?;
         self.line("loop {");
         self.indent += 1;
-        let c = self.expr(cond, 1)?;
-        self.line(&format!("if {c} == 0 {{ break; }}"));
+        let c = self.cond(cond)?;
+        self.line(&format!("if !({c}) {{ break; }}"));
         if contains_continue(body) {
             // `continue` must still run `post`: run the body in an inner
             // loop whose value says whether the outer loop stops
@@ -437,6 +464,47 @@ impl<'a> Lowerer<'a> {
         self.indent -= 1;
         self.line("}");
         Ok(())
+    }
+
+    /// Lower a condition (`if`, `for`) to a Cairo `bool` meaning `c != 0`.
+    ///
+    /// The comparison builtins return 0 or 1 (`lt(a, b) = 1` exactly when
+    /// a < b, and so on), so `lt(a, b) != 0` is `a < b`, `eq(a, b) != 0`
+    /// is `a == b`, and `iszero(x) != 0` is `x == 0`, which for a
+    /// comparison x is the negated comparison. This skips building the
+    /// 0/1 word and testing it. Arguments are evaluated as for the call.
+    fn cond(&mut self, e: &Expr) -> Result<String> {
+        if let Expr::Call { name, args, .. } = e {
+            let n = name.name.as_str();
+            if !self.arity.contains_key(n) {
+                match (n, args.len()) {
+                    ("lt" | "gt" | "eq", 2) => {
+                        let a = self.args(args)?;
+                        let op = match n {
+                            "lt" => "<",
+                            "gt" => ">",
+                            _ => "==",
+                        };
+                        return Ok(format!("({} {op} {})", a[0], a[1]));
+                    }
+                    ("iszero", 1) => {
+                        if let Expr::Call { name: inner, args: ia, .. } = &args[0] {
+                            if !self.arity.contains_key(&inner.name)
+                                && matches!((inner.name.as_str(), ia.len()), ("lt" | "gt" | "eq", 2) | ("iszero", 1))
+                            {
+                                let c = self.cond(&args[0])?;
+                                return Ok(format!("!{c}"));
+                            }
+                        }
+                        let a = self.args(args)?;
+                        return Ok(format!("({} == 0)", a[0]));
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let c = self.expr(e, 1)?;
+        Ok(format!("({c} != 0)"))
     }
 
     /// Lower an expression whose value is used, emitting temporaries for
@@ -479,6 +547,7 @@ impl<'a> Lowerer<'a> {
     fn call_arity(&self, name: &Ident, nargs: usize) -> Result<(usize, usize)> {
         let (a, r) = match self.arity.get(&name.name) {
             Some(&ar) => ar,
+            None if name.name == crate::slots::SLOT_HASH => (2, 1),
             None => hd_yul::builtins::arity(&name.name)
                 .ok_or_else(|| anyhow::anyhow!("unknown function `{}`", name.name))?,
         };
@@ -514,7 +583,7 @@ impl<'a> Lowerer<'a> {
                 s.push_str(", ");
                 s.push_str(&x);
             }
-            s.push_str(")?");
+            s.push_str(if self.results.contains(n) { ")?" } else { ")" });
             return Ok(s);
         }
         // Builtins whose arguments are names, not values.
@@ -590,8 +659,10 @@ impl<'a> Lowerer<'a> {
             "msize" | "calldatasize" | "returndatasize" | "codesize" => ctxf(n, 0),
             "mcopy" | "calldatacopy" | "codecopy" => ctxf(n, 3),
             "datacopy" => ctxf("codecopy", 3),
-            "returndatacopy" => format!("{}?", ctxf(n, 3)),
+            "returndatacopy" => ctxf(n, 3),
             "keccak256" => ctxf(n, 2),
+            // Introduced by the slot hashing pass (crate::slots), not by solc.
+            crate::slots::SLOT_HASH => ctxf("slot_hash", 2),
             "memoryguard" => format!("rt::ctx::memoryguard({})", a(0)),
             "sload" | "tload" => env(n, 1),
             "sstore" | "tstore" => format!("rt::env::{n}(ref ctx, {}, {})", a(0), a(1)),
@@ -619,8 +690,9 @@ impl<'a> Lowerer<'a> {
                 self.line(&format!("return Err(rt::ctx::halt_return(ref ctx, {}, {}));", a(0), a(1)));
                 String::new()
             }
+            // Failing halts panic with the revert data at once (crate::halts).
             "revert" => {
-                self.line(&format!("return Err(rt::ctx::halt_revert(ref ctx, {}, {}));", a(0), a(1)));
+                self.line(&format!("rt::ctx::revert(ref ctx, {}, {});", a(0), a(1)));
                 String::new()
             }
             "selfdestruct" => {
@@ -633,7 +705,7 @@ impl<'a> Lowerer<'a> {
                 String::new()
             }
             "invalid" => {
-                self.line("return Err(Halt::Invalid);");
+                self.line("rt::ctx::invalid();");
                 String::new()
             }
             other => bail!("`{other}` is not supported by the lowering yet; see `hyperdrive check`"),

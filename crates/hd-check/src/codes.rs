@@ -7,6 +7,9 @@ use serde::Serialize;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Tier {
+    /// Not an environment difference: a note about how the contract is
+    /// compiled (for example a cost optimisation that does not apply).
+    Info,
     /// Proven equivalent, no assumptions.
     Exact,
     /// Equivalent under a recorded profile assumption.
@@ -20,6 +23,7 @@ pub enum Tier {
 impl Tier {
     pub fn as_str(self) -> &'static str {
         match self {
+            Tier::Info => "info",
             Tier::Exact => "exact",
             Tier::Mapped => "mapped",
             Tier::Divergent => "divergent",
@@ -84,7 +88,8 @@ codes! {
          (2^251 - 256): a word below 2^251 as one felt at offset 0 (one storage read or write), a \
          larger word as the tag 2^251 + high at offset 0 and low at offset 1. Assumption A-STORAGE-HASH: \
          no two reachable slots collide. This is the same kind of assumption Solidity mappings \
-         already make about keccak.";
+         already make about keccak. With slot hashing (HD0123) the reachable slots include \
+         2^255 + Poseidon(preimage) slots, separated as A-SLOT-HASH states.";
     TRANSIENT = "HD0121", Mapped,
         "transient storage is scoped by transaction hash",
         "no action needed",
@@ -97,6 +102,39 @@ codes! {
         "",
         "Starknet classes are shared between instances, so immutables cannot live in code. They \
          are written once by the constructor to a reserved storage address and read back.";
+    SLOT_HASH = "HD0123", Mapped,
+        "mapping and array slots are hashed with Poseidon instead of keccak256",
+        "no action needed; to keep keccak slots set [storage] slots = \"keccak\" in hyperdrive.toml",
+        "solc places mapping values and dynamic array data at keccak256(key . slot) (plus an offset \
+         for struct members and array elements). Where such a hash is only ever used as a storage \
+         slot, hyperdrive computes it with Poseidon over the same bytes instead (2^255 + \
+         poseidon(length, 16-byte chunks)), which saves a Starknet Keccak syscall (about 175k L2 \
+         gas) per mapping access. The pass runs only if, in the whole contract, no slot hash is \
+         returned, emitted, compared, stored as a value or passed to a call, and every storage slot \
+         is a constant or a hash plus an offset (never a slot from calldata or another outside \
+         source). Storage then holds the same values as on the EVM, at renamed slots. Assumptions: \
+         A-SLOT-HASH, neither keccak256 nor Poseidon collides on reachable slot preimages and every \
+         offset added to a slot hash stays below 2^64 (solc's layout: array lengths are capped at \
+         2^64 and indices are bounds-checked); A-SLOT-MODE, code sharing storage through \
+         delegatecall is checked at run time (a slot-mode marker in the storage owner) and an \
+         upgrade by replace_class keeps the slot mode. Tools that compute EVM slot numbers off-chain \
+         (eth_getStorageAt of a mapping entry) must use hyperdrive's slot function.";
+    SLOT_HASH_ESCAPE = "HD0124", Info,
+        "slot hashing off: a storage slot hash is used outside storage",
+        "keep mapping slots inside storage (do not return, emit, compare or store them) to save a Keccak syscall per mapping access",
+        "hyperdrive replaces keccak256 mapping and array slots by a cheaper Poseidon slot only when \
+         no slot hash can be observed: the contract would otherwise see a different value than on \
+         the EVM. This contract uses a slot hash for something other than a storage slot (shown at \
+         the location), so every slot keeps keccak256 (HD0120). This is correct, only more \
+         expensive: each mapping access costs a Starknet Keccak syscall (about 175k L2 gas).";
+    SLOT_HASH_EXTERNAL = "HD0125", Info,
+        "slot hashing off: a storage slot comes from outside the storage layout",
+        "avoid raw slot access from calldata (extsload, StorageSlot with a caller-given slot) to get Poseidon mapping slots",
+        "A storage slot computed from calldata, memory, storage values or a call can name any slot, \
+         including keccak256-derived mapping slots by their EVM numbers. hyperdrive then keeps \
+         solc's keccak256 slots for the whole contract, so such access sees the EVM's layout. \
+         This is correct, only more expensive: each mapping access costs a Starknet Keccak syscall \
+         (about 175k L2 gas).";
     LOG = "HD0130", Mapped,
         "EVM log emitted as a Starknet event",
         "indexers read topics from event keys and data from event data",

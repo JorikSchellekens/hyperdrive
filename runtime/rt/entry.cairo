@@ -32,7 +32,7 @@ pub fn finish_constructor(r: Result<(), Halt>) {
     }
 }
 
-fn revert_data(b: @bytes::Bytes) -> Array<felt252> {
+pub fn revert_data(b: @bytes::Bytes) -> Array<felt252> {
     let mut data = array!['hd_revert'];
     data.append_span(bytes::to_felts(b).span());
     data

@@ -33,6 +33,8 @@ pub struct Finding {
     /// For hardcoded addresses: the literal, and the link that resolves it.
     pub literal: Option<U256>,
     pub link: Option<String>,
+    /// What exactly happens at the location, when the code's title is generic.
+    pub detail: Option<String>,
 }
 
 impl Finding {
@@ -44,6 +46,8 @@ impl Finding {
 #[derive(Debug, Default)]
 pub struct Report {
     pub findings: Vec<Finding>,
+    /// The storage slot hashing pass's verdict (hd_lower::slots).
+    pub slots: Option<hd_lower::slots::Analysis>,
     /// Number of builtin operations translated with no assumptions.
     pub exact_ops: usize,
 }
@@ -112,8 +116,37 @@ pub fn check(object: &Object, config: &Config) -> Report {
             f.acknowledged = config.acknowledge.get(f.code.code).cloned();
         }
     }
+    let slots = match config.storage.slots {
+        config::SlotsSetting::Auto => hd_lower::slots::analyze(object),
+        config::SlotsSetting::Keccak => hd_lower::slots::analyze_off(object),
+    };
+    if let Some(f) = slot_finding(&slots) {
+        findings.push(f);
+    }
     findings.sort_by_key(|f| (std::cmp::Reverse(f.code.tier), f.loc.src.map(|s| (s.source, s.start)), f.loc.yul.0));
-    Report { findings, exact_ops: cx.exact_ops }
+    Report { findings, slots: Some(slots), exact_ops: cx.exact_ops }
+}
+
+/// HD0123 when the slot hashing pass applies, HD0124/HD0125 at the
+/// operation that keeps it off.
+fn slot_finding(a: &hd_lower::slots::Analysis) -> Option<Finding> {
+    let (code, loc, function, detail) = match (&a.blocker, a.mode) {
+        (Some(b), _) => (
+            if b.external { codes::SLOT_HASH_EXTERNAL } else { codes::SLOT_HASH_ESCAPE },
+            b.loc,
+            b.function.clone(),
+            Some(b.reason.to_string()),
+        ),
+        (None, hd_lower::slots::Mode::Poseidon) => (
+            codes::SLOT_HASH,
+            a.site_loc.unwrap_or_default(),
+            None,
+            Some(format!("{} keccak256 slot computation(s) use Poseidon", a.sites.len())),
+        ),
+        _ => return None,
+    };
+    let phase = Phase::Runtime;
+    Some(Finding { code, loc, phase, function, acknowledged: None, literal: None, link: None, detail })
 }
 
 #[derive(Default)]
@@ -145,6 +178,7 @@ impl Cx {
             acknowledged: None,
             literal: None,
             link: None,
+            detail: None,
         });
     }
 

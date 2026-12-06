@@ -39,7 +39,7 @@ fn main() {
     println!("{total} CASM felts");
     let mut v: Vec<_> = by.into_iter().collect();
     v.sort_by(|a, b| b.1.cmp(&a.1));
-    for (k, c) in v.iter().take(25) { println!("{c:7} {:5.1}%  {k}", 100.0 * *c as f64 / total as f64); }
+    for (k, c) in v.iter().take(std::env::var("TOP").ok().and_then(|t| t.parse().ok()).unwrap_or(25)) { println!("{c:7} {:5.1}%  {k}", 100.0 * *c as f64 / total as f64); }
     let mut v: Vec<_> = lf.into_iter().collect();
     v.sort_by(|a, b| b.1.1.cmp(&a.1.1));
     for (k, (n, c)) in v.iter().take(25) { println!("  {c:7} felts {n:6}x  {k}"); }

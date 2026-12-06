@@ -711,12 +711,22 @@ impl Engine<'_> {
     fn compare_storage(&mut self) -> Result<()> {
         self.compare_balances()?;
         let Some(e) = self.evm.as_ref() else { return Ok(()) };
+        // `bench` builds carry no slot trace (it would change what is
+        // priced), so Poseidon slots cannot be mapped back: `hyperdrive
+        // test` and `diff` compare storage for those contracts.
+        if self.bench && self.built.any_poseidon {
+            return Ok(());
+        }
+        // Poseidon storage slots (HD0123) are compared at the slot the EVM
+        // computed with keccak256, renamed (crate::slotmap).
+        let map = crate::slotmap::SlotMap::new(&self.chain.slot_trace)?;
         for i in &self.instances {
             let Some(ea) = i.evm else { continue };
             for slot in e.storage_slots(ea) {
                 self.stats.slots += 1;
                 let want = e.sload(ea, slot)?;
-                let got = self.chain.sload(i.sn, slot)?;
+                let sn_slot = map.starknet_slot(U256::from_be_bytes(slot)).to_be_bytes::<32>();
+                let got = self.chain.sload(i.sn, sn_slot)?;
                 if want != got {
                     self.stats.mismatches += 1;
                     ui::out(&format!(
@@ -738,7 +748,7 @@ impl Engine<'_> {
 pub fn execute(file: &Path, opts: &Options, args: &RunArgs) -> Result<Stats> {
     let steps = crate::validate::parse(args.steps, args.ctor_args)?;
     // `quiet` runs (test, bench) only read the in-memory project.
-    let built = pipeline::lower_to(file, opts, true, true, !args.quiet)?;
+    let built = pipeline::lower_to(file, opts, true, true, !args.quiet, args.diff && !args.bench)?;
     let abis = built
         .contracts
         .iter()

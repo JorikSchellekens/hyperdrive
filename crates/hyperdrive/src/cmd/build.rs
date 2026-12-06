@@ -174,15 +174,20 @@ fn build_fitting(file: &Path, opts: &Options) -> Result<(pipeline::Built, hd_cai
     let lower_quiet = |unit: &crate::project::Unit| {
         let was = ui::is_quiet();
         ui::set_quiet(true);
-        let b = pipeline::lower_unit(unit.clone(), false, false, true);
+        let b = pipeline::lower_unit(unit.clone(), false, false, true, false);
         ui::set_quiet(was);
         b
     };
-    let b = pipeline::lower_unit(unit.clone(), false, false, true)?;
+    let b = pipeline::lower_unit(unit.clone(), false, false, true, false)?;
     let path = |b: &pipeline::Built, ident: &str| format!("hd_out::{}::{ident}", b.lowered.module);
     let ident = b.lowered.name.replace('$', "_S");
     let art = class1(&b.project, &b.corelib, &path(&b, &ident))?;
     if art.casm_len <= LIMIT {
+        return Ok((b, art));
+    }
+    // Measuring only: keep the class whole to see its unsplit size.
+    if std::env::var_os("HD_NO_SPLIT").is_some() {
+        ui::hint(&format!("{ident} is {} CASM felts unsplit (HD_NO_SPLIT)", art.casm_len));
         return Ok((b, art));
     }
     let Some(runtime) = b.unit.yul.runtime() else { return Ok((b, art)) };
@@ -254,11 +259,32 @@ pub(crate) fn assumptions_md(b: &pipeline::Built) -> String {
         "The compiled class behaves like solc's Yul for `{}` (excluding gas) under these assumptions.\n",
         b.unit.contract.name
     );
-    let _ = writeln!(s, "- A-STORAGE-HASH: hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120) and keccak256 cache keys.");
+    let _ = writeln!(s, "- A-STORAGE-HASH: hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123).");
     let _ = writeln!(
         s,
         "- A-ALIAS: contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
     );
+    use hd_lower::slots::Mode;
+    match b.slots.mode {
+        Mode::Poseidon => {
+            let _ = writeln!(
+                s,
+                "- A-SLOT-HASH: {} keccak256 storage slot computation(s) use Poseidon (HD0123): neither keccak256 nor rt::ctx::slot_hash collides on reachable slot preimages, no constant slot of the contract lies within 2^64 slots above a hashed slot, and offsets added to a hashed slot stay below 2^64 (solc's layout: array lengths capped at 2^64, bounds-checked indices). Proved under it: SlotsProof.slot_hashing_preserves_storage. Storage holds the EVM's words at renamed slots, so off-chain tools that compute a mapping entry's EVM slot number must use hyperdrive's slot function.",
+                b.slots.sites.len()
+            );
+        }
+        Mode::Keccak => {
+            let _ = writeln!(s, "- Storage slots: solc's keccak256 slots, as on the EVM (slot mode `keccak`).");
+        }
+        Mode::Neutral => {}
+    }
+    if b.slots.mode != Mode::Neutral {
+        let _ = writeln!(
+            s,
+            "- A-SLOT-MODE: code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `{}` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it).",
+            b.slots.mode.as_str()
+        );
+    }
     let plan = std::fs::read_to_string(pipeline::split_path(&b.unit)).ok().and_then(|t| hd_lower::split::Plan::from_json(&t));
     if plan.as_ref().is_some_and(|p| p.is_split()) {
         let _ = writeln!(

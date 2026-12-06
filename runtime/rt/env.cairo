@@ -76,6 +76,47 @@ pub fn sstore(ref ctx: Ctx, s: u256, v: u256) {
     write_slot(0, s, v)
 }
 
+// ---- slot-mode marker (HD0123) -----------------------------------------
+//
+// Code compiled with Poseidon slots (hd-lower's slot hashing pass) and code
+// with solc's keccak256 slots must never share storage: the same mapping
+// entry would live at two places. Code that hashes slots in either mode
+// records its mode (1 keccak, 2 poseidon) in its storage when constructed,
+// and checks it in every delegatecall frame (where it runs on another
+// contract's storage). Code without hashed slots (a plain ERC-1967 proxy)
+// neither records nor checks: it is compatible with both.
+
+const NS_SLOT_MODE: felt252 = 'hd.slotmode';
+
+/// Constructor: this storage is used by code of slot mode `mode`.
+#[inline(never)]
+pub fn slot_mode_init(mode: u8) {
+    write_slot(NS_SLOT_MODE, 0, mode.into())
+}
+
+/// Delegatecall frame of code of slot mode `mode`: record the mode if the
+/// storage has none yet, revert with Error("hyperdrive: storage slot mode
+/// mismatch") if it has another.
+#[inline(never)]
+pub fn slot_mode_check(mode: u8) {
+    let cur = read_slot(NS_SLOT_MODE, 0);
+    if cur == mode.into() {
+        return;
+    }
+    if cur == 0 {
+        write_slot(NS_SLOT_MODE, 0, mode.into());
+        return;
+    }
+    // ['hd_revert', len, chunks...] of the ABI encoding of the Error(string).
+    core::panics::panic(
+        array![
+            'hd_revert', 132, 0x8c379a0000000000000000000000000, 0x0, 0x20000000000000000000000000, 0x0,
+            0x26687970657264726976653a20, 0x73746f7261676520736c6f74206d6f64, 0x65206d69736d61746368000000000000,
+            0x0, 0x0,
+        ],
+    )
+}
+
 // ---- transient storage (HD0121): keyed by transaction hash --------------
 
 fn tx_ns() -> felt252 {

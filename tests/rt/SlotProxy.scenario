@@ -1,0 +1,21 @@
+# A slot-mode neutral ERC-1967 proxy in front of an implementation with
+# ERC-7201 namespaced storage and Poseidon mapping slots (HD0123): the first
+# delegatecall records the proxy storage's slot mode, and every slot revm
+# touched is compared at its renamed place.
+deploy Members() as impl
+deploy Proxy(impl) as proxy
+proxy.initialize("club")
+proxy.initialize("again")            # initialized
+proxy.join(10)
+bob: proxy.join(5)
+proxy.join(1)
+bob: proxy.vote(alice, 3)
+bob: proxy.vote(alice, 9)            # too heavy
+proxy.sharesOf(alice)
+proxy.votesOf(alice, bob)
+proxy.info()
+deploy Members() as impl2
+proxy.upgradeTo(impl2)
+carol: proxy.join(2)
+proxy.info()
+impl.info()                          # the implementation's own storage is untouched

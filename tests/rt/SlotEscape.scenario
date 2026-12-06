@@ -1,0 +1,5 @@
+# The returned slot hash keeps keccak256 slots (note HD0124).
+deploy SlotEscape()
+bump(bob)
+bump(bob)
+counts(bob)
