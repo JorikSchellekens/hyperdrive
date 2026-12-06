@@ -81,9 +81,10 @@ for Cairo 4.0.1 on the same runner):
 
 | Call | hyperdrive | Native Cairo |
 |---|---:|---:|
-| ERC20 `transfer` | 1.55M | 0.58M |
-| ERC20 `approve` | 1.14M | 0.33M |
-| ERC20 `balanceOf` | 0.42M | 0.19M |
+| ERC20 `transfer` | 1.20M | 0.58M |
+| ERC20 `approve` | 0.73M | 0.33M |
+| ERC20 `balanceOf` | 0.32M | 0.19M |
+| ERC721 `transferFrom` | 1.86M | 1.98M |
 
 Run `hyperdrive bench examples` to price every call in your own scenarios.
 Ongoing work on cost and class size is tracked in [SPEC.md](SPEC.md) (M10).

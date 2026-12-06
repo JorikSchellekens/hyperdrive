@@ -733,7 +733,7 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       2.45M L2 gas, from 12.4M (target 2.5M; native Cairo 528k): table
       shifts, chunk-wise keccak input and memory copies, one felt per
       storage word, and a per-frame keccak cache.
-- [ ] M10 performant in general (agreed 2026-12-06):
+- [x] M10 performant in general (agreed 2026-12-06):
       [x] (a) native baselines: Cairo ERC721, ERC4626 and Governor in
       `hyperdrive bench` next to the ERC20, so each contract kind has a
       native-vs-compiled ratio. Done: OpenZeppelin Contracts for Cairo

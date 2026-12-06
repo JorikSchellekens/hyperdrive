@@ -202,6 +202,7 @@ fn build_fitting(file: &Path, opts: &Options) -> Result<(pipeline::Built, hd_cai
     let b = pipeline::lower_unit(unit.clone(), false, false, true, false)?;
     let path = |b: &pipeline::Built, ident: &str| format!("hd_out::{}::{ident}", b.lowered.module);
     let ident = b.lowered.name.replace('$', "_S");
+    remove_stale_parts(&b.out_dir, &ident);
     let art = class1(&b.project, &b.corelib, &path(&b, &ident))?;
     if art.casm_len <= LIMIT {
         return Ok((b, art));
@@ -365,4 +366,48 @@ pub(crate) fn classes(project: &hd_cairo::Project, corelib: &Path, paths: &[Stri
 
 fn class1(project: &hd_cairo::Project, corelib: &Path, path: &str) -> Result<hd_cairo::ContractArtifacts> {
     Ok(classes(project, corelib, &[path.to_string()])?.remove(0))
+}
+
+/// Part classes (`<ident>_Ctor`, `<ident>_P<n>`) from an earlier build: the
+/// contract may no longer split, or split differently, and `bench` and
+/// `deploy` read every class file in `out/<Contract>/`.
+fn remove_stale_parts(out_dir: &Path, ident: &str) {
+    let Ok(entries) = std::fs::read_dir(out_dir) else { return };
+    for e in entries.flatten() {
+        let file = e.file_name().to_string_lossy().into_owned();
+        let Some(stem) = file.strip_suffix(".compiled_contract_class.json").or_else(|| file.strip_suffix(".contract_class.json")) else {
+            continue;
+        };
+        let Some(part) = stem.strip_prefix(ident).and_then(|r| r.strip_prefix('_')) else { continue };
+        let is_part = part == "Ctor" || part.strip_prefix('P').is_some_and(|n| !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()));
+        if is_part {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
+}
+
+#[cfg(test)]
+mod stale_parts_tests {
+    #[test]
+    fn removes_only_part_classes_of_the_contract() {
+        let dir = std::env::temp_dir().join(format!("hd_stale_parts_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let files = [
+            "Nft_Ctor.contract_class.json",
+            "Nft_P1.compiled_contract_class.json",
+            "Nft_P12.contract_class.json",
+            "Nft.contract_class.json",
+            "Nft_Px.contract_class.json",
+            "NftX_P1.contract_class.json",
+            "HdAbi.contract_class.json",
+        ];
+        for f in files {
+            std::fs::write(dir.join(f), "{}").unwrap();
+        }
+        super::remove_stale_parts(&dir, "Nft");
+        let mut left: Vec<String> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+        left.sort();
+        assert_eq!(left, ["HdAbi.contract_class.json", "Nft.contract_class.json", "NftX_P1.contract_class.json", "Nft_Px.contract_class.json"]);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }
