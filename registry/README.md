@@ -3,7 +3,8 @@
 Verified Starknet equivalents of Ethereum contracts (SPEC.md, M12).
 
 ```
-catalog.toml          the contracts the registry tracks (git-tracked, edit by hand or `hdreg add`)
+catalog.toml          the contracts the registry tracks (git-tracked, edit by hand or `hdreg add`);
+                      also the compile survey's list (entries with [contract.survey])
 configs/<slug>.toml   hyperdrive.toml per contract, generated from the catalog by `hdreg sync`
 scenarios/<slug>.scenario   optional differential test (calls, run on Cairo and revm; gives gas)
 state/<network>.json  what `hdreg deploy` / `hdreg attest` did on a network (git-tracked; devnet ignored)
@@ -23,12 +24,73 @@ H=./target/debug/hdreg
 $H add 0x6982508145454Ce325dDbE47a25d4ec3d2311933 --protocol Pepe --kind token
 $H sync --all                    # Sourcify -> check -> build (+ scenario); registry/out/<slug>/result.json
 $H status                        # one table: what builds, what is deployed, what needs attention
+$H plan --network sepolia --account me          # fee estimates per contract and the total; sends nothing
 $H registry --network sepolia --account me      # once per network: HdAttestations, owned by `me`
 $H deploy wld --network sepolia --account me    # skips what the network already runs
 $H attest wld --network sepolia --account me    # rebuild, compare with the chain, record on-chain
 $H feature wld --network sepolia --account me   # owner curation (also: revoke --reason)
 $H site                          # registry/site/data per SCHEMA.md
 $H publish --dry-run             # site data, `uv run registry/site/build.py`, rsync to $HDREG_REMOTE
+```
+
+## Constructor arguments and initializers
+
+`hdreg deploy` passes the catalog's `args` to `hyperdrive deploy --args`
+and its `init` to `--init`. In both, `$deployer` is the deploying
+account: hyperdrive replaces it with the account's Starknet address and
+maps that to the EVM address the contract sees as `msg.sender`, so an
+owner or admin set to `$deployer` can administer the deployment.
+
+`init` is one call (`initialize($deployer, ...)`) that `hyperdrive deploy`
+sends in the same transaction as the deployment (a multicall: the UDC
+deployment, then the call). It is for implementations behind a proxy
+whose constructor disables or skips initialization: deployed alone they
+are unusable until initialized, and initializing in a later transaction
+would let anyone take them first. The fee plan (`hdreg plan`, or
+`hyperdrive deploy --dry-run`) estimates the declarations and the
+deployment with its init call as one sequence, so an init that reverts
+shows up there.
+
+```sh
+hyperdrive deploy src/Token.sol --network devnet --account devnet \
+  --args '"Token", "TOK", $deployer' --init 'initialize($deployer)'
+```
+
+`$<slug>` (for example `$layerzero-endpoint-v2`) is another catalog
+contract: `hdreg deploy` replaces it with that contract's Starknet address
+on the network, deploying it first when it is not there yet. Use it when
+a constructor calls the contract it is given (Stargate reads its
+endpoint's `eid()`, MetaMorpho its asset's `decimals()`). `hdreg plan`
+estimates with a placeholder address for a reference that is not deployed
+yet; such a constructor's call then fails the estimate, and the plan says
+so. Addresses inside arrays and tuples (`[$deployer]`, `($deployer, 5)`)
+are resolved too.
+
+A contract whose constructor creates others (`new SenderCreator()` in the
+EntryPoint, `new BlockedMessageLib()` in EndpointV2, `new USDeSilo()` in
+sUSDe, `new LPToken()` in Stargate) deploys with them: `hyperdrive
+deploy` builds each created contract, declares its class and registers it
+in HdRegistry under `selector(name)` in the deployment's transaction
+(registering needs the registry admin's account). A created contract's
+own divergences need acknowledging in the parent's entry too.
+
+`undeployable = "<why>"` marks a contract that builds but whose
+constructor needs contracts the registry does not have (Maker's Vat for
+sDAI, for example). `hdreg deploy` and `hdreg plan` skip it and say why;
+the site still shows its check and build.
+
+Implementations behind a proxy whose constructor calls
+`_disableInitializers()` deploy and answer view calls, but `init` cannot
+initialize them (the implementation refuses on purpose); they are usable
+only behind a proxy, which the registry does not deploy yet. Their notes
+say so.
+
+## Testing on a local devnet
+
+```sh
+~/.hyperdrive/bin/starknet-devnet --seed 0 --port 5090 &   # the one `hyperdrive doctor` installs
+export HD_NETWORKS_FILE=/tmp/hd-devnet-networks.toml   # keep the devnet's registry out of ~/.hyperdrive
+$H deploy --all --network http://127.0.0.1:5090/rpc --account devnet
 ```
 
 Accounts are hyperdrive's: an sncast account name (from

@@ -1,0 +1,8 @@
+# EthenaUSDe: the compile survey's smoke calls (Cairo and revm compared call by call).
+deploy alice
+
+setMinter(bob)
+bob: mint(carol, 1000)
+carol: transfer(dave, 400)
+balanceOf(dave)
+dave: mint(dave, 1)

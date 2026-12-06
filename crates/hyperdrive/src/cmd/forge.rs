@@ -184,7 +184,7 @@ struct Prepared {
 }
 
 /// Every deployable contract `start` creates, transitively.
-fn closure(unit: &Unit, start: &[hd_solc::Contract]) -> Result<Vec<Unit>> {
+pub(crate) fn closure(unit: &Unit, start: &[hd_solc::Contract]) -> Result<Vec<Unit>> {
     let mut out: Vec<Unit> = Vec::new();
     let mut todo: Vec<hd_solc::Contract> = start.to_vec();
     while let Some(c) = todo.pop() {

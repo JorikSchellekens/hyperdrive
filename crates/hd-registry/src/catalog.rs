@@ -45,8 +45,19 @@ pub struct Entry {
     #[serde(default)]
     pub notes: String,
     /// Constructor arguments for `hdreg deploy`, in Solidity syntax.
+    /// `$deployer` stands for the deploying account (resolved by
+    /// `hyperdrive deploy`).
     #[serde(default)]
     pub args: String,
+    /// A call made right after the constructor, in the same transaction
+    /// (`initialize(...)` for an implementation behind a proxy), in
+    /// Solidity syntax; `$deployer` as in `args`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub init: String,
+    /// Why the build cannot be deployed usefully on its own (a constructor
+    /// that calls contracts the registry lacks); `hdreg deploy` skips it.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub undeployable: String,
     /// Build with this solc instead of the deployed one (solc's IR pipeline
     /// is incomplete before 0.8.13). Such a build never verifies.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -60,6 +71,29 @@ pub struct Entry {
     /// More hyperdrive.toml (links, split, storage), appended verbatim.
     #[serde(default)]
     pub config: String,
+    /// The compile survey's view of this contract (scripts/survey/survey.py
+    /// reads the catalog); absent for contracts outside the survey.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub survey: Option<Survey>,
+}
+
+/// `[contract.survey]`: what scripts/survey/survey.py needs beyond the
+/// catalog's own fields. Its smoke calls are the contract's scenario
+/// (registry/scenarios/<slug>.scenario).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Survey {
+    /// The survey's name for the contract (scripts/survey/results/<name>.json).
+    pub name: String,
+    /// The main contract's name in its sources.
+    pub contract: String,
+    /// The solc version Sourcify reports for the deployment.
+    pub solc: String,
+    /// Why the survey includes it.
+    #[serde(default)]
+    pub why: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub notes: String,
 }
 
 fn mainnet() -> u64 {
@@ -117,6 +151,16 @@ impl Catalog {
                 toml::from_str::<toml::Table>(&e.config).with_context(|| format!("{}: `config` is not TOML", e.slug))?;
             }
         }
+        for e in &self.contracts {
+            for r in references(&e.args).into_iter().chain(references(&e.init)) {
+                if r == e.slug {
+                    bail!("{}: `${r}` refers to the contract itself", e.slug);
+                }
+                if !self.contracts.iter().any(|x| x.slug == r) {
+                    bail!("{}: `${r}` is not a contract in the catalog (use `$deployer` or a slug)", e.slug);
+                }
+            }
+        }
         Ok(())
     }
 
@@ -164,6 +208,12 @@ pub fn block(e: &Entry) -> String {
     if !e.args.is_empty() {
         let _ = writeln!(s, "args = {}", toml_str(&e.args));
     }
+    if !e.init.is_empty() {
+        let _ = writeln!(s, "init = {}", toml_str(&e.init));
+    }
+    if !e.undeployable.is_empty() {
+        let _ = writeln!(s, "undeployable = {}", toml_str(&e.undeployable));
+    }
     if !e.acknowledge.is_empty() {
         s.push_str("[contract.acknowledge]\n");
         for (k, v) in &e.acknowledge {
@@ -171,6 +221,47 @@ pub fn block(e: &Entry) -> String {
         }
     }
     s
+}
+
+/// `$deployer` in `args` and `init`: resolved by `hyperdrive deploy`.
+pub const DEPLOYER: &str = "deployer";
+
+/// The `$<slug>` references in `args` or `init` (other catalog contracts,
+/// by their deployment on the network), in order, without `$deployer`.
+pub fn references(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = text;
+    while let Some(i) = rest.find('$') {
+        let tail = &rest[i + 1..];
+        let n = tail.find(|c: char| !(c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')).unwrap_or(tail.len());
+        let name = &tail[..n];
+        if !name.is_empty() && name != DEPLOYER && !out.iter().any(|x| x == name) {
+            out.push(name.to_string());
+        }
+        rest = &tail[n..];
+    }
+    out
+}
+
+/// `text` with each `$<slug>` in `map` replaced by its value.
+pub fn substitute(text: &str, map: &BTreeMap<String, String>) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(i) = rest.find('$') {
+        out.push_str(&rest[..i]);
+        let tail = &rest[i + 1..];
+        let n = tail.find(|c: char| !(c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')).unwrap_or(tail.len());
+        match map.get(&tail[..n]) {
+            Some(v) => out.push_str(v),
+            None => {
+                out.push('$');
+                out.push_str(&tail[..n]);
+            }
+        }
+        rest = &tail[n..];
+    }
+    out.push_str(rest);
+    out
 }
 
 /// `PoolManager` -> `pool-manager`; `ERC20Votes` -> `erc20-votes`.
@@ -210,10 +301,13 @@ mod tests {
             featured: true,
             notes: String::new(),
             args: String::new(),
+            init: String::new(),
+            undeployable: String::new(),
             solc: None,
             headline: None,
             acknowledge: BTreeMap::from([("HD0151".into(), "deadlines in \"seconds\"".into())]),
             config: String::new(),
+            survey: None,
         }
     }
 
@@ -246,6 +340,26 @@ mod tests {
         c.contracts[1].slug = "ok".into();
         c.contracts[1].address = "0x12".into();
         assert!(c.validate().is_err());
+    }
+
+    #[test]
+    fn references_and_substitution() {
+        let args = "\"USDC LP\", $deployer, [$layerzero-endpoint-v2, $1inch-router], $layerzero-endpoint-v2";
+        assert_eq!(references(args), vec!["layerzero-endpoint-v2", "1inch-router"]);
+        let map = BTreeMap::from([("layerzero-endpoint-v2".to_string(), "0x0abc".to_string())]);
+        assert_eq!(substitute(args, &map), "\"USDC LP\", $deployer, [0x0abc, $1inch-router], 0x0abc");
+        assert!(references("1000, $deployer").is_empty());
+    }
+
+    #[test]
+    fn validates_references() {
+        let mut c = Catalog { contracts: vec![entry()] };
+        c.contracts[0].args = "$nope".into();
+        assert!(c.validate().is_err(), "unknown slug");
+        c.contracts[0].args = "$permit2".into();
+        assert!(c.validate().is_err(), "itself");
+        c.contracts[0].args = "$deployer".into();
+        c.validate().unwrap();
     }
 
     #[test]

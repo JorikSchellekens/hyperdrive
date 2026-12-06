@@ -13,6 +13,7 @@
 //! to hdreg, else on PATH); it holds no keys: accounts are hyperdrive's
 //! (sncast accounts files, keystores, devnet).
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -115,6 +116,20 @@ enum Cmd {
         /// Estimate the fees (`hyperdrive deploy --dry-run`); send nothing.
         #[arg(long)]
         dry_run: bool,
+    },
+    /// Estimate what deploying costs: per contract, the declarations and the
+    /// deployment (with its init call), from fee estimates only; sends nothing.
+    #[command(after_help = "Example:\n  hdreg plan --network sepolia --account me      every built contract (or name one)")]
+    Plan {
+        /// A contract's slug (default: every contract).
+        slug: Option<String>,
+        #[arg(long, default_value = "sepolia")]
+        network: String,
+        #[command(flatten)]
+        acct: Acct,
+        /// Also write the plan as JSON here.
+        #[arg(long, value_name = "FILE")]
+        json: Option<PathBuf>,
     },
     /// Deploy the attestation registry (HdAttestations) on a network, once; the account owns it.
     Registry {
@@ -235,9 +250,14 @@ fn run(cli: Cli) -> Result<bool> {
             let c = load()?;
             let mut ok = true;
             for e in c.select(which.slug.as_deref(), which.all)? {
-                ok &= deploy(&reg, e, &network, &acct, dry_run)?;
+                ok &= deploy(&reg, &c, e, &network, &acct, dry_run, &mut Vec::new())?;
             }
             Ok(ok)
+        }
+        Cmd::Plan { slug, network, acct, json } => {
+            let c = load()?;
+            let sel = c.select(slug.as_deref(), slug.is_none())?;
+            plan(&reg, &c, &sel, &network, &acct, json.as_deref())
         }
         Cmd::Registry { network, acct } => registry(&reg, &network, &acct),
         Cmd::Attest { which, network, acct } => {
@@ -376,10 +396,13 @@ fn add(path: &Path, address: &str, chain: u64, slug: Option<String>, name: Optio
         featured: false,
         notes,
         args: String::new(),
+        init: String::new(),
+        undeployable: String::new(),
         solc: None,
         headline: None,
         acknowledge: Default::default(),
         config: String::new(),
+        survey: None,
     };
     let mut text = std::fs::read_to_string(path).unwrap_or_else(|_| "# hyperdrive registry catalog: see crates/hd-registry (hdreg).\n".into());
     text.push_str(&catalog::block(&e));
@@ -481,16 +504,76 @@ fn on_chain_match(reg: &Path, e: &Entry, address: &str, network: &str) -> Result
     Ok(hyperdrive_json(&a)?.1)
 }
 
-fn deploy(reg: &Path, e: &Entry, network: &str, acct: &Acct, dry_run: bool) -> Result<bool> {
+/// `hyperdrive deploy` for a synced contract: its arguments, the project
+/// directory and the contract name. In the catalog's `args` and `init`,
+/// `$<slug>` references become the Starknet addresses in `refs`;
+/// `$deployer` passes through (hyperdrive resolves it).
+fn deploy_command(reg: &Path, e: &Entry, r: &SyncResult, network: &str, acct: &Acct, refs: &BTreeMap<String, String>) -> Result<(Vec<String>, PathBuf, String)> {
+    let target = r.verify.pointer("/ethereum/compilation_target").and_then(Value::as_str).unwrap_or_default();
+    let (path, name) = target.rsplit_once(':').context("no compilation target")?;
+    let work = std::path::absolute(work_dir(reg, &e.slug))?;
+    let sol = work.join(sourcify::source_path(path)?);
+    let solc = r.verify.pointer("/build/solc").and_then(Value::as_str).unwrap_or_default().to_string();
+    let mut a = vec!["--solc".into(), solc, "deploy".into(), sol.display().to_string(), "-c".into(), name.into(), "--network".into(), network.into()];
+    if !e.args.is_empty() {
+        a.extend(["--args".into(), catalog::substitute(&e.args, refs)]);
+    }
+    if !e.init.is_empty() {
+        a.extend(["--init".into(), catalog::substitute(&e.init, refs)]);
+    }
+    a.extend(acct.args());
+    Ok((a, work, name.to_string()))
+}
+
+/// Where an EVM address stands in for a `$<slug>` that is not deployed, in a dry run.
+const NOT_DEPLOYED: &str = "0x00000000000000000000000000000000000000de";
+
+/// The Starknet addresses of the contracts `e` refers to (`$<slug>` in
+/// `args` and `init`). A real deployment deploys them first; a dry run
+/// puts NOT_DEPLOYED in their place (their calls then fail the estimate).
+fn resolve_refs(reg: &Path, c: &Catalog, e: &Entry, network: &str, acct: &Acct, dry_run: bool, stack: &mut Vec<String>) -> Result<BTreeMap<String, String>> {
+    let mut map = BTreeMap::new();
+    for r in catalog::references(&e.args).into_iter().chain(catalog::references(&e.init)) {
+        if stack.contains(&r) {
+            bail!("{}: `${r}` refers back to a contract being deployed ({})", e.slug, stack.join(" -> "));
+        }
+        let have = NetworkState::load(reg, network)?.contracts.get(&r).map(|d| d.address.clone());
+        let addr = match have {
+            Some(a) => a,
+            None if dry_run => {
+                eprintln!("  `${r}` is not deployed on {network}: the estimate uses {NOT_DEPLOYED} in its place");
+                NOT_DEPLOYED.to_string()
+            }
+            None => {
+                eprintln!("  {} needs `{r}`: deploying it first", e.slug);
+                stack.push(e.slug.clone());
+                let ok = deploy(reg, c, c.get(&r)?, network, acct, false, stack)?;
+                stack.pop();
+                let st = NetworkState::load(reg, network)?;
+                match st.contracts.get(&r) {
+                    Some(d) if ok => d.address.clone(),
+                    _ => bail!("{}: needs `{r}`, which did not deploy", e.slug),
+                }
+            }
+        };
+        map.insert(r, addr);
+    }
+    Ok(map)
+}
+
+fn deploy(reg: &Path, c: &Catalog, e: &Entry, network: &str, acct: &Acct, dry_run: bool, stack: &mut Vec<String>) -> Result<bool> {
     eprintln!("\n== deploy {} to {network}", e.slug);
     let Some(r) = SyncResult::load(reg, &e.slug) else { bail!("{}: run `hdreg sync {}` first", e.slug, e.slug) };
     if let Some(f) = r.failure() {
         println!("{:<28} skipped: {f}", e.slug);
         return Ok(false);
     }
+    if !e.undeployable.is_empty() {
+        println!("{:<28} skipped: not deployable on its own: {}", e.slug, e.undeployable);
+        return Ok(true);
+    }
     let main = r.main_class().context("no main class in the result")?.to_string();
-    let mut st = NetworkState::load(reg, network)?;
-    if let Some(d) = st.contracts.get(&e.slug)
+    if let Some(d) = NetworkState::load(reg, network)?.contracts.get(&e.slug)
         && d.class_hash == main
     {
         let v = on_chain_match(reg, e, &d.address, network)?;
@@ -500,16 +583,10 @@ fn deploy(reg: &Path, e: &Entry, network: &str, acct: &Acct, dry_run: bool) -> R
         }
         eprintln!("  recorded deployment {} does not run this build ({}); deploying again", d.address, v["message"].as_str().unwrap_or(""));
     }
-    let target = r.verify.pointer("/ethereum/compilation_target").and_then(Value::as_str).unwrap_or_default();
-    let (path, name) = target.rsplit_once(':').context("no compilation target")?;
-    let work = std::path::absolute(work_dir(reg, &e.slug))?;
-    let sol = work.join(sourcify::source_path(path)?);
-    let solc = r.verify.pointer("/build/solc").and_then(Value::as_str).unwrap_or_default().to_string();
-    let mut a = vec!["--solc".into(), solc, "deploy".into(), sol.display().to_string(), "-c".into(), name.into(), "--network".into(), network.into()];
-    if !e.args.is_empty() {
-        a.extend(["--args".into(), e.args.clone()]);
-    }
-    a.extend(acct.args());
+    let refs = resolve_refs(reg, c, e, network, acct, dry_run, stack)?;
+    let mut st = NetworkState::load(reg, network)?;
+    let (mut a, work, name) = deploy_command(reg, e, &r, network, acct, &refs)?;
+    let name = name.as_str();
     if dry_run {
         a.push("--dry-run".into());
         return Ok(hyperdrive(&a)?.status.success());
@@ -554,6 +631,116 @@ fn deploy(reg: &Path, e: &Entry, network: &str, acct: &Acct, dry_run: bool) -> R
     st.contracts.insert(e.slug.clone(), d);
     st.save(reg)?;
     Ok(matched)
+}
+
+// ---------------------------------------------------------------- plan
+
+/// FRI (10^-18 STRK) as STRK with 4 decimals.
+fn strk(fri: u128) -> String {
+    let r = (fri + 50_000_000_000_000) / 100_000_000_000_000; // ten-thousandths of a STRK, rounded
+    format!("{}.{:04}", r / 10_000, r % 10_000)
+}
+
+/// One contract's line of the plan, from `hyperdrive deploy --dry-run --json`.
+#[derive(Default)]
+struct PlanRow {
+    slug: String,
+    /// Classes to declare / already declared.
+    declare_new: usize,
+    declared: usize,
+    declare_fee: Option<u128>,
+    deploy_fee: Option<u128>,
+    /// Once-per-network steps this run would take (registry, precompiles).
+    network_fee: Option<u128>,
+    note: String,
+}
+
+fn plan(reg: &Path, c: &Catalog, entries: &[&Entry], network: &str, acct: &Acct, json_out: Option<&Path>) -> Result<bool> {
+    let mut rows = Vec::new();
+    for e in entries {
+        let mut row = PlanRow { slug: e.slug.clone(), ..Default::default() };
+        let Some(r) = SyncResult::load(reg, &e.slug) else {
+            row.note = "not synced: hdreg sync".into();
+            rows.push(row);
+            continue;
+        };
+        if let Some(f) = r.failure() {
+            row.note = format!("does not build: {}", f.lines().next().unwrap_or_default().chars().take(60).collect::<String>());
+            rows.push(row);
+            continue;
+        }
+        if !e.undeployable.is_empty() {
+            row.note = format!("not deployable on its own: {}", e.undeployable);
+            rows.push(row);
+            continue;
+        }
+        eprintln!("\n== plan {} on {network}", e.slug);
+        let refs = resolve_refs(reg, c, e, network, acct, true, &mut Vec::new())?;
+        let (mut a, _, _) = deploy_command(reg, e, &r, network, acct, &refs)?;
+        a.extend(["--dry-run".into(), "--json".into()]);
+        let (_, v) = hyperdrive_json(&a)?;
+        let Some(steps) = v["steps"].as_array() else {
+            row.note = "hyperdrive deploy --dry-run failed (see its output)".into();
+            rows.push(row);
+            continue;
+        };
+        let fee = |s: &Value| s["fee"].as_str().and_then(|f| f.parse::<u128>().ok());
+        let sum = |it: &mut dyn Iterator<Item = &Value>| -> Option<u128> { it.map(fee).sum::<Option<u128>>() };
+        let contract: Vec<&Value> = steps.iter().filter(|s| s["scope"] == "contract").collect();
+        let decl: Vec<&Value> = contract.iter().copied().filter(|s| s["step"] == "declare").collect();
+        row.declared = decl.iter().filter(|s| s["status"] == "already declared").count();
+        row.declare_new = decl.len() - row.declared;
+        row.declare_fee = sum(&mut decl.iter().copied());
+        row.deploy_fee = sum(&mut contract.iter().copied().filter(|s| s["step"] != "declare"));
+        row.network_fee = sum(&mut steps.iter().filter(|s| s["scope"] == "network"));
+        let failed: Vec<String> = steps.iter().filter(|s| fee(s).is_none()).map(|s| format!("{} {}: {}", s["step"].as_str().unwrap_or(""), s["label"].as_str().unwrap_or(""), s["status"].as_str().unwrap_or(""))).collect();
+        row.note = failed.join("; ").chars().take(120).collect();
+        // A constructor that calls a contract not deployed yet reverts in
+        // the estimate: say which, since deploying it first fixes that.
+        let missing: Vec<&str> = refs.iter().filter(|(_, a)| a.as_str() == NOT_DEPLOYED).map(|(s, _)| s.as_str()).collect();
+        if !failed.is_empty() && !missing.is_empty() {
+            row.note = format!("deploy estimated after {} is deployed (its constructor calls it); {}", missing.join(", "), row.note);
+        }
+        if !e.init.is_empty() && row.note.is_empty() {
+            row.note = format!("deploy includes {}", e.init.split('(').next().unwrap_or_default());
+        }
+        rows.push(row);
+    }
+    let opt = |f: Option<u128>| f.map(strk).unwrap_or_else(|| "?".into());
+    println!("\nDeployment plan for {network} (fee estimates in STRK; nothing sent)\n");
+    println!("| contract | declare (new/declared) | declare fee | deploy fee | total | note |");
+    println!("|---|---|---|---|---|---|");
+    let (mut td, mut tp, mut n, mut unknown) = (0u128, 0u128, 0usize, 0usize);
+    for r in &rows {
+        if r.declare_fee.is_none() && r.deploy_fee.is_none() && r.declare_new + r.declared == 0 {
+            println!("| {} | - | - | - | - | {} |", r.slug, r.note);
+            continue;
+        }
+        n += 1;
+        let total = r.declare_fee.zip(r.deploy_fee).map(|(a, b)| a + b);
+        // Every estimated fee counts; a missing one makes the total a lower bound.
+        td += r.declare_fee.unwrap_or(0);
+        tp += r.deploy_fee.unwrap_or(0);
+        if total.is_none() {
+            unknown += 1;
+        }
+        println!("| {} | {}/{} | {} | {} | {} | {} |", r.slug, r.declare_new, r.declared, opt(r.declare_fee), opt(r.deploy_fee), opt(total), r.note);
+    }
+    let network_fee = rows.iter().filter_map(|r| r.network_fee).max().unwrap_or(0);
+    println!("| **total ({n} contracts{})** | | {} | {} | {} | |", if unknown > 0 { format!(", {unknown} with a fee not estimated: the total is a lower bound") } else { String::new() }, strk(td), strk(tp), strk(td + tp));
+    if network_fee > 0 {
+        println!("\nOnce for the network (registry, precompile classes): {} STRK more.", strk(network_fee));
+    }
+    if let Some(p) = json_out {
+        let s = |f: Option<u128>| f.map(|f| f.to_string());
+        let rows: Vec<Value> = rows
+            .iter()
+            .map(|r| json!({ "slug": r.slug, "declare_new": r.declare_new, "declared": r.declared, "declare_fee": s(r.declare_fee), "deploy_fee": s(r.deploy_fee), "network_fee": s(r.network_fee), "note": r.note }))
+            .collect();
+        std::fs::write(p, serde_json::to_string_pretty(&json!({ "network": network, "generated_at": now(), "unit": "FRI", "rows": rows }))? + "\n")?;
+        eprintln!("wrote {}", p.display());
+    }
+    Ok(unknown == 0)
 }
 
 fn registry(reg: &Path, network: &str, acct: &Acct) -> Result<bool> {
@@ -630,7 +817,7 @@ fn write_site(reg: &Path, c: &Catalog, network: &str, out: &Path, sample: bool) 
 
 fn status(reg: &Path, c: &Catalog, network: &str) -> Result<bool> {
     let st = NetworkState::load(reg, network)?;
-    println!("{:<26} {:<10} {:<9} {:<26} {:<10} {:<14} {:<8} attention", "contract", "sourcify", "check", "build", "scenario", format!("deploy ({network})"), "attest");
+    println!("{:<30} {:<10} {:<9} {:<26} {:<10} {:<14} {:<8} attention", "contract", "sourcify", "check", "build", "scenario", format!("deploy ({network})"), "attest");
     for e in &c.contracts {
         let r = SyncResult::load(reg, &e.slug);
         let d = st.contracts.get(&e.slug);
@@ -668,13 +855,14 @@ fn status(reg: &Path, c: &Catalog, network: &str) -> Result<bool> {
                 Some(f) => f.lines().next().unwrap_or_default().chars().take(70).collect(),
                 None if r.tests_pass() == Some(false) => "scenario does not match the EVM".into(),
                 None if d.is_some() && !current => "deployed class is not this build: hdreg deploy".into(),
+                None if d.is_none() && !e.undeployable.is_empty() => format!("not deployable on its own: {}", e.undeployable).chars().take(70).collect(),
                 None if d.is_none() => "ready to deploy".into(),
                 None if attest == "-" => "deployed, not attested: hdreg attest".into(),
                 None if !reg.join("scenarios").join(format!("{}.scenario", e.slug)).exists() => "no scenario (no gas, no diff test)".into(),
                 None => String::new(),
             },
         };
-        println!("{:<26} {:<10} {:<9} {:<26} {:<10} {:<14} {:<8} {attention}", e.slug, sourcify, check, build, scenario, deploy, attest);
+        println!("{:<30} {:<10} {:<9} {:<26} {:<10} {:<14} {:<8} {attention}", e.slug, sourcify, check, build, scenario, deploy, attest);
     }
     Ok(true)
 }

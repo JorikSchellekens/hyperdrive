@@ -239,10 +239,17 @@ Exits with 1 when a class exceeds Starknet's class size limit.")]
         acct: AccountArgs,
         /// Constructor arguments in Solidity syntax, comma separated. A
         /// Starknet address where Solidity takes an address is mapped to
-        /// its EVM alias through the registry.
+        /// its EVM alias through the registry. `$deployer` is the deploying
+        /// account.
         #[arg(long, default_value = "")]
         args: String,
-        /// Print the plan and estimated fees; send nothing.
+        /// A call on the new contract in the deployment's transaction, e.g.
+        /// `"initialize($deployer)"` for an implementation that must be
+        /// initialized before use (nobody can initialize it in between).
+        #[arg(long, value_name = "CALL")]
+        init: Option<String>,
+        /// Print the plan and estimated fees; send nothing. The declarations
+        /// and the deployment are estimated as one sequence.
         #[arg(long)]
         dry_run: bool,
         /// The token msg.value moves, when this creates the network's
@@ -252,6 +259,9 @@ Exits with 1 when a class exceeds Starknet's class size limit.")]
         /// Deployment salt (default: random).
         #[arg(long)]
         salt: Option<String>,
+        /// Also print a JSON summary (steps, fees in FRI) on stdout.
+        #[arg(long)]
+        json: bool,
         #[command(flatten)]
         sel: Select,
     },
@@ -542,7 +552,7 @@ fn main() {
             clap_complete::generate(shell, &mut Cli::command(), "hyperdrive", &mut std::io::stdout());
             Ok(true)
         }
-        Cmd::Deploy { file, net, acct, args, dry_run, value_token, salt, sel } => cmd::deploy::deploy(
+        Cmd::Deploy { file, net, acct, args, init, dry_run, value_token, salt, json, sel } => cmd::deploy::deploy(
             &file,
             &sel.options(solc),
             cmd::deploy::DeployArgs {
@@ -552,6 +562,8 @@ fn main() {
                 dry_run,
                 value_token: &value_token,
                 salt: salt.as_deref(),
+                init: init.as_deref(),
+                json,
             },
         )
         .map(|_| true),

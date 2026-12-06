@@ -1,0 +1,10 @@
+# LayerZeroEndpointV2: the compile survey's smoke calls (Cairo and revm compared call by call).
+deploy 30101, alice
+
+eid()
+owner()
+setDelegate(bob)
+delegates(alice)
+bob: setLzToken(carol)
+setLzToken(carol)
+lzToken()

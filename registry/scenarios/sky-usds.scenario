@@ -1,0 +1,8 @@
+# SkyUSDS: the compile survey's smoke calls (Cairo and revm compared call by call).
+deploy
+
+name()
+decimals()
+wards(alice)
+totalSupply()
+bob: mint(bob, 5)

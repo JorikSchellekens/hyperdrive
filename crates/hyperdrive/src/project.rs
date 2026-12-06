@@ -116,7 +116,12 @@ pub fn load(path: &Path, opts: &Options) -> Result<Unit> {
         }
     }
     if out.has_errors() {
-        bail!("solc reported errors");
+        // The first error's own words: what the registry and the site show.
+        let first = out.errors.iter().find(|e| e.severity == "error").map(|e| e.message.lines().next().unwrap_or_default().trim().to_string()).unwrap_or_default();
+        if first.is_empty() {
+            bail!("solc reported errors");
+        }
+        bail!("solc {} reported errors: {first}", opts.solc);
     }
 
     let in_file: Vec<_> = out.contracts.iter().filter(|c| c.file == name).cloned().collect();

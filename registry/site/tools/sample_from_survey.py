@@ -74,18 +74,9 @@ ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def load_toml_contracts(path):
-    """The few fields we need from contracts.toml (why), without a TOML dep."""
-    out, cur = {}, None
-    for line in path.read_text().splitlines():
-        if line.strip() == "[[contract]]":
-            cur = {}
-            continue
-        m = re.match(r'^(\w+)\s*=\s*"(.*)"\s*$', line)
-        if cur is not None and m:
-            cur[m.group(1)] = m.group(2)
-            if m.group(1) == "name":
-                out[m.group(2)] = cur
-    return out
+    """The survey tables of registry/catalog.toml, by survey name (for `why`)."""
+    import tomllib
+    return {e["survey"]["name"]: e["survey"] for e in tomllib.loads(path.read_text())["contract"] if "survey" in e}
 
 
 def failure_text(r):
@@ -188,7 +179,7 @@ def main():
     ap.add_argument("--commit", default=None)
     args = ap.parse_args()
 
-    toml = load_toml_contracts(args.survey / "contracts.toml")
+    toml = load_toml_contracts(args.survey.resolve().parents[1] / "registry" / "catalog.toml")
     smoke = json.loads((args.survey / "results/smoke.json").read_text())
     benches = dict(b.split("=", 1) for b in args.bench)
     (args.out / "contracts").mkdir(parents=True, exist_ok=True)

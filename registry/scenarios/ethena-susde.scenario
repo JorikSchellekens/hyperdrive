@@ -1,0 +1,11 @@
+# EthenaSUSDe: the compile survey's smoke calls (Cairo and revm compared call by call).
+deploy bob, carol, alice
+
+owner()
+asset()
+silo()
+cooldownDuration()
+setCooldownDuration(100)
+cooldownDuration()
+bob: setCooldownDuration(1)
+totalAssets()

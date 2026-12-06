@@ -395,9 +395,22 @@ class Site:
         status = d.get("status") or s.get("status")
 
         # header
+        # The catalog's plain-language notes come first; the tool's own
+        # message follows, smaller, for whoever wants the detail.
         fail = ""
+        notes = d.get("notes")
         if status == "failing":
-            fail = f'<div class="callout fail"><strong>Not on Starknet yet.</strong> {inline(d.get("failure") or "The failure reason is not recorded.")}</div>'
+            raw = d.get("failure") or "The failure reason is not recorded."
+            if notes:
+                fail = (f'<div class="callout fail"><strong>Not on Starknet yet.</strong> {inline(cap(notes))}'
+                        f'<p class="faint" style="font-size:13px;margin-top:8px">Details: {inline(raw)}</p></div>')
+            else:
+                fail = f'<div class="callout fail"><strong>Not on Starknet yet.</strong> {inline(raw)}</div>'
+        elif d.get("undeployable"):
+            fail = (f'<div class="callout fail"><strong>Builds, but not deployed on its own.</strong> {inline(cap(d["undeployable"]))}.'
+                    + (f' {inline(cap(notes))}' if notes else "") + '</div>')
+        elif notes:
+            fail = f'<div class="callout note"><strong>Deployment notes.</strong> {inline(cap(notes))}</div>'
         eth_links = []
         if etherscan and eth.get("address"):
             eth_links.append(f'<a href="{etherscan}/address/{e(eth["address"])}">Etherscan</a>')

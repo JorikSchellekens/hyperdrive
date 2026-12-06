@@ -375,6 +375,11 @@ pub fn explain_revert(msg: &str, abis: &[&alloy_json_abi::JsonAbi]) -> String {
         return "invalid (EVM INVALID opcode or failed assertion)".into();
     }
     if std::env::var("HD_DEBUG").is_ok() { eprintln!("{msg}"); }
-    let short: String = msg.chars().take(400).collect();
-    short
+    // Nested execution errors put the innermost (the reason) last.
+    let n = msg.chars().count();
+    if n <= 400 {
+        return msg.to_string();
+    }
+    let tail: String = msg.chars().skip(n - 300).collect();
+    format!("{}... {tail}", msg.chars().take(100).collect::<String>())
 }

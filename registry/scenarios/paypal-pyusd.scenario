@@ -1,0 +1,8 @@
+# PayPalPYUSD: the compile survey's smoke calls (Cairo and revm compared call by call).
+deploy
+
+name()
+paused()
+owner()
+totalSupply()
+bob: transfer(carol, 1)

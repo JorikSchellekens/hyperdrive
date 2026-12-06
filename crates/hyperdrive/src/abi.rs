@@ -142,7 +142,44 @@ fn coerce(ty: &DynSolType, s: &str, names: &Names) -> Result<DynSolValue> {
     if *ty == DynSolType::Address {
         return Ok(DynSolValue::Address(names.get(s)?));
     }
+    // Addresses inside arrays and tuples are names too (`[alice, 0x...]`,
+    // `(bob, 5)`): split the literal and coerce each element.
+    if has_address(ty) {
+        let s = s.trim();
+        let inner = |open: char, close: char| -> Result<Vec<String>> {
+            let body = s.strip_prefix(open).and_then(|b| b.strip_suffix(close)).ok_or_else(|| anyhow!("`{s}` is not a valid {ty}: expected {open}...{close}"))?;
+            Ok(split_args(body))
+        };
+        match ty {
+            DynSolType::Array(t) => return Ok(DynSolValue::Array(inner('[', ']')?.iter().map(|x| coerce(t, x, names)).collect::<Result<_>>()?)),
+            DynSolType::FixedArray(t, n) => {
+                let xs = inner('[', ']')?;
+                if xs.len() != *n {
+                    bail!("`{s}` is not a valid {ty}: {} elements", xs.len());
+                }
+                return Ok(DynSolValue::FixedArray(xs.iter().map(|x| coerce(t, x, names)).collect::<Result<_>>()?));
+            }
+            DynSolType::Tuple(ts) => {
+                let xs = inner('(', ')')?;
+                if xs.len() != ts.len() {
+                    bail!("`{s}` is not a valid {ty}: {} elements", xs.len());
+                }
+                return Ok(DynSolValue::Tuple(ts.iter().zip(&xs).map(|(t, x)| coerce(t, x, names)).collect::<Result<_>>()?));
+            }
+            _ => {}
+        }
+    }
     ty.coerce_str(s.trim_matches('"')).map_err(|e| anyhow!("`{s}` is not a valid {ty}: {e}"))
+}
+
+/// Does a value of `ty` hold an address anywhere?
+fn has_address(ty: &DynSolType) -> bool {
+    match ty {
+        DynSolType::Address => true,
+        DynSolType::Array(t) | DynSolType::FixedArray(t, _) => has_address(t),
+        DynSolType::Tuple(ts) => ts.iter().any(has_address),
+        _ => false,
+    }
 }
 
 /// Every test account starts with this much value (100 ether), on both chains.
@@ -378,6 +415,24 @@ mod tests {
         assert_eq!(split_value("f(1)").unwrap(), ("f(1)".into(), U256::ZERO));
         assert_eq!(split_value("f{value: 7}(1)").unwrap(), ("f(1)".into(), U256::from(7)));
         assert!(split_value("f{gas: 7}()").is_err());
+    }
+
+    #[test]
+    fn addresses_in_arrays_and_tuples_are_names() {
+        let mut names = Names::empty();
+        let a = Address::from_word(U256::from(0xa11ceu64).into());
+        names.add("0x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", a);
+        let ty: DynSolType = "(address[],uint256,(address,uint256)[2])".parse().unwrap();
+        let DynSolType::Tuple(ts) = &ty else { unreachable!() };
+        let s = "0x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        let v = coerce(&ts[0], &format!("[{s}, 0x00000000000000000000000000000000000000b0]"), &names).unwrap();
+        assert_eq!(v, DynSolValue::Array(vec![DynSolValue::Address(a), DynSolValue::Address(Address::from_word(U256::from(0xb0u64).into()))]));
+        let v = coerce(&ts[2], &format!("[({s}, 1), (0x00000000000000000000000000000000000000b0, 2)]"), &names).unwrap();
+        let DynSolValue::FixedArray(xs) = v else { panic!() };
+        assert_eq!(xs[0], DynSolValue::Tuple(vec![DynSolValue::Address(a), DynSolValue::Uint(U256::from(1), 256)]));
+        assert!(coerce(&ts[2], &format!("[({s}, 1)]"), &names).is_err(), "wrong length");
+        // No address inside: alloy's own parser, as before.
+        assert_eq!(coerce(&"uint8[]".parse().unwrap(), "[1, 2]", &names).unwrap(), DynSolValue::Array(vec![DynSolValue::Uint(U256::from(1), 8), DynSolValue::Uint(U256::from(2), 8)]));
     }
 
     #[test]

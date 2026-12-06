@@ -244,6 +244,8 @@ pub fn detail(e: &Entry, r: Option<&SyncResult>, net: &NetworkState) -> Value {
         "featured": e.featured,
         "status": st,
         "failure": if st == "failing" { r.map(|r| r.failure()).unwrap_or(Some("not synced yet".into())).map(Value::from).unwrap_or(Value::Null) } else { Value::Null },
+        "notes": if e.notes.is_empty() { Value::Null } else { Value::from(e.notes.clone()) },
+        "undeployable": if e.undeployable.is_empty() { Value::Null } else { Value::from(e.undeployable.clone()) },
         "ethereum": {
             "chain_id": e.chain,
             "address": e.address,
@@ -392,7 +394,7 @@ mod tests {
         let e = entry();
         let net = NetworkState { network: "sepolia".into(), ..Default::default() };
         let d = detail(&e, Some(&result(true)), &net);
-        for k in ["slug", "name", "protocol", "kind", "description", "status", "failure", "ethereum", "starknet", "check", "assumptions", "tests", "gas", "reproduce", "attestations"] {
+        for k in ["slug", "name", "protocol", "kind", "description", "status", "failure", "notes", "undeployable", "ethereum", "starknet", "check", "assumptions", "tests", "gas", "reproduce", "attestations"] {
             assert!(d.get(k).is_some(), "missing {k}");
         }
         assert_eq!(d["ethereum"]["sourcify"], "full");

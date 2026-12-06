@@ -1039,7 +1039,7 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       in the lowering, Lido's solc 0.8.9 crashes in IR codegen.
       Grown to 50 the same day (16 added: aggregators, bridges, oracles,
       account abstraction, LSTs, vaults, NFTs, governance, infra; reasons
-      in contracts.toml): 38 build and fit. After the dispatcher is
+      in the survey tables of registry/catalog.toml, formerly scripts/survey/contracts.toml): 38 build and fit. After the dispatcher is
       recognised by value, the split's main and part capacities are
       separate and blockhash lowers, what is left: 6 have one external
       function over the limit with the code it reaches (Universal Router
@@ -1073,6 +1073,18 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       (catalog, sync, deploy, attest, site, status, publish). Try on a
       devnet: `hdreg registry --network devnet --account devnet`, then
       `hdreg deploy uniswap-v4-pool-manager ...` and `hdreg attest ...`.
+      Catalog grown to the 50 survey contracts (2026-12-06): the survey
+      reads registry/catalog.toml (`[contract.survey]` tables) and the
+      scenarios in registry/scenarios/, so there is one list. Catalog
+      `args`/`init` take `$deployer` and `$<slug>` (another catalog
+      contract, deployed first); `undeployable` marks builds whose
+      constructor needs contracts the registry lacks. `hyperdrive deploy`
+      declares and registers the contracts a constructor creates (`new
+      Child()`), sends `--init` in the deployment's transaction, and
+      `--dry-run --json` prints the fee steps; `hdreg plan` sums them per
+      contract. Try on a devnet (registry/README.md): `hdreg deploy --all
+      --network http://127.0.0.1:5090/rpc --account devnet`: 38 of 50
+      build, 34 deploy and answer a view call, 4 are marked undeployable.
       (d) Explorer site on a subdomain of mempoolsurfer.com, for developers
       bringing a protocol over and for users judging a deployment: clean,
       simple, beautiful. Per contract: source, both addresses, the `check`

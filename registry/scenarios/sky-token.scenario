@@ -1,0 +1,10 @@
+# SkyToken: the compile survey's smoke calls (Cairo and revm compared call by call).
+deploy
+
+wards(alice)
+mint(bob, 1000)
+bob: transfer(carol, 300)
+balanceOf(carol)
+bob: rely(bob)
+carol: burn(carol, 1)
+totalSupply()

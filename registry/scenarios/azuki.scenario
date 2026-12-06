@@ -1,0 +1,10 @@
+# Azuki: the compile survey's smoke calls (Cairo and revm compared call by call).
+deploy 5, 100, 50, 10
+
+devMint(10)
+balanceOf(alice)
+ownerOf(3)
+transferFrom(alice, bob, 2)
+ownerOf(2)
+bob: devMint(5)
+totalSupply()

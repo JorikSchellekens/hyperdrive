@@ -1,0 +1,8 @@
+# EntryPointV06: the compile survey's smoke calls (Cairo and revm compared call by call).
+deploy
+
+balanceOf(bob)
+getNonce(bob, 0)
+bob: incrementNonce(5)
+getNonce(bob, 5)
+bob: withdrawTo(bob, 1)

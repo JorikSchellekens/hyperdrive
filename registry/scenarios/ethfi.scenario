@@ -1,0 +1,9 @@
+# ETHFI: the compile survey's smoke calls (Cairo and revm compared call by call).
+deploy
+
+name()
+totalSupply()
+balanceOf(bob)
+bob: transfer(carol, 1)
+bob: approve(carol, 9)
+allowance(bob, carol)

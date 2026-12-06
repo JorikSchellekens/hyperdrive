@@ -1,0 +1,8 @@
+# EIGEN: the compile survey's smoke calls (Cairo and revm compared call by call).
+deploy bob, "v1.0.0"
+
+bEIGEN()
+version()
+totalSupply()
+name()
+bob: mint()

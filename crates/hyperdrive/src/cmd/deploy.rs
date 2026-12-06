@@ -33,6 +33,25 @@ pub struct DeployArgs<'a> {
     /// `eth`, `strk`, `none` or an ERC20 address: msg.value's token on a new registry.
     pub value_token: &'a str,
     pub salt: Option<&'a str>,
+    /// A call made on the new contract in the deployment's transaction
+    /// (`initialize(...)`), in Solidity syntax.
+    pub init: Option<&'a str>,
+    /// Print a JSON summary (steps and fees) on stdout.
+    pub json: bool,
+}
+
+/// `$deployer` in constructor arguments and calls: the deploying account.
+pub const DEPLOYER: &str = "$deployer";
+
+/// `text` with `$deployer` replaced by `account` (a Starknet address, mapped
+/// to the EVM address the contract sees like any other).
+pub(crate) fn with_deployer(text: &str, account: Felt) -> String {
+    text.replace(DEPLOYER, &hexf(account))
+}
+
+/// For checks before the account is known: `$deployer` as some EVM address.
+fn with_placeholder(text: &str) -> String {
+    text.replace(DEPLOYER, "0x0000000000000000000000000000000000000001")
 }
 
 pub(crate) fn runtime() -> Result<tokio::runtime::Runtime> {
@@ -54,6 +73,11 @@ pub(crate) struct Ledger {
     /// Sum of fees paid or estimated, in FRI (STRK) or WEI.
     pub(crate) total: u128,
     pub(crate) sent: usize,
+    /// Every step, for `deploy --json`: `{scope, step, label, class_hash?,
+    /// status, fee}` (fee in FRI, null when unknown).
+    pub(crate) items: Vec<serde_json::Value>,
+    /// `network` (registry, precompiles: once per network) or `contract`.
+    pub(crate) scope: &'static str,
 }
 
 impl Ledger {
@@ -64,6 +88,23 @@ impl Ledger {
             self.total += v;
         }
         f
+    }
+
+    /// Record a step; `fee` counts toward the total.
+    pub(crate) fn item(&mut self, step: &str, label: &str, class_hash: Option<Felt>, status: &str, fee: Option<u128>) {
+        self.items.push(serde_json::json!({
+            "scope": if self.scope.is_empty() { "network" } else { self.scope },
+            "step": step,
+            "label": label,
+            "class_hash": class_hash.map(hexf),
+            "status": status,
+            "fee": fee.map(|f| f.to_string()),
+        }));
+    }
+
+    /// Sum of the recorded fees of one scope, in FRI.
+    fn scope_total(&self, scope: &str) -> u128 {
+        self.items.iter().filter(|i| i["scope"] == scope).filter_map(|i| i["fee"].as_str()?.parse::<u128>().ok()).sum()
     }
 }
 
@@ -101,6 +142,7 @@ pub(crate) async fn declare(acct: &Acct, client: &Client, sierra: &Path, casm: &
     let hash = flat.class_hash();
     if net::declared(client, hash).await? {
         ui::row("class", label, &format!("{} (already declared)", hexf(hash)));
+        ledger.item("declare", label, Some(hash), "already declared", Some(0));
         return Ok(hash);
     }
     let (blake, poseidon) = hd_cairo::class_hash::compiled_class_hashes(&read(casm)?)?;
@@ -109,9 +151,14 @@ pub(crate) async fn declare(acct: &Acct, client: &Client, sierra: &Path, casm: &
         match acct.declare_v3(flat.clone(), blake).estimate_fee().await {
             Ok(e) => {
                 ledger.total += e.overall_fee;
+                ledger.item("declare", label, Some(hash), "estimated", Some(e.overall_fee));
                 ui::row("declare", label, &format!("{} (estimated fee {})", hexf(hash), strk(e.overall_fee)));
             }
-            Err(e) => ui::row("declare", label, &format!("{} (fee estimate failed: {})", hexf(hash), net::explain_revert(&format!("{e:?}"), &[]))),
+            Err(e) => {
+                let why = net::explain_revert(&format!("{e:?}"), &[]);
+                ledger.item("declare", label, Some(hash), &format!("estimate failed: {why}"), None);
+                ui::row("declare", label, &format!("{} (fee estimate failed: {why})", hexf(hash)));
+            }
         }
         return Ok(hash);
     }
@@ -125,12 +172,14 @@ pub(crate) async fn declare(acct: &Acct, client: &Client, sierra: &Path, casm: &
         // A send that timed out at the RPC may still have landed.
         Err(e) if format!("{e:?}").contains("already declared") => {
             ui::row("class", label, &format!("{} (already declared)", hexf(hash)));
+            ledger.item("declare", label, Some(hash), "already declared", Some(0));
             return Ok(hash);
         }
         Err(e) => return Err(tx_error(&format!("declaring {label}"), e)),
     };
     let r = net::wait(client, sent.transaction_hash).await?;
     let fee = ledger.paid(&r.receipt);
+    ledger.item("declare", label, Some(hash), "sent", u128::try_from(fee_amount(&r.receipt).to_biguint()).ok());
     ui::row("declare", label, &format!("{} (fee {fee})", hexf(hash)));
     Ok(hash)
 }
@@ -141,15 +190,21 @@ pub(crate) async fn execute(acct: &Acct, client: &Client, calls: Vec<Call>, what
         match acct.execute_v3(calls).estimate_fee().await {
             Ok(e) => {
                 ledger.total += e.overall_fee;
+                ledger.item("invoke", what, None, "estimated", Some(e.overall_fee));
                 ui::row("invoke", what, &format!("estimated fee {}", strk(e.overall_fee)));
             }
-            Err(e) => ui::row("invoke", what, &format!("fee estimate failed: {}", net::explain_revert(&format!("{e:?}"), &[]))),
+            Err(e) => {
+                let why = net::explain_revert(&format!("{e:?}"), &[]);
+                ledger.item("invoke", what, None, &format!("estimate failed: {why}"), None);
+                ui::row("invoke", what, &format!("fee estimate failed: {why}"));
+            }
         }
         return Ok(None);
     }
     let sent = net::retry_stale(|| async { acct.execute_v3(calls.clone()).send().await }).await.map_err(|e| tx_error(what, e))?;
     let r = net::wait(client, sent.transaction_hash).await?;
     let fee = ledger.paid(&r.receipt);
+    ledger.item("invoke", what, None, "sent", u128::try_from(fee_amount(&r.receipt).to_biguint()).ok());
     ui::row("invoke", what, &format!("tx {} (fee {fee})", hexf(sent.transaction_hash)));
     Ok(Some(r))
 }
@@ -181,6 +236,7 @@ async fn registry(acct: &Acct, client: &Client, net: &Net, state: &mut State, ou
         None => {
             if ledger.dry {
                 ui::row("deploy", "HdRegistry", "once for this network (estimated after its class is declared)");
+                ledger.item("deploy", "HdRegistry", Some(class), "not estimated: the registry is deployed first", None);
                 return Ok(None);
             }
             let factory = ContractFactory::new_with_udc(class, acct, UdcSelector::New);
@@ -189,6 +245,7 @@ async fn registry(acct: &Acct, client: &Client, net: &Net, state: &mut State, ou
             let sent = net::retry_stale(|| d.send()).await.map_err(|e| tx_error("deploying HdRegistry", e))?;
             let r = net::wait(client, sent.transaction_hash).await?;
             let fee = ledger.paid(&r.receipt);
+            ledger.item("deploy", "HdRegistry", Some(class), "sent", u128::try_from(fee_amount(&r.receipt).to_biguint()).ok());
             ui::row("deploy", "HdRegistry", &format!("{} (fee {fee})", hexf(addr)));
             state.networks.entry(net.key.clone()).or_default().registry = Some(hexf(addr));
             state.save()?;
@@ -302,15 +359,121 @@ pub fn deploy(file: &Path, opts: &Options, a: DeployArgs) -> Result<()> {
     // Check the arguments before compiling or spending anything.
     let unit = crate::project::load(file, opts)?;
     let abi: JsonAbi = serde_json::from_value(unit.contract.abi.clone())?;
-    crate::abi::constructor_args(&abi, a.args, &Names::empty()).or_else(|e| {
-        // Starknet addresses are mapped later, through the registry.
-        if e.to_string().contains("longer than 160 bits") { Ok(Vec::new()) } else { Err(e) }
-    })?;
+    // Starknet addresses are mapped later, through the registry.
+    let later = |e: anyhow::Error| if e.to_string().contains("longer than 160 bits") { Ok(()) } else { Err(e) };
+    crate::abi::constructor_args(&abi, &with_placeholder(a.args), &Names::empty()).map(|_| ()).or_else(later)?;
+    if let Some(init) = a.init {
+        let (text, value) = abi::split_value(&with_placeholder(init))?;
+        if !value.is_zero() {
+            bail!("--init cannot carry value");
+        }
+        abi::encode_call(&abi, &text, &Names::empty()).map(|_| ()).or_else(later).with_context(|| format!("--init `{init}`"))?;
+    }
+    // Contracts it creates (`new Child(...)`), transitively: each is built,
+    // declared and registered under selector(name), where the lowered
+    // `create` finds its class.
+    // A child defined in another file is built from that file.
+    let kids: Vec<(PathBuf, String)> = crate::cmd::forge::closure(&unit, std::slice::from_ref(&unit.contract))?
+        .into_iter()
+        .skip(1)
+        .map(|u| (unit.root.join(&u.contract.file), u.contract.name))
+        .collect();
+    let mut children = Vec::new();
+    for (f, k) in &kids {
+        children.push(crate::cmd::build::build(f, &Options { contract: Some(k), ..*opts })?);
+    }
     let b = crate::cmd::build::build(file, opts)?;
-    runtime()?.block_on(deploy_async(&b, &abi, a))
+    runtime()?.block_on(deploy_async(&b, &children, &abi, a))
 }
 
-async fn deploy_async(b: &crate::pipeline::Built, abi: &JsonAbi, a: DeployArgs<'_>) -> Result<()> {
+/// The classes of a build, to declare in order: the parts of a split
+/// contract first (their hashes are embedded in the main class), then the
+/// main class. Each is (out directory, label).
+fn class_labels(b: &crate::pipeline::Built) -> Result<Vec<(PathBuf, String)>> {
+    let name = &b.unit.contract.name;
+    let out = &b.out_dir;
+    let mut labels = Vec::new();
+    if let Some(plan) = std::fs::read_to_string(crate::pipeline::split_path(&b.unit)).ok().and_then(|t| hd_lower::split::Plan::from_json(&t))
+        && plan.is_split()
+    {
+        let ident = name.replace('$', "_S");
+        let mut parts = Vec::new();
+        if plan.ctor {
+            parts.push(format!("{ident}_Ctor"));
+        }
+        parts.extend((1..=plan.parts.len()).map(|i| format!("{ident}_P{i}")));
+        for (p, want) in parts.iter().zip(&plan.hashes) {
+            let h = class_hash_of(&out.join(format!("{p}.contract_class.json")))?;
+            if hexf(h) != format!("{:#066x}", Felt::from_hex(want)?) {
+                bail!("part class {p} hashes to {} but {name} embeds {want}; rebuild", hexf(h));
+            }
+            labels.push((out.clone(), p.clone()));
+        }
+    }
+    labels.push((out.clone(), name.clone()));
+    Ok(labels)
+}
+
+/// A contract class read from `out/`, ready to declare.
+struct ClassFile {
+    label: String,
+    dir: PathBuf,
+    hash: Felt,
+    flat: Arc<starknet_rust::core::types::FlattenedSierraClass>,
+    blake: Felt,
+}
+
+fn class_file(out: &Path, label: &str) -> Result<ClassFile> {
+    let sierra = out.join(format!("{label}.contract_class.json"));
+    let class: SierraClass = serde_json::from_str(&read(&sierra)?).with_context(|| format!("parsing {}", sierra.display()))?;
+    let flat = class.flatten().map_err(|e| anyhow!("{e}"))?;
+    let (blake, _) = hd_cairo::class_hash::compiled_class_hashes(&read(&out.join(format!("{label}.compiled_contract_class.json")))?)?;
+    Ok(ClassFile { label: label.to_string(), dir: out.to_path_buf(), hash: flat.class_hash(), flat: Arc::new(flat), blake })
+}
+
+/// Fee estimates of declaring `decls` and then sending `calls`, as one
+/// sequence (each sees the state the previous leaves, as when sent in
+/// order): the deployment of a class not declared yet can be estimated.
+/// Nothing is sent. One estimate per transaction, the invoke last.
+async fn estimate_sequence(acct: &Acct, client: &Client, decls: &[ClassFile], calls: Vec<Call>) -> Result<Vec<starknet_rust::core::types::FeeEstimate>> {
+    use starknet_rust::accounts::ConnectedAccount;
+    use starknet_rust::core::types::{BroadcastedTransaction, SimulationFlagForEstimateFee};
+    use starknet_rust::providers::Provider;
+    let nonce = acct.get_nonce().await.map_err(|e| anyhow!("account nonce: {e}"))?;
+    let mut txs = Vec::new();
+    for (i, c) in decls.iter().enumerate() {
+        let d = acct
+            .declare_v3(c.flat.clone(), c.blake)
+            .nonce(nonce + Felt::from(i as u64))
+            .l1_gas(0)
+            .l1_gas_price(0)
+            .l2_gas(0)
+            .l2_gas_price(0)
+            .l1_data_gas(0)
+            .l1_data_gas_price(0)
+            .tip(0)
+            .prepared()
+            .map_err(|e| anyhow!("{e}"))?;
+        txs.push(BroadcastedTransaction::Declare(d.get_declare_request(true, false).await.map_err(|e| anyhow!("signing {}: {e:?}", c.label))?));
+    }
+    let x = acct
+        .execute_v3(calls)
+        .nonce(nonce + Felt::from(decls.len() as u64))
+        .l1_gas(0)
+        .l1_gas_price(0)
+        .l2_gas(0)
+        .l2_gas_price(0)
+        .l1_data_gas(0)
+        .l1_data_gas_price(0)
+        .tip(0)
+        .prepared()
+        .map_err(|e| anyhow!("{e}"))?;
+    txs.push(BroadcastedTransaction::Invoke(x.get_invoke_request(true, false).await.map_err(|e| anyhow!("signing: {e:?}"))?));
+    let est = client.estimate_fee(txs, [SimulationFlagForEstimateFee::SkipValidate], acct.block_id()).await.map_err(|e| anyhow!("{e:?}"))?;
+    Ok(est)
+}
+
+async fn deploy_async(b: &crate::pipeline::Built, children: &[crate::pipeline::Built], abi: &JsonAbi, a: DeployArgs<'_>) -> Result<()> {
     let name = &b.unit.contract.name;
     let mut state = State::load()?;
     let net = Net::resolve(a.network, &state)?;
@@ -326,69 +489,138 @@ async fn deploy_async(b: &crate::pipeline::Built, abi: &JsonAbi, a: DeployArgs<'
     ui::blank();
     ui::step(if a.dry_run { "Planning" } else { "Deploying" }, &format!("{name} to {} ({})", net.key, starknet_rust::core::utils::parse_cairo_short_string(&chain_id).unwrap_or_default()));
     ui::row("account", "", &who);
-    let mut ledger = Ledger { dry: a.dry_run, ..Default::default() };
+    let mut ledger = Ledger { dry: a.dry_run, scope: "network", ..Default::default() };
     let out = &b.out_dir;
+    let ctor_text = with_deployer(a.args, acct.address());
+    let init_text = a.init.map(|i| with_deployer(i, acct.address()));
+    let mut summary = serde_json::json!({
+        "contract": name, "network": net.key, "dry_run": a.dry_run, "account": hexf(acct.address()),
+        "args": ctor_text, "init": init_text,
+    });
 
     // Once per network: registry, value token, precompile classes.
     let reg = registry(&acct, &client, &net, &mut state, out, token, &mut ledger).await?;
     precompiles(&acct, &client, reg, out, &mut ledger).await?;
+    ledger.scope = "contract";
 
-    // The contract's classes: parts of a split contract first (their hashes are embedded in the main class).
-    if let Some(plan) = std::fs::read_to_string(crate::pipeline::split_path(&b.unit)).ok().and_then(|t| hd_lower::split::Plan::from_json(&t))
-        && plan.is_split()
-    {
-        let ident = name.replace('$', "_S");
-        let mut parts = Vec::new();
-        if plan.ctor {
-            parts.push(format!("{ident}_Ctor"));
-        }
-        parts.extend((1..=plan.parts.len()).map(|i| format!("{ident}_P{i}")));
-        for (p, want) in parts.iter().zip(&plan.hashes) {
-            let h = declare(&acct, &client, &out.join(format!("{p}.contract_class.json")), &out.join(format!("{p}.compiled_contract_class.json")), p, &mut ledger).await?;
-            if hexf(h) != format!("{:#066x}", Felt::from_hex(want)?) {
-                bail!("part class {p} hashes to {} but {name} embeds {want}; rebuild", hexf(h));
-            }
-        }
+    // The classes: those of the contracts it creates, then its own.
+    let mut labels = Vec::new();
+    for c in children {
+        labels.extend(class_labels(c)?);
     }
-    let class = declare(&acct, &client, &out.join(format!("{name}.contract_class.json")), &out.join(format!("{name}.compiled_contract_class.json")), name, &mut ledger).await?;
+    labels.extend(class_labels(b)?);
 
+    // A dry run on a network with a registry estimates the declarations and
+    // the deployment as one sequence; otherwise each class on its own.
     let Some(reg) = reg else {
+        for (dir, l) in &labels {
+            declare(&acct, &client, &dir.join(format!("{l}.contract_class.json")), &dir.join(format!("{l}.compiled_contract_class.json")), l, &mut ledger).await?;
+        }
         ui::row("deploy", name, "after the registry exists (no estimate yet)");
-        finish_plan(&ledger);
+        ledger.item("deploy", name, None, "not estimated: the network has no registry yet", None);
+        summary["class_hash"] = serde_json::json!(class_hash_of(&out.join(format!("{name}.contract_class.json"))).ok().map(hexf));
+        finish(&ledger, summary, a.json);
         return Ok(());
     };
-    let names = starknet_names(&client, Some(reg), a.args, b.unit.config.addresses).await?;
-    let args = crate::abi::constructor_args(abi, a.args, &names)?;
+    let names = starknet_names(&client, Some(reg), &ctor_text, b.unit.config.addresses).await?;
+    let args = crate::abi::constructor_args(abi, &ctor_text, &names)?;
     let mut calldata = vec![-Felt::ONE, reg];
     calldata.extend(hd_cairo::run::encode_bytes(&args));
     let salt = match a.salt {
         Some(s) => Felt::from_hex(s).or_else(|_| Felt::from_dec_str(s)).map_err(|_| anyhow!("--salt takes a felt"))?,
         None => random_salt(),
     };
-    let factory = ContractFactory::new_with_udc(class, &acct, UdcSelector::New);
-    let d = factory.deploy_v3(calldata, salt, false);
-    let addr = d.deployed_address();
-    if ledger.dry {
-        match d.estimate_fee().await {
-            Ok(e) => {
-                ledger.total += e.overall_fee;
-                ui::row("deploy", name, &format!("at {} (estimated fee {})", hexf(addr), strk(e.overall_fee)));
-            }
-            Err(e) => ui::row("deploy", name, &format!("fee estimate failed: {}", net::explain_revert(&format!("{e:?}"), &[abi]))),
+    let class = class_hash_of(&out.join(format!("{name}.contract_class.json")))?;
+    let addr = starknet_rust::core::utils::get_udc_deployed_address(salt, class, &starknet_rust::core::utils::UdcUniqueness::NotUnique, &calldata);
+    // The deployment through the UDC, then the init call in the same transaction.
+    let mut udc = vec![class, salt, Felt::ZERO, Felt::from(calldata.len() as u64)];
+    udc.extend(&calldata);
+    // Created contracts' classes, registered under selector(name) in the
+    // same transaction, before the constructor that creates them runs
+    // (as the registry admin; already registered ones are skipped).
+    let mut calls = Vec::new();
+    for c in children {
+        let cname = &c.unit.contract.name;
+        let key = get_selector_from_name(cname)?;
+        let hash = class_hash_of(&c.out_dir.join(format!("{cname}.contract_class.json")))?;
+        let have = net::call(&client, reg, "class_of", vec![key]).await.map_err(|e| anyhow!("registry class_of: {e}"))?.first().copied();
+        if have == Some(hash) {
+            ui::row("", "", &format!("{cname} (created by {name}) registered"));
+        } else {
+            ui::row("register", cname, &format!("declare(selector(\"{cname}\"), {}) in the deployment's transaction", hexf(hash)));
+            calls.push(Call { to: reg, selector: get_selector_from_name("declare")?, calldata: vec![key, hash] });
         }
-        finish_plan(&ledger);
+    }
+    calls.push(Call { to: UdcSelector::New.address(), selector: get_selector_from_name("deployContract")?, calldata: udc });
+    let mut init_sig = None;
+    if let Some(init) = &init_text {
+        let inames = starknet_names(&client, Some(reg), init, b.unit.config.addresses).await?;
+        let c = abi::encode_call(abi, init, &inames)?;
+        let enc = hd_cairo::run::encode_bytes(&c.calldata);
+        let mut cd = vec![Felt::from(enc.len() as u64)];
+        cd.extend(enc);
+        init_sig = Some(c.func.signature());
+        calls.push(Call { to: addr, selector: get_selector_from_name("__evm_call")?, calldata: cd });
+    }
+    let what = match &init_sig {
+        Some(s) => format!("{name} + {s}"),
+        None => name.clone(),
+    };
+    summary["address"] = serde_json::json!(hexf(addr));
+    summary["class_hash"] = serde_json::json!(hexf(class));
+
+    if ledger.dry {
+        let mut todo = Vec::new();
+        for (dir, l) in &labels {
+            let c = class_file(dir, l)?;
+            if net::declared(&client, c.hash).await? {
+                ui::row("class", l, &format!("{} (already declared)", hexf(c.hash)));
+                ledger.item("declare", l, Some(c.hash), "already declared", Some(0));
+            } else {
+                todo.push(c);
+            }
+        }
+        match estimate_sequence(&acct, &client, &todo, calls).await {
+            Ok(est) => {
+                for (c, e) in todo.iter().zip(&est) {
+                    ledger.total += e.overall_fee;
+                    ledger.item("declare", &c.label, Some(c.hash), "estimated", Some(e.overall_fee));
+                    ui::row("declare", &c.label, &format!("{} (estimated fee {})", hexf(c.hash), strk(e.overall_fee)));
+                }
+                let e = est.last().context("no estimate for the deployment")?;
+                ledger.total += e.overall_fee;
+                ledger.item("deploy", &what, Some(class), "estimated", Some(e.overall_fee));
+                ui::row("deploy", &what, &format!("at {} (estimated fee {})", hexf(addr), strk(e.overall_fee)));
+            }
+            Err(e) => {
+                // The whole sequence failed (a revert, or an RPC that limits
+                // request size): estimate the declarations one by one.
+                let why = net::explain_revert(&format!("{e:?}"), &[abi]);
+                for c in &todo {
+                    declare(&acct, &client, &c.dir.join(format!("{}.contract_class.json", c.label)), &c.dir.join(format!("{}.compiled_contract_class.json", c.label)), &c.label, &mut ledger).await?;
+                }
+                ledger.item("deploy", &what, Some(class), &format!("estimate failed: {why}"), None);
+                ui::row("deploy", &what, &format!("fee estimate failed: {why}"));
+            }
+        }
+        finish(&ledger, summary, a.json);
         return Ok(());
     }
-    let sent = net::retry_stale(|| d.send()).await.map_err(|e| {
+
+    for (dir, l) in &labels {
+        declare(&acct, &client, &dir.join(format!("{l}.contract_class.json")), &dir.join(format!("{l}.compiled_contract_class.json")), l, &mut ledger).await?;
+    }
+    let sent = net::retry_stale(|| async { acct.execute_v3(calls.clone()).send().await }).await.map_err(|e| {
         let msg = format!("{e:?}");
-        anyhow!("deploying {name} failed: {}", net::explain_revert(&msg, &[abi]))
+        anyhow!("deploying {what} failed: {}", net::explain_revert(&msg, &[abi]))
     })?;
     let r = net::wait(&client, sent.transaction_hash).await.map_err(|e| anyhow!("{}", net::explain_revert(&e.to_string(), &[abi])))?;
     let fee = ledger.paid(&r.receipt);
+    ledger.item("deploy", &what, Some(class), "sent", u128::try_from(fee_amount(&r.receipt).to_biguint()).ok());
     let alias = net::call(&client, addr, "__hd_alias", vec![]).await.map_err(|e| anyhow!("__hd_alias: {e}")).and_then(|r| u256_of(&r))?;
     let alias = Address::from_word(alias.into());
 
-    // Constructor events.
+    // Constructor (and init) events.
     let names_out = Names::empty();
     let evs: Vec<String> = r.receipt.events().iter().filter(|e| e.from_address == addr).map(|e| fmt_event(abi, &e.keys, &e.data, &names_out)).collect();
 
@@ -398,6 +630,9 @@ async fn deploy_async(b: &crate::pipeline::Built, abi: &JsonAbi, a: DeployArgs<'
     ui::row("", "evm address", &format!("{} (address(this) inside the contract)", alias.to_checksum(None)));
     ui::row("", "class", &hexf(class));
     ui::row("", "registry", &hexf(reg));
+    if let Some(s) = &init_sig {
+        ui::row("", "init", &format!("{s} (in the deployment's transaction)"));
+    }
     ui::row("", "tx", &format!("{} (fee {fee})", hexf(sent.transaction_hash)));
     for e in &evs {
         ui::row("", "event", e);
@@ -405,22 +640,44 @@ async fn deploy_async(b: &crate::pipeline::Built, abi: &JsonAbi, a: DeployArgs<'
     if let Some(l) = net.link("contract", addr) {
         ui::row("explorer", "", &l);
     }
-    record(
-        out,
-        &net,
-        serde_json::json!({"address": hexf(addr), "evm_address": alias.to_checksum(None), "class_hash": hexf(class), "registry": hexf(reg), "tx": hexf(sent.transaction_hash), "block": r.block.block_number()}),
-    )?;
+    let rec = serde_json::json!({"address": hexf(addr), "evm_address": alias.to_checksum(None), "class_hash": hexf(class), "registry": hexf(reg), "tx": hexf(sent.transaction_hash), "block": r.block.block_number(), "init": init_sig});
+    record(out, &net, rec.clone())?;
     ui::blank();
     if let Some((n, sig)) = b.lowered.entries.first() {
         ui::hint(&format!("typed entry points, e.g. `{n}` for {sig}: callable from starknet.js, sncast and explorers with the class ABI"));
     }
     ui::hint(&format!("call it: hyperdrive call <file.sol> \"<function>(<args>)\" --network {}", net.key));
+    summary["evm_address"] = rec["evm_address"].clone();
+    summary["tx"] = rec["tx"].clone();
+    summary["block"] = rec["block"].clone();
+    if a.json {
+        summary["steps"] = serde_json::json!(ledger.items);
+        summary["fees"] = fees_json(&ledger);
+        println!("{}", serde_json::to_string_pretty(&summary)?);
+    }
     Ok(())
 }
 
-fn finish_plan(ledger: &Ledger) {
+fn fees_json(ledger: &Ledger) -> serde_json::Value {
+    let unknown = ledger.items.iter().any(|i| i["fee"].is_null());
+    serde_json::json!({
+        "unit": "FRI",
+        "network": ledger.scope_total("network").to_string(),
+        "contract": ledger.scope_total("contract").to_string(),
+        "total": ledger.total.to_string(),
+        "complete": !unknown,
+    })
+}
+
+/// End of a dry run: the total, and the JSON summary when asked.
+fn finish(ledger: &Ledger, mut summary: serde_json::Value, json: bool) {
     ui::blank();
     ui::step("Dry run", &format!("nothing sent; estimated fees so far {}", strk(ledger.total)));
+    if json {
+        summary["steps"] = serde_json::json!(ledger.items);
+        summary["fees"] = fees_json(ledger);
+        println!("{}", serde_json::to_string_pretty(&summary).unwrap_or_default());
+    }
 }
 
 /// A contract event as `Name(arg: value, ...)`: keys are the EVM topics (two felts each), data `[len, chunks...]`.
@@ -467,7 +724,20 @@ async fn call_async(abi: &JsonAbi, out: &Path, addr: hd_check::config::Addresses
         None => deployed(out, &net)?,
     };
     let reg = state.networks.get(&net.key).and_then(|n| n.registry.clone()).and_then(|r| Felt::from_hex(&r).ok());
-    let (text, value) = abi::split_value(a.call)?;
+    // `$deployer`: the signing account (invoke only).
+    let acct_pair = match &a.account {
+        Some(spec) => {
+            let chain_id = net::call_chain_id(&client, &net).await?;
+            Some(net::account(spec, &net, &client, chain_id).await?)
+        }
+        None if a.call.contains(DEPLOYER) => bail!("`{DEPLOYER}` names the signing account: use `hyperdrive invoke` with an account"),
+        None => None,
+    };
+    let call_text = match &acct_pair {
+        Some((acct, _)) => with_deployer(a.call, acct.address()),
+        None => a.call.to_string(),
+    };
+    let (text, value) = abi::split_value(&call_text)?;
     let names = starknet_names(&client, reg, &text, addr).await?;
     let c = abi::encode_call(abi, &text, &names)?;
     // `__evm_call(calldata: Span<felt252>)`: the Span is length-prefixed.
@@ -476,7 +746,7 @@ async fn call_async(abi: &JsonAbi, out: &Path, addr: hd_check::config::Addresses
     calldata.extend(enc);
     let sig = c.func.signature();
 
-    let Some(spec) = a.account else {
+    let Some((acct, who)) = acct_pair else {
         if !value.is_zero() {
             bail!("a call cannot carry value; use `hyperdrive invoke`");
         }
@@ -493,8 +763,6 @@ async fn call_async(abi: &JsonAbi, out: &Path, addr: hd_check::config::Addresses
         };
     };
 
-    let chain_id = net::call_chain_id(&client, &net).await?;
-    let (acct, who) = net::account(&spec, &net, &client, chain_id).await?;
     let mut calls = Vec::new();
     if value.is_zero() {
         calls.push(Call { to: at, selector: get_selector_from_name("__evm_call")?, calldata });

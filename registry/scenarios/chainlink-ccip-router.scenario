@@ -1,0 +1,10 @@
+# ChainlinkCCIPRouter: the compile survey's smoke calls (Cairo and revm compared call by call).
+deploy bob, carol
+
+owner()
+getWrappedNative()
+typeAndVersion()
+isChainSupported(1)
+bob: setWrappedNative(dave)
+setWrappedNative(dave)
+getWrappedNative()

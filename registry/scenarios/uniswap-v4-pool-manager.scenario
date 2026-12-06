@@ -1,0 +1,8 @@
+# UniswapV4PoolManager: the compile survey's smoke calls (Cairo and revm compared call by call).
+deploy alice
+
+owner()
+setProtocolFeeController(bob)
+protocolFeeController()
+carol: setProtocolFeeController(carol)
+sync(carol)

@@ -1,0 +1,8 @@
+# AaveGHO: the compile survey's smoke calls (Cairo and revm compared call by call).
+deploy alice
+
+name()
+decimals()
+bob: mint(bob, 1)
+balanceOf(bob)
+hasRole(0x0000000000000000000000000000000000000000000000000000000000000000, alice)

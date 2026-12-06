@@ -1,23 +1,36 @@
 # hyperdrive registry catalog: the Ethereum contracts the registry tracks.
 #
-# Managed with `hdreg` (crates/hd-registry): `hdreg add <address>` appends an
-# entry prefilled from Sourcify; edit the rest by hand. Fields:
+# The one list of contracts: `hdreg` (crates/hd-registry) builds, deploys and
+# publishes them, and the compile survey (scripts/survey/survey.py) measures
+# the entries that have a [contract.survey] table.
+#
+# Managed with `hdreg`: `hdreg add <address>` appends an entry prefilled from
+# Sourcify; edit the rest by hand. Fields:
 #   slug          URL key (lowercase, digits, -)
 #   name          shown name, unique across the registry
-#   protocol      kind          description (one sentence)
+#   protocol      kind          description (one sentence, for users)
 #   chain         EIP-155 chain id of the Ethereum contract (default 1)
 #   address       the Ethereum contract (the implementation, for a proxy)
 #   proxy         the proxy address users call, when `address` is an implementation
 #   featured      shown first; `hdreg feature` features its attestation on-chain
 #   notes         free text for the owner
-#   args          constructor arguments for `hdreg deploy` (Solidity syntax)
+#   args          constructor arguments for `hdreg deploy` (Solidity syntax);
+#                 `$deployer` is the deploying account's address
+#   init          a call made right after the constructor, in the same
+#                 transaction as the deployment (Solidity syntax, `$deployer`
+#                 as in args): `initialize(...)` for an implementation that is
+#                 unusable until initialized
 #   solc          build with this solc instead of the deployed one (IR pipeline
-#                 incomplete before 0.8.13); such a build never verifies
+#                 incomplete before 0.8.13, or the deployed version's build does
+#                 not fit); such a build never verifies
 #   headline      the scenario call shown as the gas headline
 #   [contract.acknowledge]  hyperdrive.toml acknowledgements: CODE = "reason"
 #   config        more hyperdrive.toml (links, split, storage), verbatim
+#   [contract.survey]       for the compile survey: name (its results file),
+#                 contract (main contract name), solc (the deployed version on
+#                 Sourcify), why (selection reason), notes
 # A scenario in registry/scenarios/<slug>.scenario adds a differential test
-# against revm and gas numbers.
+# against revm and gas numbers; the survey's smoke run uses it too.
 
 [[contract]]
 slug = "uniswap-v4-pool-manager"
@@ -28,8 +41,69 @@ description = "Holds every Uniswap v4 pool and settles swaps and liquidity chang
 chain = 1
 address = "0x000000000004444c5dc75cB358380D2e3dE08A90"
 featured = true
-notes = "Singleton; constructor takes the initial owner (protocol fee controller admin)."
-args = "0x00000000000000000000000000000000000000aa"
+notes = "Singleton; the constructor takes the initial owner (it sets the protocol fee controller)."
+args = "$deployer"
+[contract.survey]
+name = "UniswapV4PoolManager"
+contract = "PoolManager"
+solc = "0.8.26"
+why = "Uniswap v4 singleton: every v4 pool and swap goes through it"
+notes = "transient storage (tload/tstore), custom accounting"
+
+[[contract]]
+slug = "uniswap-v4-position-manager"
+name = "PositionManager"
+protocol = "Uniswap v4"
+kind = "dex"
+description = "Mints Uniswap v4 liquidity positions as ERC-721 tokens and changes their liquidity in the PoolManager."
+chain = 1
+address = "0xbD216513d74C8cf14cf4747E6AaA6420FF64ee9e"
+featured = false
+notes = "Over the class size limit with the deployed solc and without the typed ABI (survey); not deployable yet."
+[contract.acknowledge]
+HD0150 = "the notifier only checks gasleft() against unsubscribeGasLimit before calling a subscriber; on Starknet that floor is in Starknet gas units"
+HD0151 = "mint and permit deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "UniswapV4PositionManager"
+contract = "PositionManager"
+solc = "0.8.26"
+why = "Uniswap v4 liquidity positions (ERC721)"
+
+[[contract]]
+slug = "uniswap-universal-router-v2"
+name = "UniversalRouter v2"
+protocol = "Uniswap"
+kind = "dex"
+description = "Uniswap's swap router: runs a list of commands across Uniswap v2, v3 and v4 pools in one transaction."
+chain = 1
+address = "0x66a9893cc07d91d95644aedd05d03f95e1dba8af"
+featured = false
+notes = "Over the class size limit (survey); not deployable yet."
+[contract.acknowledge]
+HD0151 = "the execute deadline is Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "UniversalRouterV2"
+contract = "UniversalRouter"
+solc = "0.8.26"
+why = "Uniswap's current swap router (v2/v3/v4 routes); the most called DEX entry point"
+
+[[contract]]
+slug = "uniswap-universal-router-v1-2"
+name = "UniversalRouter v1.2"
+protocol = "Uniswap"
+kind = "dex"
+description = "The previous Universal Router: swaps across Uniswap v2 and v3 pools and buys NFTs on marketplaces in one transaction."
+chain = 1
+address = "0x3fC91A3afd70395Cd496C647d5a6CC9D4B2b7FAD"
+featured = false
+notes = "Over the class size limit (survey); not deployable yet."
+[contract.acknowledge]
+HD0151 = "the execute deadline is Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "UniversalRouterV1_2"
+contract = "UniversalRouter"
+solc = "0.8.17"
+why = "previous Universal Router, still heavily used by aggregators and wallets"
 
 [[contract]]
 slug = "uniswap-permit2"
@@ -43,6 +117,346 @@ featured = true
 notes = "The 2026-12-06 survey measured one class over the size limit with no dispatcher to split by."
 [contract.acknowledge]
 HD0151 = "signature deadlines and allowance expirations are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "Permit2"
+contract = "Permit2"
+solc = "0.8.17"
+why = "signature-based approvals shared by Uniswap, 1inch, CoW and many wallets"
+
+[[contract]]
+slug = "balancer-v3-vault"
+name = "Balancer v3 Vault"
+protocol = "Balancer v3"
+kind = "dex"
+description = "Holds the tokens of every Balancer v3 pool and settles swaps and liquidity changes."
+chain = 1
+address = "0xbA1333333333a1BA1108E8412f11850A5C319bA9"
+featured = false
+notes = "Over the class size limit (survey); not deployable yet."
+[contract.acknowledge]
+HD0151 = "the pause buffer period ends at a Unix time; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "BalancerV3Vault"
+contract = "Vault"
+solc = "0.8.26"
+why = "Balancer v3 singleton vault"
+notes = "delegates to VaultExtension by fallback"
+
+[[contract]]
+slug = "1inch-aggregation-router-v6"
+name = "AggregationRouterV6"
+protocol = "1inch"
+kind = "dex"
+description = "1inch's router: runs swaps aggregated across many DEXes and fills limit orders."
+chain = 1
+address = "0x111111125421cA6dc452d289314280a0f8842A65"
+featured = false
+notes = "The constructor takes WETH; Permit2 and WETH are hard-coded and linked to a placeholder native address (0x1) as in the compile survey, so routes through them do not work until linked to real Starknet contracts. The deployer becomes the owner."
+args = "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"
+config = '''
+[links]
+PERMIT2 = { evm = "0x000000000022D473030F116dDEE9F6B43aC78BA3", native = "0x1" }
+WETH = { evm = "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", native = "0x1" }
+'''
+[contract.acknowledge]
+HD0151 = "limit order and permit expirations are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "OneInchAggregationRouterV6"
+contract = "AggregationRouterV6"
+solc = "0.8.23"
+why = "1inch's current router, one of the largest DEX aggregators"
+notes = "much inline assembly"
+
+[[contract]]
+slug = "pendle-router-v4"
+name = "PendleRouterV4"
+protocol = "Pendle"
+kind = "dex"
+description = "Pendle's router entry point: forwards each call to the facet contract that implements it."
+chain = 1
+address = "0x888888888889758F76e7103c6CbF23ABbF58F946"
+featured = false
+notes = "Constructor: owner (the deployer) and the action-storage facet that routes setSelectorToFacets; no Pendle facets are in the registry, so 0x...dEaD stands in and calls that need a facet revert with INVALID_SELECTOR."
+args = "$deployer, 0x000000000000000000000000000000000000dEaD"
+[contract.survey]
+name = "PendleRouterV4"
+contract = "PendleRouterV4"
+solc = "0.8.24"
+why = "Pendle yield trading router (selector-routing proxy to facets)"
+
+[[contract]]
+slug = "aave-v3-pool"
+name = "Aave v3 Pool"
+protocol = "Aave v3"
+kind = "lending"
+description = "The Aave v3 Ethereum core market: supply, borrow, repay and liquidate against pooled collateral."
+chain = 1
+address = "0x4295Fe69b3e978Eb511e4558B4407AD871612fCb"
+proxy = "0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2"
+featured = false
+notes = "Uses linked external libraries (BorrowLogic, SupplyLogic, ...), which `hyperdrive verify` does not support yet."
+[contract.acknowledge]
+HD0151 = "interest accrues over elapsed Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "AaveV3Pool"
+contract = "PoolInstance"
+solc = "0.8.27"
+why = "Aave v3 Ethereum core market Pool implementation, the largest lending market"
+notes = "uses linked external libraries (SupplyLogic, BorrowLogic, ...)"
+
+[[contract]]
+slug = "compound-iii-comet-usdc"
+name = "Comet cUSDCv3"
+protocol = "Compound III"
+kind = "lending"
+description = "Compound III's USDC market: borrow USDC against collateral, or supply USDC to earn interest."
+chain = 1
+address = "0x0B07565A8ef48170e15918b251EbD95109B23255"
+proxy = "0xc3d688B66703497DAA19211EEdff47f25384cdc3"
+featured = false
+notes = "Implementation behind the cUSDCv3 proxy."
+undeployable = "its constructor reads its base token's and price feed's decimals and creates the asset list through CometExt's AssetListFactory; CometExt and the factory are not in the registry"
+[contract.acknowledge]
+HD0150 = "absorb() measures its own gas with gasleft() only to credit the absorber with reward points; on Starknet the points count Starknet gas"
+HD0151 = "interest accrues over elapsed Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+HD0154 = "absorb() prices the absorber's gas with block.basefee only for reward points; Starknet has no base fee, so the points differ"
+[contract.survey]
+name = "CompoundIIIComet"
+contract = "CometWithExtendedAssetList"
+solc = "0.8.15"
+why = "Compound III cUSDCv3 implementation"
+notes = "falls back to CometExt by delegatecall"
+
+[[contract]]
+slug = "morpho-blue"
+name = "Morpho Blue"
+protocol = "Morpho"
+kind = "lending"
+description = "One contract for many isolated lending markets, each set by a loan token, a collateral, an oracle, a rate model and a liquidation LTV."
+chain = 1
+address = "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb"
+featured = false
+notes = ""
+args = "$deployer"
+[contract.acknowledge]
+HD0151 = "interest accrues over elapsed Unix seconds and authorization deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "MorphoBlue"
+contract = "Morpho"
+solc = "0.8.19"
+why = "Morpho Blue singleton lending protocol"
+
+[[contract]]
+slug = "sky-usds"
+name = "USDS"
+protocol = "Sky"
+kind = "stablecoin"
+description = "The Sky (formerly Maker) USDS stablecoin, the implementation behind its upgradeable proxy."
+chain = 1
+address = "0x1923DfeE706A8E78157416C29cBCCFDe7cdF4102"
+proxy = "0xdC035D45d973E3EC169d2276DDab16f1e407384F"
+featured = false
+notes = "Implementation of a UUPS proxy: its constructor disables initializers, so deployed alone it stays uninitialized (no wards); it is usable only behind a proxy."
+[contract.acknowledge]
+HD0151 = "permit deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "SkyUSDS"
+contract = "Usds"
+solc = "0.8.21"
+why = "Sky (Maker) USDS stablecoin implementation"
+
+[[contract]]
+slug = "sky-susds"
+name = "sUSDS"
+protocol = "Sky"
+kind = "stablecoin"
+description = "Savings USDS: an ERC-4626 vault that earns the Sky Savings Rate on deposited USDS."
+chain = 1
+address = "0x4e7991e5C547ce825BdEb665EE14a3274f9F61e0"
+proxy = "0xa3931d71877C0E7a3148CB7Eb4463524FEc27fbD"
+featured = false
+notes = "Implementation of a UUPS proxy."
+undeployable = "its constructor reads vat() and usds() from the UsdsJoin it is given; Sky's UsdsJoin and Vat are not in the registry"
+[contract.acknowledge]
+HD0151 = "the savings rate accrues over elapsed Unix seconds and permit deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "SkySUSDS"
+contract = "SUsds"
+solc = "0.8.21"
+why = "Sky savings USDS (ERC4626) implementation"
+
+[[contract]]
+slug = "ethena-usde"
+name = "USDe"
+protocol = "Ethena"
+kind = "stablecoin"
+description = "Ethena's synthetic dollar, an ERC20 that only its minter contract can mint."
+chain = 1
+address = "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3"
+featured = false
+notes = "The deployer is the owner and can set the minter."
+args = "$deployer"
+[contract.acknowledge]
+HD0151 = "permit deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "EthenaUSDe"
+contract = "USDe"
+solc = "0.8.19"
+why = "Ethena synthetic dollar"
+
+[[contract]]
+slug = "ethena-susde"
+name = "sUSDe"
+protocol = "Ethena"
+kind = "stablecoin"
+description = "Staked USDe: an ERC-4626 vault for USDe with a cooldown before withdrawals."
+chain = 1
+address = "0x9D39A5DE30e57443BfF2A8307A4256c8797A3497"
+featured = false
+notes = "Vault over the registry's USDe deployment; the deployer is the owner and the rewarder."
+args = "$ethena-usde, $deployer, $deployer"
+[contract.acknowledge]
+HD0151 = "reward vesting, cooldowns and permit deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "EthenaSUSDe"
+contract = "StakedUSDeV2"
+solc = "0.8.19"
+why = "Ethena staked USDe (ERC4626 with cooldown)"
+
+[[contract]]
+slug = "aave-gho"
+name = "GHO"
+protocol = "Aave"
+kind = "stablecoin"
+description = "Aave's GHO stablecoin, minted by facilitators, each up to its own capacity."
+chain = 1
+address = "0x40D16FC0246aD3160Ccc09B8D0D3A2cD28aE6C2f"
+featured = false
+notes = "The deployer is the admin and can add facilitators."
+args = "$deployer"
+[contract.acknowledge]
+HD0151 = "permit deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "AaveGHO"
+contract = "GhoToken"
+solc = "0.8.10"
+why = "Aave's GHO stablecoin"
+
+[[contract]]
+slug = "paypal-pyusd"
+name = "PYUSD"
+protocol = "PayPal"
+kind = "stablecoin"
+description = "PayPal USD: a pausable ERC20 with a supply controller and asset freezing, the implementation behind its proxy."
+chain = 1
+address = "0x8C35CaA5FD5bDC64b6B11344aD57594A3676256a"
+proxy = "0x6c3ea9036406852006290770BEdFcAbA0e23A0e8"
+featured = false
+notes = "Implementation of a proxy: its constructor disables initializers, so deployed alone it stays uninitialized (no owner, no supply controller); it is usable only behind a proxy."
+[contract.acknowledge]
+HD0151 = "admin transfer delays, permit deadlines and transfer authorization windows are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "PayPalPYUSD"
+contract = "PYUSD"
+solc = "0.8.28"
+why = "PayPal USD implementation (the proxy itself is solc 0.4.24)"
+
+[[contract]]
+slug = "eigenlayer-strategy-manager"
+name = "StrategyManager"
+protocol = "EigenLayer"
+kind = "restaking"
+description = "Takes EigenLayer deposits into strategies and keeps each staker's shares."
+chain = 1
+address = "0xa7536C85898dC424c6BFe8592F983661f830656A"
+proxy = "0x858646372CC42E1A627fcE94aa7A7033e7CF075A"
+featured = false
+notes = "Implementation of a proxy: its constructor disables initializers, so deployed alone it stays uninitialized; usable only behind a proxy. The AllocationManager and PauserRegistry are not in the registry (0x...dEaD); the DelegationManager is the Ethereum proxy's address."
+args = "0x000000000000000000000000000000000000dEaD, 0x39053D51B77DC0d36036Fc1fCc8Cb819df8Ef37A, 0x000000000000000000000000000000000000dEaD, \"v1.0.0\""
+[contract.acknowledge]
+HD0151 = "the slash resolution delay counts blocks: Starknet blocks come at a different rate, so it lasts a different wall-clock time; signature expiries are Unix seconds"
+[contract.survey]
+name = "EigenLayerStrategyManager"
+contract = "StrategyManager"
+solc = "0.8.30"
+why = "EigenLayer deposits into strategies"
+
+[[contract]]
+slug = "eigenlayer-delegation-manager"
+name = "DelegationManager"
+protocol = "EigenLayer"
+kind = "restaking"
+description = "Delegates stakers' shares to EigenLayer operators and queues withdrawals."
+chain = 1
+address = "0x6a8BEd4062C895130E2d09bA442D3eCEAd5Df6c2"
+proxy = "0x39053D51B77DC0d36036Fc1fCc8Cb819df8Ef37A"
+featured = false
+notes = "Implementation of a proxy: its constructor disables initializers, so deployed alone it stays uninitialized; usable only behind a proxy. Uses the registry's StrategyManager; the other EigenLayer contracts are not in the registry (0x...dEaD). MIN_WITHDRAWAL_DELAY = 100800 blocks (14 days at Ethereum's 12 s blocks)."
+args = "$eigenlayer-strategy-manager, 0x000000000000000000000000000000000000dEaD, 0x000000000000000000000000000000000000dEaD, 0x000000000000000000000000000000000000dEaD, 0x000000000000000000000000000000000000dEaD, 100800, \"v1.0.0\""
+[contract.acknowledge]
+HD0151 = "the withdrawal delay and slashable windows count blocks: Starknet blocks come at a different rate, so they last a different wall-clock time; signature expiries are Unix seconds"
+[contract.survey]
+name = "EigenLayerDelegationManager"
+contract = "DelegationManager"
+solc = "0.8.30"
+why = "EigenLayer operator delegation and withdrawals"
+
+[[contract]]
+slug = "etherfi-weeth"
+name = "weETH"
+protocol = "ether.fi"
+kind = "restaking"
+description = "Wrapped eETH: the non-rebasing ERC20 form of ether.fi's liquid restaking token."
+chain = 1
+address = "0xA6Ca0607190d03CF16fe6F2865Cf40c3D160ccf3"
+proxy = "0xCd5fE23C85820F7B72D0926FC9b05b43E359b7ee"
+featured = false
+notes = "Implementation of a proxy: its constructor disables initializers, so deployed alone it stays uninitialized; usable only behind a proxy. Uses the registry's LiquidityPool; eETH, the role registry and the blacklister are not in the registry (0x...dEaD)."
+args = "0x000000000000000000000000000000000000dEaD, $etherfi-liquidity-pool, 0x000000000000000000000000000000000000dEaD, 0x000000000000000000000000000000000000dEaD"
+[contract.acknowledge]
+HD0151 = "pause-until windows and permit deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "EtherFiWeETH"
+contract = "WeETH"
+solc = "0.8.27"
+why = "ether.fi wrapped eETH, a top liquid restaking token"
+
+[[contract]]
+slug = "etherfi-liquidity-pool"
+name = "LiquidityPool"
+protocol = "ether.fi"
+kind = "restaking"
+description = "ether.fi's deposit pool: takes ETH, mints eETH and funds validators."
+chain = 1
+address = "0x17A16747D03006c9754548AC0d0afF48783A4a45"
+proxy = "0x308861A430be4cce5502d0A12724771Fc6DaF216"
+featured = false
+notes = "Implementation of a proxy: its constructor disables initializers, so deployed alone it stays uninitialized; usable only behind a proxy. None of the ether.fi contracts it points to are in the registry (0x...dEaD)."
+args = "(0x000000000000000000000000000000000000dEaD, 0x000000000000000000000000000000000000dEaD, 0x000000000000000000000000000000000000dEaD, 0x000000000000000000000000000000000000dEaD, 0x000000000000000000000000000000000000dEaD, 0x000000000000000000000000000000000000dEaD, 0x000000000000000000000000000000000000dEaD, 0x000000000000000000000000000000000000dEaD, 0x000000000000000000000000000000000000dEaD, 0x000000000000000000000000000000000000dEaD, 0x000000000000000000000000000000000000dEaD)"
+[contract.acknowledge]
+HD0151 = "pause-until windows are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "EtherFiLiquidityPool"
+contract = "LiquidityPool"
+solc = "0.8.27"
+why = "ether.fi deposit pool behind eETH"
+
+[[contract]]
+slug = "lido-withdrawal-queue"
+name = "WithdrawalQueueERC721"
+protocol = "Lido"
+kind = "staking"
+description = "Lido's stETH withdrawal queue: each request is an NFT that pays out ETH once finalized."
+chain = 1
+address = "0xE42C659Dc09109566720EA8b2De186c2Be7D94D9"
+proxy = "0x889edC2eDab5f40e902b864aD4d7AdE8E412F9B1"
+featured = false
+notes = "The deployed solc 0.8.9 crashes (an internal compiler error) when it generates the Yul IR hyperdrive compiles from; this is a solc bug fixed in later releases, not a problem in the contract."
+[contract.survey]
+name = "LidoWithdrawalQueue"
+contract = "WithdrawalQueueERC721"
+solc = "0.8.9"
+why = "Lido stETH withdrawal queue (unstETH NFTs); the Lido 0.8 part (stETH itself is 0.4.24)"
 
 [[contract]]
 slug = "erc4337-entrypoint-v0-7"
@@ -53,7 +467,75 @@ description = "The ERC-4337 account abstraction entry point: validates and execu
 chain = 1
 address = "0x0000000071727De22E5E9d8BAf0edAc6f37da032"
 featured = false
+notes = "No constructor arguments; it creates its SenderCreator itself."
+[contract.acknowledge]
+HD0150 = "the entry point meters user operations with gasleft(): on Starknet that is Starknet gas, so gas limits, prefunds and refunds are in Starknet units, not EVM gas"
+HD0151 = "validity windows (validAfter/validUntil) and unstake delays are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+HD0154 = "the gas price uses block.basefee, which has no Starknet equivalent (a fixed value), so fees charged to accounts differ from Ethereum's"
+[contract.survey]
+name = "EntryPointV07"
+contract = "EntryPoint"
+solc = "0.8.23"
+why = "ERC-4337 EntryPoint v0.7, every smart account user operation"
+
+[[contract]]
+slug = "layerzero-endpoint-v2"
+name = "EndpointV2"
+protocol = "LayerZero"
+kind = "infra"
+description = "Sends and receives LayerZero v2 cross-chain messages; OFT tokens bridge through it."
+chain = 1
+address = "0x1a44076050125825900e736c501f859c50fE728c"
+featured = false
+notes = "Endpoint id 30101 is Ethereum's (this is the Ethereum endpoint's code); the deployer is the owner."
+args = "30101, $deployer"
+[contract.acknowledge]
+HD0151 = "library grace periods expire at block numbers: Starknet blocks come at a different rate, so a grace period lasts a different wall-clock time"
+[contract.survey]
+name = "LayerZeroEndpointV2"
+contract = "EndpointV2"
+solc = "0.8.22"
+why = "LayerZero v2 messaging endpoint (OFT tokens bridge through it)"
+
+[[contract]]
+slug = "seaport-1-6"
+name = "Seaport 1.6"
+protocol = "OpenSea"
+kind = "nft-market"
+description = "OpenSea's marketplace protocol: settles signed orders that trade NFTs and tokens."
+chain = 1
+address = "0x0000000000000068F116a894984e2DB1123eB395"
+featured = false
+notes = "Over the class size limit (survey); not deployable yet."
+[contract.acknowledge]
+HD0150 = "gasleft() only bounds the gas of the transient-storage probe and of low-level token calls; on Starknet those are Starknet gas units"
+HD0151 = "order start and end times are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+HD0153 = "the counter is incremented with a quasi-random amount derived from blockhash; on Starknet that uses Starknet block hashes"
+[contract.survey]
+name = "Seaport16"
+contract = "Seaport"
+solc = "0.8.24"
+why = "Seaport 1.6, OpenSea's order book settlement"
+notes = "very large hand-optimized assembly"
+
+[[contract]]
+slug = "ens-eth-registrar-controller"
+name = "ETHRegistrarController"
+protocol = "ENS"
+kind = "infra"
+description = "Registers and renews .eth names with a commit-reveal scheme, priced by an oracle."
+chain = 1
+address = "0x253553366Da8546fC250F225fe3d25d0C782303b"
+featured = false
 notes = ""
+undeployable = "its constructor claims its reverse record through the ENS registry and ReverseRegistrar it is given; ENS's registry is not in the registry"
+[contract.acknowledge]
+HD0151 = "commitment ages are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "ENSETHRegistrarController"
+contract = "ETHRegistrarController"
+solc = "0.8.17"
+why = "ENS .eth name registration"
 
 [[contract]]
 slug = "pepe"
@@ -65,21 +547,13 @@ chain = 1
 address = "0x6982508145454Ce325dDbE47a25d4ec3d2311933"
 featured = false
 notes = "Deployed with solc 0.8.0, whose IR pipeline has no modifiers: built with 0.8.38 (pragma ^0.8.0), so it builds but cannot verify."
-solc = "0.8.38"
 args = "1000000000000000000000000"
-
-[[contract]]
-slug = "wld"
-name = "WLD"
-protocol = "Worldcoin"
-kind = "token"
-description = "The Worldcoin token, an ERC20 with a scheduled inflation cap."
-chain = 1
-address = "0x163f8C2467924be0ae7B5347228CABF260318753"
-featured = false
-notes = ""
-[contract.acknowledge]
-HD0151 = "the inflation lock period is in seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+solc = "0.8.38"
+[contract.survey]
+name = "PEPE"
+contract = "PepeToken"
+solc = "0.8.0"
+why = "most traded meme token on 0.8"
 
 [[contract]]
 slug = "eigen"
@@ -92,5 +566,435 @@ address = "0x2C4A81e257381F87F5A5C4bd525116466D972E50"
 proxy = "0xec53bF9167f50cDEB3Ae105f56099aaaB9061F83"
 featured = false
 notes = "Implementation of a proxy: deployed alone it runs uninitialized."
+args = "0x000000000000000000000000000000000000dEaD, \"v1.0.0\""
 [contract.acknowledge]
 HD0151 = "permit deadlines, mint and transfer-restriction times and the ERC20Votes clock are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "EIGEN"
+contract = "Eigen"
+solc = "0.8.27"
+why = "EigenLayer token implementation"
+
+[[contract]]
+slug = "ena"
+name = "ENA"
+protocol = "Ethena"
+kind = "token"
+description = "Ethena's governance token, an ERC20 whose owner can mint a capped amount once a year."
+chain = 1
+address = "0x57e114B691Db790C35207b2e685D4A43181e6061"
+featured = false
+notes = "Owner, treasury and foundation are the deployer, which receives the initial supply."
+args = "$deployer, $deployer, $deployer"
+[contract.acknowledge]
+HD0151 = "the yearly mint wait and permit deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "ENA"
+contract = "ENA"
+solc = "0.8.20"
+why = "Ethena governance token"
+
+[[contract]]
+slug = "ondo"
+name = "ONDO"
+protocol = "Ondo Finance"
+kind = "token"
+description = "Ondo's governance token, with votes and transfers locked until enabled."
+chain = 1
+address = "0xfAbA6f8e4a5E8Ab82F62fe7C39859FA577269BE3"
+featured = false
+notes = "The deployer is governance: it holds the supply and the transfer, minter and admin roles. Cliff 2026-01-01 00:00 UTC; vesting periods of 1, 2 and 3 years (365-day years)."
+args = "$deployer, 1767225600, 31536000, 63072000, 94608000"
+[contract.acknowledge]
+HD0151 = "the vesting cliff and periods are Unix seconds; vote checkpoints are keyed by block number, so they follow Starknet's block numbers"
+[contract.survey]
+name = "ONDO"
+contract = "Ondo"
+solc = "0.8.3"
+why = "Ondo governance token"
+
+[[contract]]
+slug = "wld"
+name = "WLD"
+protocol = "Worldcoin"
+kind = "token"
+description = "The Worldcoin token, an ERC20 with a scheduled inflation cap."
+chain = 1
+address = "0x163f8C2467924be0ae7B5347228CABF260318753"
+featured = false
+notes = "1,000,000,000 WLD to the deployer, which is the owner; inflation cap 1.5% per 365-day period, locked for the first period."
+args = "[$deployer], [1000000000000000000000000000], \"Worldcoin\", \"WLD\", 31536000, 15000000000000000, 31536000"
+[contract.acknowledge]
+HD0151 = "the inflation lock period is in seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "WLD"
+contract = "WLD"
+solc = "0.8.19"
+why = "Worldcoin token"
+
+[[contract]]
+slug = "ethfi"
+name = "ETHFI"
+protocol = "ether.fi"
+kind = "token"
+description = "ether.fi's governance token, an ERC20 with votes and permit."
+chain = 1
+address = "0xFe0c30065B384F05761f15d0CC899D4F9F9Cc0eB"
+featured = false
+notes = "No constructor arguments: the whole supply is minted to the hard-coded ether.fi treasury address 0x7A6A41F353B3002751d94118aA7f4935dA39bB53, which has no account on Starknet, so the deployer holds none."
+[contract.acknowledge]
+HD0151 = "permit and delegation expiries are Unix seconds; the votes clock is the block number, so checkpoints follow Starknet's block numbers"
+[contract.survey]
+name = "ETHFI"
+contract = "EtherFiGovernanceToken"
+solc = "0.8.24"
+why = "ether.fi governance token"
+
+[[contract]]
+slug = "pudgy-penguins"
+name = "Pudgy Penguins"
+protocol = "Pudgy Penguins"
+kind = "nft"
+description = "The Pudgy Penguins NFT collection (ERC-721 Enumerable)."
+chain = 1
+address = "0xBd3531dA5CF5857e7CfAA92426877b022e612cf8"
+featured = false
+notes = "The base URI is a placeholder. The creator and developer payout addresses are hard-coded Ethereum accounts, linked to a placeholder native address (0x1) as in the compile survey; withdraw() pays them there. The deployer is the owner."
+args = "\"https://example.org/pudgy-penguins/\""
+config = '''
+[links]
+CREATOR = { evm = "0x6F84Fa72Ca4554E0eEFcB9032e5A4F1FB41b726C", native = "0x1" }
+DEV = { evm = "0xcBCc84766F2950CF867f42D766c43fB2D2Ba3256", native = "0x1" }
+'''
+[contract.survey]
+name = "PudgyPenguins"
+contract = "PudgyPenguins"
+solc = "0.8.6"
+why = "top NFT collection (OpenZeppelin ERC721Enumerable)"
+notes = "Sourcify source unit names are absolute (/usr/src/app/...)"
+
+[[contract]]
+slug = "azuki"
+name = "Azuki"
+protocol = "Azuki"
+kind = "nft"
+description = "The Azuki NFT collection, the original ERC721A with cheap batch mints."
+chain = 1
+address = "0xED5AF388653567Af2F388E6224dC7C4b3241C544"
+featured = false
+notes = "Batches of up to 5, 10000 tokens, 8900 for the auction and devs, 200 for devs; the deployer is the owner."
+args = "5, 10000, 8900, 200"
+[contract.acknowledge]
+HD0151 = "sale start times and the Dutch auction price curve are Unix seconds, and ownership records store the mint time; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "Azuki"
+contract = "Azuki"
+solc = "0.8.4"
+why = "top NFT collection; the original ERC721A"
+
+[[contract]]
+slug = "uniswapx-v2-dutch-reactor"
+name = "V2DutchOrderReactor"
+protocol = "UniswapX"
+kind = "dex"
+description = "UniswapX: fills signed swap orders whose price decays over time (Dutch auctions), filled by competing solvers."
+chain = 1
+address = "0x00000011F84B9aa48e5f8aA8B9897600006289Be"
+featured = false
+notes = "Built with solc 0.8.38: the deployed 0.8.24's build is over the class size limit (survey), 0.8.38's fits. Such a build never verifies. Uses the registry's Permit2; the deployer owns the protocol fees."
+args = "$uniswap-permit2, $deployer"
+solc = "0.8.38"
+[contract.acknowledge]
+HD0151 = "Dutch decay times and exclusivity windows are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "UniswapXV2DutchReactor"
+contract = "V2DutchOrderReactor"
+solc = "0.8.24"
+why = "UniswapX: signed Dutch-auction orders filled by solvers; the intent-based side of Uniswap's routing"
+
+[[contract]]
+slug = "odos-router-v2"
+name = "OdosRouterV2"
+protocol = "Odos"
+kind = "dex"
+description = "Odos's aggregator router: runs swaps across many DEXes along a precomputed path."
+chain = 1
+address = "0xCf5540fFFCdC3d510B18bFcA6d2b9987b0772559"
+featured = false
+notes = "The deployed solc 0.8.8 cannot generate Yul IR for it (stack too deep); hyperdrive needs the IR, so it waits for a build with a newer solc."
+[contract.survey]
+name = "OdosRouterV2"
+contract = "OdosRouterV2"
+solc = "0.8.8"
+why = "Odos aggregator router, a top DEX aggregator by volume next to 1inch"
+
+[[contract]]
+slug = "chainlink-ccip-router"
+name = "CCIP Router"
+protocol = "Chainlink"
+kind = "bridge"
+description = "Chainlink CCIP's entry point on Ethereum: sends cross-chain messages and routes received ones."
+chain = 1
+address = "0x80226fc0Ee2b096224EeAc085Bb9a8cba1146f7D"
+featured = false
+notes = "Wrapped native is the Ethereum WETH address and the RMN proxy a placeholder (0x...dEaD); neither is on Starknet, so sending messages does not work. The deployer is the owner."
+args = "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2, 0x000000000000000000000000000000000000dEaD"
+[contract.acknowledge]
+HD0150 = "callWithExactGas checks gasleft() so a receiver gets the gas the message asked for; on Starknet that gas is Starknet gas"
+[contract.survey]
+name = "ChainlinkCCIPRouter"
+contract = "Router"
+solc = "0.8.19"
+why = "Chainlink CCIP: the cross-chain messaging entry point on Ethereum"
+
+[[contract]]
+slug = "stargate-pool-usdc"
+name = "StargatePoolUSDC"
+protocol = "Stargate"
+kind = "bridge"
+description = "Stargate v2's USDC pool: holds the USDC liquidity bridged through LayerZero."
+chain = 1
+address = "0xc026395860Db2d07ee33e05fE50ed7bD583189C7"
+featured = false
+notes = "Uses the registry's LayerZero EndpointV2 (the constructor reads its eid); the pool token is the Ethereum USDC address, which is not on Starknet. The deployer is the owner."
+args = "\"Stargate USDC LP\", \"S*USDC\", 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48, 6, 6, $layerzero-endpoint-v2, $deployer"
+[contract.acknowledge]
+HD0151 = "the LP token it creates checks permit deadlines in Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "StargatePoolUSDC"
+contract = "StargatePoolUSDC"
+solc = "0.8.22"
+why = "Stargate v2 USDC pool, the most used LayerZero liquidity bridge"
+
+[[contract]]
+slug = "across-spoke-pool"
+name = "SpokePool (Ethereum)"
+protocol = "Across"
+kind = "bridge"
+description = "Across's Ethereum spoke pool: takes bridge deposits and repays the relayers who fill them."
+chain = 1
+address = "0x456Ac26E5ec083EE9889eBa0d1a0A582502B8e84"
+proxy = "0x5c7BCd6E7De5423a257D81B442095A1a6ced35C5"
+featured = false
+notes = "Blocked: extcodecopy (HD0142)."
+[contract.acknowledge]
+HD0151 = "deposit quote times and fill deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "AcrossSpokePool"
+contract = "Ethereum_SpokePool"
+solc = "0.8.30"
+why = "Across bridge spoke pool on Ethereum (intent-based bridge, UUPS proxy)"
+
+[[contract]]
+slug = "chainlink-eth-usd-aggregator"
+name = "ETH / USD Aggregator"
+protocol = "Chainlink"
+kind = "oracle"
+description = "The Chainlink OCR2 aggregator behind the ETH/USD price feed: stores the rounds the oracle network reports."
+chain = 1
+address = "0x7d4E742018fb52E48b08BE73d041C18B21de6Fb5"
+featured = false
+notes = "LINK is the Ethereum LINK address (not on Starknet, so transmitters cannot be paid); answers between 1 and 95780971304118053647396689196894323976171195136475135, 8 decimals; no billing or requester access controllers. The deployer is the owner."
+args = "0x514910771AF9Ca656af840dff83E8264EcF986CA, 1, 95780971304118053647396689196894323976171195136475135, 0x0000000000000000000000000000000000000000, 0x0000000000000000000000000000000000000000, 8, \"ETH / USD\""
+[contract.acknowledge]
+HD0150 = "transmitter gas reimbursement is measured with gasleft(), in Starknet gas units on Starknet"
+HD0151 = "the config block number is a Starknet block number and round timestamps are Unix seconds"
+HD0154 = "transmitter reimbursement reads tx.gasprice, which has no Starknet equivalent (a fixed value)"
+[contract.survey]
+name = "ChainlinkETHUSDAggregator"
+contract = "AccessControlledOCR2Aggregator"
+solc = "0.8.19"
+why = "Chainlink ETH/USD OCR2 aggregator behind the most read price feed"
+
+[[contract]]
+slug = "erc4337-entrypoint-v0-6"
+name = "EntryPoint v0.6"
+protocol = "ERC-4337"
+kind = "infra"
+description = "The ERC-4337 v0.6 entry point: validates and executes user operations for smart accounts; still the most used."
+chain = 1
+address = "0x5FF137D4b0FDCD49DcA30c7CF57E578a026d2789"
+featured = false
+notes = ""
+[contract.acknowledge]
+HD0150 = "the entry point meters user operations with gasleft(): on Starknet that is Starknet gas, so gas limits, prefunds and refunds are in Starknet units, not EVM gas"
+HD0151 = "validity windows (validAfter/validUntil) and unstake delays are Unix seconds, and the simulation helper only returns block.number; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+HD0154 = "the gas price uses block.basefee, which has no Starknet equivalent (a fixed value), so fees charged to accounts differ from Ethereum's"
+[contract.survey]
+name = "EntryPointV06"
+contract = "EntryPoint"
+solc = "0.8.17"
+why = "ERC-4337 EntryPoint v0.6, still the most used EntryPoint by user operations"
+
+[[contract]]
+slug = "safe-4337-module"
+name = "Safe4337Module"
+protocol = "Safe"
+kind = "infra"
+description = "Lets a Safe smart account run ERC-4337 user operations through the entry point."
+chain = 1
+address = "0x75cf11467937ce3F2f357CE24ffc3DBF8fD5c226"
+featured = false
+notes = "The deployed solc 0.8.23 cannot generate Yul IR for it (stack too deep in the Safe call it makes); hyperdrive needs the IR, so it waits for a build with a newer solc."
+[contract.survey]
+name = "Safe4337Module"
+contract = "Safe4337Module"
+solc = "0.8.23"
+why = "Safe's ERC-4337 module (Safe 1.4.1 and 1.5.0 themselves are solc 0.7.6, out of scope)"
+
+[[contract]]
+slug = "frax-sfrxeth"
+name = "sfrxETH"
+protocol = "Frax"
+kind = "staking"
+description = "Frax staked ETH: an ERC-4626 vault over frxETH whose staking rewards stream in each cycle."
+chain = 1
+address = "0xac3E018457B222d93114458476f3E3416Abbe38F"
+featured = false
+notes = "frxETH is not in the registry: the registry's USDe stands in as the underlying ERC20 (the constructor reads its decimals). Rewards cycle of 7 days."
+args = "$ethena-usde, 604800"
+[contract.acknowledge]
+HD0151 = "rewards cycles and permit deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "SfrxETH"
+contract = "sfrxETH"
+solc = "0.8.16"
+why = "Frax staked ETH, an ERC-4626 liquid staking vault (solmate)"
+
+[[contract]]
+slug = "sky-token"
+name = "SKY"
+protocol = "Sky"
+kind = "token"
+description = "SKY, the governance token that succeeds MKR, minted by its wards."
+chain = 1
+address = "0x56072C95FAA701256059aa122697B133aDEd9279"
+featured = false
+notes = "No constructor arguments; the deployer is a ward and can mint."
+[contract.acknowledge]
+HD0151 = "permit deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "SkyToken"
+contract = "Sky"
+solc = "0.8.21"
+why = "SKY, the MKR successor governance token"
+
+[[contract]]
+slug = "otherdeed"
+name = "Otherdeed"
+protocol = "Yuga Labs"
+kind = "nft"
+description = "Otherdeed for Otherside: the land NFTs of Yuga Labs' Otherside (ERC721A)."
+chain = 1
+address = "0x34d85c9CDeB23FA97cb08333b511ac86E1C4E258"
+featured = false
+notes = "The BAYC, MAYC and ApeCoin contracts and the VRF coordinator are not in the registry (0x...dEaD); LINK is the Ethereum address. 10000 alpha, 10000 beta, 55000 public sale and 100000 future lands, no contributors; the deployer is the operator and owner."
+args = "\"Otherdeed\", \"OTHR\", (0x000000000000000000000000000000000000dEaD, 0x000000000000000000000000000000000000dEaD, 0x000000000000000000000000000000000000dEaD), (10000, 10000, 55000, 100000), [], 0x000000000000000000000000000000000000dEaD, 0x514910771AF9Ca656af840dff83E8264EcF986CA, 0x0000000000000000000000000000000000000000000000000000000000000000, 0, $deployer"
+[contract.acknowledge]
+HD0151 = "the public sale timer and claim events use Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "Otherdeed"
+contract = "Land"
+solc = "0.8.10"
+why = "Otherdeed for Otherside, a large ERC721A collection"
+
+[[contract]]
+slug = "compound-governor"
+name = "CompoundGovernor"
+protocol = "Compound"
+kind = "governance"
+description = "Compound's governor: COMP holders propose and vote, and the timelock runs what passes."
+chain = 1
+address = "0x501Eb63A2120418C581B3bD31CF190b0a0616752"
+proxy = "0x309a862bbC1A00e45506cB8A802D1ff10004c8C0"
+featured = false
+notes = "Implementation of a proxy: its constructor disables initializers, so deployed alone it stays uninitialized; usable only behind a proxy. The Governor Bravo address it reads is linked to a placeholder native address (0x1) as in the compile survey."
+config = '''
+[links]
+GOVERNOR_BRAVO = { evm = "0xc0Da02939E1441F497fd74F78cE7Decb17B66529", native = "0x1" }
+'''
+[contract.acknowledge]
+HD0151 = "proposal guardian and whitelist expirations and the timelock ETA are Unix seconds; the votes clock is the block number, so voting delays and periods count Starknet blocks"
+[contract.survey]
+name = "CompoundGovernor"
+contract = "CompoundGovernor"
+solc = "0.8.26"
+why = "Compound's OpenZeppelin Governor (2024), a current OZ Governor deployment"
+
+[[contract]]
+slug = "savings-dai"
+name = "sDAI"
+protocol = "Maker"
+kind = "vault"
+description = "Savings Dai: an ERC-4626 vault that earns the Dai Savings Rate on deposited DAI."
+chain = 1
+address = "0x83F20F44975D03b1b09e64809B757c47f942BEeA"
+featured = false
+notes = ""
+undeployable = "its constructor calls Maker's DaiJoin and Vat (vat(), dai(), hope()); Maker's core contracts are not in the registry"
+[contract.acknowledge]
+HD0151 = "the Dai Savings Rate accrues over elapsed Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "SavingsDai"
+contract = "SavingsDai"
+solc = "0.8.17"
+why = "sDAI, the ERC-4626 wrapper of the DAI savings rate"
+
+[[contract]]
+slug = "metamorpho-steakhouse-usdc"
+name = "Steakhouse USDC"
+protocol = "Morpho"
+kind = "vault"
+description = "A MetaMorpho ERC-4626 vault that lends USDC across Morpho Blue markets, curated by Steakhouse."
+chain = 1
+address = "0xBEEF01735c132Ada46AA9aA4c54623cAA92A64CB"
+featured = false
+notes = "USDC is not in the registry: the registry's USDe stands in as the asset. Uses the registry's Morpho Blue; the deployer is the owner; timelock 1 day."
+args = "$deployer, $morpho-blue, 86400, $ethena-usde, \"Steakhouse USDC\", \"steakUSDC\""
+[contract.acknowledge]
+HD0151 = "timelocks and interest accrual are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.survey]
+name = "MetaMorphoSteakhouseUSDC"
+contract = "MetaMorpho"
+solc = "0.8.21"
+why = "Steakhouse USDC: one of the largest MetaMorpho ERC-4626 vaults on Morpho Blue"
+
+[[contract]]
+slug = "multicall3"
+name = "Multicall3"
+protocol = "Multicall"
+kind = "infra"
+description = "Batches many contract calls into one call; used by nearly every wallet and frontend."
+chain = 1
+address = "0xcA11bde05977b3631167028862bE2a173976CA11"
+featured = false
+notes = "Blocked: block.difficulty (HD0155) has no Starknet equivalent."
+[contract.acknowledge]
+HD0151 = "returns the block number and timestamp as information only"
+HD0153 = "returns block hashes as information only; on Starknet they are Starknet block hashes"
+HD0154 = "returns coinbase, gas limit and base fee as information only (fixed values on Starknet)"
+[contract.survey]
+name = "Multicall3"
+contract = "Multicall3"
+solc = "0.8.12"
+why = "batched calls used by nearly every wallet, frontend and bot"
+
+[[contract]]
+slug = "createx"
+name = "CreateX"
+protocol = "CreateX"
+kind = "infra"
+description = "A factory for deterministic deployments with CREATE, CREATE2 and CREATE3."
+chain = 1
+address = "0xba5Ed099633D3B313e4D5F7bdc1305d3c28ba5Ed"
+featured = false
+notes = "Blocked: block.prevrandao (HD0155) has no Starknet equivalent."
+[contract.acknowledge]
+HD0151 = "block number and timestamp only feed the pseudo-random salt"
+HD0153 = "a block hash only feeds the pseudo-random salt"
+HD0154 = "coinbase only feeds the pseudo-random salt"
+[contract.survey]
+name = "CreateX"
+contract = "CreateX"
+solc = "0.8.23"
+why = "the CREATE/CREATE2/CREATE3 factory used for deterministic deployments"

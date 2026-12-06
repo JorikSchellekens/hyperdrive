@@ -1,0 +1,8 @@
+# ONDO: the compile survey's smoke calls (Cairo and revm compared call by call).
+deploy alice, 1, 2, 3, 4
+
+balanceOf(alice)
+transfer(bob, 100)
+balanceOf(bob)
+bob: transfer(carol, 1)
+totalSupply()

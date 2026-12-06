@@ -1,0 +1,8 @@
+# MorphoBlue: the compile survey's smoke calls (Cairo and revm compared call by call).
+deploy alice
+
+owner()
+enableIrm(bob)
+isIrmEnabled(bob)
+enableLltv(860000000000000000)
+carol: setFeeRecipient(dave)

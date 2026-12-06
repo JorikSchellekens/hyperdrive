@@ -1,0 +1,7 @@
+# EtherFiWeETH: the compile survey's smoke calls (Cairo and revm compared call by call).
+deploy bob, carol, dave, alice
+
+eETH()
+liquidityPool()
+name()
+getRate()

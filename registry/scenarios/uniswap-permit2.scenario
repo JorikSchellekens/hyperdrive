@@ -1,0 +1,9 @@
+# Permit2: the compile survey's smoke calls (Cairo and revm compared call by call).
+deploy
+
+approve(bob, carol, 1000, 99999999999)
+allowance(alice, bob, carol)
+invalidateUnorderedNonces(0, 5)
+nonceBitmap(alice, 0)
+invalidateNonces(bob, carol, 3)
+invalidateNonces(bob, carol, 1)

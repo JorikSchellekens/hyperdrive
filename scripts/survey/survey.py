@@ -4,13 +4,20 @@
 # ///
 """M12a compile survey: how well hyperdrive compiles popular mainnet contracts.
 
-    uv run scripts/survey/survey.py resolve            # re-check contracts.toml on Sourcify
+    uv run scripts/survey/survey.py resolve            # re-check the surveyed contracts on Sourcify
     uv run scripts/survey/survey.py run                # fetch, check, build all; write results/
     uv run scripts/survey/survey.py run --only Permit2,PEPE --jobs 2
-    uv run scripts/survey/survey.py smoke              # hyperdrive diff (Cairo vs revm) on a few built contracts
+    uv run scripts/survey/survey.py smoke              # hyperdrive diff (Cairo vs revm) of each scenario
     uv run scripts/survey/survey.py report             # rewrite results/README.md from results/*.json
 
-For every entry of contracts.toml the runner
+The list of contracts is the registry catalog (registry/catalog.toml): every
+entry with a [contract.survey] table, in catalog order, named by its
+survey.name. A contract's smoke calls are its registry scenario
+(registry/scenarios/<slug>.scenario: the `deploy <args>` line gives the
+constructor arguments, every other line is a call). To survey a new
+contract, add it to the catalog (`hdreg add`) with a [contract.survey] table.
+
+For every surveyed contract the runner
   1. fetches the verified sources and settings from Sourcify into cache/
      (gitignored),
   2. lays them out as a hyperdrive project in work/<name>/ (gitignored):
@@ -50,6 +57,8 @@ REPO = HERE.parent.parent
 CACHE = HERE / "cache"
 WORK = HERE / "work"
 RESULTS = HERE / "results"
+CATALOG = REPO / "registry" / "catalog.toml"
+SCENARIOS = REPO / "registry" / "scenarios"
 SOURCIFY = "https://sourcify.dev/server/v2/contract"
 PLACEHOLDER_NATIVE = "0x1"
 
@@ -66,8 +75,42 @@ def default_solc() -> str:
     return m.group(1) if m else "0.8.38"
 
 
+def scenario(slug: str) -> tuple[str, list[str]] | None:
+    """registry/scenarios/<slug>.scenario as (constructor args, calls): the
+    `deploy <args>` line and every other step, comments dropped."""
+    p = SCENARIOS / f"{slug}.scenario"
+    if not p.exists():
+        return None
+    args, calls = "", []
+    for line in p.read_text().splitlines():
+        line = line.split("#", 1)[0].strip()
+        if not line:
+            continue
+        if line == "deploy" or line.startswith("deploy "):
+            args = line[len("deploy"):].strip()
+        else:
+            calls.append(line)
+    return args, calls
+
+
 def load_list(only: list[str] | None) -> list[dict]:
-    entries = tomllib.loads((HERE / "contracts.toml").read_text())["contract"]
+    """The survey's contracts: the catalog entries with a [contract.survey] table."""
+    entries = []
+    for c in tomllib.loads(CATALOG.read_text())["contract"]:
+        s = c.get("survey")
+        if not s:
+            continue
+        e = {"name": s["name"], "slug": c["slug"], "chain": c.get("chain", 1), "address": c["address"],
+             "kind": c.get("kind", ""), "solc": s.get("solc"), "contract": s.get("contract"), "why": s.get("why", "")}
+        for k in ("proxy",):
+            if c.get(k):
+                e[k] = c[k]
+        if s.get("notes"):
+            e["notes"] = s["notes"]
+        sc = scenario(c["slug"])
+        if sc:
+            e["smoke_args"], e["smoke_calls"] = sc
+        entries.append(e)
     if only:
         want = set(only)
         entries = [e for e in entries if e["name"] in want]
@@ -603,7 +646,7 @@ def cmd_report(args) -> None:
 
 
 def cmd_smoke(args) -> None:
-    """`hyperdrive diff` (Cairo against revm) for entries with smoke_calls; needs `run` first.
+    """`hyperdrive diff` (Cairo against revm) of each entry's registry scenario; needs `run` first.
     With --only, the other entries' earlier results in smoke.json are kept."""
     hd = args.hyperdrive or str(REPO / "target/release/hyperdrive")
     entries = [e for e in load_list(args.only) if e.get("smoke_calls")]
@@ -650,7 +693,7 @@ def main() -> None:
     a.add_argument("--clean", action="store_true", help="delete work/<name> after each contract")
     a.add_argument("--check-timeout", type=int, default=600)
     a.add_argument("--build-timeout", type=int, default=1800)
-    a = sub.add_parser("smoke", help="hyperdrive diff (Cairo vs revm) for entries with smoke_calls")
+    a = sub.add_parser("smoke", help="hyperdrive diff (Cairo vs revm) of each contract's registry scenario")
     a.add_argument("--only", type=lambda s: s.split(","))
     a.add_argument("--jobs", type=int, default=2)
     a.add_argument("--hyperdrive")

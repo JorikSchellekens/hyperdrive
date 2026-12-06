@@ -1,0 +1,10 @@
+# ENA: the compile survey's smoke calls (Cairo and revm compared call by call).
+deploy alice, bob, carol
+
+owner()
+balanceOf(bob)
+bob: transfer(dave, 100)
+balanceOf(dave)
+mint(alice, 1)
+dave: approve(carol, 7)
+allowance(dave, carol)
