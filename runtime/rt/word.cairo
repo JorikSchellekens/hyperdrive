@@ -65,8 +65,13 @@ fn pow2(s: u32) -> u256 {
 }
 
 /// add(x, y) = (x + y) mod 2^256
+/// Never inlined: one copy per class instead of ~40 CASM felts at each of
+/// solc's many call sites (SPEC "Passes before the lowering").
+#[inline(never)]
 pub fn add(x: u256, y: u256) -> u256 { x.wrapping_add(y) }
 /// sub(x, y) = (x - y) mod 2^256
+/// Never inlined, as `add`.
+#[inline(never)]
 pub fn sub(x: u256, y: u256) -> u256 { x.wrapping_sub(y) }
 /// mul(x, y) = (x * y) mod 2^256
 pub fn mul(x: u256, y: u256) -> u256 { x.wrapping_mul(y) }
@@ -119,7 +124,16 @@ pub fn slt(x: u256, y: u256) -> u256 {
 }
 pub fn sgt(x: u256, y: u256) -> u256 { slt(y, x) }
 pub fn eq(x: u256, y: u256) -> u256 { b(x == y) }
-pub fn iszero(x: u256) -> u256 { b(x == 0) }
+pub fn iszero(x: u256) -> u256 { b(is_zero(x)) }
+
+/// x = 0, as a condition (the lowering's `if c`: c != 0 is `!is_zero(c)`).
+/// Both halves are below 2^128, so their sum as felts is below 2^129 < P:
+/// it is 0 exactly when both are. One felt test instead of two.
+#[inline(always)]
+pub fn is_zero(x: u256) -> bool {
+    let s: felt252 = x.low.into() + x.high.into();
+    s == 0
+}
 pub fn and(x: u256, y: u256) -> u256 { x & y }
 pub fn or(x: u256, y: u256) -> u256 { x | y }
 pub fn xor(x: u256, y: u256) -> u256 { x ^ y }

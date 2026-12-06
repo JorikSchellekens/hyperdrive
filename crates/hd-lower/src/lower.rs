@@ -9,7 +9,7 @@
 //! | `function f(a) -> r { B }`  | `fn f(ref ctx: Ctx, a: u256) -> Result<u256, Halt>`|
 //! | `let x := e`                | `let mut x = e;` (args evaluated right-to-left)    |
 //! | `x := e`                    | `x = e;`                                           |
-//! | `if c { B }`                | `if c != 0 { B }`                                  |
+//! | `if c { B }`                | `if !rt::word::is_zero(c) { B }` (= `c != 0`)      |
 //! | `switch e case k { B } ...` | `let s = e; if s == k { B } else ...`              |
 //! | `for {I} c {P} {B}`         | `{ I loop { if c == 0 { break; } B P } }`          |
 //! | `leave`                     | `return Ok(returns);`                              |
@@ -497,14 +497,14 @@ impl<'a> Lowerer<'a> {
                             }
                         }
                         let a = self.args(args)?;
-                        return Ok(format!("({} == 0)", a[0]));
+                        return Ok(format!("rt::word::is_zero({})", a[0]));
                     }
                     _ => {}
                 }
             }
         }
         let c = self.expr(e, 1)?;
-        Ok(format!("({c} != 0)"))
+        Ok(format!("!rt::word::is_zero({c})"))
     }
 
     /// Lower an expression whose value is used, emitting temporaries for

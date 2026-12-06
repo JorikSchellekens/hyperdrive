@@ -126,7 +126,23 @@ them. Each is separate from the lowering and justified on its own:
 - Conditions (lowering, `Lowerer::cond`): `if lt(a, b)` is printed as
   `if a < b` instead of building the 0/1 word and testing it against 0
   (likewise `gt`, `eq`, `iszero`): these builtins return 1 exactly when
-  the comparison holds.
+  the comparison holds. A plain word condition `c` (and `iszero(c)`) is
+  `!rt::word::is_zero(c)` (`rt::word::is_zero(c)`): one felt test of
+  `c.low + c.high` instead of u256 `!= 0`, which compares both halves.
+  Both halves are below 2^128, so their felt sum is below 2^129 < P and
+  is 0 exactly when the word is (Lean `Word.is_zero_eq`). Measured with
+  `add` below on four survey contracts: 2.4% fewer CASM felts.
+
+Runtime (`rt::word::add`, `sub`): never inlined. Inlined, each `add`
+cost about 40 CASM felts per call site (solc emits `add` for every
+pointer bump and checked addition), 923k felts summed over the survey's
+classes (`scripts/survey/sizes.py`). One shared copy per class instead:
+on SkyUSDS, PEPE, WLD and SkyToken 265,959 -> 235,068 felts (-11.6%),
+for +1.37% Cairo steps and +0.64% L2 gas on the Token and HyperToken
+benches (transfer: 3592 -> 3635 steps). Behaviour is unchanged: inlining
+is not observable. `lt` never inlined was also measured (-1.8% felts,
++0.33% L2 gas) and not kept; a bounded-int `add` (-2.9% felts, +1.5%
+steps) neither.
 
 Runtime (`rt::bytes::join`, `window`, `chunk_at`): joining two parts of
 16-byte chunks into one 16-byte window is done in felt arithmetic,

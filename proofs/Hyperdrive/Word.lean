@@ -61,6 +61,9 @@ def neg (x : Nat) : Nat := wsub 0 x
 def abs (x : Nat) : Nat := if is_neg x then neg x else x
 /-- `u256 { low: MAX128 - x.low, high: MAX128 - x.high }` -/
 def not (x : Nat) : Nat := (2 ^ 128 - 1 - x / 2 ^ 128) * 2 ^ 128 + (2 ^ 128 - 1 - x % 2 ^ 128)
+/-- `is_zero`: the felt `x.low + x.high` (felts are integers mod
+P = 2^251 + 17 * 2^192 + 1) tested against 0. -/
+def is_zero (x : Nat) : Bool := decide ((x % 2 ^ 128 + x / 2 ^ 128) % (2 ^ 251 + 17 * 2 ^ 192 + 1) = 0)
 
 def sdiv (x y : Nat) : Nat :=
   if y = 0 then 0 else
@@ -133,6 +136,16 @@ end Rt
 theorem not_eq (x : Nat) (hx : x < W) : Rt.not x = Spec.not x := by
   unfold Rt.not Spec.not
   wnorm
+  omega
+
+/-- The lowering's condition `!is_zero(c)` is `c != 0`: the halves' sum is
+below 2^129 < P, so the felt never wraps to 0. -/
+theorem is_zero_eq (x : Nat) (hx : x < W) : Rt.is_zero x = decide (x = 0) := by
+  unfold Rt.is_zero
+  wnorm
+  have h : x % 2 ^ 128 + x / 2 ^ 128 < 2 ^ 251 + 17 * 2 ^ 192 + 1 := by omega
+  rw [Nat.mod_eq_of_lt h]
+  simp only [decide_eq_decide]
   omega
 
 theorem is_neg_iff (x : Nat) (hx : x < W) : Rt.is_neg x = true ↔ 2 ^ 255 ≤ x := by
