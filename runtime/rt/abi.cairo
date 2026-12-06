@@ -288,7 +288,7 @@ pub fn get_byte_array(r: @Bytes, p: u32) -> ByteArray {
 //   [1, n] intN       n = N / 8 bytes. Serde: i8..i128 one felt, wider as u256
 //   [2]    bool       one felt, 0 or 1
 //   [3]    address    ContractAddress (argument) or EthAddress (result): one felt
-//   [8 + m] address   the same, for a contract with address mode m = 1
+//   [8 + m] address   the same, for a contract with address mode m = 1..3
 //                     (rt::alias): an argument maps as that contract sees it
 //   [4, n] bytesN     N < 32: one felt (the N bytes as an integer); 32: u256
 //   [5]    bytes, string: ByteArray

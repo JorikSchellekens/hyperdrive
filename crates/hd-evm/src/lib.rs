@@ -7,7 +7,9 @@ use revm::context_interface::result::{ExecutionResult, Output};
 use revm::database::{CacheDB, EmptyDB};
 use revm::handler::{MainnetContext, MainnetEvm};
 use revm::primitives::{Address, Bytes, TxKind, U256};
-use revm::{Context, DatabaseRef, ExecuteCommitEvm, MainBuilder, MainContext};
+use revm::context_interface::CreateScheme;
+use revm::interpreter::{CreateInputs, CreateOutcome};
+use revm::{Context, DatabaseRef, ExecuteCommitEvm, InspectCommitEvm, Inspector, MainBuilder, MainContext};
 
 /// How a call ended on the EVM.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,8 +37,49 @@ pub struct CallResult {
 
 type Ctx = MainnetContext<CacheDB<EmptyDB>>;
 
+/// A contract creation about to run (CREATE, CREATE2 or a creation
+/// transaction), as a [`CreateHook`] sees it.
+#[derive(Debug, Clone)]
+pub struct CreateRequest {
+    pub creator: Address,
+    /// The CREATE2 salt, None for CREATE and creation transactions.
+    pub salt: Option<U256>,
+    pub init_code: Vec<u8>,
+    pub value: U256,
+    /// The creator's balance before the creation.
+    pub creator_balance: U256,
+}
+
+/// Chooses the address of each contract creation (None: the EVM's own).
+/// The local runner uses it to put contracts where the Starknet side's
+/// address mode puts them (`contract_aliases = "starknet"`).
+pub type CreateHook = Box<dyn FnMut(&CreateRequest) -> Option<Address>>;
+
+/// The inspector behind [`Evm::set_create_hook`].
+#[derive(Default)]
+pub struct Hook {
+    f: Option<CreateHook>,
+}
+
+impl Inspector<Ctx> for Hook {
+    fn create(&mut self, ctx: &mut Ctx, inputs: &mut CreateInputs) -> Option<CreateOutcome> {
+        let f = self.f.as_mut()?;
+        let creator = inputs.caller();
+        let creator_balance = revm::context_interface::JournalTr::load_account(&mut ctx.journaled_state, creator).map(|a| a.data.info.balance).unwrap_or_default();
+        let salt = match inputs.scheme() {
+            CreateScheme::Create2 { salt } => Some(salt),
+            _ => None,
+        };
+        let req = CreateRequest { creator, salt, init_code: inputs.init_code().to_vec(), value: inputs.value(), creator_balance };
+        if let Some(address) = f(&req) {
+            inputs.set_scheme(CreateScheme::Custom { address });
+        }
+        None
+    }
+}
+
 pub struct Evm {
-    evm: MainnetEvm<Ctx>,
+    evm: MainnetEvm<Ctx, Hook>,
     pub timestamp: u64,
     pub number: u64,
 }
@@ -64,7 +107,12 @@ impl Evm {
             // The local runner's Starknet chain id, so block.chainid agrees.
             c.chain_id = CHAIN_ID;
         });
-        Evm { evm: ctx.build_mainnet(), timestamp: 1_700_000_000, number: 1 }
+        Evm { evm: ctx.build_mainnet_with_inspector(Hook::default()), timestamp: 1_700_000_000, number: 1 }
+    }
+
+    /// Choose contract creation addresses from now on (see [`CreateHook`]).
+    pub fn set_create_hook(&mut self, f: CreateHook) {
+        self.evm.inspector.f = Some(f);
     }
 
     fn set_block(&mut self) {
@@ -91,6 +139,9 @@ impl Evm {
             .chain_id(Some(CHAIN_ID))
             .build()
             .map_err(|e| anyhow!("building EVM transaction: {e:?}"))?;
+        if self.evm.inspector.f.is_some() {
+            return self.evm.inspect_tx_commit(tx).map_err(|e| anyhow!("EVM error: {e:?}"));
+        }
         self.evm.transact_commit(tx).map_err(|e| anyhow!("EVM error: {e:?}"))
     }
 

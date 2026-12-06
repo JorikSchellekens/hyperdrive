@@ -241,6 +241,18 @@ Ethereum address as `msg.sender`, so tokens held by the Ethereum address
 move only by signature. `hyperdrive check` notes this (HD0104) where a
 contract both recovers signers and reads `msg.sender`.
 
+Contracts can also be seen at the low 160 bits of their Starknet address
+instead of their CREATE address: `contract_aliases = "starknet"`. Then no
+`msg.sender` or address argument needs the registry, but `new` and CREATE2
+return those bits, not the EVM's addresses: code that computes a CREATE2
+address the EVM way gets HD0169 (divergent), and assumption A-LOW160
+(distinct Starknet addresses have distinct low 160 bits) is recorded.
+
+| Setting | Contracts are | Registry calls to map a Starknet address |
+|---|---|---|
+| default | their CREATE or CREATE2 address | one per contract caller and per address argument |
+| `contract_aliases = "starknet"` | the low 160 bits of their Starknet address | none (claims off) |
+
 Contracts on one network built with different settings disagree about a
 claimed account: a default contract sees it at its low 160 bits, an
 `ethereum_accounts` contract at its Ethereum address. Tokens sent to one of
@@ -267,6 +279,7 @@ STRK = { evm = "0x4718...5cd6", native = "0x04718f...", adapter = "IStarkToken" 
 
 [addresses]              # how Starknet addresses become 160-bit addresses
 ethereum_accounts = false   # true: accounts are seen at their claimed Ethereum address
+contract_aliases = "create"  # "starknet": contracts are the low 160 bits of their Starknet address
 
 [abi]
 typed = true             # typed Starknet entry points next to __evm_call

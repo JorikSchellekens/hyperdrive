@@ -505,12 +505,14 @@ pub fn project_files(contracts: &[Lowered], with_harness: bool, trace: bool, add
 
 /// The generated `addr_mode` module: the address mode of this build as
 /// constants, so rt::alias keeps only the code of that mode. Bit 0 of
-/// `mode`: accounts are their low 160 bits (claims ignored)
+/// `mode`: accounts are their low 160 bits (claims ignored); bit 1:
+/// contracts are the low 160 bits of their Starknet address
 /// (hd_check::config::Addresses::mode).
 pub fn addr_mode(mode: u8) -> String {
     format!(
-        "//! Address mode of this build (hyperdrive.toml `[addresses]`, rt::alias).\n\npub const MODE: u8 = {mode};\n/// `ethereum_accounts = true`: claimed Ethereum addresses are honoured.\npub const ETHEREUM_ACCOUNTS: bool = {};\n",
-        mode & 1 == 0
+        "//! Address mode of this build (hyperdrive.toml `[addresses]`, rt::alias).\n\npub const MODE: u8 = {mode};\n/// `ethereum_accounts = true`: claimed Ethereum addresses are honoured.\npub const ETHEREUM_ACCOUNTS: bool = {};\n/// `contract_aliases = \"starknet\"`: a contract is the low 160 bits of its Starknet address.\npub const STARKNET_ALIASES: bool = {};\n",
+        mode & 1 == 0,
+        mode & 2 != 0
     )
 }
 

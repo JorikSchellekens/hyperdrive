@@ -1,0 +1,9 @@
+# `new Pair(...)`: the child gets the address the EVM's CREATE would give
+# it, and becomes an instance (pair, pair2) whose storage is compared too.
+deploy Factory() as factory
+create()
+create()
+factory.count()
+factory.pairs(1)
+pair2.id()
+pair2.factory()

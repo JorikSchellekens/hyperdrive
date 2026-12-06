@@ -317,6 +317,12 @@ pub(crate) fn assumptions_md(b: &pipeline::Built) -> String {
             "- A-TX-ACCOUNT (address mode `ethereum_accounts = false`): every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = {{ native = ... }}`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
         );
     }
+    if addr.starknet_aliases() {
+        let _ = writeln!(
+            s,
+            "- A-LOW160 (address mode `contract_aliases = \"starknet\"`): distinct Starknet addresses this contract sees have distinct low 160 bits. A contract's alias is the low 160 bits of its Starknet address (the registry rejects a taken alias, so registered contracts never collide); create and create2 return it (HD0169). For addresses drawn at random, a collision among n of them has probability about n^2 / 2^161, so it becomes likely only near 2^80 addresses. Proved under it: RegistryProof.resolve_starknet_mode."
+        );
+    }
     use hd_lower::slots::Mode;
     match b.slots.mode {
         Mode::Poseidon => {

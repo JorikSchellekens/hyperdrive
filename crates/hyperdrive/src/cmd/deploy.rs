@@ -260,8 +260,9 @@ fn deployed(out: &Path, net: &Net) -> Result<Felt> {
 /// Starknet addresses (over 160 bits) among `args`: named by their literal,
 /// mapped to the 160-bit alias the contract sees, through the registry (as
 /// rt::alias::alias_of_at: claimed Ethereum addresses only with
-/// `ethereum_accounts`).
-async fn starknet_names(client: &Client, reg: Option<Felt>, args: &str, ethereum_accounts: bool) -> Result<Names> {
+/// `ethereum_accounts`; with `contract_aliases = "starknet"` and claims
+/// off, the low 160 bits with no registry call).
+async fn starknet_names(client: &Client, reg: Option<Felt>, args: &str, addr: hd_check::config::Addresses) -> Result<Names> {
     let mut names = Names::empty();
     for tok in args.split(|c: char| !c.is_ascii_alphanumeric()) {
         let Some(hex) = tok.strip_prefix("0x") else { continue };
@@ -269,9 +270,13 @@ async fn starknet_names(client: &Client, reg: Option<Felt>, args: &str, ethereum
         if v.bit_len() <= 160 {
             continue;
         }
-        let Some(r) = reg else { bail!("`{tok}` is a Starknet address; mapping it to an EVM address needs the network's registry") };
         let felt = Felt::from_hex(tok).map_err(|_| anyhow!("`{tok}` is not a Starknet address"))?;
-        let entry = if ethereum_accounts { "alias_of" } else { "contract_alias_of" };
+        if addr.starknet_aliases() && !addr.ethereum_accounts {
+            names.add(tok, Address::from_slice(&felt.to_bytes_be()[12..]));
+            continue;
+        }
+        let Some(r) = reg else { bail!("`{tok}` is a Starknet address; mapping it to an EVM address needs the network's registry") };
+        let entry = if addr.ethereum_accounts { "alias_of" } else { "contract_alias_of" };
         let ret = net::call(client, r, entry, vec![felt]).await.map_err(|e| anyhow!("registry {entry}: {e}"))?;
         let mut alias = u256_of(&ret)?;
         if alias.is_zero() {
@@ -341,7 +346,7 @@ async fn deploy_async(b: &crate::pipeline::Built, abi: &JsonAbi, a: DeployArgs<'
         finish_plan(&ledger);
         return Ok(());
     };
-    let names = starknet_names(&client, Some(reg), a.args, b.unit.config.addresses.ethereum_accounts).await?;
+    let names = starknet_names(&client, Some(reg), a.args, b.unit.config.addresses).await?;
     let args = crate::abi::constructor_args(abi, a.args, &names)?;
     let mut calldata = vec![-Felt::ONE, reg];
     calldata.extend(hd_cairo::run::encode_bytes(&args));
@@ -439,10 +444,10 @@ pub fn call(file: &Path, opts: &Options, a: CallArgs) -> Result<bool> {
     let unit = unit?;
     let abi: JsonAbi = serde_json::from_value(unit.contract.abi.clone())?;
     let out = unit.root.join("out").join(&unit.contract.name);
-    runtime()?.block_on(call_async(&abi, &out, unit.config.addresses.ethereum_accounts, a))
+    runtime()?.block_on(call_async(&abi, &out, unit.config.addresses, a))
 }
 
-async fn call_async(abi: &JsonAbi, out: &Path, ethereum_accounts: bool, a: CallArgs<'_>) -> Result<bool> {
+async fn call_async(abi: &JsonAbi, out: &Path, addr: hd_check::config::Addresses, a: CallArgs<'_>) -> Result<bool> {
     let state = State::load()?;
     let net = Net::resolve(a.network, &state)?;
     let client = net.client()?;
@@ -452,7 +457,7 @@ async fn call_async(abi: &JsonAbi, out: &Path, ethereum_accounts: bool, a: CallA
     };
     let reg = state.networks.get(&net.key).and_then(|n| n.registry.clone()).and_then(|r| Felt::from_hex(&r).ok());
     let (text, value) = abi::split_value(a.call)?;
-    let names = starknet_names(&client, reg, &text, ethereum_accounts).await?;
+    let names = starknet_names(&client, reg, &text, addr).await?;
     let c = abi::encode_call(abi, &text, &names)?;
     // `__evm_call(calldata: Span<felt252>)`: the Span is length-prefixed.
     let enc = hd_cairo::run::encode_bytes(&c.calldata);

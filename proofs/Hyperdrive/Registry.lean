@@ -113,40 +113,66 @@ theorem resolve_unregistered (r : Reg) (x : Nat) (rx : r.byAddr x = 0) (small : 
 A contract built with claims ignored (`ethereum_accounts = false`, mode bit
 ACCOUNTS_LOW160) asks the registry for `contract_alias_of`, which hides
 claimed aliases, and resolves with `resolve_with`, which treats a claimed
-alias as unregistered. `register_with(deployer, mode)` is `register` with
-the alias the mode computes (pinned, or the CREATE address of the deployer
-as the new contract sees it), so `register_ok` covers it.
+alias as unregistered. A contract built with `contract_aliases =
+"starknet"` (bit STARKNET_ALIASES) sees every address as its low 160 bits
+and resolves an alias no one registered through `by_low`, the index from
+the low 160 bits of registered contracts to their address.
 
 `cl a` says alias a was claimed by an account (registry `claimed`). -/
 
-/-- rt::alias::alias_of_at: the alias of Starknet address x for a contract
-that ignores claims (`accountsLow`) or honours them. -/
-def aliasWith (r : Reg) (cl : Nat → Bool) (accountsLow : Bool) (x : Nat) : Nat :=
-  if r.byAddr x ≠ 0 ∧ ¬ (accountsLow = true ∧ cl (r.byAddr x) = true) then r.byAddr x
+/-- `register_with(deployer, mode)` by contract `me`: the alias `a` is the
+pinned alias, `me % LOW` (STARKNET_ALIASES) or the CREATE address; in
+every mode the guards are those of `register`, and `by_low(me % LOW) := me`
+if that entry is free (`record_low`, also done by `link`). -/
+def recordLow (low : Nat → Nat) (x : Nat) : Nat → Nat :=
+  if low (x % LOW) = 0 then upd low (x % LOW) x else low
+
+/-- The low-bits index only points at addresses with those low bits. -/
+def LowOk (low : Nat → Nat) : Prop := ∀ l, low l ≠ 0 → low l % LOW = l
+
+theorem register_with_ok (r : Reg) (h : Consistent r) (low : Nat → Nat) (hl : LowOk low)
+    (me a : Nat) (hme : me ≠ 0) (g1 : r.byAddr me = 0) (g2 : r.byAlias a = 0) :
+    Consistent (register r me a) ∧ LowOk (recordLow low me) := by
+  refine ⟨register_ok r h me a hme g1 g2, ?_⟩
+  intro l hn
+  unfold recordLow at hn ⊢
+  by_cases f : low (me % LOW) = 0
+  · simp only [f, ↓reduceIte, upd] at hn ⊢
+    by_cases e : l = me % LOW
+    · simp [e]
+    · simp only [e, ↓reduceIte] at hn ⊢; exact hl l hn
+  · simp only [f, ↓reduceIte] at hn ⊢; exact hl l hn
+
+/-- rt::alias::alias_in: the alias of Starknet address x for a contract
+with mode bits `accountsLow` and `starknet`. -/
+def aliasWith (r : Reg) (cl : Nat → Bool) (accountsLow starknet : Bool) (x : Nat) : Nat :=
+  if starknet = true ∧ accountsLow = true then x % LOW
+  else if r.byAddr x ≠ 0 ∧ ¬ (accountsLow = true ∧ cl (r.byAddr x) = true) then r.byAddr x
   else x % LOW
 
 /-- rt::alias::resolve with registry `resolve_with`: the Starknet address
 of alias a (an unregistered alias is taken as the account's own number). -/
-def resolveWith (r : Reg) (cl : Nat → Bool) (accountsLow : Bool) (a : Nat) : Nat :=
+def resolveWith (r : Reg) (cl : Nat → Bool) (low : Nat → Nat) (accountsLow starknet : Bool) (a : Nat) : Nat :=
   if r.byAlias (a % LOW) ≠ 0 ∧ ¬ (cl (a % LOW) = true ∧ accountsLow = true) then r.byAlias (a % LOW)
+  else if starknet = true ∧ low (a % LOW) ≠ 0 then low (a % LOW)
   else a % LOW
 
 /-- Claims ignored (mode 1): a registered contract resolves back from its
 alias, and an account resolves back from its low 160 bits, whether or not
 it claimed an Ethereum address, provided its number is not the alias of a
 contract (A-ALIAS). -/
-theorem resolve_accounts_mode (r : Reg) (h : Consistent r) (cl : Nat → Bool) (x : Nat) (hx : x ≠ 0) :
+theorem resolve_accounts_mode (r : Reg) (h : Consistent r) (cl : Nat → Bool) (low : Nat → Nat) (x : Nat) (hx : x ≠ 0) :
     (r.byAddr x ≠ 0 → cl (r.byAddr x) = false → r.byAddr x < LOW →
-      resolveWith r cl true (aliasWith r cl true x) = x) ∧
+      resolveWith r cl low true false (aliasWith r cl true false x) = x) ∧
     ((r.byAddr x = 0 ∨ cl (r.byAddr x) = true) → x < LOW → (r.byAlias x = 0 ∨ cl x = true) →
-      resolveWith r cl true (aliasWith r cl true x) = x) := by
+      resolveWith r cl low true false (aliasWith r cl true false x) = x) := by
   constructor
   · intro rx ncl small
     have back := h x hx rx
     unfold resolveWith aliasWith
     simp [rx, ncl, Nat.mod_eq_of_lt small, back, hx]
   · intro acct small free
-    have al : aliasWith r cl true x = x := by
+    have al : aliasWith r cl true false x = x := by
       unfold aliasWith
       rcases acct with a0 | c
       · simp [a0, Nat.mod_eq_of_lt small]
@@ -156,5 +182,23 @@ theorem resolve_accounts_mode (r : Reg) (h : Consistent r) (cl : Nat → Bool) (
     rcases free with f | c
     · simp [Nat.mod_eq_of_lt small, f]
     · simp [Nat.mod_eq_of_lt small, c]
+
+/-- `contract_aliases = "starknet"` without claims (mode 3): a registered
+contract x resolves back from the low 160 bits of its address, if it was
+registered under them (built in this mode: `register_with` gives it alias
+x % LOW) or, registered under another alias (a CREATE alias, built in
+another mode), no one holds x % LOW as alias and the low-bits index has x
+(A-LOW160). -/
+theorem resolve_starknet_mode (r : Reg) (h : Consistent r) (cl : Nat → Bool) (low : Nat → Nat) (x : Nat) (hx : x ≠ 0)
+    (here : (r.byAddr x = x % LOW ∧ x % LOW ≠ 0 ∧ cl (x % LOW) = false) ∨
+      (r.byAlias (x % LOW) = 0 ∧ low (x % LOW) = x)) :
+    resolveWith r cl low true true (aliasWith r cl true true x) = x := by
+  unfold resolveWith aliasWith
+  rcases here with ⟨reg, nz, ncl⟩ | ⟨free, lw⟩
+  · have rx : r.byAddr x ≠ 0 := by rw [reg]; exact nz
+    have back := h x hx rx
+    rw [reg] at back
+    simp [back, hx, ncl]
+  · simp [free, lw, hx]
 
 end Hyperdrive.RegistryProof

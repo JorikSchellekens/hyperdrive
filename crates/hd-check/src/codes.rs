@@ -57,7 +57,8 @@ codes! {
         "no action needed; [addresses] in hyperdrive.toml chooses how accounts and contracts map to 160 bits",
         "Inside a compiled contract, addresses stay 160-bit, exactly as Solidity expects. A \
          contract is seen at its alias in the hyperdrive registry: the address the EVM's CREATE \
-         or CREATE2 would give it. An account is the low 160 bits of its \
+         or CREATE2 would give it (default), or the low 160 bits of its Starknet address \
+         (`[addresses] contract_aliases = \"starknet\"`). An account is the low 160 bits of its \
          Starknet address (default): msg.sender of the transaction's own account costs no \
          registry call. With `[addresses] ethereum_accounts = true`, an account that claimed \
          its Ethereum address in the registry (an EIP-191 signature with its Ethereum key) is \
@@ -245,7 +246,9 @@ codes! {
         "declare each child class once per network: registry.declare(selector(name), class_hash)",
         "create maps to deploy_syscall with the hyperdrive-compiled class of the child, which the \
          registry admin declares once per network under the contract's name. The child is \
-         registered at the address the EVM's CREATE would give it, so addresses match. Value sent along is escrowed in the registry and \
+         registered at the address the EVM's CREATE would give it, so addresses match (with \
+         `[addresses] contract_aliases = \"starknet\"` it is the low 160 bits of the child's \
+         Starknet address instead, HD0169). Value sent along is escrowed in the registry and \
          reaches the child before its constructor runs.";
     PRECOMPILE = "HD0168", Blocked,
         "this precompile is not supported",
@@ -263,7 +266,21 @@ codes! {
          and `type(C).creationCode` are the EVM's. The registry gives the child the alias \
          keccak256(0xff, creator, salt, keccak256(init code))[12..], so predicted addresses \
          (including hard-coded init code hashes for the same solc version and settings) hold. \
-         The Starknet address itself differs. Value works as for create.";
+         The Starknet address itself differs. Value works as for create. With `[addresses] \
+         contract_aliases = \"starknet\"` the child is the low 160 bits of its Starknet address \
+         instead, a function of the creator, the salt and the init code hash (HD0169).";
+    CREATE_PREDICTION = "HD0169", Divergent,
+        "computes an EVM CREATE or CREATE2 address, but contracts are the low 160 bits of their Starknet address here",
+        "set `[addresses] contract_aliases = \"create\"` (the default), or acknowledge HD0169 if the computed address is never compared with a real one",
+        "With `[addresses] contract_aliases = \"starknet\"` a contract's 160-bit address is the \
+         low 160 bits of its Starknet address, and create/create2 return that. An address \
+         computed the EVM way, keccak256(0xff ++ deployer ++ salt ++ init code hash) for CREATE2 \
+         or keccak256(rlp([deployer, nonce])) for CREATE, names no contract. Reported where the \
+         source builds such a preimage (a 0xff or 0xd6/0x94 prefix byte, as in \
+         `abi.encodePacked(bytes1(0xff), ...)` or `mstore8(p, 0xff)`). Not detectable: addresses \
+         predicted off-chain or passed in as arguments or constants, and preimages built \
+         without those literal bytes. Assumption A-LOW160 (recorded in ASSUMPTIONS.md): distinct \
+         Starknet addresses a contract sees have distinct low 160 bits.";
     SELFDESTRUCT = "HD0164", Mapped,
         "selfdestruct sends the balance and stops (EIP-6780)",
         "no action needed, unless the contract self-destructs in the transaction that created it",

@@ -116,3 +116,28 @@ fn claims_off_note_at_ecrecover() {
     let r = check(&compile("Crypto.sol"), &Config::default());
     assert!(!codes(&r).contains(&"HD0104"), "{:?}", codes(&r));
 }
+
+/// HD0169: an EVM CREATE2 address computation is divergent when contracts
+/// are the low 160 bits of their Starknet address, and silent otherwise.
+#[test]
+fn create2_prediction_with_starknet_aliases() {
+    let o = compile_named("Clones.sol", Some("Deployer"));
+    assert!(!codes(&check(&o, &Config::default())).contains(&"HD0169"));
+    let mut c = Config::default();
+    c.addresses.contract_aliases = config::ContractAliases::Starknet;
+    let r = check(&o, &c);
+    assert!(codes(&r).contains(&"HD0169"), "{:?}", codes(&r));
+    assert!(!r.is_clean(), "divergent until acknowledged");
+    c.acknowledge.insert("HD0169".into(), "predict() is informational".into());
+    assert!(check(&o, &c).is_clean());
+    // A contract that creates without predicting addresses.
+    let r = check(&compile("Factory.sol"), &c);
+    assert!(!codes(&r).contains(&"HD0169"), "{:?}", codes(&r));
+    // Reading a bytes1 masks with `and(x, shl(248, 255))`: not a preimage.
+    let o = compile_src(
+        "First",
+        "pragma solidity ^0.8.24; contract First { function f(bytes memory b) external pure returns (bytes1) { return b[0]; } }",
+    );
+    let r = check(&o, &c);
+    assert!(!codes(&r).contains(&"HD0169"), "{:?}", codes(&r));
+}

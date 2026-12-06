@@ -17,6 +17,14 @@
 //! (`new C{value: v}`) is escrowed in the registry and moved to the child
 //! when it registers, before its constructor runs; a failed creation
 //! refunds it.
+//!
+//! With `contract_aliases = "starknet"` (crate::addr_mode::STARKNET_ALIASES)
+//! the result is instead the low 160 bits of the child's Starknet address
+//! (HD0169). CREATE2 then deploys with the Starknet salt
+//! `poseidon(salt.low, salt.high, h.low, h.high)` (h = keccak256 of the init
+//! code), so the child's address is a function of (creator, salt, init
+//! code) and a second CREATE2 with the same salt and init code fails, as on
+//! the EVM. Nothing is pinned in the registry.
 
 use starknet::syscalls::{call_contract_syscall, deploy_syscall};
 use starknet::SyscallResultTrait;
@@ -70,9 +78,20 @@ fn deploy(ref ctx: Ctx, v: u256, p: u256, n: u256, salt: Option<u256>) -> u256 {
         assert(super::value::approve(super::alias::registry(), v), 'hd: value approve failed');
         registry_call(selector!("fund_create"), array![v.low.into(), v.high.into()].span());
     }
+    // The Starknet deployment salt: fresh for CREATE, derived from the
+    // CREATE2 salt and init code hash with STARKNET_ALIASES.
+    let mut sn_salt: felt252 = 0;
     if let Option::Some(s) = salt {
         let h = ctx::keccak256(ref ctx, p, n);
-        registry_call(selector!("pin_create2"), array![s.low.into(), s.high.into(), h.low.into(), h.high.into()].span());
+        if crate::addr_mode::STARKNET_ALIASES {
+            sn_salt = core::poseidon::poseidon_hash_span(
+                array![s.low.into(), s.high.into(), h.low.into(), h.high.into()].span(),
+            );
+        } else {
+            registry_call(
+                selector!("pin_create2"), array![s.low.into(), s.high.into(), h.low.into(), h.high.into()].span(),
+            );
+        }
     }
     if n != 0 {
         memory::expand(ref ctx.mem, off32(p), off32(n));
@@ -88,7 +107,9 @@ fn deploy(ref ctx: Ctx, v: u256, p: u256, n: u256, salt: Option<u256>) -> u256 {
     let enc = bytes::to_felts(@args);
     // `[-2, registry]`: a deferred deployment (rt::abi::ctor_data).
     let calldata = array![-2, super::alias::registry()];
-    let sn_salt = super::alias::next_salt();
+    if sn_salt == 0 {
+        sn_salt = super::alias::next_salt();
+    }
     let deployed = match deploy_syscall(class.try_into().unwrap(), sn_salt, calldata.span(), false) {
         Ok((addr, _)) => {
             let mut init = array![enc.len().into()];

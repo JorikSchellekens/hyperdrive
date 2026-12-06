@@ -103,6 +103,13 @@ pub fn check(object: &Object, config: &Config) -> Report {
             cx.report(codes::CLAIMS_OFF, loc);
         }
     }
+    if config.addresses.starknet_aliases() {
+        for (loc, phase, function) in std::mem::take(&mut cx.predictions) {
+            cx.phase = Some(phase);
+            cx.function = function;
+            cx.report(codes::CREATE_PREDICTION, loc);
+        }
+    }
 
     // The same Solidity construct often appears in both objects: report once.
     let mut seen = HashSet::new();
@@ -170,6 +177,8 @@ struct Cx {
     reads_sender: bool,
     /// ecrecover calls (precompile 0x01).
     ecrecovers: Vec<(Loc, Phase, Option<String>)>,
+    /// Literal prefix bytes of an EVM CREATE or CREATE2 address preimage.
+    predictions: Vec<(Loc, Phase, Option<String>)>,
 }
 
 impl Cx {
@@ -260,8 +269,32 @@ impl Cx {
         let runtime = self.phase == Some(Phase::Runtime);
 
         // Arguments first, with the contexts some builtins give them.
+        // A CREATE/CREATE2 preimage's first byte: `bytes1(0xff)` is
+        // `shl(248, 255)` in optimized Yul, a call to
+        // `convert_t_rational_255_by_1_to_t_bytes1` in unoptimized Yul, or a
+        // left-aligned literal (not a cleanup mask under `and`).
+        let lit = |e: Option<&Expr>| match e {
+            Some(Expr::Lit(l)) => Some(l.value),
+            _ => None,
+        };
+        let prefix_byte = |v: U256| v <= U256::from(0xff) && is_prediction_prefix(v << 248usize);
+        let predicts = !ctx.mask_arg && match n {
+            "shl" => lit(args.first()) == Some(U256::from(248)) && lit(args.get(1)).is_some_and(prefix_byte),
+            "mstore8" => lit(args.get(1)) == Some(U256::from(0xff)),
+            "and" => false,
+            _ => {
+                n.strip_prefix("convert_t_rational_")
+                    .and_then(|r| r.strip_suffix("_by_1_to_t_bytes1"))
+                    .and_then(|v| v.parse::<u64>().ok())
+                    .is_some_and(|v| prefix_byte(U256::from(v)))
+                    || args.iter().any(|a| matches!(a, Expr::Lit(l) if is_prediction_prefix(l.value)))
+            }
+        };
+        if predicts {
+            self.predictions.push((loc, self.phase.unwrap(), self.function.clone()));
+        }
         for (i, a) in args.iter().enumerate() {
-            let sub = Ctx { gas_arg: i == 0 && matches!(n, "call" | "staticcall" | "delegatecall" | "callcode"), ..Ctx::default() };
+            let sub = Ctx { gas_arg: i == 0 && matches!(n, "call" | "staticcall" | "delegatecall" | "callcode"), mask_arg: n == "and", ..Ctx::default() };
             self.expr(a, sub);
         }
 
@@ -370,6 +403,17 @@ struct Ctx {
     nonpayable_guard: bool,
     /// First argument of a call: the gas stipend.
     gas_arg: bool,
+    /// An operand of `and`: a cleanup mask such as `shl(248, 255)` for
+    /// bytes1, not an address preimage byte.
+    mask_arg: bool,
+}
+
+/// The first byte of an EVM address preimage as a left-aligned literal
+/// (`bytes1(0xff)` of CREATE2, `bytes1(0xd6)`..`bytes1(0xd9)` of CREATE's
+/// RLP list, `bytes1(0x94)` of its 20-byte address).
+fn is_prediction_prefix(v: U256) -> bool {
+    let top: U256 = U256::from(0xffu64) << 248usize;
+    v & !top == U256::ZERO && matches!((v >> 248usize).to::<u64>(), 0xff | 0xd6..=0xd9 | 0x94)
 }
 
 fn mentions_user_address(e: &Expr) -> bool {

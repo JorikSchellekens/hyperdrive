@@ -1,0 +1,8 @@
+# Contracts are the low 160 bits of their Starknet address: no registry
+# call maps a Starknet address to 160 bits. The runner creates contracts
+# at the same addresses in revm, so both chains still agree.
+[addresses]
+contract_aliases = "starknet"
+
+[acknowledge]
+HD0169 = "Deployer.predict computes EVM CREATE2 addresses; the scenario compares them on both chains, not against the deployed address"

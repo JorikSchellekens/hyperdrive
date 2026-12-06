@@ -365,6 +365,43 @@ in the type descriptors, address tag `[8 + mode]`):
   `ecrecover` results, permits and allowlists made on Ethereum match
   `msg.sender`; every `msg.sender` lookup is a registry call.
 
+- `contract_aliases = "starknet"` (opt-in, combines with either account
+  setting): a contract's alias is the low 160 bits of its Starknet address
+  instead of its CREATE address. With claims off, mapping a Starknet
+  address to 160 bits is then a pure function for every address, so
+  `msg.sender`, `tx.origin` and typed address arguments need no registry
+  call at all; the registry still maps aliases back (calls,
+  `extcodesize`, value). Registration: `register_with(deployer, mode)`
+  with the STARKNET_ALIASES bit registers the caller under
+  low160(caller) (a pinned link alias still wins), rejecting a taken
+  alias, so `Registry.lean`'s uniqueness and resolve-back theorems cover
+  it (`register_with_ok`). The registry also records `by_low`: the low 160
+  bits of every registered contract (and native link target) to its
+  address, so a contract in this mode reaches contracts registered under
+  CREATE aliases (`resolve_with`; proved: `resolve_starknet_mode`).
+  `create` returns the low 160 bits of the child's Starknet address;
+  CREATE2 deploys with Starknet salt `poseidon(salt.low, salt.high, h.low,
+  h.high)` (h = keccak256 of the init code), so the child's address is a
+  function of (creator, salt, init code) and a repeated CREATE2 fails as on
+  the EVM, but the address is not the EVM's. HD0169 (divergent) marks code
+  that builds an EVM address preimage (a 0xff, 0xd6..0xd9 or 0x94 prefix
+  byte: `bytes1(0xff)`, `mstore8(p, 0xff)`); not detectable: addresses
+  predicted off-chain or passed in, and preimages built without those
+  literals. Known differences: a CREATE2 whose constructor reverted leaves
+  the Starknet deployment in place, so retrying the same salt and init
+  code fails (the EVM would succeed); a `translate` link contract keeps its
+  pinned alias for `address(this)` and calls, but other contracts in this
+  mode see it as the low 160 bits of its Starknet address when it calls
+  them. Assumption A-LOW160: distinct Starknet addresses a contract sees
+  have distinct low 160 bits (registered contracts are checked by the
+  registry; among n random addresses a collision has probability about
+  n^2 / 2^161, likely only near 2^80 addresses), listed in ASSUMPTIONS.md
+  when the mode is on. Differential testing: revm creates every contract at
+  the address the Starknet side gives it (an inspector replays rt::create's
+  Starknet address computation: deployer, salt, class hash, `[-2,
+  registry]`), so return data, events, storage and balances compare as
+  before (tests/rt/starknet/: Factory, Clones, Who).
+
 Contracts on one network built with different modes disagree on a claimed
 account's address (low 160 bits vs Ethereum address). HD0104 (info) notes
 the default at each `ecrecover` of a contract that also reads
@@ -929,7 +966,7 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       `hyperdrive deploy examples/Counter.sol --args 5 --account devnet`,
       `hyperdrive invoke examples/Counter.sol "increment()" --account devnet`;
       `cargo test -p hyperdrive --test devnet -- --ignored`)
-- [x] M12a address mode (2026-12-06): `[addresses]` in hyperdrive.toml.
+- [x] M11b address mode (2026-12-06): `[addresses]` in hyperdrive.toml.
       Default: accounts are their low 160 bits and claims are ignored for
       every account address; the transaction's account is `msg.sender`
       and `tx.origin` with no registry call; other callers and typed
@@ -949,6 +986,27 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       2,489k -> 1,817k / 2,275k. Classes: Token 69,611, HyperToken 74,450,
       HyperNFT 81,713 CASM felts (each one class), Governor 4 classes.
       (try: `hyperdrive test tests/rt/Who.scenario tests/rt/eth`)
+- [x] M11c `contract_aliases = "starknet"` (opt-in, 2026-12-06): a
+      contract is the low 160 bits of its Starknet address; with claims
+      off no Starknet address needs a registry call to become 160 bits.
+      Registry `register_with` (STARKNET_ALIASES bit) and `by_low`;
+      Registry.lean `register_with_ok`, `resolve_starknet_mode`;
+      assumption A-LOW160; HD0169 for EVM address preimages. The runner
+      creates revm contracts at the Starknet side's addresses
+      (tests/rt/starknet: Factory, Clones, Who). Measured (`hyperdrive
+      bench`, L2 gas, default mode -> this mode): raw ERC20 calls are
+      unchanged (the transaction's account is already free and raw
+      calldata carries 160-bit addresses); HyperNFT raw mint 2,826k ->
+      2,862k and safeTransferFrom 1,817k -> 1,853k (they call the
+      receiver, an account; resolving it now misses by_alias and reads
+      by_low as well); typed: Token transfer 1,254k
+      -> 1,059k, approve 790k -> 595k, transferFrom 1,648k -> 1,258k,
+      balanceOf 559k -> 364k; HyperToken transfer 1,007k -> 812k,
+      transferFrom 1,429k -> 1,038k; HyperNFT transferFrom 2,129k ->
+      1,739k, safeTransferFrom 2,275k -> 1,921k, mint 4,453k -> 4,294k.
+      Classes: Token 69,194, HyperToken 74,120, HyperNFT 81,383 CASM felts
+      (one class each), Governor 4 classes.
+      (try: `hyperdrive test tests/rt/starknet`)
 - [ ] M12 publish: verified equivalents of Ethereum contracts (agreed
       2026-12-06).
       (a) Compile survey: the ~30 most used solc 0.8.x mainnet contracts,

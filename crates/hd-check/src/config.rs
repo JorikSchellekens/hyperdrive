@@ -46,14 +46,33 @@ pub struct Addresses {
     /// needs no registry call.
     #[serde(default)]
     pub ethereum_accounts: bool,
+    /// `"create"` (default): a contract's 160-bit address is the one the
+    /// EVM's CREATE or CREATE2 would give it. `"starknet"`: the low 160 bits
+    /// of its Starknet address, so mapping a Starknet address to 160 bits
+    /// never needs the registry.
+    #[serde(default)]
+    pub contract_aliases: ContractAliases,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ContractAliases {
+    #[default]
+    Create,
+    Starknet,
 }
 
 impl Addresses {
     /// The mode bits the runtime and the registry use (rt::alias): bit 0
-    /// set = accounts are their low 160 bits (claims ignored). 0 is
-    /// `ethereum_accounts = true`.
+    /// set = accounts are their low 160 bits (claims ignored), bit 1 set =
+    /// contracts are the low 160 bits of their Starknet address. 0 is
+    /// `ethereum_accounts = true` with CREATE aliases.
     pub fn mode(&self) -> u8 {
-        u8::from(!self.ethereum_accounts)
+        u8::from(!self.ethereum_accounts) | (u8::from(self.contract_aliases == ContractAliases::Starknet) << 1)
+    }
+
+    pub fn starknet_aliases(&self) -> bool {
+        self.contract_aliases == ContractAliases::Starknet
     }
 }
 

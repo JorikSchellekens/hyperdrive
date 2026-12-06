@@ -26,8 +26,12 @@ const HYPERDRIVE_TOML: &str = r#"# hyperdrive's decisions for this project. They
 # msg.sender of the transaction's account costs no registry call. Set
 # ethereum_accounts = true to see accounts that claimed their Ethereum
 # address in the registry at that address (one registry call per lookup).
+# contract_aliases = "starknet" makes contracts the low 160 bits of their
+# Starknet address instead of their CREATE address: no registry call to map
+# any Starknet address, but CREATE2 addresses differ from Ethereum's.
 [addresses]
 # ethereum_accounts = false
+# contract_aliases = "create"
 "#;
 
 const FOUNDRY_TOML: &str = r#"[profile.default]

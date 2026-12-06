@@ -2,8 +2,9 @@
 //!
 //! Every hyperdrive contract has an alias: the address the EVM would have
 //! given it, `keccak256(rlp([deployer_alias, nonce]))[12..]`, assigned by the
-//! shared `HdRegistry` contract when the constructor runs. The registry
-//! maps both ways. Accounts use the low 160 bits of
+//! shared `HdRegistry` contract when the constructor runs (or, with
+//! `contract_aliases = "starknet"`, the low 160 bits of its Starknet
+//! address). The registry maps both ways. Accounts use the low 160 bits of
 //! their Starknet address, so small test accounts keep their own number;
 //! with `ethereum_accounts = true` an account that claimed an Ethereum
 //! address is seen at that address instead.
@@ -13,9 +14,10 @@
 //!
 //! The address mode is fixed per build (crate::addr_mode, from
 //! hyperdrive.toml `[addresses]`); code in the shared class HdAbi gets it
-//! from the contract's type descriptors (rt::abi). Mode bit
-//! ACCOUNTS_LOW160: claims are ignored and every account is its low 160
-//! bits. The registry takes the same bits (`register_with`,
+//! from the contract's type descriptors (rt::abi). Mode bits:
+//! ACCOUNTS_LOW160 (claims ignored: every account is its low 160 bits) and
+//! STARKNET_ALIASES (a contract is the low 160 bits of its Starknet
+//! address). The registry takes the same bits (`register_with`,
 //! `resolve_with`).
 
 use starknet::syscalls::call_contract_syscall;
@@ -35,6 +37,7 @@ const LOW160: u256 = 0xffffffffffffffffffffffffffffffffffffffff;
 
 /// Address mode bits (see the module comment).
 pub const ACCOUNTS_LOW160: u8 = 1;
+pub const STARKNET_ALIASES: u8 = 2;
 
 /// Starknet's Universal Deployer Contracts (current and legacy).
 const UDC: felt252 = 0x02ceed65a4bd731034c01113685c831b01c15d7d432f71afb1cf1634b53a2125;
@@ -172,15 +175,20 @@ pub fn alias_of(a: felt252) -> u256 {
 /// Spec: the alias of Starknet address `a` for a contract at `me`:
 /// - `me` itself: this contract's alias (`self_alias`);
 /// - no registry (standalone deployment): the low 160 bits;
+/// - STARKNET_ALIASES without claims (mode 3): the low 160 bits, for
+///   contracts and accounts alike, with no registry call;
 /// - claims ignored (ACCOUNTS_LOW160, mode 1): the registered alias of a
 ///   contract (registry `contract_alias_of`), else the low 160 bits;
-/// - claims honoured (mode 0): the registered alias of a contract or
+/// - claims honoured (modes 0, 2): the registered alias of a contract or
 ///   claimed account (`alias_of`), else the low 160 bits.
 /// The mode is a constant of the build, so only its branch is compiled.
 #[inline(never)]
 pub fn alias_of_at(a: felt252, me: felt252) -> u256 {
     if a == me {
         return self_alias();
+    }
+    if crate::addr_mode::STARKNET_ALIASES && !crate::addr_mode::ETHEREUM_ACCOUNTS {
+        return low160(a);
     }
     if crate::addr_mode::ETHEREUM_ACCOUNTS {
         registry_alias(selector!("alias_of"), a)
@@ -197,6 +205,9 @@ pub fn alias_of_at(a: felt252, me: felt252) -> u256 {
 pub fn alias_of_mode(a: felt252, mode: u32) -> u256 {
     if a == get_contract_address().into() {
         return self_alias();
+    }
+    if mode == (ACCOUNTS_LOW160 + STARKNET_ALIASES).into() {
+        return low160(a);
     }
     if mode == ACCOUNTS_LOW160.into() {
         registry_alias(selector!("contract_alias_of"), a)
@@ -237,7 +248,8 @@ pub fn tx_account_alias(account: felt252) -> Option<u256> {
 /// that claimed an Ethereum address resolve to their Starknet address
 /// (with `ethereum_accounts = true`; otherwise a claimed alias counts as
 /// unregistered); unregistered aliases are taken to be account addresses
-/// as-is.
+/// as-is. With STARKNET_ALIASES an unregistered alias may be the low 160
+/// bits of a registered contract (`resolve_with`).
 #[inline(never)]
 pub fn resolve(alias: u256) -> (felt252, bool) {
     let (a, c, _) = resolve_adapter(alias);

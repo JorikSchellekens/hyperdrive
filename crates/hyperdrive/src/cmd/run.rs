@@ -282,6 +282,74 @@ struct TypedRun {
     cost: CallCost,
 }
 
+/// `contract_aliases = "starknet"`: where revm must create contracts so
+/// that every 160-bit address agrees with the Starknet side, where a
+/// contract is the low 160 bits of its Starknet address. Shared with revm's
+/// create hook (hd_evm::CreateHook), which replays rt::create's choice of
+/// Starknet address: deploy_syscall from the creator with salt
+/// `next_salt()` (CREATE: a per-contract counter from 1) or
+/// `poseidon(salt.low, salt.high, h.low, h.high)` (CREATE2, h = keccak256 of
+/// the init code), constructor calldata `[-2, registry]`.
+#[derive(Default)]
+struct StarknetAliases {
+    /// 160-bit address -> Starknet address of every contract so far.
+    by_alias: HashMap<Address, Felt>,
+    /// (EVM creation code, class hash) of each compiled contract.
+    classes: Vec<(Vec<u8>, Felt)>,
+    registry: Felt,
+    /// rt::alias::next_salt's counter per creator (Starknet address).
+    salts: HashMap<Felt, u64>,
+    /// The address of the next creation transaction (a `deploy` step).
+    top: Option<Address>,
+}
+
+/// 2^251 - 256: Starknet addresses are below it.
+fn starknet_address(salt: Felt, class_hash: Felt, calldata: &[Felt], deployer: Felt) -> Felt {
+    use starknet_types_core::felt::NonZeroFelt;
+    use starknet_types_core::hash::{Pedersen, StarkHash};
+    let prefix = Felt::from_bytes_be_slice(b"STARKNET_CONTRACT_ADDRESS");
+    let bound = NonZeroFelt::try_from(Felt::from_hex_unchecked("0x7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00")).expect("nonzero");
+    Pedersen::hash_array(&[prefix, deployer, salt, class_hash, Pedersen::hash_array(calldata)]).mod_floor(&bound)
+}
+
+fn low160(f: Felt) -> Address {
+    Address::from_slice(&f.to_bytes_be()[12..])
+}
+
+impl StarknetAliases {
+    /// The address revm gives the creation `r`: the low 160 bits of the
+    /// Starknet address rt::create deploys it at. None (revm's own choice)
+    /// where the Starknet side creates nothing: too small a balance, or an
+    /// unknown creator or init code.
+    fn place(&mut self, r: &hd_evm::CreateRequest) -> Option<Address> {
+        if let Some(a) = self.top.take() {
+            return Some(a);
+        }
+        let creator = *self.by_alias.get(&r.creator)?;
+        let (_, class) = self.classes.iter().filter(|(c, _)| r.init_code.starts_with(c)).max_by_key(|(c, _)| c.len())?;
+        let class = *class;
+        let salt = match r.salt {
+            Some(s) => {
+                let h = U256::from_be_bytes(alloy_primitives::keccak256(&r.init_code).0);
+                let half = |w: U256, hi: bool| Felt::from(if hi { (w >> 128usize).to::<u128>() } else { w.wrapping_to::<u128>() });
+                <starknet_types_core::hash::Poseidon as starknet_types_core::hash::StarkHash>::hash_array(&[half(s, false), half(s, true), half(h, false), half(h, true)])
+            }
+            None => {
+                if r.value > r.creator_balance {
+                    return None;
+                }
+                let n = self.salts.entry(creator).or_insert(0);
+                *n += 1;
+                Felt::from(*n)
+            }
+        };
+        let sn = starknet_address(salt, class, &[-Felt::ONE - Felt::ONE, self.registry], creator);
+        let a = low160(sn);
+        self.by_alias.insert(a, sn);
+        Some(a)
+    }
+}
+
 struct Instance {
     name: String,
     contract: usize,
@@ -309,6 +377,8 @@ struct Engine<'a> {
     /// With `typed`: (Solidity signature, typed entry point) of each contract.
     typed: Option<Vec<Vec<(String, String)>>>,
     stats: Stats,
+    /// With `contract_aliases = "starknet"` and `diff`: revm's creation addresses.
+    placer: Option<std::rc::Rc<std::cell::RefCell<StarknetAliases>>>,
 }
 
 impl Engine<'_> {
@@ -440,6 +510,11 @@ impl Engine<'_> {
         let sn_events: Vec<Ev> = sn_events.iter().map(|e| sn_event(alias, e)).collect();
         let code = self.built.contracts[idx].contract.bytecode.clone();
         let evm_sender = self.sender_address(&self.from)?;
+        if let Some(p) = &self.placer {
+            let mut p = p.borrow_mut();
+            p.top = Some(alias);
+            p.by_alias.insert(alias, sn);
+        }
         let evm_dep = match self.evm.as_mut() {
             Some(e) => {
                 let from = evm_sender;
@@ -447,11 +522,11 @@ impl Engine<'_> {
                 match e.deploy(from, &code, &ctor)? {
                     Ok((a, logs)) => {
                         let a = match at_addr {
-                            Some(t) => {
+                            Some(t) if t != a => {
                                 e.relocate(a, t)?;
                                 t
                             }
-                            None => a,
+                            _ => a,
                         };
                         // Constructor logs carry the creation address; report them at the final one.
                         let logs: Vec<_> = logs.iter().map(evm_event).map(|mut ev| {
@@ -583,7 +658,12 @@ impl Engine<'_> {
         let mut evm_gas = None;
         let mut b = match (self.evm.as_mut(), evm_addr) {
             (Some(e), Some(ea)) => {
+                // A reverted call rolls back rt::alias::next_salt's counters.
+                let salts = self.placer.as_ref().map(|p| p.borrow().salts.clone());
                 let er = e.call(evm_from, ea, &call.calldata, value)?;
+                if let (Some(p), Some(saved), false) = (&self.placer, salts, matches!(er.outcome, hd_evm::Outcome::Success(_))) {
+                    p.borrow_mut().salts = saved;
+                }
                 self.stats.evm_gas += er.gas_used;
                 evm_gas = Some(er.gas_used);
                 let ev = evm_obs(&er.outcome);
@@ -905,7 +985,19 @@ pub fn execute(file: &Path, opts: &Options, args: &RunArgs) -> Result<Stats> {
         profile: args.profile,
         typed: args.typed.then(|| built.contracts.iter().map(|u| if u.config.abi.typed { crate::typed_abi::entries(&u.contract.abi) } else { Vec::new() }).collect()),
         stats: Stats::default(),
+        placer: None,
     };
+    // Contracts are the low 160 bits of their Starknet address: revm
+    // creates them there too, so every address agrees on both chains.
+    if built.unit.config.addresses.starknet_aliases() {
+        if let Some(e) = eng.evm.as_mut() {
+            let classes = built.contracts.iter().zip(&eng.chain.classes).map(|(u, c)| (u.contract.bytecode.clone(), *c)).collect();
+            let placer = std::rc::Rc::new(std::cell::RefCell::new(StarknetAliases { classes, registry: eng.chain.registry, ..Default::default() }));
+            let hook = placer.clone();
+            e.set_create_hook(Box::new(move |r| hook.borrow_mut().place(r)));
+            eng.placer = Some(placer);
+        }
+    }
     // `new Name(...)` deploys the compiled class of Name.
     for (i, u) in built.contracts.iter().enumerate() {
         eng.chain.declare(&u.contract.name, i)?;

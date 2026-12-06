@@ -32,11 +32,18 @@ pub mod HdRegistry {
         libraries: Map<felt252, u256>,
         /// Value escrowed by a creator for its next child (`new C{value: v}`).
         endowment: Map<felt252, u256>,
+        /// Low 160 bits of a registered contract's Starknet address -> that
+        /// address (the first one registered with those bits): how contracts
+        /// that see every contract at those bits (`contract_aliases =
+        /// "starknet"`) reach contracts registered under another alias.
+        by_low: Map<u256, felt252>,
     }
 
     /// Address mode bits (rt::alias, hyperdrive.toml `[addresses]`): the
     /// contract ignores claims and sees every account as its low 160 bits.
     const ACCOUNTS_LOW160: u8 = 1;
+    /// The contract's alias is the low 160 bits of its Starknet address.
+    const STARKNET_ALIASES: u8 = 2;
 
     #[constructor]
     fn constructor(ref self: ContractState) {
@@ -114,6 +121,7 @@ pub mod HdRegistry {
         if self.by_address.read(target) == 0 {
             self.by_address.write(target, alias);
         }
+        record_low(ref self, target);
     }
 
     fn low160(addr: felt252) -> u256 {
@@ -121,6 +129,13 @@ pub mod HdRegistry {
         w & LOW160
     }
 
+    /// `by_low(low160(addr)) := addr` unless those bits are already taken.
+    fn record_low(ref self: ContractState, addr: felt252) {
+        let l = low160(addr);
+        if self.by_low.read(l) == 0 {
+            self.by_low.write(l, addr);
+        }
+    }
 
     /// Called by a new contract from its constructor: assigns and records the
     /// alias `keccak256(rlp([alias(deployer), nonce(deployer)]))[12..]`.
@@ -151,8 +166,10 @@ pub mod HdRegistry {
     }
 
     /// Called by a new contract from its constructor, with its address
-    /// mode (bit ACCOUNTS_LOW160). The alias is a pinned alias if the
-    /// deployer has one, else its CREATE address `keccak256(rlp([d, nonce(deployer)]))[12..]`, where d is the
+    /// mode (bits ACCOUNTS_LOW160, STARKNET_ALIASES). The alias is a pinned
+    /// alias if the deployer has one; else with STARKNET_ALIASES the low
+    /// 160 bits of the caller's own Starknet address; else its CREATE
+    /// address `keccak256(rlp([d, nonce(deployer)]))[12..]`, where d is the
     /// deployer as the new contract sees it: its registered alias, but with
     /// ACCOUNTS_LOW160 a claimed account counts as its low 160 bits. The
     /// alias is computed here, never chosen by the caller, and must be free.
@@ -183,6 +200,8 @@ pub mod HdRegistry {
         let a = if pinned != 0 {
             self.pinned.write(deployer, 0);
             pinned
+        } else if mode & STARKNET_ALIASES != 0 {
+            low160(me)
         } else {
             let d = if mode & ACCOUNTS_LOW160 != 0 {
                 contract_alias_or_low(@self, deployer)
@@ -195,6 +214,7 @@ pub mod HdRegistry {
         assert(self.by_alias.read(a) == 0, 'hd: alias taken');
         self.by_alias.write(a, me);
         self.by_address.write(me, a);
+        record_low(ref self, me);
         // Event `Registered`: data [contract, alias.low, alias.high]. Lets
         // tools find contracts created by other contracts.
         starknet::syscalls::emit_event_syscall(
@@ -281,7 +301,9 @@ pub mod HdRegistry {
     }
 
     /// `resolve` for a contract with address mode `mode`: with
-    /// ACCOUNTS_LOW160 a claimed alias counts as unregistered.
+    /// ACCOUNTS_LOW160 a claimed alias counts as unregistered; with
+    /// STARKNET_ALIASES an alias registered by no one is looked up among the
+    /// low 160 bits of registered contracts' Starknet addresses (`by_low`).
     #[external(v0)]
     fn resolve_with(self: @ContractState, alias: u256, mode: u8) -> (felt252, bool, felt252) {
         let mut a = self.by_alias.read(alias);
@@ -290,6 +312,12 @@ pub mod HdRegistry {
             a = 0;
         }
         if a == 0 {
+            if mode & STARKNET_ALIASES != 0 {
+                let l = self.by_low.read(alias);
+                if l != 0 {
+                    return (l, true, 0);
+                }
+            }
             return (0, false, 0);
         }
         (a, !claimed, self.adapters.read(alias))

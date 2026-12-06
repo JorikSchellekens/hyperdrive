@@ -107,10 +107,17 @@ pub const THEOREMS: &[(&str, &str)] = &[
     ("RegistryProof.link_ok", "`link` keeps the alias registry consistent"),
     ("RegistryProof.alias_injective", "two registered addresses never share an alias"),
     (
+        "RegistryProof.register_with_ok",
+        "`register_with` in every address mode keeps the registry consistent, and the low-bits index points at contracts with those low bits",
+    ),
+    (
         "RegistryProof.resolve_accounts_mode",
         "with claims ignored, a registered contract resolves back from its alias, and an account (claimed or not) from its low 160 bits",
     ),
-
+    (
+        "RegistryProof.resolve_starknet_mode",
+        "with contract_aliases = \"starknet\", every registered contract resolves back from the low 160 bits of its address",
+    ),
     (
         "RegistryProof.resolve_registered",
         "resolving the alias of a registered contract or account gives it back (msg.sender, address(this))",
@@ -318,7 +325,7 @@ fn certificate(b: &pipeline::Built, c: &Checked, opts: &Options) -> String {
          inner call and returns Err to the caller (`FramesProof.rollback`), and only the runtime's revert starts panic \
          data with 'hd_revert'. Aliases: an unregistered account's number is not a registered alias \
          (`RegistryProof.resolve_unregistered`); with claims ignored, the transaction's account is not a registered contract \
-         (A-TX-ACCOUNT)."
+         (A-TX-ACCOUNT); with contract_aliases = \"starknet\", distinct addresses have distinct low 160 bits (A-LOW160)."
     );
     s
 }
