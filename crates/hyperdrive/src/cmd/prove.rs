@@ -78,6 +78,10 @@ pub const THEOREMS: &[(&str, &str)] = &[
     ("KeccakProof.input_u64", "every packed keccak input word fits in a u64, and the last partial word in its byte count"),
     ("KeccakProof.digest_eq", "the digest's byte reversal yields the EVM's big-endian word"),
     (
+        "KeccakProof.cache_eq",
+        "runtime `keccak256`'s per-frame digest cache returns the digest of the current input and stays sound, given an injective cache key",
+    ),
+    (
         "StorageProof.write_eq",
         "runtime `sstore`/`tstore` (one felt per word below 2^251, a tag and two felts above) update exactly one EVM word, given injective slot addresses",
     ),

@@ -224,7 +224,7 @@ pub(crate) fn assumptions_md(b: &pipeline::Built) -> String {
         "The compiled class behaves like solc's Yul for `{}` (excluding gas) under these assumptions.\n",
         b.unit.contract.name
     );
-    let _ = writeln!(s, "- A-STORAGE-HASH: hyperdrive's storage slot hash has no collisions on reachable slots (HD0120).");
+    let _ = writeln!(s, "- A-STORAGE-HASH: hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120) and keccak256 cache keys.");
     let _ = writeln!(
         s,
         "- A-ALIAS: contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."

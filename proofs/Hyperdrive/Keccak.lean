@@ -270,4 +270,41 @@ theorem digest_eq (R : Nat → Nat) (hR : ∀ x, R x < 256 ^ 16)
   · rw [split_high _ _ _ (hR _) (by omega), hRd _ _ (by omega), split_low _ _ _ (by omega)]
     congr 1; omega
 
+/-! The per-frame digest cache (`Ctx.kc`). `keccak256` looks up the key
+`keccak_key` (Poseidon of the input's length and chunks, the function H
+below) and on a miss computes the digest (K) and records it. The cache is
+sound when every entry was recorded for some input with that key. Given H
+injective on inputs (Poseidon collision resistance, A-STORAGE-HASH), a
+lookup returns exactly the digest of the current input, and the cache
+stays sound. -/
+
+/-- Transcription of `keccak256`'s cache step: the result and the new cache. -/
+def cacheStep (kc : Nat → Option Nat) (key d : Nat) : Nat × (Nat → Option Nat) :=
+  match kc key with
+  | some e => (e, kc)
+  | none => (d, fun k => if k = key then some d else kc k)
+
+def Sound {α : Type} (H K : α → Nat) (kc : Nat → Option Nat) : Prop :=
+  ∀ k e, kc k = some e → ∃ y, H y = k ∧ K y = e
+
+theorem cache_eq {α : Type} (H K : α → Nat) (hH : Function.Injective H)
+    (kc : Nat → Option Nat) (hs : Sound H K kc) (x : α) :
+    (cacheStep kc (H x) (K x)).1 = K x ∧ Sound H K (cacheStep kc (H x) (K x)).2 := by
+  unfold cacheStep
+  cases h : kc (H x) with
+  | some e =>
+    obtain ⟨y, hy, he⟩ := hs _ _ h
+    have : y = x := hH hy
+    subst this
+    exact ⟨he.symm, hs⟩
+  | none =>
+    refine ⟨rfl, ?_⟩
+    intro k e hk
+    by_cases hk' : k = H x
+    · simp [hk'] at hk; exact ⟨x, hk'.symm, hk⟩
+    · simp [hk'] at hk; exact hs _ _ hk
+
+theorem cache_empty {α : Type} (H K : α → Nat) : Sound H K (fun _ => none) := by
+  intro k e h; cases h
+
 end Hyperdrive.KeccakProof

@@ -74,6 +74,10 @@ Toolchain is self-contained: `hyperdrive` embeds the Cairo compiler
   unwritten storage reads 0. Assumption A-STORAGE-HASH:
   `h` has no collisions on reachable slots. This is the same kind of
   assumption the EVM already makes for keccak-based mapping slots.
+- keccak256 caches digests per call frame, keyed by Poseidon of the input's
+  length and chunks (KeccakProof.cache_eq; A-STORAGE-HASH covers the key).
+  Solidity hashes a mapping key again for each access (an ERC20 transfer
+  runs 5 keccaks on 3 inputs), and each Keccak syscall costs ~175k L2 gas.
 
 ### Fitting Starknet's class size limit
 
@@ -392,10 +396,12 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       RLP and CREATE2's is EIP-1014's; nonces advance as on the EVM; the
       registry stays consistent, so aliases are unique and resolve back
       (Frames.lean, Create.lean, Registry.lean; try: `hyperdrive prove`)
-- [ ] M9 deployable and cheaper: `hyperdrive bench` prices every call in
+- [x] M9 deployable and cheaper: `hyperdrive bench` prices every call in
       Starknet L2 gas and checks class sizes; every example and the
       OpenZeppelin ERC20, ERC721, ERC1155, ERC4626, Governor, Timelock and
       VestingWallet contracts fit Starknet's class size limit (precompile
       classes, boxed frame, class splitting; try:
-      `hyperdrive bench examples/Token.scenario`). Remaining target: an
-      ERC20 transfer at most 2.5M L2 gas (measured 12.4M; native 528k).
+      `hyperdrive bench examples/Token.scenario`). An ERC20 transfer costs
+      2.45M L2 gas, from 12.4M (target 2.5M; native Cairo 528k): table
+      shifts, chunk-wise keccak input and memory copies, one felt per
+      storage word, and a per-frame keccak cache.

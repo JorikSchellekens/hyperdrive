@@ -3,6 +3,8 @@
 //! and halting.
 
 use core::keccak::cairo_keccak;
+use core::nullable::{FromNullableResult, match_nullable};
+use core::dict::Felt252Dict;
 use super::bytes::{self, Bytes};
 use super::memory::{self, Memory, off32};
 #[feature("bounded-int-utils")]
@@ -26,6 +28,12 @@ pub struct Ctx {
     /// seventeen, and copying it in and out of each call dominated code
     /// size. Read with `ctx.f.field`; write with the setters below.
     pub f: Box<Frame>,
+    /// Digests of this frame's earlier keccak256 calls, keyed by
+    /// `keccak_key` of their input. keccak256 is a pure function, so a hit
+    /// returns what the syscall would; Solidity hashes the same mapping key
+    /// several times in one function (read, then write), and each Keccak
+    /// syscall costs ~175k L2 gas of Starknet OS work.
+    kc: Felt252Dict<Nullable<u256>>,
 }
 
 #[derive(Copy, Drop)]
@@ -56,7 +64,7 @@ pub struct Frame {
 
 pub fn new(calldata: Bytes, code: Bytes, is_static: bool) -> Ctx {
     let f = Frame { calldata, returndata: bytes::empty(), code, is_static, value: 0, child: 0, child_len: 0, code_owner: 0 };
-    Ctx { mem: memory::new(), f: BoxTrait::new(f) }
+    Ctx { mem: memory::new(), f: BoxTrait::new(f), kc: Default::default() }
 }
 
 pub fn set_returndata(ref ctx: Ctx, data: Bytes) {
@@ -197,7 +205,33 @@ fn clamp(f: u256, len: u32) -> u32 {
 /// keccak256(p, n) = keccak256(memory[p..p+n]) as a big-endian word
 pub fn keccak256(ref ctx: Ctx, p: u256, n: u256) -> u256 {
     let data = memory::read(ref ctx.mem, off32(p), off32(n));
-    let (mut words, last, rem) = keccak_input(@data);
+    let key = keccak_key(@data);
+    match match_nullable(ctx.kc.get(key)) {
+        FromNullableResult::NotNull(d) => d.unbox(),
+        FromNullableResult::Null => {
+            let d = keccak_bytes(@data);
+            ctx.kc.insert(key, NullableTrait::new(d));
+            d
+        },
+    }
+}
+
+/// Cache key of a keccak input: Poseidon over its length and chunks.
+/// `memory::read` masks the tail chunk, so equal (len, chunks) means equal
+/// bytes; distinct inputs share a key only on a Poseidon collision
+/// (assumption A-STORAGE-HASH).
+fn keccak_key(b: @Bytes) -> felt252 {
+    let mut s: Array<felt252> = array![b.len.into()];
+    let mut cs = b.chunks;
+    while let Some(c) = cs.pop_front() {
+        s.append((*c).into());
+    }
+    core::poseidon::poseidon_hash_span(s.span())
+}
+
+/// keccak256 of the bytes of `b`, as a big-endian word.
+fn keccak_bytes(data: @Bytes) -> u256 {
+    let (mut words, last, rem) = keccak_input(data);
     let h = cairo_keccak(ref words, last, rem);
     // cairo_keccak returns the digest as a little-endian u256.
     u256 {
