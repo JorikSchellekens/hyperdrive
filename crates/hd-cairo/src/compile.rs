@@ -197,6 +197,11 @@ pub struct ContractArtifacts {
     /// Number of Sierra felts and CASM bytecode words (size indicators).
     pub sierra_len: usize,
     pub casm_len: usize,
+    /// CASM felts of each Sierra function, by its debug name (code Cairo
+    /// inlined counts in the function it was inlined into). Lets the class
+    /// splitter estimate the size of a class made of two others: their
+    /// functions, each counted once.
+    pub fn_sizes: Vec<(String, usize)>,
 }
 
 /// Compile one contract module (`crate::module::Contract`) of the project at
@@ -224,6 +229,8 @@ fn class_in_db(db: &RootDatabase, crates: &[CrateInput], contract_path: &str) ->
     let config = CompilerConfig {
         diagnostics_reporter: DiagnosticsReporter::write_to_string(&mut diags).with_crates(crates).allow_warnings(),
         replace_ids: true,
+        // HD_DUMP_SIERRA: which function (inlined ones included) each statement came from.
+        add_statements_functions: std::env::var_os("HD_DUMP_SIERRA").is_some(),
         ..Default::default()
     };
     let crate_ids = CrateInput::into_crate_ids(db, crates.to_vec());
@@ -247,6 +254,7 @@ pub fn contract_classes_in_dir(dir: &Path, corelib: &Path, contract_paths: &[&st
     let config = CompilerConfig {
         diagnostics_reporter: DiagnosticsReporter::write_to_string(&mut diags).with_crates(&crates).allow_warnings(),
         replace_ids: true,
+        add_statements_functions: std::env::var_os("HD_DUMP_SIERRA").is_some(),
         ..Default::default()
     };
     let crate_ids = CrateInput::into_crate_ids(&db, crates.clone());
@@ -270,6 +278,16 @@ fn artifacts(class: cairo_lang_starknet_classes::contract_class::ContractClass, 
     // error's statement number (#N) can be traced to its function, and
     // `<path>.<Contract>.casm_sizes`: CASM felts per Sierra function, largest
     // first (where a class's size goes).
+    // `<path>.<Contract>.casm_attr`: CASM felts per (Sierra function, stack of
+    // source functions, innermost first), so code Cairo inlined is charged
+    // to the function it came from.
+    let stmt_fns: Option<std::collections::HashMap<usize, Vec<String>>> = class
+        .sierra_program_debug_info
+        .as_ref()
+        .and_then(|i| i.annotations.get("github.com/software-mansion/cairo-profiler"))
+        .and_then(|v| v.get("statements_functions"))
+        .and_then(|v| serde_json::from_value::<std::collections::HashMap<String, Vec<String>>>(v.clone()).ok())
+        .map(|m| m.into_iter().filter_map(|(k, v)| Some((k.parse().ok()?, v))).collect());
     let dump = std::env::var("HD_DUMP_SIERRA").ok().map(|path| {
         let mut program = extracted.program.clone();
         if let Some(info) = &class.sierra_program_debug_info {
@@ -290,8 +308,25 @@ fn artifacts(class: cairo_lang_starknet_classes::contract_class::ContractClass, 
         let file = std::path::Path::new(path).with_extension(format!("{name}.sierra"));
         std::fs::write(&file, out)?;
     }
+    let names: Vec<(usize, String)> = {
+        let mut program = extracted.program.clone();
+        if let Some(info) = &class.sierra_program_debug_info {
+            info.populate(&mut program);
+        }
+        let mut v: Vec<(usize, String)> = program.funcs.iter().map(|f| (f.entry_point.0, f.id.to_string())).collect();
+        v.sort();
+        v
+    };
     let (casm, debug) = CasmContractClass::from_contract_class_with_debug_info(class, extracted, false, usize::MAX)
         .map_err(|e| anyhow!("Sierra to CASM failed: {e}"))?;
+    let fn_sizes: Vec<(String, usize)> = names
+        .iter()
+        .enumerate()
+        .map(|(k, (start, name))| {
+            let end = names.get(k + 1).map(|s| s.0).unwrap_or(debug.sierra_statement_info.len());
+            (name.clone(), debug.sierra_statement_info[*start..end].iter().map(|i| i.end_offset - i.start_offset).sum())
+        })
+        .collect();
     if let Some((path, program)) = &dump {
         let mut starts: Vec<(usize, String)> = program.funcs.iter().map(|f| (f.entry_point.0, f.id.to_string())).collect();
         starts.sort();
@@ -309,12 +344,26 @@ fn artifacts(class: cairo_lang_starknet_classes::contract_class::ContractClass, 
         }
         let name = contract_path.rsplit("::").next().unwrap_or("class");
         std::fs::write(std::path::Path::new(path).with_extension(format!("{name}.casm_sizes")), out)?;
+        if let Some(m) = &stmt_fns {
+            let mut agg: std::collections::BTreeMap<(String, String), usize> = Default::default();
+            for (k, (start, name)) in starts.iter().enumerate() {
+                let end = starts.get(k + 1).map(|s| s.0).unwrap_or(debug.sierra_statement_info.len());
+                for i in *start..end {
+                    let n = debug.sierra_statement_info[i].end_offset - debug.sierra_statement_info[i].start_offset;
+                    let inner = m.get(&i).map(|v| v.join(" < ")).unwrap_or_else(|| "?".into());
+                    *agg.entry((name.clone(), inner)).or_default() += n;
+                }
+            }
+            let out: String = agg.iter().map(|((f, i), n)| format!("{n}\t{f}\t{i}\n")).collect();
+            std::fs::write(std::path::Path::new(path).with_extension(format!("{name}.casm_attr")), out)?;
+        }
     }
     Ok(ContractArtifacts {
         sierra_json,
         casm_len: casm.bytecode.len(),
         casm_json: serde_json::to_string_pretty(&casm)?,
         sierra_len,
+        fn_sizes,
     })
 }
 
@@ -383,6 +432,8 @@ struct CachedClass {
     casm_json: String,
     sierra_len: usize,
     casm_len: usize,
+    #[serde(default)]
+    fn_sizes: Vec<(String, usize)>,
 }
 
 /// Deployable classes `paths` (`crate::module::Contract`) of a project given
@@ -409,7 +460,7 @@ pub fn contract_classes(project: &Project, corelib: &Path, paths: &[String]) -> 
             }
             let c: CachedClass = serde_json::from_slice(&crate::cache::get(&key(p))?).ok()?;
             Some((
-                ContractArtifacts { sierra_json: c.sierra_json, casm_json: c.casm_json, sierra_len: c.sierra_len, casm_len: c.casm_len },
+                ContractArtifacts { sierra_json: c.sierra_json, casm_json: c.casm_json, sierra_len: c.sierra_len, casm_len: c.casm_len, fn_sizes: c.fn_sizes },
                 Source::Cache,
             ))
         })
@@ -423,7 +474,7 @@ pub fn contract_classes(project: &Project, corelib: &Path, paths: &[String]) -> 
                 continue;
             }
             let a = class_in_db(&db, &crates, p)?;
-            let entry = CachedClass { sierra_json: a.sierra_json.clone(), casm_json: a.casm_json.clone(), sierra_len: a.sierra_len, casm_len: a.casm_len };
+            let entry = CachedClass { sierra_json: a.sierra_json.clone(), casm_json: a.casm_json.clone(), sierra_len: a.sierra_len, casm_len: a.casm_len, fn_sizes: a.fn_sizes.clone() };
             crate::cache::put(&key(p), &serde_json::to_vec(&entry)?)?;
             out[i] = Some((a, Source::Compiled));
         }
