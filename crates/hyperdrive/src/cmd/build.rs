@@ -171,7 +171,11 @@ fn build_fitting(file: &Path, opts: &Options) -> Result<(pipeline::Built, hd_cai
         .map(|s| alloy_primitives::U256::from_be_slice(&alloy_primitives::keccak256(s.as_bytes())[..4]))
         .collect();
     for round in 1..=5 {
-        let Some(parts) = split::assign(&cases, base, capacity, &prefer) else {
+        // The capacity is an estimate: never below what the largest function
+        // needs alone, so that it gets its own part and the compiler, not the
+        // estimate, decides whether it fits.
+        let largest = cases.iter().map(|(_, w)| *w).max().unwrap_or(0);
+        let Some(parts) = split::assign(&cases, base, capacity.max(base + largest), &prefer) else {
             anyhow::bail!("{ident} cannot be split under the class size limit: one external function alone is too large");
         };
         let mut plan = Plan { ctor: true, parts, hashes: Vec::new() };
@@ -213,7 +217,7 @@ fn build_fitting(file: &Path, opts: &Options) -> Result<(pipeline::Built, hd_cai
         ui::step("Split", &format!("round {round}: {} (over the limit; packing tighter)", list.join(", ")));
         capacity = capacity * 3 / 4;
     }
-    anyhow::bail!("{ident} could not be split under Starknet's class size limit in 5 rounds")
+    anyhow::bail!("{ident} could not be split under Starknet's class size limit in 5 rounds: an external function with the code it shares may be too large for one class")
 }
 
 pub(crate) fn assumptions_md(b: &pipeline::Built) -> String {
