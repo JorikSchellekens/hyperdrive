@@ -85,53 +85,118 @@ pub fn find(paths: &[PathBuf]) -> Result<Vec<PathBuf>> {
     Ok(out)
 }
 
-pub fn run(paths: &[PathBuf], solc: &str) -> Result<bool> {
+/// 1-based line of the scenario's `index`-th step.
+fn line_of(path: &Path, index: usize) -> Option<usize> {
+    let text = std::fs::read_to_string(path).ok()?;
+    text.lines().enumerate().filter(|(_, l)| !strip_comment(l).trim().is_empty()).nth(index).map(|(n, _)| n + 1)
+}
+
+/// One scenario on one Yul flavour.
+struct Job {
+    sc: usize,
+    unoptimized: bool,
+}
+
+struct Done {
+    result: Result<run::Stats>,
+    /// Mismatch details the run printed (captured, so parallel runs do not interleave).
+    log: String,
+    secs: f64,
+}
+
+/// Default parallelism: scenarios compile and run independently; each
+/// compile holds a Cairo database in memory, so stay well below the core count.
+fn default_jobs() -> usize {
+    std::thread::available_parallelism().map(|n| n.get() / 2).unwrap_or(1).clamp(1, 4)
+}
+
+pub fn run(paths: &[PathBuf], solc: &str, jobs: Option<usize>) -> Result<bool> {
     let files = find(paths)?;
     if files.is_empty() {
         bail!("no .scenario files found; write one next to your contract (see `hyperdrive test --help`)");
     }
+    let scenarios = files.iter().map(|f| parse(f)).collect::<Result<Vec<_>>>()?;
+    let work: Vec<Job> = (0..scenarios.len()).flat_map(|sc| [false, true].map(|unoptimized| Job { sc, unoptimized })).collect();
+    let jobs = jobs.unwrap_or_else(default_jobs).max(1).min(work.len());
     ui::set_quiet(true);
     let start = Instant::now();
     let (mut passed, mut failed) = (0, 0);
-    for f in &files {
-        let sc = parse(f)?;
-        for unoptimized in [false, true] {
-            let opts = Options { solc, contract: None, unoptimized };
-            let args = RunArgs { ctor_args: "", from: "alice", steps: &sc.steps, diff: true, quiet: true, bench: false, profile: 0 };
-            let label = format!("{} ({})", ui::tilde(&sc.path), if unoptimized { "unoptimized Yul" } else { "optimized Yul" });
-            let t = Instant::now();
-            match run::execute(&sc.sol, &opts, &args) {
-                Ok(s) if s.mismatches == 0 => {
-                    passed += 1;
-                    println!(
-                        "{} {label}  {}",
-                        "pass".if_supports_color(Stdout, |t| t.green().bold().to_string()),
-                        format!(
-                            "{} calls, {} slots, EVM gas {}, Cairo steps {}{}, {:.1}s",
-                            s.calls,
-                            s.slots,
-                            s.evm_gas,
-                            s.cairo_steps,
-                            s.mod_ops_note(),
-                            t.elapsed().as_secs_f64()
-                        )
-                        .if_supports_color(Stdout, |t| t.dimmed())
-                    );
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let (tx, rx) = std::sync::mpsc::channel::<(usize, Done)>();
+    std::thread::scope(|s| -> Result<()> {
+        for _ in 0..jobs {
+            let tx = tx.clone();
+            let (work, scenarios, next) = (&work, &scenarios, &next);
+            std::thread::Builder::new().stack_size(crate::STACK).spawn_scoped(s, move || {
+                loop {
+                    let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let Some(job) = work.get(i) else { break };
+                    let sc = &scenarios[job.sc];
+                    let opts = Options { solc, contract: None, unoptimized: job.unoptimized };
+                    let args = RunArgs { ctor_args: "", from: "alice", steps: &sc.steps, diff: true, quiet: true, bench: false, profile: 0 };
+                    let t = Instant::now();
+                    let (result, log) = ui::capture(|| run::execute(&sc.sol, &opts, &args));
+                    if tx.send((i, Done { result, log, secs: t.elapsed().as_secs_f64() })).is_err() {
+                        break;
+                    }
                 }
-                Ok(s) => {
-                    failed += 1;
-                    println!("{} {label}  {} mismatch(es)", "FAIL".if_supports_color(Stdout, |t| t.red().bold().to_string()), s.mismatches);
+            })?;
+        }
+        drop(tx);
+        // Print in a fixed order, whatever order the jobs finish in.
+        let mut pending = std::collections::BTreeMap::new();
+        let mut shown = 0;
+        for (i, done) in rx {
+            pending.insert(i, done);
+            while let Some(done) = pending.remove(&shown) {
+                let job = &work[shown];
+                let sc = &scenarios[job.sc];
+                let label = format!("{} ({})", ui::tilde(&sc.path), if job.unoptimized { "unoptimized Yul" } else { "optimized Yul" });
+                let fail = "FAIL".if_supports_color(Stdout, |t| t.red().bold().to_string()).to_string();
+                match &done.result {
+                    Ok(s) if s.mismatches == 0 => {
+                        passed += 1;
+                        println!(
+                            "{} {label}  {}",
+                            "pass".if_supports_color(Stdout, |t| t.green().bold().to_string()),
+                            format!(
+                                "{} calls, {} slots, EVM gas {}, Cairo steps {}{}, {:.1}s",
+                                s.calls,
+                                s.slots,
+                                s.evm_gas,
+                                s.cairo_steps,
+                                s.mod_ops_note(),
+                                done.secs
+                            )
+                            .if_supports_color(Stdout, |t| t.dimmed())
+                        );
+                    }
+                    Ok(s) => {
+                        failed += 1;
+                        println!("{fail} {label}  {} mismatch(es)", s.mismatches);
+                    }
+                    Err(e) => {
+                        failed += 1;
+                        // A bad step points at its scenario line.
+                        match e.downcast_ref::<crate::validate::StepError>() {
+                            Some(se) => {
+                                let at = se.index.and_then(|i| line_of(&sc.path, i)).map(|l| format!("{}:{l}", ui::tilde(&sc.path)));
+                                println!("{fail} {label}\n  {}: {:#}", at.unwrap_or_else(|| ui::tilde(&sc.path)), se.error);
+                                println!("    {}", se.step);
+                            }
+                            None => println!("{fail} {label}  {e:#}"),
+                        }
+                    }
                 }
-                Err(e) => {
-                    failed += 1;
-                    println!("{} {label}  {e:#}", "FAIL".if_supports_color(Stdout, |t| t.red().bold().to_string()));
-                }
+                print!("{}", done.log);
+                shown += 1;
             }
         }
-    }
+        Ok(())
+    })?;
     ui::set_quiet(false);
     eprintln!();
-    let summary = format!("{passed} passed, {failed} failed in {:.1}s", start.elapsed().as_secs_f64());
+    let summary = format!("{passed} passed, {failed} failed in {:.1}s ({jobs} in parallel)", start.elapsed().as_secs_f64());
     if failed == 0 {
         ui::ok(&format!("{summary}: Cairo matches the EVM on every scenario"));
     } else {

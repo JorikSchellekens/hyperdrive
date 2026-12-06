@@ -3,7 +3,10 @@ mod cmd;
 mod cost;
 mod pipeline;
 mod project;
+mod srcmap;
+mod timings;
 mod ui;
+mod validate;
 
 use std::path::PathBuf;
 
@@ -17,6 +20,10 @@ struct Cli {
     #[arg(long, global = true, default_value = hd_solc::DEFAULT_VERSION)]
     solc: String,
 
+    /// Print the wall time of each pipeline phase.
+    #[arg(long, global = true)]
+    timings: bool,
+
     #[command(subcommand)]
     command: Cmd,
 }
@@ -25,6 +32,12 @@ struct Cli {
 enum Cmd {
     /// Show toolchain status and fetch anything missing.
     Doctor,
+    /// Show or empty the build cache (~/.hyperdrive/cache).
+    Cache {
+        /// Delete every cached entry.
+        #[arg(long)]
+        clean: bool,
+    },
     /// Print the Yul that solc produces for a contract (what hyperdrive compiles).
     Yul {
         /// Solidity file.
@@ -85,6 +98,9 @@ enum Cmd {
     Test {
         /// Scenario files, Solidity files or directories (default: current directory).
         paths: Vec<PathBuf>,
+        /// Scenarios to run at once (default: half the cores, at most 4).
+        #[arg(long, short)]
+        jobs: Option<usize>,
     },
     /// Price every scenario call in Starknet L2 gas, with class sizes and native baselines.
     Bench {
@@ -144,10 +160,17 @@ fn run(file: &std::path::Path, steps: &[String], exec: &Exec, opts: &project::Op
     Ok(())
 }
 
+/// Stack size for worker threads: the Cairo compiler recurses deeply.
+pub const STACK: usize = 256 * 1024 * 1024;
+
 fn main() {
     let cli = Cli::parse();
+    if cli.timings {
+        timings::enable();
+    }
     let result = match cli.command {
         Cmd::Doctor => cmd::doctor::run(&cli.solc),
+        Cmd::Cache { clean } => cmd::cache::run(clean),
         Cmd::Yul { file, sel, raw } => cmd::yul::run(&file, &sel.options(&cli.solc), raw),
         Cmd::Check { file, sel, verbose, json } => cmd::check::run(&file, &sel.options(&cli.solc), verbose, json).map(|clean| {
             if !clean {
@@ -157,7 +180,7 @@ fn main() {
         Cmd::Build { file, sel } => cmd::build::run(&file, &sel.options(&cli.solc)),
         Cmd::Run { file, steps, exec, sel } => run(&file, &steps, &exec, &sel.options(&cli.solc), false),
         Cmd::Diff { file, steps, exec, sel } => run(&file, &steps, &exec, &sel.options(&cli.solc), true),
-        Cmd::Test { paths } => cmd::test::run(&paths, &cli.solc).map(|ok| {
+        Cmd::Test { paths, jobs } => cmd::test::run(&paths, &cli.solc, jobs).map(|ok| {
             if !ok {
                 std::process::exit(1)
             }
@@ -166,6 +189,7 @@ fn main() {
         Cmd::Prove { file, sel } => cmd::prove::run(file.as_deref(), &sel.options(&cli.solc)),
         Cmd::Explain { code } => cmd::check::explain(code.as_deref()),
     };
+    timings::report();
     if let Err(e) = result {
         eprintln!("error: {e:#}");
         std::process::exit(1);

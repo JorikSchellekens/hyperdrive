@@ -350,6 +350,20 @@ pub mod Harness {{
         }}
     }}
 
+    /// Revert locations (`run`, `diff`): take on the context `call` gives
+    /// `to` (caller, address, block, tx), so the runner can then execute
+    /// `to`'s entry point as the top frame and trace it.
+    #[external(v0)]
+    fn enter(ref self: ContractState, caller: felt252, to: felt252, timestamp: u64, number: u64, tx_hash: felt252) {{
+        testing::set_caller_address(caller.try_into().unwrap());
+        testing::set_contract_address(to.try_into().unwrap());
+        testing::set_account_contract_address(caller.try_into().unwrap());
+        testing::set_block_timestamp(timestamp);
+        testing::set_block_number(number);
+        testing::set_chain_id('SN_LOCAL');
+        testing::set_transaction_hash(tx_hash);
+    }}
+
     /// Next event emitted by `addr`: `[n_keys, keys..., n_data, data...]`, or empty.
     #[external(v0)]
     fn pop_log(ref self: ContractState, addr: felt252) -> Span<felt252> {{

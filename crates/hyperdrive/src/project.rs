@@ -98,7 +98,7 @@ pub fn load(path: &Path, opts: &Options) -> Result<Unit> {
         .unwrap_or_default();
 
     let solc = solc(opts.solc)?;
-    let out = solc.compile_files(&root, &[name.clone()], &include, &remappings)?;
+    let out = compile_once(&solc, &root, &name, &include, &remappings)?;
     // Errors always; warnings only for the project's own sources, not for
     // libraries under lib/ or node_modules/.
     for e in &out.errors {
@@ -147,6 +147,32 @@ pub fn load(path: &Path, opts: &Options) -> Result<Unit> {
 
     let abis = out.contracts.iter().map(|c| (c.name.clone(), c.abi.clone())).collect();
     Ok(Unit { root, config, config_path, sources, contract, yul, yul_text, deployable, abis, unoptimized: opts.unoptimized })
+}
+
+/// solc's output for a file, compiled once per process: `test` loads each
+/// file for optimized and unoptimized Yul, and `build` lowers it again in
+/// every split round; solc's output holds both Yul flavours. Sources are
+/// read when first compiled, so one command sees one version of them.
+fn compile_once(solc: &hd_solc::Solc, root: &Path, name: &str, include: &[PathBuf], remappings: &[String]) -> Result<hd_solc::Output> {
+    type Memo = std::sync::Mutex<Vec<(String, std::sync::Arc<std::sync::OnceLock<Result<hd_solc::Output, String>>>)>>;
+    static MEMO: Memo = std::sync::Mutex::new(Vec::new());
+    let key = format!("{}\0{}\0{}\0{include:?}\0{remappings:?}", solc.path.display(), root.display(), name);
+    let cell = {
+        let mut m = MEMO.lock().unwrap_or_else(|e| e.into_inner());
+        match m.iter().find(|(k, _)| *k == key) {
+            Some((_, c)) => c.clone(),
+            None => {
+                let c = std::sync::Arc::new(std::sync::OnceLock::new());
+                m.push((key, c.clone()));
+                c
+            }
+        }
+    };
+    // Concurrent loads of the same file wait for one solc run.
+    let out = cell.get_or_init(|| {
+        crate::timings::time("solc", || solc.compile_files(root, &[name.to_string()], include, remappings)).map_err(|e| format!("{e:#}"))
+    });
+    out.clone().map_err(|e| anyhow::anyhow!(e))
 }
 
 fn names(cs: &[hd_solc::Contract]) -> String {

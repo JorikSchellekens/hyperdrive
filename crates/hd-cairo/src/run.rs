@@ -86,6 +86,17 @@ pub struct Usage {
     pub syscalls: std::collections::BTreeMap<String, usize>,
 }
 
+/// How many of the last contract statements a trace keeps.
+const TRACE_TAIL: usize = 256;
+
+/// Where a traced call stopped (see [`Chain::trace_call`]): its last
+/// statements in contract code, oldest first, each as its call depth and
+/// source frames `(file under src/, 0-based line)`, outermost first.
+#[derive(Debug, Clone, Default)]
+pub struct Traced {
+    pub tail: Vec<(usize, Vec<(String, u32)>)>,
+}
+
 /// A local Starknet with hyperdrive's compiled contracts declared.
 pub struct Chain {
     runner: SierraCasmRunner,
@@ -93,6 +104,10 @@ pub struct Chain {
     profiler: Option<SierraCasmRunner>,
     compiled_info: (cairo_lang_sierra_to_casm::metadata::MetadataComputationConfig, cairo_lang_utils::ordered_hash_map::OrderedHashMap<Felt252, ContractInfo>),
     program: cairo_lang_sierra::program::Program,
+    /// Statement -> contract-module source lines (revert locations).
+    locations: crate::compile::Locations,
+    /// pc -> statement for traces, built on the first `trace_call`.
+    tracer: Option<cairo_lang_runnable_utils::builder::RunnableBuilder>,
     harness: ContractInfo,
     state: StarknetState,
     /// Class hashes of the compiled contracts, in build order.
@@ -145,6 +160,8 @@ impl Chain {
             profiler: None,
             compiled_info: (compiled.metadata_config(), compiled.contracts_info.clone()),
             program: compiled.program,
+            locations: compiled.locations,
+            tracer: None,
             harness,
             state: StarknetState::default(),
             classes: Vec::new(),
@@ -224,6 +241,115 @@ impl Chain {
         Ok(out)
     }
 
+    /// Re-run a call to `to` (an instance of class number `class`) as the
+    /// top frame on a copy of the current state, tracing it, and return the
+    /// last statements it executed in contract code. Meant for a call that
+    /// just reverted or failed: such a call changed no state, so the re-run
+    /// takes the same path. Calls it makes to other contracts are not traced.
+    pub fn trace_call(
+        &mut self,
+        class: usize,
+        caller: Felt252,
+        to: Felt252,
+        calldata: &[u8],
+        value: [u8; 32],
+    ) -> Result<Traced> {
+        use cairo_lang_sierra::extensions::core::CoreConcreteLibfunc;
+        use cairo_lang_sierra::program::GenStatement;
+        if self.tracer.is_none() {
+            let b = cairo_lang_runnable_utils::builder::RunnableBuilder::new(self.program.clone(), Some(self.compiled_info.0.clone()))
+                .map_err(|e| anyhow!("preparing the tracer: {e}"))?;
+            self.tracer = Some(b);
+        }
+        let paid = value != [0u8; 32];
+        let class_hash = *self.classes.get(class).context("no such class")?;
+        let entry = if paid { "__evm_call_value" } else { "__evm_call" };
+        let id = self
+            .compiled_info
+            .1
+            .get(&class_hash)
+            .and_then(|c| c.externals.get(&selector(entry)))
+            .with_context(|| format!("class has no `{entry}`"))?
+            .clone();
+        let func = self.program.funcs.iter().find(|f| f.id == id).cloned().context("entry point missing from program")?;
+        // The context `call` gives the callee, on a copy of the state.
+        let enter = self.function("enter")?;
+        let a = vec![caller, to, self.timestamp.into(), self.number.into(), Felt252::from(self.tx)];
+        let entered = self
+            .runner
+            .run_function_with_starknet_context(&enter, vec![Arg::Array(a.into_iter().map(Arg::Value).collect())], Some(GAS), self.state.clone())
+            .map_err(|e| anyhow!("Cairo VM error: {e}"))?
+            .starknet_state;
+        let enc = encode_bytes(calldata);
+        let mut args = vec![Felt252::from(enc.len() as u64)];
+        args.extend(enc);
+        if paid {
+            let (lo, hi) = split_word(value);
+            args.extend([lo, hi]);
+        }
+        let (mut hp, ctx) = self
+            .runner
+            .prepare_starknet_context(&func, vec![Arg::Array(args.into_iter().map(Arg::Value).collect())], Some(GAS), entered)
+            .map_err(|e| anyhow!("Cairo VM error: {e}"))?;
+        let data_len = ctx.bytecode.len();
+        let res = cairo_lang_runner::casm_run::run_function(
+            ctx.bytecode.iter(),
+            ctx.builtins,
+            |vm| cairo_lang_runner::initialize_vm(vm, data_len),
+            &mut hp,
+            ctx.hints_dict,
+        )
+        .map_err(|e| anyhow!("Cairo VM error: {e}"))?;
+        let builder = self.tracer.as_ref().unwrap();
+        let casm = builder.casm_program();
+        let bytecode_len = casm.debug_info.sierra_statement_info.last().map(|i| i.end_offset).unwrap_or(0);
+        let header_end = res.relocated_trace.last().map(|e| e.pc).unwrap_or(0);
+        let load_offset = header_end + 1;
+        let frames = |stack: &[usize], at: usize| -> Vec<(String, u32)> {
+            let mut out = Vec::new();
+            for s in stack.iter().chain(std::iter::once(&at)) {
+                if let Some(locs) = self.locations.get(s) {
+                    out.extend(locs.iter().rev().cloned());
+                }
+            }
+            out
+        };
+        let mut stack: Vec<usize> = Vec::new();
+        // The last statements in contract code, with the call stack at each.
+        let mut tail: std::collections::VecDeque<(Vec<usize>, usize)> = std::collections::VecDeque::new();
+        let mut prev = usize::MAX;
+        for step in &res.relocated_trace {
+            let Some(pc) = step.pc.checked_sub(load_offset) else { continue };
+            if pc >= bytecode_len {
+                continue;
+            }
+            let idx = casm.sierra_statement_index_by_pc(pc).0;
+            if idx != prev {
+                prev = idx;
+                // Consecutive statements of one source line in one frame count once.
+                let repeat = tail.back().is_some_and(|(st, i)| *st == stack && self.locations.get(i) == self.locations.get(&idx));
+                if !repeat && self.locations.contains_key(&idx) {
+                    if tail.len() == TRACE_TAIL {
+                        tail.pop_front();
+                    }
+                    tail.push_back((stack.clone(), idx));
+                }
+            }
+            match builder.sierra_program().statements.get(idx) {
+                Some(GenStatement::Invocation(inv)) => {
+                    if matches!(builder.registry().get_libfunc(&inv.libfunc_id), Ok(CoreConcreteLibfunc::FunctionCall(_) | CoreConcreteLibfunc::CouponCall(_))) {
+                        stack.push(idx);
+                    }
+                }
+                Some(GenStatement::Return(_)) => {
+                    stack.pop();
+                }
+                None => {}
+            }
+        }
+        Ok(Traced { tail: tail.into_iter().map(|(st, idx)| (st.len(), frames(&st, idx))).collect() })
+    }
+
     /// Call `entry` on `to` as `caller` with raw arguments; panics become errors.
     pub fn invoke(&mut self, caller: Felt252, to: Felt252, entry: &str, args: &[Felt252]) -> Result<Vec<Felt252>> {
         self.invoke_measured(caller, to, entry, args).map(|(out, _)| out)
@@ -277,15 +403,16 @@ impl Chain {
     fn harness_call(&mut self, name: &str, args: &[Felt252]) -> Result<(Vec<Felt252>, Usage)> {
         let func = self.function(name)?;
         let state = std::mem::take(&mut self.state);
-        let res = self
+        let t0 = std::time::Instant::now();
+        let (mut hp, ctx) = self
             .runner
-            .run_function_with_starknet_context(
-                &func,
-                vec![Arg::Array(args.iter().cloned().map(Arg::Value).collect())],
-                Some(GAS),
-                state,
-            )
+            .prepare_starknet_context(&func, vec![Arg::Array(args.iter().cloned().map(Arg::Value).collect())], Some(GAS), state)
             .map_err(|e| anyhow!("Cairo VM error: {e}"))?;
+        let t1 = std::time::Instant::now();
+        let res = self.runner.run_function_with_prepared_starknet_context(&func, &mut hp, ctx).map_err(|e| anyhow!("Cairo VM error: {e}"))?;
+        if std::env::var_os("HD_TRACE_CALLS").is_some() {
+            eprintln!("harness {name}: prepare {:.3}s run {:.3}s, {} statements, {} steps", (t1 - t0).as_secs_f64(), t1.elapsed().as_secs_f64(), self.program.statements.len(), res.used_resources.basic_resources.n_steps);
+        }
         self.state = res.starknet_state;
         let r = &res.used_resources.basic_resources;
         let mod_ops = r

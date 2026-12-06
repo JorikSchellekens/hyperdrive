@@ -76,7 +76,8 @@ impl Names {
         }
         self.entries.iter().find(|(n, _)| n == name).map(|(_, a)| *a).ok_or_else(|| {
             let known: Vec<_> = self.entries.iter().map(|(n, _)| n.as_str()).collect();
-            anyhow!("unknown name `{name}`; known: {} (or a 0x address)", known.join(", "))
+            let hint = suggest(name, known.iter().copied()).map(|s| format!("did you mean `{s}`? ")).unwrap_or_default();
+            anyhow!("unknown name `{name}`; {hint}known: {} (or a 0x address)", known.join(", "))
         })
     }
 
@@ -167,12 +168,54 @@ pub fn split_call(text: &str) -> Result<(&str, Vec<String>)> {
     Ok((text[..open].trim(), split_args(&text[open + 1..text.len() - 1])))
 }
 
+/// Edit distance between two names, ignoring case.
+fn distance(a: &str, b: &str) -> usize {
+    let (a, b): (Vec<char>, Vec<char>) = (a.to_lowercase().chars().collect(), b.to_lowercase().chars().collect());
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for i in 1..=a.len() {
+        let mut prev = row[0];
+        row[0] = i;
+        for j in 1..=b.len() {
+            let cur = row[j];
+            row[j] = (row[j] + 1).min(row[j - 1] + 1).min(prev + usize::from(a[i - 1] != b[j - 1]));
+            prev = cur;
+        }
+    }
+    row[b.len()]
+}
+
+/// The closest of `have` to `want`, if it is close enough to be a typo.
+pub fn suggest<'a>(want: &str, have: impl Iterator<Item = &'a str>) -> Option<&'a str> {
+    let limit = (want.chars().count() / 3).max(2);
+    have.map(|h| (distance(want, h), h)).filter(|(d, h)| *d <= limit && *h != want).min_by_key(|(d, _)| *d).map(|(_, h)| h)
+}
+
+/// `transfer(address to, uint256 amount)`: a signature with parameter names.
+pub fn signature_named(name: &str, inputs: &[alloy_json_abi::Param]) -> String {
+    let ps: Vec<String> = inputs
+        .iter()
+        .map(|p| if p.name.is_empty() { p.selector_type().to_string() } else { format!("{} {}", p.selector_type(), p.name) })
+        .collect();
+    format!("{name}({})", ps.join(", "))
+}
+
+fn plural(n: usize, what: &str) -> String {
+    if n == 1 { format!("1 {what}") } else { format!("{n} {what}s") }
+}
+
 /// Encode `name(arg, ...)` against the ABI, choosing the overload that fits.
 pub fn encode_call(abi: &JsonAbi, text: &str, names: &Names) -> Result<Call> {
     let (name, args) = split_call(text)?;
     let candidates = abi.functions.get(name).ok_or_else(|| {
-        let names: Vec<_> = abi.functions.keys().map(String::as_str).collect();
-        anyhow!("no function `{name}`; available: {}", names.join(", "))
+        let all: Vec<_> = abi.functions.keys().map(String::as_str).collect();
+        match suggest(name, all.iter().copied()) {
+            Some(s) => {
+                let sigs: Vec<String> = abi.functions[s].iter().map(|f| format!("`{}`", signature_named(&f.name, &f.inputs))).collect();
+                anyhow!("no function `{name}`; did you mean {}?", sigs.join(" or "))
+            }
+            None if all.is_empty() => anyhow!("no function `{name}`: the contract has no external functions"),
+            None => anyhow!("no function `{name}`; functions: {}", all.join(", ")),
+        }
     })?;
     let mut last_err = None;
     for f in candidates.iter().filter(|f| f.inputs.len() == args.len()) {
@@ -188,8 +231,8 @@ pub fn encode_call(abi: &JsonAbi, text: &str, names: &Names) -> Result<Call> {
         }
     }
     Err(last_err.unwrap_or_else(|| {
-        let sigs: Vec<_> = candidates.iter().map(|f| f.signature()).collect();
-        anyhow!("`{name}` takes {}; got {} argument(s)", sigs.join(" or "), args.len())
+        let sigs: Vec<_> = candidates.iter().map(|f| format!("`{}`", signature_named(&f.name, &f.inputs))).collect();
+        anyhow!("`{name}` was given {}, but its signature is {}", plural(args.len(), "argument"), sigs.join(" or "))
     }))
 }
 
@@ -198,8 +241,7 @@ pub fn constructor_args(abi: &JsonAbi, args: &str, names: &Names) -> Result<Vec<
     let inputs = abi.constructor.as_ref().map(|c| c.inputs.clone()).unwrap_or_default();
     let parts = split_args(args);
     if parts.len() != inputs.len() {
-        let tys: Vec<_> = inputs.iter().map(|p| p.ty.clone()).collect();
-        bail!("the constructor takes ({}), got {} argument(s)", tys.join(", "), parts.len());
+        bail!("the constructor was given {}, but its signature is `{}`", plural(parts.len(), "argument"), signature_named("constructor", &inputs));
     }
     let values = inputs
         .iter()
@@ -326,6 +368,15 @@ mod tests {
         assert_eq!(split_value("f(1)").unwrap(), ("f(1)".into(), U256::ZERO));
         assert_eq!(split_value("f{value: 7}(1)").unwrap(), ("f(1)".into(), U256::from(7)));
         assert!(split_value("f{gas: 7}()").is_err());
+    }
+
+    #[test]
+    fn suggestions() {
+        assert_eq!(suggest("transfr", ["transfer", "approve", "transferFrom"].into_iter()), Some("transfer"));
+        assert_eq!(suggest("balanceof", ["balanceOf", "allowance"].into_iter()), Some("balanceOf"));
+        assert_eq!(suggest("zzz", ["transfer", "approve"].into_iter()), None);
+        let err = Names::default().get("bobb").unwrap_err().to_string();
+        assert!(err.contains("did you mean `bob`?"), "{err}");
     }
 
     #[test]

@@ -13,7 +13,26 @@ use crate::ui;
 
 pub fn run(file: &Path, opts: &Options) -> Result<()> {
     let t = Instant::now();
-    let (b, art) = build_fitting(file, opts)?;
+    // The infrastructure classes do not depend on the contract: compile
+    // (or fetch) them on another thread while the contract compiles.
+    let corelib = pipeline::corelib()?;
+    let infra_paths: Vec<String> = std::iter::once("hd_out::registry::HdRegistry".to_string())
+        .chain(hd_lower::runtime::PRECOMPILE_CLASSES.iter().map(|(ident, _, _)| format!("hd_out::precompiles::{ident}")))
+        .collect();
+    let (fitted, infra) = std::thread::scope(|s| {
+        let infra = std::thread::Builder::new()
+            .name("infra".into())
+            .stack_size(crate::STACK)
+            .spawn_scoped(s, || classes(&pipeline::infra_project(), &corelib, &infra_paths));
+        let fitted = build_fitting(file, opts);
+        let infra = match infra {
+            Ok(h) => h.join().unwrap_or_else(|_| Err(anyhow::anyhow!("compiling the infrastructure classes panicked"))),
+            Err(e) => Err(e.into()),
+        };
+        (fitted, infra)
+    });
+    let (b, art) = fitted?;
+    let infra = infra?;
     ui::step(
         "Compiled",
         &format!("Sierra ({} felts) and CASM ({} words) with Cairo {}", art.sierra_len, art.casm_len, hd_cairo::toolchain::CAIRO_VERSION),
@@ -25,25 +44,28 @@ pub fn run(file: &Path, opts: &Options) -> Result<()> {
     std::fs::write(&sierra, &art.sierra_json)?;
     std::fs::write(&casm, &art.casm_json)?;
     // The alias registry class, deployed once per network.
-    let reg = hd_cairo::contract_class(&b.out_dir.join("cairo"), &b.corelib, "hd_out::registry::HdRegistry")?;
+    let reg = &infra[0];
     let reg_path = b.out_dir.join("HdRegistry.contract_class.json");
     std::fs::write(&reg_path, &reg.sierra_json)?;
     std::fs::write(b.out_dir.join("HdRegistry.compiled_contract_class.json"), &reg.casm_json)?;
     // The precompile classes, declared once per network and registered with
     // the registry as `declare(name, class_hash)`.
     let mut pre_paths = Vec::new();
-    for (ident, _, _) in hd_lower::runtime::PRECOMPILE_CLASSES {
-        let pre = hd_cairo::contract_class(&b.out_dir.join("cairo"), &b.corelib, &format!("hd_out::precompiles::{ident}"))?;
+    for ((ident, _, _), pre) in hd_lower::runtime::PRECOMPILE_CLASSES.iter().zip(&infra[1..]) {
         let path = b.out_dir.join(format!("{ident}.contract_class.json"));
         std::fs::write(&path, &pre.sierra_json)?;
         std::fs::write(b.out_dir.join(format!("{ident}.compiled_contract_class.json")), &pre.casm_json)?;
         pre_paths.push(path);
     }
     // Adapter classes of native links (declared, never deployed).
-    for (link, _) in &b.adapters {
+    let adapter_paths: Vec<String> = b
+        .adapters
+        .iter()
+        .map(|(link, _)| format!("hd_out::adapter_{}::{}", link.to_lowercase(), hd_lower::adapter::ident(link)))
+        .collect();
+    let adapter_arts = if adapter_paths.is_empty() { Vec::new() } else { classes(&b.project, &b.corelib, &adapter_paths)? };
+    for ((link, _), art) in b.adapters.iter().zip(&adapter_arts) {
         let ident = hd_lower::adapter::ident(link);
-        let path = format!("hd_out::adapter_{}::{ident}", link.to_lowercase());
-        let art = hd_cairo::contract_class(&b.out_dir.join("cairo"), &b.corelib, &path)?;
         std::fs::write(b.out_dir.join(format!("{ident}.contract_class.json")), &art.sierra_json)?;
         std::fs::write(b.out_dir.join(format!("{ident}.compiled_contract_class.json")), &art.casm_json)?;
         ui::row("adapter", link, &ui::tilde(&b.out_dir.join(format!("{ident}.contract_class.json"))));
@@ -142,14 +164,24 @@ const LIMIT: usize = 81_920;
 /// part classes and `split.json`. Returns the main class.
 fn build_fitting(file: &Path, opts: &Options) -> Result<(pipeline::Built, hd_cairo::compile::ContractArtifacts)> {
     use hd_lower::split::{self, Plan};
+    let fname = file.file_name().unwrap_or_default().to_string_lossy();
+    ui::step("Compiling", &format!("{fname} with solc {} (via Yul)", opts.solc));
+    // solc runs once; every split round lowers the same unit again.
+    let unit = crate::project::load(file, opts)?;
     // Start unsplit: a plan from an earlier build may no longer be needed.
-    let unit_probe = crate::project::load(file, opts)?;
-    let plan_file = pipeline::split_path(&unit_probe);
+    let plan_file = pipeline::split_path(&unit);
     let _ = std::fs::remove_file(&plan_file);
-    let b = pipeline::lower(file, opts, false, false)?;
+    let lower_quiet = |unit: &crate::project::Unit| {
+        let was = ui::is_quiet();
+        ui::set_quiet(true);
+        let b = pipeline::lower_unit(unit.clone(), false, false, true);
+        ui::set_quiet(was);
+        b
+    };
+    let b = pipeline::lower_unit(unit.clone(), false, false, true)?;
     let path = |b: &pipeline::Built, ident: &str| format!("hd_out::{}::{ident}", b.lowered.module);
     let ident = b.lowered.name.replace('$', "_S");
-    let art = hd_cairo::contract_class(&b.out_dir.join("cairo"), &b.corelib, &path(&b, &ident))?;
+    let art = class1(&b.project, &b.corelib, &path(&b, &ident))?;
     if art.casm_len <= LIMIT {
         return Ok((b, art));
     }
@@ -180,17 +212,15 @@ fn build_fitting(file: &Path, opts: &Options) -> Result<(pipeline::Built, hd_cai
         };
         let mut plan = Plan { ctor: true, parts, hashes: Vec::new() };
         std::fs::write(&plan_file, plan.to_json())?;
-        let was = ui::is_quiet();
-        ui::set_quiet(true);
-        let b = pipeline::lower(file, opts, false, false);
-        ui::set_quiet(was);
-        let b = b?;
+        let b = lower_quiet(&unit)?;
         // Parts do not depend on the hashes: compile them, then the main class with their hashes.
         let mut names = vec![format!("{ident}_Ctor")];
         names.extend((1..=plan.parts.len()).map(|i| format!("{ident}_P{i}")));
+        ui::step("Splitting", &format!("round {round}: compiling {} part classes", names.len()));
+        let paths: Vec<String> = names.iter().map(|n| path(&b, n)).collect();
+        let arts = classes(&b.project, &b.corelib, &paths)?;
         let mut sizes = Vec::new();
-        for n in &names {
-            let a = hd_cairo::contract_class(&b.out_dir.join("cairo"), &b.corelib, &path(&b, n))?;
+        for (n, a) in names.iter().zip(arts) {
             // Part classes carry the ABI `[]`, so their hash is the same whatever tool declares them.
             let mut v: serde_json::Value = serde_json::from_str(&a.sierra_json)?;
             v["abi"] = serde_json::json!([]);
@@ -202,12 +232,8 @@ fn build_fitting(file: &Path, opts: &Options) -> Result<(pipeline::Built, hd_cai
             sizes.push((n.clone(), a.casm_len));
         }
         std::fs::write(&plan_file, plan.to_json())?;
-        let was = ui::is_quiet();
-        ui::set_quiet(true);
-        let b = pipeline::lower(file, opts, false, false);
-        ui::set_quiet(was);
-        let b = b?;
-        let main = hd_cairo::contract_class(&b.out_dir.join("cairo"), &b.corelib, &path(&b, &ident))?;
+        let b = lower_quiet(&unit)?;
+        let main = class1(&b.project, &b.corelib, &path(&b, &ident))?;
         sizes.insert(0, (ident.clone(), main.casm_len));
         let list: Vec<String> = sizes.iter().map(|(n, c)| format!("{n} {c}")).collect();
         if sizes.iter().all(|(_, c)| *c <= LIMIT) {
@@ -265,4 +291,20 @@ pub(crate) fn assumptions_md(b: &pipeline::Built) -> String {
     }
     let _ = writeln!(s, "\nTrusted: solc, the Yul parser, the Cairo printer, the Cairo compiler, the runtime library, the Starknet OS.");
     s
+}
+
+/// Compile (or fetch from the build cache) classes of a project, timed.
+pub(crate) fn classes(project: &hd_cairo::Project, corelib: &Path, paths: &[String]) -> Result<Vec<hd_cairo::ContractArtifacts>> {
+    let label = paths.iter().map(|p| p.rsplit("::").next().unwrap_or(p)).collect::<Vec<_>>().join(", ");
+    let t = std::time::Instant::now();
+    let spin = (!std::thread::current().name().is_some_and(|n| n == "infra")).then(|| ui::spinner("Compiling", &format!("Cairo class {label}")));
+    let r = hd_cairo::contract_classes(project, corelib, paths)?;
+    drop(spin);
+    let hit = r.iter().all(|(_, s)| *s == hd_cairo::Source::Cache);
+    crate::timings::record(&format!("class {label}{}", if hit { " (cached)" } else { "" }), t.elapsed());
+    Ok(r.into_iter().map(|(a, _)| a).collect())
+}
+
+fn class1(project: &hd_cairo::Project, corelib: &Path, path: &str) -> Result<hd_cairo::ContractArtifacts> {
+    Ok(classes(project, corelib, &[path.to_string()])?.remove(0))
 }

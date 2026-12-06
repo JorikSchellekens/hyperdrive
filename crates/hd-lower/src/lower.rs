@@ -197,11 +197,13 @@ struct Lowerer<'a> {
     indent: usize,
     tmp: usize,
     loops: Vec<LoopFrame>,
+    /// Solidity range of the last `// @src` comment written.
+    src: Option<hd_yul::SrcRange>,
 }
 
 impl<'a> Lowerer<'a> {
     fn new(arity: &'a BTreeMap<String, (usize, usize)>, children: &'a HashSet<String>, returns: Vec<String>) -> Self {
-        Lowerer { arity, children, returns, mutated: HashSet::new(), out: String::new(), indent: 0, tmp: 0, loops: Vec::new() }
+        Lowerer { arity, children, returns, mutated: HashSet::new(), out: String::new(), indent: 0, tmp: 0, loops: Vec::new(), src: None }
     }
 
     fn line(&mut self, s: &str) {
@@ -227,6 +229,7 @@ impl<'a> Lowerer<'a> {
 
     fn function(&mut self, f: &FunctionDef) -> Result<String> {
         self.mutated = assigned_vars(&f.body);
+        self.src = None;
         let params: Vec<String> = f
             .params
             .iter()
@@ -270,12 +273,33 @@ impl<'a> Lowerer<'a> {
     fn nested(&mut self, open: &str, b: &Block) -> Result<()> {
         self.line(open);
         self.indent += 1;
+        // A `@src` comment applies to the rest of its block only.
+        let src = self.src;
         self.block_stmts(b)?;
+        self.src = src;
         self.indent -= 1;
         Ok(())
     }
 
     fn stmt(&mut self, s: &Stmt) -> Result<()> {
+        // Carry solc's `@src` (as a comment, so the compiled code is the
+        // same): revert locations map Cairo lines back to Solidity. solc
+        // attributes code it generates (checks, ABI coding) to an enclosing
+        // range such as the whole contract; such a wider range keeps the
+        // narrower one in force. An `if` takes its condition's range when
+        // narrower (`require(a >= b, ..)` is `if lt(a, b) { revert }`).
+        let src = match s {
+            Stmt::If { cond, loc, .. } => narrower_src(cond, loc.src).or(loc.src),
+            _ => s.loc().src,
+        };
+        if let Some(r) = src
+            && self.src != Some(r)
+            && !self.src.is_some_and(|c| contains(r, c))
+            && !matches!(s, Stmt::Function(_))
+        {
+            self.src = Some(r);
+            self.line(&format!("// @src {}:{}:{}", r.source, r.start, r.end));
+        }
         match s {
             Stmt::Function(_) => Ok(()), // hoisted
             Stmt::Block(b) => {
@@ -627,4 +651,24 @@ fn contains_continue(b: &Block) -> bool {
         // A nested loop owns its continues.
         _ => false,
     })
+}
+
+/// `outer` strictly contains `inner` (same source).
+fn contains(outer: hd_yul::SrcRange, inner: hd_yul::SrcRange) -> bool {
+    outer != inner && outer.source == inner.source && outer.start <= inner.start && inner.end <= outer.end
+}
+
+/// The widest `@src` range in `e` strictly inside `within` (any range
+/// when `within` is unknown): for a condition, the whole Solidity
+/// expression rather than one operand. Ties go to the first in pre-order.
+fn narrower_src(e: &Expr, within: Option<hd_yul::SrcRange>) -> Option<hd_yul::SrcRange> {
+    let mut best: Option<hd_yul::SrcRange> = e.loc().src.filter(|r| within.is_none_or(|w| contains(w, *r)));
+    if let Expr::Call { args, .. } = e {
+        for r in args.iter().filter_map(|a| narrower_src(a, within)) {
+            if best.is_none_or(|b| r.end - r.start > b.end - b.start) {
+                best = Some(r);
+            }
+        }
+    }
+    best
 }

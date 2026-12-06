@@ -23,6 +23,9 @@ pub struct Built {
     pub corelib: PathBuf,
     /// Adapters of native links: (link name, class index after the contracts).
     pub adapters: Vec<(String, usize)>,
+    /// The generated Cairo project (also written to `out/<Contract>/cairo`
+    /// unless lowered for `test`).
+    pub project: hd_cairo::Project,
 }
 
 /// Ensure the Cairo corelib is available, with a progress bar on first use.
@@ -68,7 +71,7 @@ fn split_plan(u: &Unit) -> hd_lower::split::Plan {
 
 /// Check one contract, printing the full report and failing if it is unclean.
 fn check(unit: &Unit) -> Result<Report> {
-    let report = hd_check::check(&unit.yul, &unit.config);
+    let report = crate::timings::time("check", || hd_check::check(&unit.yul, &unit.config));
     if !report.is_clean() {
         crate::cmd::check::render(unit, &report, false);
         bail!("environment check of {} failed; fix the source or acknowledge divergences, then build again", unit.contract.name);
@@ -81,9 +84,22 @@ fn check(unit: &Unit) -> Result<Report> {
 /// With `all`, every deployable contract of the file is included (for local
 /// execution, where contracts call each other); otherwise only the main one.
 pub fn lower(file: &Path, opts: &Options, with_harness: bool, all: bool) -> Result<Built> {
+    lower_to(file, opts, with_harness, all, true)
+}
+
+/// [`lower`], writing `out/` only with `write` (parallel `hyperdrive test`
+/// runs must not write the same files).
+pub fn lower_to(file: &Path, opts: &Options, with_harness: bool, all: bool, write: bool) -> Result<Built> {
     let name = file.file_name().unwrap_or_default().to_string_lossy();
     ui::step("Compiling", &format!("{name} with solc {} (via Yul)", opts.solc));
     let unit = project::load(file, opts)?;
+    lower_unit(unit, with_harness, all, write)
+}
+
+/// [`lower`] for a loaded unit. With `write`, the Cairo project is also
+/// written to `out/<Contract>/cairo` for reading; compilation never reads
+/// it back (see [`compile_for_run`]), so parallel runs do not share files.
+pub fn lower_unit(unit: Unit, with_harness: bool, all: bool, write: bool) -> Result<Built> {
 
     let report = check(&unit)?;
     ui::step(
@@ -108,10 +124,12 @@ pub fn lower(file: &Path, opts: &Options, with_harness: bool, all: bool) -> Resu
     let corelib = corelib()?;
     let bytecode: std::collections::BTreeMap<String, Vec<u8>> =
         unit.deployable.iter().map(|c| (c.name.clone(), c.bytecode.clone())).collect();
-    let lowered_all = contracts
-        .iter()
-        .map(|u| hd_lower::lower_contract_split(&u.contract.name, &u.yul, &bytecode, &split_plan(u)))
-        .collect::<Result<Vec<_>>>()?;
+    let lowered_all = crate::timings::time("lower", || {
+        contracts
+            .iter()
+            .map(|u| hd_lower::lower_contract_split(&u.contract.name, &u.yul, &bytecode, &split_plan(u)))
+            .collect::<Result<Vec<_>>>()
+    })?;
     let lowered = lowered_all[0].clone();
     let mut lowered_all = lowered_all;
     let mut adapters = Vec::new();
@@ -134,19 +152,24 @@ pub fn lower(file: &Path, opts: &Options, with_harness: bool, all: bool) -> Resu
     }
     let out_dir = unit.root.join("out").join(&unit.contract.name);
     let cairo_dir = out_dir.join("cairo");
-    std::fs::create_dir_all(&cairo_dir)?;
-    hd_cairo::Project { name: "hd_out".into(), files: hd_lower::project_files(&lowered_all, with_harness) }.write(&cairo_dir)?;
+    let project = hd_cairo::Project { name: "hd_out".into(), files: hd_lower::project_files(&lowered_all, with_harness) };
+    if write {
+        std::fs::create_dir_all(&cairo_dir)?;
+        project.write(&cairo_dir)?;
+    }
     let others = if contracts.len() > 1 { format!(" (+{} more contracts)", contracts.len() - 1) } else { String::new() };
-    ui::step(
-        "Lowered",
-        &format!(
-            "{} Yul functions to {} lines of Cairo in {}{others}",
-            count_functions(&unit.yul),
-            lowered.source.lines().count(),
-            ui::tilde(&cairo_dir.join("src").join(format!("{}.cairo", lowered.module)))
-        ),
-    );
-    Ok(Built { unit, report, lowered, contracts, out_dir, corelib, adapters })
+    if write {
+        ui::step(
+            "Lowered",
+            &format!(
+                "{} Yul functions to {} lines of Cairo in {}{others}",
+                count_functions(&unit.yul),
+                lowered.source.lines().count(),
+                ui::tilde(&cairo_dir.join("src").join(format!("{}.cairo", lowered.module)))
+            ),
+        );
+    }
+    Ok(Built { unit, report, lowered, contracts, out_dir, corelib, adapters, project })
 }
 
 /// The functions of a JSON ABI, as adapter input.
@@ -169,10 +192,27 @@ fn adapter_functions(abi: &serde_json::Value) -> Vec<hd_lower::adapter::Function
         .unwrap_or_default()
 }
 
-/// Compile the written project for local execution (with harness).
+/// Compile the project for local execution (with harness), through the
+/// build cache.
 pub fn compile_for_run(b: &Built) -> Result<hd_cairo::Compiled> {
     let t = Instant::now();
-    let c = hd_cairo::compile(&b.out_dir.join("cairo"), &b.corelib)?;
-    ui::step("Compiled", &format!("Cairo {} in {:.1}s", hd_cairo::toolchain::CAIRO_VERSION, t.elapsed().as_secs_f64()));
+    let spin = ui::spinner("Compiling", &format!("Cairo {} (contracts, runtime and local harness)", hd_cairo::toolchain::CAIRO_VERSION));
+    let (c, src) = crate::timings::time("cairo compile (run program)", || hd_cairo::compile_project(&b.project, &b.corelib))?;
+    drop(spin);
+    match src {
+        hd_cairo::Source::Cache => ui::step("Cached", &format!("Cairo {} program, unchanged since an earlier run", hd_cairo::toolchain::CAIRO_VERSION)),
+        hd_cairo::Source::Compiled => {
+            ui::step("Compiled", &format!("Cairo {} in {:.1}s", hd_cairo::toolchain::CAIRO_VERSION, t.elapsed().as_secs_f64()))
+        }
+    }
     Ok(c)
+}
+
+/// The runtime-only project the infrastructure classes (HdRegistry, the
+/// precompile classes) are compiled from: they do not depend on the
+/// contract, so their cache entries are shared by every contract.
+pub fn infra_project() -> hd_cairo::Project {
+    let mut files: Vec<(String, String)> = hd_lower::runtime::FILES.iter().map(|(p, t)| (p.to_string(), t.to_string())).collect();
+    files.push(("lib.cairo".into(), "//! Generated by hyperdrive.\n\npub mod rt;\npub mod registry;\npub mod value_token;\npub mod precompiles;\n".into()));
+    hd_cairo::Project { name: "hd_out".into(), files }
 }

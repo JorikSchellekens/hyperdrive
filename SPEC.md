@@ -323,6 +323,25 @@ Commands, each available from the milestone that introduces it:
   `Name.sol`) through `diff` on both optimized and unoptimized Yul.
   Scenario lines: `deploy <ctor args>`, `from <account>`, calls, `#` comments.
 - `hyperdrive prove` - check the Lean proofs and print the certificate.
+- `hyperdrive cache [--clean]` - size and location of the build cache.
+
+Fast feedback:
+- Steps are replayed against the ABIs before compiling (names, arities,
+  constructor args, instances, accounts), with "did you mean" suggestions.
+- Build cache: `~/.hyperdrive/cache/<ab>/<sha256>.gz`. A key hashes
+  everything a compile reads: the generated Cairo files (path and text),
+  a fingerprint of every corelib file, the Cairo version, hyperdrive's
+  version, the source of the compile driver (`hd-cairo/src/compile.rs`),
+  the compile options (`HD_INLINE`) and the class path. Values are only
+  written after a successful compile (tmp file + rename). Size capped,
+  LRU by mtime. solc output is memoized per process.
+- A revert or failure re-runs that call with a trace (only after it
+  failed, so deployed classes and step counts are unchanged; `@src`
+  reaches Cairo only as comments) and maps the Sierra statements, via the
+  Cairo debug info and the `// @src` comments, to a Solidity line.
+- `hyperdrive test -j N` runs scenarios in parallel (default: half the
+  cores, at most 4) and prints them in input order; `--timings` prints a
+  per-phase breakdown for any command.
 
 UX principles: errors point at Solidity lines, not Yul. Every
 diagnostic says what to do next. Output is quiet by default and becomes

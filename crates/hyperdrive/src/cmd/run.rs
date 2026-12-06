@@ -216,6 +216,19 @@ fn evm_event(l: &hd_evm::Log) -> Ev {
     Ev { emitter: l.address, topics: l.topics.clone(), data: l.data.clone() }
 }
 
+/// A Starknet-side failure (not an EVM revert) in words.
+fn explain_failure(m: &str) -> String {
+    if m.contains("hd_invalid") {
+        "invalid() (the EVM's INVALID opcode: the call fails, as on the EVM)".into()
+    } else if m.contains("Out of gas") || m.contains("out of gas") {
+        format!("ran out of gas on Starknet ({m}); the local runner allows 4,000,000,000 gas per call")
+    } else if m.starts_with("hd: ") {
+        format!("the hyperdrive runtime stopped the call: {m}")
+    } else {
+        format!("Cairo panic: {m}")
+    }
+}
+
 fn same(a: &Obs, b: &Obs) -> bool {
     match (a, b) {
         // Exceptional halts carry engine-specific reasons; both failing is a match.
@@ -247,7 +260,7 @@ impl Block {
     fn print(self, quiet: bool) {
         if !quiet || !self.ok {
             for l in self.lines {
-                println!("{l}");
+                ui::out(&l);
             }
         }
     }
@@ -298,8 +311,21 @@ impl Engine<'_> {
                 None => "deployed".into(),
             },
             Obs::Revert(d) => format!("reverted: {}", abi::fmt_revert(&self.abis(), d, &self.names)),
-            Obs::Fail(m) => format!("failed: {m}"),
+            Obs::Fail(m) => format!("failed: {}", explain_failure(m)),
         }
+    }
+
+    /// Where a failed call stopped in the Solidity source (a traced re-run
+    /// of the call on Starknet), as lines for its output block.
+    fn locate(&mut self, idx: usize, who: u128, to: Felt, calldata: &[u8], value: U256, o: &Obs) -> Vec<String> {
+        let map = crate::srcmap::SrcMap::new(self.built);
+        let t = std::time::Instant::now();
+        let spin = ui::spinner("Tracing", "the failed call to find its Solidity source");
+        let r = self.chain.trace_call(idx, Felt::from(who), to, calldata, value.to_be_bytes());
+        drop(spin);
+        crate::timings::record("locate reverts (traced re-run)", t.elapsed());
+        let Ok(tr) = r else { return Vec::new() };
+        map.describe(&tr, matches!(o, Obs::Revert(_)))
     }
 
     fn fmt_event(&self, e: &Ev, called: Address) -> String {
@@ -553,6 +579,11 @@ impl Engine<'_> {
                 event_data: r.events.iter().map(|e| e.data.len()).sum(),
             });
         }
+        if matches!(sn, Obs::Revert(_) | Obs::Fail(_)) && (!self.quiet || !b.ok) {
+            for l in self.locate(idx, who, sn_addr, &call.calldata, value, &sn) {
+                b.push(l);
+            }
+        }
         for c in created {
             b.push(c);
         }
@@ -665,12 +696,12 @@ impl Engine<'_> {
             let got = self.chain.balance(sn)?;
             if want != got {
                 self.stats.mismatches += 1;
-                println!(
+                ui::out(&format!(
                     "{} {name} balance: evm {} vs starknet {}",
                     "x".if_supports_color(Stdout, |t| t.red().bold().to_string()),
                     U256::from_be_bytes(want),
                     U256::from_be_bytes(got)
-                );
+                ));
             }
         }
         Ok(())
@@ -688,14 +719,14 @@ impl Engine<'_> {
                 let got = self.chain.sload(i.sn, slot)?;
                 if want != got {
                     self.stats.mismatches += 1;
-                    println!(
+                    ui::out(&format!(
                         "{} {} storage slot 0x{}: evm 0x{} vs starknet 0x{}",
                         "x".if_supports_color(Stdout, |t| t.red().bold().to_string()),
                         i.name,
                         abi::hex(&slot),
                         abi::hex(&want),
                         abi::hex(&got)
-                    );
+                    ));
                 }
             }
         }
@@ -705,24 +736,27 @@ impl Engine<'_> {
 
 /// Execute the steps; with `diff`, also on revm, comparing everything observable.
 pub fn execute(file: &Path, opts: &Options, args: &RunArgs) -> Result<Stats> {
-    let mut steps = args.steps.iter().map(|s| parse_step(s)).collect::<Result<Vec<_>>>()?;
-    if !steps.iter().any(|s| matches!(s, Step::Deploy { .. })) {
-        steps.insert(0, Step::Deploy { contract: None, args: args.ctor_args.to_string(), name: None, at: None });
-    }
-    let built = pipeline::lower(file, opts, true, true)?;
-    let compiled = pipeline::compile_for_run(&built)?;
+    let steps = crate::validate::parse(args.steps, args.ctor_args)?;
+    // `quiet` runs (test, bench) only read the in-memory project.
+    let built = pipeline::lower_to(file, opts, true, true, !args.quiet)?;
     let abis = built
         .contracts
         .iter()
         .map(|u| serde_json::from_value(u.contract.abi.clone()).with_context(|| format!("reading the ABI of {}", u.contract.name)))
         .collect::<Result<Vec<JsonAbi>>>()?;
+    // Before the (slow) Cairo compile: every step must make sense.
+    crate::validate::check(&built, &abis, &steps, args.from)?;
+    let compiled = pipeline::compile_for_run(&built)?;
     if !args.quiet {
         eprintln!();
     }
     let mut eng = Engine {
         built: &built,
         abis,
-        chain: Chain::new(compiled)?,
+        chain: {
+            let _spin = ui::spinner("Starting", "local Starknet (CASM, registry, value token, precompiles)");
+            crate::timings::time("runner setup (CASM + infra deploy)", || Chain::new(compiled))?
+        },
         evm: args.diff.then(Evm::new),
         names: Names::default(),
         instances: Vec::new(),
@@ -769,7 +803,8 @@ pub fn execute(file: &Path, opts: &Options, args: &RunArgs) -> Result<Stats> {
         let (r, s, y) = abi::sign_claim(&key, *sn);
         eng.chain.claim(Felt::from(*sn), abi::eth_address(&key).0.0, r, s, y).with_context(|| format!("registering {name}"))?;
     }
-    for step in steps {
+    let exec_start = std::time::Instant::now();
+    for (_, _, step) in steps {
         match step {
             Step::Deploy { contract, args, name, at } => eng.deploy(contract.as_deref(), &args, name.as_deref(), at.as_deref())?,
             Step::From(who) => {
@@ -781,6 +816,7 @@ pub fn execute(file: &Path, opts: &Options, args: &RunArgs) -> Result<Stats> {
         }
     }
     eng.compare_storage()?;
+    crate::timings::record("execute steps", exec_start.elapsed());
     if args.bench {
         eng.native_baselines()?;
     }
