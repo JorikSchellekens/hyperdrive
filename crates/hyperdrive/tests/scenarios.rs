@@ -136,3 +136,64 @@ fn slot_mode_marker_refuses_mixed_storage() {
     assert!(lines[2].contains("reverted") && lines[2].contains("hyperdrive: storage slot mode mismatch"), "{all}");
     assert!(lines[3].trim_end().ends_with("(1)"), "{all}");
 }
+
+/// Outlined functions (SPEC "Outlining inside a function", A-OUTLINE): with
+/// a split plan that runs four internal functions in two outline classes,
+/// every call behaves on Cairo as on revm: memory crossing both ways,
+/// storage, events, call value and calldata inside, returndata of a call
+/// made inside, and `return`, `stop`, custom errors, `require` and
+/// `invalid` inside the outlined function.
+#[test]
+fn outlined_functions_match_evm() {
+    let root = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
+    let dir = std::env::temp_dir().join(format!("hd-outline-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("out/Outline")).unwrap();
+    std::fs::copy(root.join("tests/rt/Outline.sol"), dir.join("Outline.sol")).unwrap();
+    let sel = |s: &str| format!("\"{:#010x}\"", u32::from_be_bytes(alloy_primitives::keccak256(s.as_bytes())[..4].try_into().unwrap()));
+    let part: Vec<String> =
+        ["again(uint256,uint256)", "call(uint256)", "memory_(uint256,uint256)", "world(uint256,bytes)", "halt(uint256)"].iter().map(|s| sel(s)).collect();
+    let plan = format!(
+        "{{\n  \"ctor\": false,\n  \"parts\": [[{}]],\n  \"outline\": [[\"fun_oCall\", \"fun_oHalt\"], [\"fun_oMemory\", \"fun_oWorld\"]],\n  \"hashes\": []\n}}\n",
+        part.join(", ")
+    );
+    std::fs::write(dir.join("out/Outline/split.json"), plan).unwrap();
+    let calls = [
+        "memory_(3, 5)",
+        "memory_(1, 0)",
+        "world{value: 7}(4, 0x0102030405)",
+        "world(4, 0x)",
+        "call(9)",
+        "halt(0)",
+        "halt(1)",
+        "halt(2)",
+        "halt(3)",
+        "halt(4)",
+        "halt(5)",
+        "again{value: 3}(6, 0)",
+        "again(5, 1)",
+        "again(5, 3)",
+        "total()",
+        "slots(4)",
+        "slots(6)",
+    ];
+    let out = Command::new(env!("CARGO_BIN_EXE_hyperdrive"))
+        .arg("diff")
+        .arg("Outline.sol")
+        .args(calls)
+        .env("NO_COLOR", "1")
+        .current_dir(&dir)
+        .output()
+        .expect("running hyperdrive");
+    let all = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    assert!(out.status.success(), "{all}");
+    // The plan was used: the part class calls the outline classes.
+    let src: String = std::fs::read_dir(dir.join("out/Outline/cairo/src"))
+        .unwrap()
+        .flatten()
+        .filter_map(|e| std::fs::read_to_string(e.path()).ok())
+        .collect();
+    assert!(src.contains("rt::outline::call(ref ctx, super::outline_class(2)"), "no outlined call in the Cairo source\n{all}");
+    assert!(src.contains("pub mod Outline_O2"), "no outline class in the Cairo source\n{all}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

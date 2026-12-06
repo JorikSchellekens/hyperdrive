@@ -7,7 +7,7 @@ use std::fmt::Write;
 use anyhow::{Context, Result};
 use hd_yul::Object;
 
-use crate::lower::lower_object;
+use crate::lower::{lower_object, lower_object_with};
 use crate::slots::Mode;
 use crate::split::{self, Plan};
 
@@ -126,11 +126,21 @@ pub fn lower_contract_typed(
     anyhow::ensure!(plan.ctor_part <= plan.parts.len(), "the split plan of {name} puts the constructor in a part it does not have");
     let routes = split::routes(plan);
     let main_runtime = if routes.is_empty() { runtime.clone() } else { split::prune(runtime, &|s| s.is_none_or(|s| !routes.contains_key(&s))) };
+    // Outlined functions (crate::outline) are stubs in the parts, which hold
+    // the functions too large for a class; the main class keeps their bodies.
+    let stubs = crate::outline::stubs(&plan.outline);
     let runtime_code = lower_object(&main_runtime).with_context(|| format!("lowering {name}"))?;
     let mut part_code = Vec::new();
     for i in 1..=plan.parts.len() {
         let o = split::prune(runtime, &|s| s.is_some_and(|s| routes.get(&s) == Some(&i)));
-        part_code.push(lower_object(&o).with_context(|| format!("lowering part {i} of {name}"))?);
+        part_code.push(lower_object_with(&o, &stubs, &[]).with_context(|| format!("lowering part {i} of {name}"))?);
+    }
+    let mut outline_code = Vec::new();
+    for (k, fns) in plan.outline.iter().enumerate() {
+        let o = crate::outline::object(runtime, fns)?;
+        // What it calls in other outline classes is a stub here too.
+        let others: BTreeMap<String, (usize, usize)> = stubs.iter().filter(|(f, _)| !fns.contains(f)).map(|(f, v)| (f.clone(), *v)).collect();
+        outline_code.push(lower_object_with(&o, &others, fns).with_context(|| format!("lowering outline class {} of {name}", k + 1))?);
     }
     let ident = contract_ident(name);
     let solname = name;
@@ -149,6 +159,11 @@ pub fn lower_contract_typed(
     src.push_str("}\n\n");
     for (i, code) in part_code.iter().enumerate() {
         let _ = writeln!(src, "/// Part {} of the runtime object (class split, see `split.json`): only its selectors' cases.\npub mod runtime_p{} {{", i + 1, i + 1);
+        src.push_str(&indent(code));
+        src.push_str("}\n\n");
+    }
+    for (k, code) in outline_code.iter().enumerate() {
+        let _ = writeln!(src, "/// Outline class {} of the runtime object (crate::outline, `split.json`): its functions, run by library call.\npub mod runtime_o{} {{", k + 1, k + 1);
         src.push_str(&indent(code));
         src.push_str("}\n\n");
     }
@@ -643,6 +658,42 @@ pub mod {ident}_P{i} {{
         rt::entry::finish_call(super::runtime_p{i}::main(ref ctx))
     }}
 {ctor_entry}}}
+
+"#
+        );
+    }
+    if !plan.outline.is_empty() {
+        let mut test = String::new();
+        let mut deployed = String::new();
+        for k in 1..=plan.outline.len() {
+            let h = plan.hashes.get(plan.outline_index(k)).cloned().unwrap_or_else(|| "0".into());
+            let _ = writeln!(test, "    if k == {k} {{\n        return {ident}_O{k}::TEST_CLASS_HASH.into();\n    }}");
+            let _ = writeln!(deployed, "    if k == {k} {{\n        return {h};\n    }}");
+        }
+        let _ = write!(
+            out,
+            "/// Class hash of outline class `k` (crate::outline).\n#[cfg(test)]\npub fn outline_class(k: u32) -> felt252 {{\n{test}    0\n}}\n\n#[cfg(not(test))]\npub fn outline_class(k: u32) -> felt252 {{\n{deployed}    0\n}}\n\n"
+        );
+    }
+    for k in 1..=plan.outline.len() {
+        let _ = write!(
+            out,
+            r#"/// Outline class {k} of {ident} (crate::outline): runs outlined functions
+/// by library call from {ident}'s classes, on their frame; never deployed.
+#[starknet::contract]
+pub mod {ident}_O{k} {{
+    use super::super::rt;
+
+    #[storage]
+    struct Storage {{}}
+
+    #[external(v0)]
+    fn __hd_outline(ref self: ContractState, data: Span<felt252>) -> Span<felt252> {{
+        let (id, args, mut ctx) = rt::outline::enter(data);
+        let r = super::runtime_o{k}::outlined(ref ctx, id, args);
+        rt::outline::leave(ref ctx, r)
+    }}
+}}
 
 "#
         );

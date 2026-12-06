@@ -340,6 +340,74 @@ fit in one class. Three measures, each separate from the lowering:
   class repeats the runtime library, so fewer classes is fewer declared
   felts; a call to a selector moved into the main class saves its
   LibraryCall, one moved out of it pays one.
+- Outlining inside a function (`outline.rs`, `rt::outline`): when one
+  external function with what it reaches is over the limit alone (its
+  part has that one selector and still does not fit), `build` moves Yul
+  functions it calls into outline classes `<C>_O<k>`. Chosen greedily from
+  the case's call graph (Yul weight, scaled by the felts the part
+  measured): while a class (the part, then each outline class) is over its
+  estimate, outline the best fit among the functions it reaches: the
+  smallest saving that brings it within the estimate (preferring one whose
+  own class fits), else the largest saving. That outlines few functions,
+  as far from the hot helpers as the code allows. An outline class that is
+  still too large outlines further (its calls to other outline classes are
+  stubs too). The functions are then packed into as few classes as fit,
+  keeping the classes' calls acyclic: each embeds the hashes of those it
+  calls, so they compile in that order. The rounds tighten the target when
+  a class still comes out over. In the part classes and outline classes
+  (not the main class, which fits and keeps its calls local) an outlined
+  function's body becomes a stub with the same signature; its outline
+  class has the runtime object's functions and runs it on entry. Only Yul
+  functions can move: code solc inlined into one large function stays
+  with it. The convention:
+  - in: the function id, its arguments, and the frame: memory below msize
+    (dense, as `[len, chunks]`), calldata, returndata, constructor
+    arguments (`code`), the static flag, call value, the last datacopy'd
+    child, the delegatecall code owner and the caller cache;
+  - out: a status (0 returned, with the results; 1 `return`, with its
+    bytes; 2 `stop`), returndata, the child, the caller cache and memory
+    below the new msize, written back into the caller's dictionary;
+  - a failing halt (`revert`, `invalid`, a runtime panic) panics in the
+    outline class; the library call's error re-panics in the caller with
+    the same data, as the halt would have done there (A-SPLIT's revert
+    data argument);
+  - the keccak256 digest cache does not travel: it is keyed by content and
+    holds only digests keccak256 would compute, so a cold cache changes
+    cost, not results.
+  Why behaviour is unchanged: a Yul function's effect depends only on its
+  arguments, the frame and the world (storage, balances, other contracts:
+  the library call has the same storage, caller and address). The stub
+  gives the outline class the arguments and a frame equal in every part
+  the function can read, and takes back every part it can change, so the
+  caller continues in the same state as after a local call. Results,
+  `return` and `stop` come back as values, so `halts.rs`'s `Result`
+  discipline is unchanged in the caller. The Yul -> Yul passes stay
+  sound: in the caller they still see the function's body (it is
+  stubbed only when lowered), and the outline class's object calls the
+  function once on unknown arguments and then reads all memory, so
+  memory forwarding assumes nothing on entry and no store it leaves is
+  dead (scratch elimination does not run: the object lacks solc's
+  `mstore(64, ..)`). That the frame listed is all of the frame is
+  assumption A-OUTLINE (recorded in the build's ASSUMPTIONS.md when a
+  contract outlines), not a Lean theorem: the Lean semantics has no
+  library call. It is tested against revm: `tests/rt/Outline.sol` with a
+  hand-written plan (memory both ways, storage, events, value, calldata,
+  returndata, `return`, `stop`, custom error, `require`, `invalid`
+  inside; scenarios.rs `outlined_functions_match_evm`) and Universal
+  Router v1.2's `execute` (TRANSFER of ETH, through the outlined
+  `execute_inner` and helpers).
+  Cost: one LibraryCall per call of an outlined function plus copying
+  memory and the frame both ways. Measured on Universal Router v1.2
+  `execute` with one ETH TRANSFER: 4,755k L2 gas split and outlined
+  against 2,779k for the same code as one class (112,157 felts, which
+  Starknet would refuse), 23,521 against 7,567 Cairo steps. The split
+  alone costs one LibraryCall; the rest is outlined helpers called per
+  command, because solc inlined the command dispatch into `execute_inner`.
+  Of the six survey contracts over the limit, only Universal Router v1.2,
+  Balancer V3 Vault (`_removeLiquidity`) and Seaport 1.6
+  (`validateOrdersAndPrepareToFulfill`, `validateOrder`) outline; the
+  word change (`add`/`sub` never inlined, one-felt conditions) brought
+  the other three under the limit.
 
 ## 4. Environment model
 

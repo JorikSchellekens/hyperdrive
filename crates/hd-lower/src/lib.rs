@@ -6,6 +6,7 @@ pub mod fold;
 pub mod halts;
 pub mod lower;
 pub mod memfwd;
+pub mod outline;
 pub mod passes;
 pub mod runtime;
 pub mod scratch;

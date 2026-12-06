@@ -330,7 +330,7 @@ fn classes_json(b: &crate::pipeline::Built) -> Result<(Vec<Value>, Vec<Value>)> 
         && plan.is_split()
     {
         for n in plan.class_names(&ident) {
-            let kind = if n.ends_with("_Ctor") { "constructor" } else { "part" };
+            let kind = if n.ends_with("_Ctor") { "constructor" } else if n[ident.len()..].starts_with("_O") { "outline" } else { "part" };
             names.push((n, kind));
         }
     }

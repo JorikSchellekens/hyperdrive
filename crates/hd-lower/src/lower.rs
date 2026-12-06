@@ -31,6 +31,15 @@ use hd_yul::{Block, Expr, FunctionDef, Ident, Literal, Object, Stmt};
 /// Lower one Yul object's code into a Cairo module body (functions plus
 /// `pub fn main(ref ctx: Ctx) -> Result<(), Halt>`).
 pub fn lower_object(o: &Object) -> Result<String> {
+    lower_object_with(o, &BTreeMap::new(), &[])
+}
+
+/// `lower_object`, with the functions in `stubs` (name -> outline class,
+/// entry id) lowered as stubs that run them in their outline class
+/// (crate::outline, rt::outline), and, for an outline class, an entry
+/// `__hd_outlined_<i>(ref ctx, args) -> Result<Span<u256>, Halt>` for each
+/// function of `entries`. Every other function is lowered as usual.
+pub fn lower_object_with(o: &Object, stubs: &BTreeMap<String, (usize, usize)>, entries: &[String]) -> Result<String> {
     let o = &crate::passes::run(o);
     let mut fns: Vec<&FunctionDef> = Vec::new();
     collect_functions(&o.code, &mut fns);
@@ -50,10 +59,42 @@ pub fn lower_object(o: &Object) -> Result<String> {
     let mut out = String::new();
     out.push_str("use super::super::rt;\nuse super::super::rt::{Ctx, Halt};\n\n");
     for f in &fns {
+        if let Some(&(class, id)) = stubs.get(&f.name.name) {
+            out.push_str(&stub(f, class, id, results.contains(&f.name.name)));
+            out.push('\n');
+            continue;
+        }
         let mut l = Lowerer::new(&arity, &children, &results, f.returns.iter().map(|r| mangle_var(&r.name)).collect());
         l.in_result = results.contains(&f.name.name);
         out.push_str(&l.function(f)?);
         out.push('\n');
+    }
+    for (i, name) in entries.iter().enumerate() {
+        let f = fns.iter().find(|f| f.name.name == *name).ok_or_else(|| anyhow::anyhow!("outlined function `{name}` not found"))?;
+        let args: Vec<String> = (0..f.params.len()).map(|k| format!(", rt::outline::at(args, {k})")).collect();
+        let call = format!("{}(ref ctx{}){}", mangle_fn(name), args.concat(), if results.contains(name) { "?" } else { "" });
+        let (bind, vals) = match f.returns.len() {
+            0 => (format!("{call};"), String::new()),
+            1 => (format!("let r0 = {call};"), "r0".to_string()),
+            n => {
+                let rs: Vec<String> = (0..n).map(|k| format!("r{k}")).collect();
+                (format!("let ({}) = {call};", rs.join(", ")), rs.join(", "))
+            }
+        };
+        let _ = write!(
+            out,
+            "/// Entry {i} of this outline class: `{name}`.\nfn __hd_outlined_{i}(ref ctx: Ctx, args: Span<u256>) -> Result<Span<u256>, Halt> {{\n    {bind}\n    Ok(array![{vals}].span())\n}}\n\n"
+        );
+    }
+    if !entries.is_empty() {
+        let mut arms = String::new();
+        for i in 0..entries.len() {
+            let _ = writeln!(arms, "    if id == {i} {{\n        return __hd_outlined_{i}(ref ctx, args);\n    }}");
+        }
+        let _ = write!(
+            out,
+            "/// Run entry `id` of this outline class (rt::outline::enter, leave).\npub fn outlined(ref ctx: Ctx, id: felt252, args: Span<u256>) -> Result<Span<u256>, Halt> {{\n{arms}    core::panic_with_felt252('hd: bad outline entry')\n}}\n"
+        );
     }
     let mut l = Lowerer::new(&arity, &children, &results, Vec::new());
     l.indent = 1;
@@ -191,6 +232,37 @@ struct LoopFrame {
     /// The body runs inside a value-returning wrapper loop (`continue`
     /// present): `break` becomes `break true`, `continue` becomes `break false`.
     wrapped: bool,
+}
+
+/// An outlined function's stub (crate::outline): same signature, its body
+/// runs in outline class `class` as entry `id` (rt::outline::call). A
+/// function without `Result` cannot end the frame successfully, so its
+/// outlined run cannot either.
+fn stub(f: &FunctionDef, class: usize, id: usize, result: bool) -> String {
+    let params: Vec<String> = f.params.iter().map(|p| format!(", {}: u256", mangle_var(&p.name))).collect();
+    let args: Vec<String> = f.params.iter().map(|p| mangle_var(&p.name)).collect();
+    let n = f.returns.len();
+    let ret_ty = match n {
+        0 => "()".to_string(),
+        1 => "u256".to_string(),
+        n => format!("({})", vec!["u256"; n].join(", ")),
+    };
+    let sig_ret = if result { format!("Result<{ret_ty}, Halt>") } else { ret_ty };
+    let call = format!("rt::outline::call(ref ctx, super::outline_class({class}), {id}, array![{}].span())", args.join(", "));
+    let get = if result { format!("{call}?") } else { format!("rt::outline::values({call})") };
+    let vals = match n {
+        0 => "()".to_string(),
+        1 => "rt::outline::at(r, 0)".to_string(),
+        n => format!("({})", (0..n).map(|k| format!("rt::outline::at(r, {k})")).collect::<Vec<_>>().join(", ")),
+    };
+    let ret = if result { format!("Ok({vals})") } else { vals };
+    let r = if n == 0 { "_r" } else { "r" };
+    format!(
+        "/// `{}` runs in outline class {class} (crate::outline).\npub fn {}(ref ctx: Ctx{}) -> {sig_ret} {{\n    let {r} = {get};\n    {ret}\n}}\n",
+        f.name.name,
+        mangle_fn(&f.name.name),
+        params.concat()
+    )
 }
 
 struct Lowerer<'a> {

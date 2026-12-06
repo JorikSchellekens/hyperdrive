@@ -250,17 +250,28 @@ fn build_fitting(file: &Path, opts: &Options) -> Result<(pipeline::Built, hd_cai
     // only when its own class came out too large; the rounds stop when the
     // plan no longer changes (compiling it again would give the same sizes).
     let mut main_capacity = capacity;
-    let mut last: Option<(Vec<Vec<alloy_primitives::U256>>, Vec<(String, usize)>)> = None;
+    let mut last: Option<(Vec<Vec<alloy_primitives::U256>>, Vec<Vec<String>>, Vec<(String, usize)>)> = None;
+    // Outlining (hd_lower::outline) for external functions too large for a
+    // class alone: per selector, the functions outlined and the fraction of
+    // the limit aimed at.
+    let runtime = b.unit.yul.runtime().expect("checked above").clone();
+    let mut outlined: std::collections::BTreeMap<alloy_primitives::U256, (Vec<Vec<String>>, f64, usize)> = Default::default();
     for round in 1..=8 {
         let Some(parts) = split::assign_shared(&sh, main_extra, main_capacity, capacity, &prefer) else {
             anyhow::bail!("{ident} cannot be split under the class size limit: one external function alone is too large");
         };
-        if let Some((prev, sizes)) = &last
+        // The functions outlined for every selector, packed together (the
+        // choices for different selectors overlap).
+        let fns: std::collections::BTreeSet<String> = outlined.values().flat_map(|v| v.0.iter().flatten().cloned()).collect();
+        let target = outlined.values().map(|v| v.2).min().unwrap_or(0);
+        let outline = if fns.is_empty() { Vec::new() } else { hd_lower::outline::pack(&runtime, &fns, target) };
+        if let Some((prev, prev_outline, sizes)) = &last
             && *prev == parts
+            && *prev_outline == outline
         {
             anyhow::bail!("{}", too_large(&ident, &b.unit.contract.abi, prev, sizes));
         }
-        let plan = Plan { ctor: true, parts, ..Plan::default() };
+        let plan = Plan { ctor: true, parts, outline, ..Plan::default() };
         ui::step("Splitting", &format!("round {round}: compiling {} part classes", plan.class_names(&ident).len()));
         let r = compile_plan(&unit, &plan, &ident, &lower_quiet)?;
         let sizes = r.sizes();
@@ -271,16 +282,39 @@ fn build_fitting(file: &Path, opts: &Options) -> Result<(pipeline::Built, hd_cai
             return Ok((r.built, r.main));
         }
         ui::step("Split", &format!("round {round}: {} (over the limit; packing tighter)", list.join(", ")));
-        // sizes: main, constructor, parts.
+        // sizes: main, constructor, parts, outline classes.
+        let n = plan.parts.len();
         if sizes[0].1 > LIMIT {
             main_capacity = main_capacity * 3 / 4;
         }
-        if sizes[2..].iter().any(|(_, c)| *c > LIMIT) {
+        if sizes[2..2 + n].iter().zip(&plan.parts).any(|((_, c), p)| *c > LIMIT && p.len() > 1) {
             capacity = capacity * 3 / 4;
         }
-        last = Some((plan.parts.clone(), sizes));
+        // An outline class too large: aim every outlined function lower.
+        if sizes[2 + n..].iter().any(|(_, c)| *c > LIMIT) {
+            for v in outlined.values_mut() {
+                v.1 *= 0.8;
+            }
+        }
+        // One external function alone too large for its class: outline
+        // the functions it calls until the estimate fits.
+        for ((_, c), p) in sizes[2..2 + n].iter().zip(&plan.parts) {
+            if let [sel] = p.as_slice()
+                && *c > LIMIT
+            {
+                let e = outlined.entry(*sel).or_insert((Vec::new(), 0.85 / 0.8, 0));
+                e.1 *= 0.8;
+                let load = sh.load(&[*sel]);
+                let target = (load as f64 * e.1 * LIMIT as f64 / *c as f64) as usize;
+                if let Some(o) = hd_lower::outline::choose(&runtime, *sel, load, target) {
+                    e.0 = o;
+                    e.2 = target;
+                }
+            }
+        }
+        last = Some((plan.parts.clone(), plan.outline.clone(), sizes));
     }
-    let (parts, sizes) = last.expect("at least one round");
+    let (parts, _, sizes) = last.expect("at least one round");
     anyhow::bail!("{}", too_large(&ident, &b.unit.contract.abi, &parts, &sizes))
 }
 
@@ -316,13 +350,23 @@ fn compile_plan(
 ) -> Result<Compiled> {
     let plan_file = pipeline::split_path(unit);
     let names = plan.class_names(ident);
+    let n_outline = plan.outline.len();
+    let first = names.len() - n_outline;
     // Hashes in class_names order; "0" until compiled.
     let mut plan = hd_lower::split::Plan { hashes: vec!["0".to_string(); names.len()], ..plan.clone() };
     let mut parts: Vec<Option<(String, hd_cairo::compile::ContractArtifacts)>> = (0..names.len()).map(|_| None).collect();
-    // The split classes first, then the main class, which embeds their hashes.
+    // The outline classes first, each after the outline classes it calls:
+    // the classes that call one embed its hash. Then the ctor and parts,
+    // then the main class.
     let mut phases: Vec<std::ops::Range<usize>> = Vec::new();
-    if !names.is_empty() {
-        phases.push(0..names.len());
+    if n_outline > 0 {
+        let runtime = unit.yul.runtime().ok_or_else(|| anyhow::anyhow!("no runtime object"))?;
+        let order = hd_lower::outline::order(&hd_lower::outline::deps(runtime, &plan.outline))
+            .ok_or_else(|| anyhow::anyhow!("the outline classes in split.json call each other in a cycle"))?;
+        phases.extend(order.into_iter().map(|k| first + k..first + k + 1));
+    }
+    if first > 0 {
+        phases.push(0..first);
     }
     let mut removed = false;
     for range in phases {
@@ -595,6 +639,14 @@ pub(crate) fn assumptions_md(b: &pipeline::Built) -> String {
             "- A-SPLIT: the contract is split into several classes (split.json). A library call runs the part class with this contract's storage, caller and address, and its revert data reaches the caller unchanged; the part classes declared on the network are the ones whose class hashes are embedded here."
         );
     }
+    if let Some(p) = plan.as_ref().filter(|p| !p.outline.is_empty()) {
+        let fns: Vec<&str> = p.outline.iter().flatten().map(String::as_str).collect();
+        let _ = writeln!(
+            s,
+            "- A-OUTLINE: Yul functions {} run in outline classes (split.json `outline`), by library call on the caller's frame. Assumed, not proven: the frame the call carries (memory below msize, calldata, returndata, constructor arguments, static flag, call value, datacopy child, code owner, caller cache) is all of the frame a Yul function can read, and what comes back (memory, returndata, child, caller cache, results or the successful halt) is all it can change; the keccak256 digest cache does not travel (it is a pure cache). Tested against revm (tests/rt/Outline.sol).",
+            fns.join(", ")
+        );
+    }
     let mut seen = std::collections::BTreeSet::new();
     for f in &b.report.findings {
         if f.code.tier == Tier::Mapped && seen.insert(f.code.code) {
@@ -649,7 +701,8 @@ fn remove_stale_parts(out_dir: &Path, ident: &str) {
             continue;
         };
         let Some(part) = stem.strip_prefix(ident).and_then(|r| r.strip_prefix('_')) else { continue };
-        let is_part = part == "Ctor" || part.strip_prefix('P').is_some_and(|n| !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()));
+        let numbered = |c: char| part.strip_prefix(c).is_some_and(|n| !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()));
+        let is_part = part == "Ctor" || numbered('P') || numbered('O');
         if is_part {
             let _ = std::fs::remove_file(e.path());
         }
@@ -666,6 +719,7 @@ mod stale_parts_tests {
             "Nft_Ctor.contract_class.json",
             "Nft_P1.compiled_contract_class.json",
             "Nft_P12.contract_class.json",
+            "Nft_O2.compiled_contract_class.json",
             "Nft.contract_class.json",
             "Nft_Px.contract_class.json",
             "NftX_P1.contract_class.json",

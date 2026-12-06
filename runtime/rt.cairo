@@ -24,6 +24,7 @@ pub mod bls;
 pub mod blake2f;
 pub mod entry;
 pub mod abi;
+pub mod outline;
 
 pub use bytes::Bytes;
 pub use ctx::{Ctx, Halt};
