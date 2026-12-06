@@ -425,9 +425,52 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       shifts, chunk-wise keccak input and memory copies, one felt per
       storage word, and a per-frame keccak cache.
 - [ ] M10 performant in general (agreed 2026-12-06):
-      (a) native baselines: Cairo ERC721, ERC4626 and Governor in
+      [x] (a) native baselines: Cairo ERC721, ERC4626 and Governor in
       `hyperdrive bench` next to the ERC20, so each contract kind has a
-      native-vs-compiled ratio;
+      native-vs-compiled ratio. Done: OpenZeppelin Contracts for Cairo
+      4.0.1 (fetched sha256-pinned into ~/.hyperdrive, compiled with the
+      embedded Cairo 2.22) as component presets in bench/native/: ERC20
+      with Ownable; ERC721 with Enumerable, URI storage and AccessControl
+      (as HyperNFT); ERC4626 over an ERC20; ERC1155; Governor (settings,
+      simple counting, 4% quorum fraction) over an ERC20Votes token.
+      Every actor is an OZ account, so safe transfers check a real
+      account. Same runner and harness, same cost model; event data of
+      the called contract only, as for compiled calls. `bench` prints a
+      compiled-vs-native table (L2 gas ratio, CASM felts) and adds the
+      comparison columns to `--csv`. tests/oz gained Vault4626 and Multi
+      (copies of the wider OZ set). Measured 2026-12-06 (try:
+      `hyperdrive bench examples tests/oz bench`), L2 gas per call:
+
+      | kind    | op (compiled call)                  | compiled | native | ratio |
+      |---------|-------------------------------------|---------:|-------:|------:|
+      | ERC20   | transfer (Token)                    |    2445k |   580k |  4.2x |
+      | ERC20   | transferFrom (Token)                |    3622k |   836k |  4.3x |
+      | ERC20   | approve (Token)                     |    1752k |   334k |  5.3x |
+      | ERC20   | balanceOf (Token)                   |     747k |   188k |  4.0x |
+      | ERC20   | transfer (HyperToken)               |    1748k |   580k |  3.0x |
+      | ERC20   | transferFrom (HyperToken)           |    2711k |   836k |  3.2x |
+      | ERC20   | approve (HyperToken)                |    1529k |   334k |  4.6x |
+      | ERC721  | mint (HyperNFT, safe, with URI)     |    6269k |  2045k |  3.1x |
+      | ERC721  | transferFrom                        |    6349k |  1979k |  3.2x |
+      | ERC721  | safeTransferFrom to an account      |    5656k |  1838k |  3.1x |
+      | ERC721  | approve                             |    1795k |   320k |  5.6x |
+      | ERC721  | ownerOf / balanceOf                 | 750k/754k | 171k/189k | 4.4x/4.0x |
+      | ERC4626 | deposit (Vault4626)                 |    6738k |  1685k |  4.0x |
+      | ERC4626 | withdraw                            |    7129k |  1841k |  3.9x |
+      | ERC4626 | redeem                              |    5656k |  1542k |  3.7x |
+      | ERC1155 | safeTransferFrom (Multi)            |    3576k |   952k |  3.8x |
+      | ERC1155 | safeBatchTransferFrom (one id)      |    5009k |  1005k |  5.0x |
+      | ERC1155 | setApprovalForAll                   |    1759k |   262k |  6.7x |
+      | ERC1155 | balanceOf                           |    1108k |   209k |  5.3x |
+      | Governor| propose / castVote                  | n/a (Gov.sol does not build: one function over the class limit) | 850k / 1483k | - |
+
+      CASM felts, compiled (all classes incl. constructor and split parts)
+      vs native: Token 139073 (3 classes) vs 8487 (16.4x); HyperToken
+      154345 (4) vs 8487 (18.2x); HyperNFT 191505 (4) vs 21551 (8.9x);
+      Vault4626 210655 (6) vs 13385 (15.7x); Multi 177551 (4) vs 10452
+      (17.0x); NativeGovernor 26512, NativeVotesToken 14231. Compiled
+      calls cost 3.0x to 6.7x native L2 gas (where the gap goes needs
+      `bench --profile`).
       (b) storage slot hashing pass: solc's keccak mapping slots become
       Poseidon slots when no slot hash escapes storage and no slot comes
       from outside (else keccak, with a diagnostic at the Solidity line);

@@ -192,10 +192,18 @@ impl Chain {
 
     /// Deploy an infrastructure contract (no constructor args) as the admin account 1.
     fn deploy_infra(&mut self, class: Felt252, what: &str) -> Result<Felt252> {
-        let a = [class, Felt252::ZERO, Felt252::from(1u64), self.timestamp.into(), self.number.into(), Felt252::ZERO, Felt252::ZERO];
+        self.deploy_raw(class, Felt252::from(1u64), 0, &[]).with_context(|| format!("deploying the {what}"))
+    }
+
+    /// Deploy class hash `class` as `deployer` with raw constructor calldata
+    /// (a native Cairo contract); returns its address.
+    pub fn deploy_raw(&mut self, class: Felt252, deployer: Felt252, salt: u64, args: &[Felt252]) -> Result<Felt252> {
+        let mut a = vec![class, Felt252::from(salt), deployer, self.timestamp.into(), self.number.into(), Felt252::ZERO];
+        a.push(Felt252::from(args.len() as u64));
+        a.extend_from_slice(args);
         let (out, _) = self.harness_call("deploy", &a)?;
         if out.first() != Some(&Felt252::ZERO) {
-            bail!("deploying the {what} failed: {}", panic_reason(out.get(1..).unwrap_or_default()));
+            bail!("deploy failed: {}", panic_reason(out.get(1..).unwrap_or_default()));
         }
         Ok(out[1])
     }

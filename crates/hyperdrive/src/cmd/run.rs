@@ -600,9 +600,9 @@ impl Engine<'_> {
         let t = self.chain.value_token;
         let (alice, bob) = (Felt::from(self.names.account("alice")?), Felt::from(self.names.account("bob")?));
         let (_, u) = self.chain.invoke_measured(alice, t, "balance_of", &[alice])?;
-        self.stats.native.push(CallCost { label: "native ERC20 balance_of".into(), ok: true, evm_gas: None, usage: u, calldata_felts: 1, event_keys: 0, event_data: 0, profile: Vec::new() });
+        self.stats.native.push(CallCost { label: "native HdValue balance_of".into(), ok: true, evm_gas: None, usage: u, calldata_felts: 1, event_keys: 0, event_data: 0, profile: Vec::new() });
         let (_, u) = self.chain.invoke_measured(alice, t, "transfer", &[bob, Felt::from(7u64), Felt::ZERO])?;
-        self.stats.native.push(CallCost { label: "native ERC20 transfer (no event)".into(), ok: true, evm_gas: None, usage: u, calldata_felts: 3, event_keys: 0, event_data: 0, profile: Vec::new() });
+        self.stats.native.push(CallCost { label: "native HdValue transfer (no event)".into(), ok: true, evm_gas: None, usage: u, calldata_felts: 3, event_keys: 0, event_data: 0, profile: Vec::new() });
         Ok(())
     }
 

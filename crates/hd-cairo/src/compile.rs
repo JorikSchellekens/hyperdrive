@@ -27,9 +27,26 @@ pub struct Project {
     pub files: Vec<(String, String)>,
 }
 
+/// A source crate the project depends on (e.g. an OpenZeppelin package).
+pub struct Dep {
+    /// Crate name, as `use` paths name it.
+    pub name: String,
+    /// Absolute path of its `src` directory.
+    pub src: std::path::PathBuf,
+    /// Its Cairo edition.
+    pub edition: String,
+}
+
 impl Project {
     /// Write the project to `dir` (as `dir/cairo_project.toml`, `dir/src/...`).
     pub fn write(&self, dir: &Path) -> Result<()> {
+        self.write_with_deps(dir, &[])
+    }
+
+    /// `write`, with source crates the project (and each dependency) may
+    /// use. Dependencies are compiled without `cfg(test)`, so their own
+    /// test modules stay out.
+    pub fn write_with_deps(&self, dir: &Path, deps: &[Dep]) -> Result<()> {
         let src = dir.join("src");
         if src.exists() {
             std::fs::remove_dir_all(&src)?;
@@ -39,10 +56,25 @@ impl Project {
             std::fs::create_dir_all(p.parent().unwrap())?;
             std::fs::write(p, text)?;
         }
-        std::fs::write(
-            dir.join("cairo_project.toml"),
-            format!("[crate_roots]\n{} = \"src\"\n\n[config.global]\nedition = \"2025_12\"\n", self.name),
-        )?;
+        let mut toml = format!("[crate_roots]\n{} = \"src\"\n", self.name);
+        for d in deps {
+            toml.push_str(&format!("{} = {:?}\n", d.name, d.src.display().to_string()));
+        }
+        toml.push_str("\n[config.global]\nedition = \"2025_12\"\n");
+        if !deps.is_empty() {
+            let all: String = deps.iter().map(|d| format!("{n} = {{ discriminator = \"{n}\" }}\n", n = d.name)).collect();
+            toml.push_str(&format!("\n[config.override.{}]\nedition = \"2025_12\"\n\n[config.override.{}.dependencies]\n{all}", self.name, self.name));
+            for d in deps {
+                // A package may name itself (`use openzeppelin_token::...` inside it).
+                let others: String = deps.iter().map(|o| format!("{n} = {{ discriminator = \"{n}\" }}\n", n = o.name)).collect();
+                toml.push_str(&format!(
+                    "\n[config.override.{n}]\nedition = \"{e}\"\ncfg_set = []\n\n[config.override.{n}.dependencies]\n{others}",
+                    n = d.name,
+                    e = d.edition
+                ));
+            }
+        }
+        std::fs::write(dir.join("cairo_project.toml"), toml)?;
         Ok(())
     }
 }
@@ -187,7 +219,6 @@ fn contract_db(dir: &Path, corelib: &Path) -> Result<(RootDatabase, Vec<CrateInp
 fn class_in_db(db: &RootDatabase, crates: &[CrateInput], contract_path: &str) -> Result<ContractArtifacts> {
     use cairo_lang_compiler::CompilerConfig;
     use cairo_lang_starknet::compile::compile_contract_in_prepared_db;
-    use cairo_lang_starknet_classes::casm_contract_class::CasmContractClass;
 
     let mut diags = String::new();
     let config = CompilerConfig {
@@ -198,6 +229,40 @@ fn class_in_db(db: &RootDatabase, crates: &[CrateInput], contract_path: &str) ->
     let crate_ids = CrateInput::into_crate_ids(db, crates.to_vec());
     let class = compile_contract_in_prepared_db(db, Some(contract_path), crate_ids, config)
         .map_err(|e| anyhow!("Cairo compilation failed: {e}\n{}", errors_only(&diags)))?;
+    artifacts(class, contract_path)
+}
+
+/// `contract_class` for several contract modules of one project, compiled
+/// in one database (the project is analysed once).
+pub fn contract_classes_in_dir(dir: &Path, corelib: &Path, contract_paths: &[&str]) -> Result<Vec<ContractArtifacts>> {
+    use cairo_lang_compiler::CompilerConfig;
+    use cairo_lang_starknet::compile::compile_prepared_db;
+    use cairo_lang_defs::ids::TopLevelLanguageElementId;
+    use cairo_lang_starknet::contract::find_contracts;
+
+    let mut db = RootDatabase::builder().with_default_plugin_suite(starknet_plugin_suite()).with_optimizations(optimizations()).build()?;
+    init_dev_corelib(&mut db, corelib.join("src"));
+    let crates: Vec<CrateInput> = setup_project(&mut db, dir).map_err(|e| anyhow!("{e}"))?;
+    let mut diags = String::new();
+    let config = CompilerConfig {
+        diagnostics_reporter: DiagnosticsReporter::write_to_string(&mut diags).with_crates(&crates).allow_warnings(),
+        replace_ids: true,
+        ..Default::default()
+    };
+    let crate_ids = CrateInput::into_crate_ids(&db, crates.clone());
+    let found = find_contracts(&db, &crate_ids);
+    let mut chosen = Vec::new();
+    for path in contract_paths {
+        let c = found.iter().find(|c| c.submodule_id.full_path(&db) == *path).ok_or_else(|| anyhow!("no contract `{path}` in the project"))?;
+        chosen.push(c);
+    }
+    let classes = compile_prepared_db(&db, &chosen, config).map_err(|e| anyhow!("Cairo compilation failed: {e}\n{}", errors_only(&diags)))?;
+    classes.into_iter().zip(contract_paths).map(|(class, path)| artifacts(class, path)).collect()
+}
+
+/// Sierra and CASM of a compiled contract class.
+fn artifacts(class: cairo_lang_starknet_classes::contract_class::ContractClass, contract_path: &str) -> Result<ContractArtifacts> {
+    use cairo_lang_starknet_classes::casm_contract_class::CasmContractClass;
     let sierra_len = class.sierra_program.len();
     let sierra_json = serde_json::to_string_pretty(&class)?;
     let extracted = class.extract_sierra_program(false).map_err(|e| anyhow!("{e:?}"))?;

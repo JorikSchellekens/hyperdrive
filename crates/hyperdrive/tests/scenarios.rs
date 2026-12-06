@@ -61,7 +61,7 @@ fn native_link_through_adapter() {
     assert!(String::from_utf8_lossy(&out.stderr).contains("no EVM twin"));
 }
 
-/// Unmodified OpenZeppelin ERC20 and ERC721 contracts against the EVM. Needs
+/// Unmodified OpenZeppelin ERC20, ERC721, ERC4626 and ERC1155 contracts against the EVM. Needs
 /// `scripts/fetch-oz.sh` once; skipped (with a note) otherwise.
 #[test]
 fn openzeppelin_matches_evm() {
@@ -79,5 +79,6 @@ fn openzeppelin_matches_evm() {
     let stdout = String::from_utf8_lossy(&out.stdout);
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(out.status.success(), "{stdout}\n{stderr}");
-    assert_eq!(stdout.matches("pass ").count(), 4, "{stdout}");
+    // HyperToken, HyperNFT, Vault4626 and Multi, each optimized and unoptimized.
+    assert_eq!(stdout.matches("pass ").count(), 8, "{stdout}");
 }

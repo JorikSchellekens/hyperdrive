@@ -2,7 +2,9 @@
 //!
 //! The compiler crates are linked into hyperdrive, but the corelib is Cairo
 //! source, so it is fetched once (sha256-pinned) into
-//! `~/.hyperdrive/cairo-<version>/corelib`.
+//! `~/.hyperdrive/cairo-<version>/corelib`. OpenZeppelin Contracts for
+//! Cairo (for the native baselines of `hyperdrive bench`) are fetched the
+//! same way into `~/.hyperdrive/oz-cairo-<version>`.
 
 use std::fs;
 use std::io::Read;
@@ -29,7 +31,58 @@ pub fn ensure_corelib(progress: hd_solc::Progress) -> Result<PathBuf> {
     if let Some(dir) = find_corelib()? {
         return Ok(dir);
     }
-    let resp = ureq::get(TARBALL).header("User-Agent", "hyperdrive").call().context("downloading Cairo corelib")?;
+    let dest = corelib_dir()?;
+    let prefix = format!("cairo-{CAIRO_VERSION}/corelib/");
+    fetch(TARBALL, TARBALL_SHA256, &format!("Cairo {CAIRO_VERSION} source"), progress, &dest, &|path| {
+        path.strip_prefix(&prefix).map(str::to_string)
+    })?;
+    Ok(dest)
+}
+
+/// OpenZeppelin Contracts for Cairo, the source of the native baselines in
+/// `hyperdrive bench`. Compiled with the embedded compiler like everything else.
+pub const OZ_CAIRO_VERSION: &str = "4.0.1";
+const OZ_TARBALL: &str = "https://codeload.github.com/OpenZeppelin/cairo-contracts/tar.gz/refs/tags/v4.0.1";
+const OZ_TARBALL_SHA256: &str = "70110696e34651c494cd551fe706aad12a3d2b833490224c8edf33cca4155291";
+/// The Cairo edition the OpenZeppelin packages are written in.
+pub const OZ_CAIRO_EDITION: &str = "2024_07";
+
+/// (crate name, package directory) of the OpenZeppelin packages the
+/// baselines use, in dependency order.
+pub const OZ_PACKAGES: &[(&str, &str)] = &[
+    ("openzeppelin_interfaces", "interfaces"),
+    ("openzeppelin_utils", "utils"),
+    ("openzeppelin_introspection", "introspection"),
+    ("openzeppelin_access", "access"),
+    ("openzeppelin_account", "account"),
+    ("openzeppelin_token", "token"),
+    ("openzeppelin_governance", "governance"),
+];
+
+/// `~/.hyperdrive/oz-cairo-<version>`: one directory per package, each with its `src`.
+pub fn oz_cairo_dir() -> Result<PathBuf> {
+    Ok(hd_solc::home()?.join(format!("oz-cairo-{OZ_CAIRO_VERSION}")))
+}
+
+/// Locate OpenZeppelin Contracts for Cairo, downloading it (sha256-pinned) if needed.
+pub fn ensure_oz_cairo(progress: hd_solc::Progress) -> Result<PathBuf> {
+    let dest = oz_cairo_dir()?;
+    if OZ_PACKAGES.iter().all(|(_, p)| dest.join(p).join("src").join("lib.cairo").exists()) {
+        return Ok(dest);
+    }
+    let prefix = format!("cairo-contracts-{OZ_CAIRO_VERSION}/packages/");
+    fetch(OZ_TARBALL, OZ_TARBALL_SHA256, &format!("OpenZeppelin Contracts for Cairo {OZ_CAIRO_VERSION}"), progress, &dest, &|path| {
+        let rel = path.strip_prefix(&prefix)?;
+        let (pkg, rest) = rel.split_once('/')?;
+        (OZ_PACKAGES.iter().any(|(_, p)| *p == pkg) && rest.starts_with("src/")).then(|| rel.to_string())
+    })?;
+    Ok(dest)
+}
+
+/// Download a tarball, check its sha256, and unpack the entries `keep` maps
+/// to a relative path into `dest` (replacing it).
+fn fetch(url: &str, sha256: &str, what: &str, progress: hd_solc::Progress, dest: &std::path::Path, keep: &dyn Fn(&str) -> Option<String>) -> Result<()> {
+    let resp = ureq::get(url).header("User-Agent", "hyperdrive").call().with_context(|| format!("downloading {what}"))?;
     let total = resp.headers().get("content-length").and_then(|v| v.to_str().ok()?.parse().ok());
     let mut reader = resp.into_body().into_reader();
     let mut body = Vec::new();
@@ -43,20 +96,18 @@ pub fn ensure_corelib(progress: hd_solc::Progress) -> Result<PathBuf> {
         progress(body.len() as u64, total);
     }
     let actual = hex::encode(Sha256::digest(&body));
-    if actual != TARBALL_SHA256 {
-        bail!("Cairo {CAIRO_VERSION} source checksum mismatch: expected {TARBALL_SHA256}, got {actual}");
+    if actual != sha256 {
+        bail!("{what} checksum mismatch: expected {sha256}, got {actual}");
     }
 
-    let dest = corelib_dir()?;
     let staging = dest.with_extension("partial");
     let _ = fs::remove_dir_all(&staging);
     fs::create_dir_all(&staging)?;
-    let prefix = format!("cairo-{CAIRO_VERSION}/corelib/");
     let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(&body[..]));
     for entry in archive.entries()? {
         let mut entry = entry?;
         let path = entry.path()?.to_string_lossy().to_string();
-        let Some(rel) = path.strip_prefix(&prefix) else { continue };
+        let Some(rel) = keep(&path) else { continue };
         if rel.is_empty() || rel.contains("..") {
             continue;
         }
@@ -68,7 +119,7 @@ pub fn ensure_corelib(progress: hd_solc::Progress) -> Result<PathBuf> {
             entry.unpack(&out)?;
         }
     }
-    let _ = fs::remove_dir_all(&dest);
-    fs::rename(&staging, &dest)?;
-    Ok(dest)
+    let _ = fs::remove_dir_all(dest);
+    fs::rename(&staging, dest)?;
+    Ok(())
 }

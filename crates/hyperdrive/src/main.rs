@@ -1,6 +1,7 @@
 mod abi;
 mod cmd;
 mod cost;
+mod native;
 mod pipeline;
 mod project;
 mod srcmap;

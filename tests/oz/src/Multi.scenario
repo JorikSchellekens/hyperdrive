@@ -1,0 +1,11 @@
+# An unmodified OpenZeppelin v5.1.0 ERC1155 (Items: 100 of token 1 minted to
+# the deployer); the native ERC1155 baseline in `hyperdrive bench` mirrors it.
+deploy Items()
+safeTransferFrom(alice, bob, 1, 10, 0x)
+balanceOf(bob, 1)
+setApprovalForAll(carol, true)
+carol: safeBatchTransferFrom(alice, bob, [1], [5], 0x)
+balanceOf(alice, 1)
+isApprovedForAll(alice, carol)
+uri(1)
+dave: safeTransferFrom(alice, dave, 1, 1, 0x)   # ERC1155MissingApprovalForAll

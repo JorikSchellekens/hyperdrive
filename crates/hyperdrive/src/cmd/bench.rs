@@ -40,7 +40,19 @@ fn is_infra(class: &str) -> bool {
 /// CASM bytecode felts of each class `hyperdrive build` wrote for `sol`:
 /// the contract's own classes, then the infrastructure classes.
 fn class_sizes(sol: &Path) -> (Vec<(String, usize)>, Vec<(String, usize)>) {
-    let dir = sol.parent().unwrap_or(Path::new(".")).join("out").join(sol.file_stem().unwrap_or_default());
+    // `out/` sits at the project root (tests/oz/out for tests/oz/src/X.sol):
+    // the nearest ancestor that has one.
+    let parent = sol.parent().unwrap_or(Path::new("."));
+    let out = parent.ancestors().map(|a| a.join("out")).find(|o| o.is_dir()).unwrap_or_else(|| parent.join("out"));
+    let mut dir = out.join(sol.file_stem().unwrap_or_default());
+    // The main contract is not named after the file (e.g. Shares in
+    // Vault4626.sol): `build` just wrote its directory, the newest one.
+    if !dir.is_dir() {
+        let newest = std::fs::read_dir(&out).into_iter().flatten().flatten().filter(|e| e.path().is_dir()).max_by_key(|e| e.metadata().and_then(|m| m.modified()).ok());
+        if let Some(e) = newest {
+            dir = e.path();
+        }
+    }
     let (mut own, mut infra) = (Vec::new(), Vec::new());
     let Ok(entries) = std::fs::read_dir(&dir) else { return (own, infra) };
     for e in entries.flatten() {
@@ -59,9 +71,87 @@ fn class_sizes(sol: &Path) -> (Vec<(String, usize)>, Vec<(String, usize)>) {
     (own, infra)
 }
 
+/// One benchmarked scenario: its calls and its contract's own classes.
+struct Scenario {
+    stem: String,
+    costs: Vec<CallCost>,
+    casm: Vec<(String, usize)>,
+}
+
+/// The contract kind of each scenario that has a native baseline.
+const KINDS: &[(&str, &str)] =
+    &[("Token", "ERC20"), ("HyperToken", "ERC20"), ("HyperNFT", "ERC721"), ("Vault4626", "ERC4626"), ("Multi", "ERC1155"), ("Gov", "Governor")];
+
+/// (kind, compiled Solidity function, native Cairo entry point) compared.
+const OPS: &[(&str, &str, &str)] = &[
+    ("ERC20", "balanceOf", "balance_of"),
+    ("ERC20", "transfer", "transfer"),
+    ("ERC20", "approve", "approve"),
+    ("ERC20", "transferFrom", "transfer_from"),
+    ("ERC721", "mint", "mint"),
+    ("ERC721", "approve", "approve"),
+    ("ERC721", "transferFrom", "transfer_from"),
+    ("ERC721", "safeTransferFrom", "safe_transfer_from"),
+    ("ERC721", "ownerOf", "owner_of"),
+    ("ERC721", "balanceOf", "balance_of"),
+    ("ERC4626", "deposit", "deposit"),
+    ("ERC4626", "withdraw", "withdraw"),
+    ("ERC4626", "redeem", "redeem"),
+    ("ERC1155", "safeTransferFrom", "safe_transfer_from"),
+    ("ERC1155", "balanceOf", "balance_of"),
+    ("ERC1155", "setApprovalForAll", "set_approval_for_all"),
+    ("ERC1155", "safeBatchTransferFrom", "safe_batch_transfer_from"),
+    ("Governor", "propose", "propose"),
+    ("Governor", "castVote", "cast_vote"),
+];
+
+/// A compiled call next to its native counterpart.
+struct Pair {
+    stem: String,
+    kind: &'static str,
+    op: &'static str,
+    /// The compiled call's label (the scenario line).
+    call: String,
+    compiled: u64,
+    native: u64,
+    casm: Vec<(String, usize)>,
+    native_casm: Option<usize>,
+}
+
+/// The function a scenario call label invokes: `bob: vault.deposit(1, x)` -> `deposit`.
+fn function_of(label: &str) -> &str {
+    let call = label.split_once('(').map(|(f, _)| f).unwrap_or(label);
+    let call = call.rsplit(": ").next().unwrap_or(call);
+    call.rsplit('.').next().unwrap_or(call).trim()
+}
+
+/// For each compared operation, the first successful call of that function
+/// in each scenario of the operation's kind.
+fn compare(runs: &[Scenario], native: &crate::native::Native) -> Vec<Pair> {
+    let mut out = Vec::new();
+    for r in runs {
+        let Some((_, kind)) = KINDS.iter().find(|(s, _)| *s == r.stem) else { continue };
+        for (k, func, op) in OPS.iter().filter(|(k, _, _)| k == kind) {
+            let Some(c) = r.costs.iter().find(|c| c.ok && function_of(&c.label) == *func) else { continue };
+            let Some(n) = native.calls.iter().find(|n| n.kind == *k && n.op == *op) else { continue };
+            out.push(Pair {
+                stem: r.stem.clone(),
+                kind: k,
+                op,
+                call: c.label.clone(),
+                compiled: row(c).0.total(),
+                native: row(&n.cost).0.total(),
+                casm: r.casm.clone(),
+                native_casm: native.class_size(k),
+            });
+        }
+    }
+    out
+}
+
 pub fn run(paths: &[PathBuf], solc: &str, csv: Option<&Path>, profile: usize) -> Result<bool> {
     let files = test::find(paths)?;
-    let mut table = String::from("scenario,call,ok,evm_gas,cairo_steps,l2_gas,code_gas,os_gas,data_gas,storage_writes,syscalls\n");
+    let mut runs: Vec<Scenario> = Vec::new();
     let mut native: Vec<CallCost> = Vec::new();
     let mut over = Vec::new();
     println!(
@@ -88,8 +178,11 @@ pub fn run(paths: &[PathBuf], solc: &str, csv: Option<&Path>, profile: usize) ->
             }
         };
         println!("{}", ui::tilde(&sc.path).if_supports_color(Stdout, |t| t.bold().to_string()));
+        let stem = sc.path.file_stem().unwrap_or_default().to_string_lossy().to_string();
+        let mut casm = Vec::new();
         if built.is_ok() {
             let (own, infra) = class_sizes(&sc.sol);
+            casm = own.clone();
             for (class, n) in own {
                 let fits = n <= cost::MAX_BYTECODE_FELTS;
                 let note = if fits { "fits".to_string() } else { format!("{:.1}x over the limit", n as f64 / cost::MAX_BYTECODE_FELTS as f64) };
@@ -133,14 +226,102 @@ pub fn run(paths: &[PathBuf], solc: &str, csv: Option<&Path>, profile: usize) ->
                 let f = f.rsplit("::").take(2).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("::");
                 println!("      {:>8} steps  {f}", n);
             }
+        }
+        if native.is_empty() {
+            native = s.native.clone();
+        }
+        runs.push(Scenario { stem, costs: s.costs, casm });
+        println!();
+    }
+    println!("{}", "Native Cairo baselines (same runner, same pricing)".if_supports_color(Stdout, |t| t.bold().to_string()));
+    let measured = match crate::pipeline::corelib().and_then(|c| crate::native::measure(&c)) {
+        Ok(n) => Some(n),
+        Err(e) => {
+            ui::error(&format!("native OpenZeppelin baselines unavailable: {e:#}"));
+            None
+        }
+    };
+    if let Some(n) = &measured {
+        let list: Vec<String> = n.classes.iter().map(|(c, k)| format!("{c} {k}")).collect();
+        println!("  OpenZeppelin Contracts for Cairo {} classes: {} CASM felts", hd_cairo::toolchain::OZ_CAIRO_VERSION, list.join(", "));
+    }
+    let mut native_rows: Vec<(&str, &CallCost)> = native.iter().map(|c| ("", c)).collect();
+    if let Some(n) = &measured {
+        native_rows.extend(n.calls.iter().map(|c| (c.kind, &c.cost)));
+    }
+    for (_, c) in &native_rows {
+        let (g, writes) = row(c);
+        println!("  {:<44} {:>9} {:>11} {:>9} {:>24} {:>6}", c.label, "", c.usage.steps, fmt_gas(g.total()), format!("{} / {} / {}", fmt_gas(g.code), fmt_gas(g.os), fmt_gas(g.data)), writes);
+    }
+
+    // Compiled vs native, per operation.
+    let pairs = measured.as_ref().map(|n| compare(&runs, n)).unwrap_or_default();
+    if !pairs.is_empty() {
+        println!();
+        println!("{}", "Compiled vs native (L2 gas per call; CASM felts of the compiled contract's classes vs the native class)".if_supports_color(Stdout, |t| t.bold().to_string()));
+        println!("  {:<8} {:<26} {:<40} {:>9} {:>9} {:>7}", "kind", "native op", "compiled call", "compiled", "native", "ratio");
+        let mut last = String::new();
+        for p in &pairs {
+            let key = format!("{} {}", p.stem, p.kind);
+            if key != last && p.casm.is_empty() {
+                println!("  {} ({}): compiled class sizes unknown (build failed) vs native {}", p.stem, p.kind, p.native_casm.map(|n| n.to_string()).unwrap_or_else(|| "?".into()));
+                last = key;
+            } else if key != last {
+                let compiled: usize = p.casm.iter().map(|(_, n)| n).sum();
+                let parts = if p.casm.len() > 1 { format!(" in {} classes", p.casm.len()) } else { String::new() };
+                println!(
+                    "  {} ({}): CASM {compiled}{parts} vs native {} ({})",
+                    p.stem,
+                    p.kind,
+                    p.native_casm.map(|n| n.to_string()).unwrap_or_else(|| "?".into()),
+                    p.native_casm.map(|n| format!("{:.1}x", compiled as f64 / n as f64)).unwrap_or_default()
+                );
+                last = key;
+            }
+            let label: String = if p.call.chars().count() > 40 { p.call.chars().take(37).collect::<String>() + "..." } else { p.call.clone() };
+            println!("  {:<8} {:<26} {label:<40} {:>9} {:>9} {:>6.1}x", p.kind, p.op, fmt_gas(p.compiled), fmt_gas(p.native), p.compiled as f64 / p.native as f64);
+        }
+    }
+
+    if let Some(p) = csv {
+        let mut table = String::from("scenario,call,ok,evm_gas,cairo_steps,l2_gas,code_gas,os_gas,data_gas,storage_writes,syscalls,kind,native_op,native_l2_gas,l2_ratio,casm_felts,native_casm_felts\n");
+        for r in &runs {
+            let casm: usize = r.casm.iter().map(|(_, n)| n).sum();
+            for c in &r.costs {
+                let (g, writes) = row(c);
+                let sys: Vec<String> = c.usage.syscalls.iter().map(|(k, n)| format!("{k}={n}")).collect();
+                let m = pairs.iter().find(|p| p.stem == r.stem && p.call == c.label);
+                let _ = writeln!(
+                    table,
+                    "{},\"{}\",{},{},{},{},{},{},{},{},\"{}\",{},{},{},{},{},{}",
+                    r.stem,
+                    c.label.replace('"', "'"),
+                    c.ok,
+                    c.evm_gas.unwrap_or(0),
+                    c.usage.steps,
+                    g.total(),
+                    g.code,
+                    g.os,
+                    g.data,
+                    writes,
+                    sys.join(" "),
+                    m.map(|p| p.kind).unwrap_or(""),
+                    m.map(|p| p.op).unwrap_or(""),
+                    m.map(|p| p.native.to_string()).unwrap_or_default(),
+                    m.map(|p| format!("{:.2}", p.compiled as f64 / p.native as f64)).unwrap_or_default(),
+                    if casm > 0 { casm.to_string() } else { String::new() },
+                    m.and_then(|p| p.native_casm).map(|n| n.to_string()).unwrap_or_default(),
+                );
+            }
+        }
+        for (kind, c) in &native_rows {
+            let (g, writes) = row(c);
             let sys: Vec<String> = c.usage.syscalls.iter().map(|(k, n)| format!("{k}={n}")).collect();
+            let class = measured.as_ref().and_then(|n| n.class_size(kind)).map(|n| n.to_string()).unwrap_or_default();
             let _ = writeln!(
                 table,
-                "{},\"{}\",{},{},{},{},{},{},{},{},\"{}\"",
-                sc.path.file_stem().unwrap_or_default().to_string_lossy(),
-                c.label.replace('"', "'"),
-                c.ok,
-                c.evm_gas.unwrap_or(0),
+                "native,\"{}\",true,0,{},{},{},{},{},{},\"{}\",{kind},,,,,{class}",
+                c.label,
                 c.usage.steps,
                 g.total(),
                 g.code,
@@ -150,18 +331,6 @@ pub fn run(paths: &[PathBuf], solc: &str, csv: Option<&Path>, profile: usize) ->
                 sys.join(" ")
             );
         }
-        if native.is_empty() {
-            native = s.native.clone();
-        }
-        println!();
-    }
-    println!("{}", "Native Cairo baselines (same runner, same pricing)".if_supports_color(Stdout, |t| t.bold().to_string()));
-    for c in &native {
-        let (g, writes) = row(c);
-        println!("  {:<44} {:>9} {:>11} {:>9} {:>24} {:>6}", c.label, "", c.usage.steps, fmt_gas(g.total()), format!("{} / {} / {}", fmt_gas(g.code), fmt_gas(g.os), fmt_gas(g.data)), writes);
-        let _ = writeln!(table, "native,\"{}\",true,0,{},{},{},{},{},{},\"\"", c.label, c.usage.steps, g.total(), g.code, g.os, g.data, writes);
-    }
-    if let Some(p) = csv {
         std::fs::write(p, table)?;
         ui::ok(&format!("per-call table written to {}", ui::tilde(p)));
     }
@@ -174,4 +343,14 @@ pub fn run(paths: &[PathBuf], solc: &str, csv: Option<&Path>, profile: usize) ->
         ));
     }
     Ok(over.is_empty())
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn function_of_scenario_labels() {
+        assert_eq!(super::function_of("transfer(bob, 100)"), "transfer");
+        assert_eq!(super::function_of("bob: vault.deposit(1, alice)"), "deposit");
+        assert_eq!(super::function_of("carol: safeBatchTransferFrom(alice, bob, [1], [5], 0x)"), "safeBatchTransferFrom");
+    }
 }
