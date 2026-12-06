@@ -20,6 +20,14 @@ const HYPERDRIVE_TOML: &str = r#"# hyperdrive's decisions for this project. They
 # Example:
 #   FEED = { evm = "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419", translate = "PriceFeed" }
 [links]
+
+# How Starknet addresses become 160-bit addresses (docs/guide.md). By
+# default an account is the low 160 bits of its Starknet address and
+# msg.sender of the transaction's account costs no registry call. Set
+# ethereum_accounts = true to see accounts that claimed their Ethereum
+# address in the registry at that address (one registry call per lookup).
+[addresses]
+# ethereum_accounts = false
 "#;
 
 const FOUNDRY_TOML: &str = r#"[profile.default]

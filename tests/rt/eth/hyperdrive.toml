@@ -1,0 +1,3 @@
+# Accounts that claimed an Ethereum address in the registry are seen at it.
+[addresses]
+ethereum_accounts = true

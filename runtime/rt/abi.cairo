@@ -288,6 +288,8 @@ pub fn get_byte_array(r: @Bytes, p: u32) -> ByteArray {
 //   [1, n] intN       n = N / 8 bytes. Serde: i8..i128 one felt, wider as u256
 //   [2]    bool       one felt, 0 or 1
 //   [3]    address    ContractAddress (argument) or EthAddress (result): one felt
+//   [8 + m] address   the same, for a contract with address mode m = 1
+//                     (rt::alias): an argument maps as that contract sees it
 //   [4, n] bytesN     N < 32: one felt (the N bytes as an integer); 32: u256
 //   [5]    bytes, string: ByteArray
 //   [6, T]    T[]     Array<T>: [len, elements...]
@@ -424,8 +426,15 @@ pub fn encode(ref b: Buf, d: Span<felt252>, i: u32, ref s: Span<felt252>) {
         }
     } else if t == 2 {
         put_bool(ref b, next(ref s) != 0);
-    } else if t == 3 {
-        put_u256(ref b, super::alias::alias_of(next(ref s)));
+    } else if t == 3 || t > 8 {
+        // Runs in HdAbi, shared by all address modes: the contract's mode
+        // comes with the descriptor.
+        let mode = if t == 3 {
+            0
+        } else {
+            t - 8
+        };
+        put_u256(ref b, super::alias::alias_of_mode(next(ref s), mode));
     } else if t == 4 {
         let n = tag(d, i + 1);
         if n == 32 {
@@ -488,7 +497,7 @@ pub fn decode(r: @Bytes, d: Span<felt252>, i: u32, p: u32, ref o: Array<felt252>
         }
     } else if t == 2 {
         o.append(if get_bool(r, p) { 1 } else { 0 });
-    } else if t == 3 {
+    } else if t == 3 || t > 8 {
         o.append(get_eth_address(r, p).into());
     } else if t == 4 {
         let n = tag(d, i + 1);

@@ -59,16 +59,17 @@ the dispatcher directly; the extra cost over `__evm_call` is the encoding
 and, per `address` argument, its alias lookup. Functions with dynamic
 types (`string`, `bytes`, `T[]`, `bytesN` with N < 32) make a library call
 to the shared codec class HdAbi and back. Measured with `hyperdrive bench`
-(examples/Token.scenario), L2 gas, `__evm_call` / typed:
+(examples/Token.scenario, default `[addresses]`: the transaction's account
+needs no registry call as `msg.sender`), L2 gas, `__evm_call` / typed:
 
 | Call | `__evm_call` | typed |
 |---|---:|---:|
-| `transfer(bob, 100)` | 1,200k | 1,442k |
-| `approve(dave, 50)` | 736k | 977k |
-| `transferFrom(alice, dave, 20)` | 1,375k | 1,831k |
-| `balanceOf(alice)` | 325k | 555k |
+| `transfer(bob, 100)` | 1,009k | 1,254k |
+| `approve(dave, 50)` | 545k | 790k |
+| `transferFrom(alice, dave, 20)` | 1,184k | 1,648k |
+| `balanceOf(alice)` | 325k | 559k |
 | `decimals()` | 249k | 259k |
-| `name()` (string: HdAbi) | 794k | 1,901k |
+| `name()` (string: HdAbi) | 794k | 1,902k |
 
 ## Foundry tests
 

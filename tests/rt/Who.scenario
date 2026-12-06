@@ -1,0 +1,25 @@
+# Default address mode: every account is the low 160 bits of its Starknet
+# address and registry claims are ignored. erin claimed her Ethereum address
+# in the registry, but this contract sees her account as 0x...0e41; her
+# Ethereum address (`erin` in arguments) is just an address that no account
+# sends from. Contracts are their CREATE addresses.
+deploy Who() as who
+seen(bob)
+erin: seen(erin)
+seen(who)
+note(erin, "hello")
+erin: note(bob, "hi")
+viaChild()
+erin: viaChild()
+pay{value: 1 gwei}(erin)                 # to the Ethereum address, not to erin's account
+pay{value: 2 gwei}(dave)
+isContract(who)
+isContract(erin)
+hits(erin)
+hits(0x0000000000000000000000000000000000000e41)
+from erin
+deploy Who() as who2                     # erin's deployment: CREATE from her account's low 160 bits
+deployer()
+seen(alice)
+from alice
+who2.child()

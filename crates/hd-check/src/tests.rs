@@ -87,3 +87,32 @@ fn create2_is_mapped() {
     assert!(codes(&r).contains(&"HD0166"), "{:?}", codes(&r));
     assert!(r.is_clean(), "{:#?}", r.findings);
 }
+
+fn compile_src(name: &str, src: &str) -> Object {
+    let solc = hd_solc::find(hd_solc::DEFAULT_VERSION).unwrap().unwrap();
+    let out = solc.compile(&[(format!("{name}.sol"), src.to_string())]).unwrap();
+    assert!(!out.has_errors(), "{:?}", out.errors);
+    let c = out.contracts.iter().find(|c| c.name == name).unwrap();
+    hd_yul::parse_object(&c.ir_optimized).unwrap()
+}
+
+/// HD0104: a contract that recovers Ethereum signers and reads msg.sender
+/// gets a note at the ecrecover line when claims are off (the default).
+#[test]
+fn claims_off_note_at_ecrecover() {
+    let src = "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.24;\n\
+               contract S { mapping(address => uint256) public n;\n\
+               function use_(bytes32 h, uint8 v, bytes32 r, bytes32 s) external { require(ecrecover(h, v, r, s) == msg.sender); n[msg.sender] += 1; } }";
+    let o = compile_src("S", src);
+    let r = check(&o, &Config::default());
+    assert!(codes(&r).contains(&"HD0104"), "{:?}", codes(&r));
+    let f = r.findings.iter().find(|f| f.code.code == "HD0104").unwrap();
+    assert!(f.src().is_some(), "HD0104 points at the Solidity line");
+    assert!(r.is_clean(), "an info note does not block");
+    let mut eth = Config::default();
+    eth.addresses.ethereum_accounts = true;
+    assert!(!codes(&check(&o, &eth)).contains(&"HD0104"));
+    // ecrecover without msg.sender: nothing to say.
+    let r = check(&compile("Crypto.sol"), &Config::default());
+    assert!(!codes(&r).contains(&"HD0104"), "{:?}", codes(&r));
+}

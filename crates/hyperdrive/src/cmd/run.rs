@@ -316,6 +316,22 @@ impl Engine<'_> {
         self.evm.is_some()
     }
 
+    /// Claimed Ethereum addresses are honoured (`[addresses] ethereum_accounts`).
+    fn eth_accounts(&self) -> bool {
+        self.built.unit.config.addresses.ethereum_accounts
+    }
+
+    /// The 160-bit address account `name` sends from, as the contract sees
+    /// it: its claimed Ethereum address with `ethereum_accounts = true`,
+    /// else the low 160 bits of its Starknet address (erin's Ethereum
+    /// address is then just data: what her key signs for).
+    fn sender_address(&self, name: &str) -> Result<Address> {
+        match abi::ETH_ACCOUNTS.iter().find(|(n, _)| *n == name) {
+            Some((_, sn)) if !self.eth_accounts() => Ok(hd_evm::address(*sn)),
+            _ => self.names.get(name),
+        }
+    }
+
     fn abis(&self) -> Vec<&JsonAbi> {
         self.abis.iter().collect()
     }
@@ -423,9 +439,10 @@ impl Engine<'_> {
         self.chain.set_library(&cname, alias.0.0)?;
         let sn_events: Vec<Ev> = sn_events.iter().map(|e| sn_event(alias, e)).collect();
         let code = self.built.contracts[idx].contract.bytecode.clone();
+        let evm_sender = self.sender_address(&self.from)?;
         let evm_dep = match self.evm.as_mut() {
             Some(e) => {
-                let from = self.names.get(&self.from)?;
+                let from = evm_sender;
                 e.set_nonce(from, nonce);
                 match e.deploy(from, &code, &ctor)? {
                     Ok((a, logs)) => {
@@ -533,8 +550,8 @@ impl Engine<'_> {
         let (plain, value) = abi::split_value(text)?;
         let call = self.encode_for(idx, &plain)?;
         let who = self.names.account(&sender)?;
-        // The EVM sender is the account's alias: its Ethereum address for erin.
-        let evm_from = self.names.get(&sender)?;
+        // The EVM sender is the account as the contract sees it (sender_address).
+        let evm_from = self.sender_address(&sender)?;
         self.stats.calls += 1;
 
         // Profiled first, on the state the call starts from, so it takes the call's path.
@@ -626,7 +643,7 @@ impl Engine<'_> {
             return i.sn;
         }
         for (n, sn) in abi::ACCOUNTS.iter().chain(abi::ETH_ACCOUNTS) {
-            if self.names.get(n).is_ok_and(|x| x == a) {
+            if self.sender_address(n).is_ok_and(|x| x == a) {
                 return Felt::from(*sn);
             }
         }
@@ -787,7 +804,15 @@ impl Engine<'_> {
         let Some(e) = self.evm.as_ref() else { return Ok(()) };
         let mut who: Vec<(String, Felt, Address)> = Vec::new();
         for (n, sn) in abi::ACCOUNTS.iter().chain(abi::ETH_ACCOUNTS) {
-            who.push((n.to_string(), Felt::from(*sn), self.names.get(n)?));
+            who.push((n.to_string(), Felt::from(*sn), self.sender_address(n)?));
+        }
+        // Without claims an Ethereum-key account's Ethereum address is an
+        // address of its own (value sent to it stays there on both chains).
+        if !self.eth_accounts() {
+            for (n, _) in abi::ETH_ACCOUNTS {
+                let a = self.names.get(n)?;
+                who.push((format!("{n}'s Ethereum address"), Felt::from_bytes_be_slice(a.as_slice()), a));
+            }
         }
         for i in &self.instances {
             if let Some(ea) = i.evm {
@@ -906,12 +931,13 @@ pub fn execute(file: &Path, opts: &Options, args: &RunArgs) -> Result<Stats> {
     // Every test account starts with FUNDING value on both chains.
     for (name, sn) in abi::ACCOUNTS.iter().chain(abi::ETH_ACCOUNTS) {
         eng.chain.mint(Felt::from(*sn), U256::from(abi::FUNDING).to_be_bytes())?;
-        let a = eng.names.get(name)?;
+        let a = eng.sender_address(name)?;
         if let Some(e) = eng.evm.as_mut() {
             e.set_balance(a, U256::from(abi::FUNDING));
         }
     }
-    // Ethereum-key accounts claim their Ethereum address as alias.
+    // Ethereum-key accounts claim their Ethereum address as alias (contracts
+    // built without `ethereum_accounts` ignore the claim).
     for (name, sn) in abi::ETH_ACCOUNTS {
         let key = abi::eth_key(name);
         let (r, s, y) = abi::sign_claim(&key, *sn);

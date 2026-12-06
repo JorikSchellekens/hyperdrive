@@ -6,7 +6,8 @@ fn runtime_compiles() {
     let mut files: Vec<(String, String)> =
         hd_lower::runtime::FILES.iter().map(|(p, t)| (p.to_string(), t.to_string())).collect();
     files.push(("slot_trace.cairo".into(), hd_lower::contract::slot_trace(true)));
-    files.push(("lib.cairo".into(), "pub mod rt;\npub mod slot_trace;\n".into()));
+    files.push(("addr_mode.cairo".into(), hd_lower::contract::addr_mode(1)));
+    files.push(("lib.cairo".into(), "pub mod rt;\npub mod slot_trace;\npub mod addr_mode;\n".into()));
     let dir = std::env::temp_dir().join("hd-runtime-compiles");
     std::fs::create_dir_all(&dir).unwrap();
     Project { name: "hd_test".into(), files }.write(&dir).unwrap();

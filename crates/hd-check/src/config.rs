@@ -30,6 +30,31 @@ pub struct Config {
     /// The class's Starknet ABI.
     #[serde(default)]
     pub abi: Abi,
+    /// How Starknet addresses become the 160-bit addresses the contract sees.
+    #[serde(default)]
+    pub addresses: Addresses,
+}
+
+/// `[addresses]`: the address mode (SPEC.md, "Addresses").
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Addresses {
+    /// Accounts that claimed an Ethereum address in the registry are seen
+    /// at that address (msg.sender, tx.origin, address arguments). Default
+    /// false: every account is the low 160 bits of its Starknet address,
+    /// claims are ignored, and `msg.sender` of the transaction's account
+    /// needs no registry call.
+    #[serde(default)]
+    pub ethereum_accounts: bool,
+}
+
+impl Addresses {
+    /// The mode bits the runtime and the registry use (rt::alias): bit 0
+    /// set = accounts are their low 160 bits (claims ignored). 0 is
+    /// `ethereum_accounts = true`.
+    pub fn mode(&self) -> u8 {
+        u8::from(!self.ethereum_accounts)
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

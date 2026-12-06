@@ -280,7 +280,7 @@ fn prepare(file: &Path, args: &Args) -> Result<Prepared> {
         }
         lowered.push(l);
     }
-    let mut files = hd_lower::project_files(&lowered, true, false);
+    let mut files = hd_lower::project_files(&lowered, true, false, unit.config.addresses.mode());
     for (path, text) in files.iter_mut() {
         if path == "lib.cairo" {
             text.push_str("pub mod forge;\n");

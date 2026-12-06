@@ -26,7 +26,7 @@ fn counter_end_to_end() {
 
     let dir = std::env::temp_dir().join("hd-counter-e2e");
     std::fs::create_dir_all(&dir).unwrap();
-    Project { name: "hd_out".into(), files: hd_lower::project_files(&[lowered], true, false) }.write(&dir).unwrap();
+    Project { name: "hd_out".into(), files: hd_lower::project_files(&[lowered], true, false, 1) }.write(&dir).unwrap();
     let compiled = compile(&dir, &corelib).unwrap_or_else(|e| panic!("{e}"));
 
     let mut chain = Chain::new(compiled).unwrap();

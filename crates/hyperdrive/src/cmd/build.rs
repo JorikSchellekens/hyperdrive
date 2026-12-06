@@ -305,6 +305,18 @@ pub(crate) fn assumptions_md(b: &pipeline::Built) -> String {
         s,
         "- A-ALIAS: contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
     );
+    let addr = b.unit.config.addresses;
+    if addr.ethereum_accounts {
+        let _ = writeln!(
+            s,
+            "- Address mode `ethereum_accounts = true`: an account that claimed an Ethereum address in the registry is seen at it (msg.sender, tx.origin, typed address arguments); other accounts are their low 160 bits. Every msg.sender lookup asks the registry. Contracts built with `ethereum_accounts = false` see a claimed account as its low 160 bits instead."
+        );
+    } else {
+        let _ = writeln!(
+            s,
+            "- A-TX-ACCOUNT (address mode `ethereum_accounts = false`): every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = {{ native = ... }}`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+        );
+    }
     use hd_lower::slots::Mode;
     match b.slots.mode {
         Mode::Poseidon => {

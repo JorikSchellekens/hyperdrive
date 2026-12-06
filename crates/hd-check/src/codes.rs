@@ -54,12 +54,18 @@ macro_rules! codes {
 codes! {
     CALLER = "HD0101", Mapped,
         "msg.sender is the caller's 160-bit alias",
-        "no action needed; Ethereum-key accounts keep their Ethereum address",
-        "Inside a compiled contract, addresses stay 160-bit, exactly as Solidity expects. \
-         The alias registry maps every Starknet account to a unique 160-bit alias. Accounts \
-         controlled by an Ethereum (secp256k1) key use their real Ethereum address as alias, \
-         so signatures, permits and allowlists keep working. Assumption: the registry at the \
-         profile's `alias_registry` address is the deployed hyperdrive registry.";
+        "no action needed; [addresses] in hyperdrive.toml chooses how accounts and contracts map to 160 bits",
+        "Inside a compiled contract, addresses stay 160-bit, exactly as Solidity expects. A \
+         contract is seen at its alias in the hyperdrive registry: the address the EVM's CREATE \
+         or CREATE2 would give it. An account is the low 160 bits of its \
+         Starknet address (default): msg.sender of the transaction's own account costs no \
+         registry call. With `[addresses] ethereum_accounts = true`, an account that claimed \
+         its Ethereum address in the registry (an EIP-191 signature with its Ethereum key) is \
+         seen at that address instead, so ecrecover results, permits and allowlists made on \
+         Ethereum match msg.sender; every msg.sender then costs a registry call. Contracts \
+         built with different settings on one network disagree on a claimed account's \
+         address. Assumption: the registry at the profile's `alias_registry` address is the \
+         deployed hyperdrive registry.";
     SELF_ADDRESS = "HD0102", Mapped,
         "address(this) is this contract's 160-bit alias",
         "no action needed",
@@ -69,7 +75,20 @@ codes! {
         "tx.origin is the alias of the transaction's account contract",
         "avoid tx.origin for authorization; it is mapped but rarely what you want",
         "On Starknet every transaction is sent by an account contract. tx.origin maps to that \
-         account's alias.";
+         account's alias: the low 160 bits of its address, or with `[addresses] \
+         ethereum_accounts = true` the Ethereum address it claimed.";
+    CLAIMS_OFF = "HD0104", Info,
+        "Ethereum-address claims are off: an account's msg.sender is not its Ethereum signer address",
+        "to see accounts at their claimed Ethereum address, set `[addresses] ethereum_accounts = true` in hyperdrive.toml",
+        "This contract recovers Ethereum signers (ecrecover) and also reads msg.sender or \
+         tx.origin. By default an account is the low 160 bits of its Starknet address, and \
+         Ethereum addresses claimed in the registry are ignored. Signatures still recover \
+         Ethereum addresses, so a permit or meta-transaction signed by an Ethereum key works, \
+         but that key's account does not appear as its Ethereum address in msg.sender: tokens \
+         sent to the Ethereum address can be moved by signature (permit) but not by a direct \
+         call from the account. `[addresses] ethereum_accounts = true` honours claims \
+         everywhere (msg.sender, tx.origin and typed address arguments), at the cost of one \
+         registry call per msg.sender read.";
     VALUE = "HD0110", Mapped,
         "msg.value is an amount of the network's value token",
         "no action needed; the registry admin sets the value token (ETH or STRK) once per network",
@@ -226,8 +245,8 @@ codes! {
         "declare each child class once per network: registry.declare(selector(name), class_hash)",
         "create maps to deploy_syscall with the hyperdrive-compiled class of the child, which the \
          registry admin declares once per network under the contract's name. The child is \
-         registered at the address the EVM's CREATE would give it, so addresses match. Value sent \
-         along is escrowed in the registry and reaches the child before its constructor runs.";
+         registered at the address the EVM's CREATE would give it, so addresses match. Value sent along is escrowed in the registry and \
+         reaches the child before its constructor runs.";
     PRECOMPILE = "HD0168", Blocked,
         "this precompile is not supported",
         "every precompile of the Osaka EVM (0x01..0x11, 0x100) is supported; this one is from a later fork",

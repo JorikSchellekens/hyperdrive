@@ -321,13 +321,57 @@ between a 160-bit alias and a Starknet address, for `caller`, `address`,
   the deployer's hyperdrive deployments. The constructor takes the registry
   address as its first argument and registers itself.
 - Unregistered Starknet addresses (accounts) use their low 160 bits.
-- Accounts controlled by an Ethereum key `claim` their real Ethereum
+- Accounts controlled by an Ethereum key may `claim` their real Ethereum
   address: the registry checks an EIP-191 `personal_sign` signature over the
-  account's Starknet address (`verify_eth_signature`). Claimed aliases
-  resolve to the account and count as having no code.
+  account's Starknet address (`verify_eth_signature`). Whether a contract
+  honours claims is its address mode (below).
 - Assumption A-ALIAS: an unregistered account's low 160 bits are not a
   registered alias. Registered aliases are unique and resolve back to their
   address: proved (Registry.lean), from the registry's guards.
+
+Address mode (`[addresses]` in hyperdrive.toml, decided 2026-12-06). The
+registry is shared and mode-independent; each contract applies its mode
+when it maps addresses (generated `addr_mode` module, constants, so a
+class carries only its mode's code; the shared codec HdAbi gets the mode
+in the type descriptors, address tag `[8 + mode]`):
+
+- Default (`ethereum_accounts = false`): every account is the low 160
+  bits of its Starknet address, and claims are ignored everywhere: for
+  `msg.sender`, `tx.origin`, typed address arguments, call targets, value
+  recipients and the deployer of an account-deployed contract. The rule
+  must hold for every account address, not only `msg.sender`: otherwise a
+  claimed account would receive tokens through `transfer(to)` at its
+  Ethereum address (registry) and spend as its low 160 bits (fast path),
+  and could not reach them. Registry entry points: `contract_alias_of`
+  (the alias of a registered contract or link, 0 for unregistered and
+  claimed accounts), `resolve_with(alias, 1)` (a claimed alias counts as
+  unregistered), `register_with(deployer, 1)` (a claimed deployer counts
+  as its low 160 bits for the CREATE alias).
+  Fast path: when the caller is the transaction's account
+  (`tx_info.account_contract_address`, from the execution info the frame
+  already fetches), `msg.sender` is its low 160 bits with no registry call;
+  `tx.origin` likewise. Justification (A-TX-ACCOUNT): a Solidity contract
+  compiled by hyperdrive has no `__validate__`/`__execute__` entry points,
+  so it can never be a Starknet account, and so the transaction's account
+  is never a registered contract; the remaining case is a native link
+  (`[links] X = { native = ... }`) naming an account contract, which is
+  excluded. Other callers (inner calls, always contracts; outside
+  execution, SNIP-9) and typed address arguments ask `contract_alias_of`.
+  Proved (Registry.lean `resolve_accounts_mode`): a registered contract
+  resolves back from its alias, and an account, claimed or not, from its
+  low 160 bits.
+- `ethereum_accounts = true`: claimed accounts are seen at their Ethereum
+  address everywhere (registry `alias_of`, `resolve`, `register`), so
+  `ecrecover` results, permits and allowlists made on Ethereum match
+  `msg.sender`; every `msg.sender` lookup is a registry call.
+
+Contracts on one network built with different modes disagree on a claimed
+account's address (low 160 bits vs Ethereum address). HD0104 (info) notes
+the default at each `ecrecover` of a contract that also reads
+`msg.sender` or `tx.origin`. The local runner claims erin's address in
+every mode; by default erin's Ethereum address is plain data and she sends
+from her low 160 bits on both chains (tests/rt/Who.scenario; the
+`ethereum_accounts` copy is tests/rt/eth/).
 
 ### Calls (implemented)
 `call`/`staticcall` resolve the target alias and invoke `__evm_call` or
@@ -509,8 +553,8 @@ proved core (tested against the raw path and devnet, not proved).
   typed call (Starknet has no call value); use `__evm_call_value`.
 - Addresses, alias mapping: an argument `ContractAddress` is mapped to the
   160-bit alias the contract sees for that address (rt::alias::alias_of:
-  registered contracts' CREATE alias, claimed Ethereum addresses, else the
-  low 160 bits; HD0101). A result is the 160-bit value as `EthAddress`: an
+  registered contracts' CREATE alias, claimed Ethereum addresses with
+  `ethereum_accounts = true`, else the low 160 bits; HD0101). A result is the 160-bit value as `EthAddress`: an
   account's Starknet address cannot be recovered from its low 160 bits
   (A-ALIAS), and returning a guess would be wrong for accounts.
   `HdRegistry.resolve` maps contract and claimed aliases back (HD0160).
@@ -885,6 +929,26 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       `hyperdrive deploy examples/Counter.sol --args 5 --account devnet`,
       `hyperdrive invoke examples/Counter.sol "increment()" --account devnet`;
       `cargo test -p hyperdrive --test devnet -- --ignored`)
+- [x] M12a address mode (2026-12-06): `[addresses]` in hyperdrive.toml.
+      Default: accounts are their low 160 bits and claims are ignored for
+      every account address; the transaction's account is `msg.sender`
+      and `tx.origin` with no registry call; other callers and typed
+      address arguments use registry `contract_alias_of`. Opt-in
+      `ethereum_accounts = true` keeps claimed Ethereum addresses. HD0104
+      (info) at `ecrecover` in contracts that read `msg.sender`.
+      Proof: Registry.lean `resolve_accounts_mode`; assumption
+      A-TX-ACCOUNT. Measured (`hyperdrive bench`, L2 gas raw / typed,
+      before -> after): Token transfer 1,200k / 1,442k -> 1,009k / 1,254k,
+      approve 736k / 977k -> 545k / 790k, transferFrom 1,375k / 1,831k ->
+      1,184k / 1,648k, balanceOf 325k / 555k -> 325k / 559k; HyperToken
+      transfer 953k / 1,194k -> 761k / 1,007k, approve 789k / 1,030k ->
+      597k / 843k, transferFrom 1,156k / 1,612k -> 964k / 1,429k, mint
+      909k / 1,144k -> 718k / 957k; HyperNFT mint 3,049k / 4,669k ->
+      2,826k / 4,453k, approve 807k / 1,042k -> 616k / 855k, transferFrom
+      1,862k / 2,312k -> 1,671k / 2,129k, safeTransferFrom 2,040k /
+      2,489k -> 1,817k / 2,275k. Classes: Token 69,611, HyperToken 74,450,
+      HyperNFT 81,713 CASM felts (each one class), Governor 4 classes.
+      (try: `hyperdrive test tests/rt/Who.scenario tests/rt/eth`)
 - [ ] M12 publish: verified equivalents of Ethereum contracts (agreed
       2026-12-06).
       (a) Compile survey: the ~30 most used solc 0.8.x mainnet contracts,

@@ -222,10 +222,17 @@ pub fn caller(ref ctx: Ctx) -> u256 {
 
 #[inline(never)]
 fn caller_lookup() -> u256 {
-    // One execution-info syscall for both addresses alias_of compares.
+    // One execution-info syscall for the addresses alias_of compares.
     let info = get_execution_info();
     // Through the Universal Deployer, the deploying account (rt::alias::deployer).
     let from = super::alias::deployer(info.caller_address.into());
+    // The transaction's account needs no registry call when claims are
+    // ignored (rt::alias::tx_account_alias).
+    if from == info.tx_info.account_contract_address.into() {
+        if let Some(a) = super::alias::tx_account_alias(from) {
+            return a;
+        }
+    }
     super::alias::alias_of_at(from, info.contract_address.into())
 }
 
@@ -239,7 +246,11 @@ pub fn address() -> u256 {
 #[inline(never)]
 pub fn origin() -> u256 {
     let info = get_execution_info();
-    super::alias::alias_of_at(info.tx_info.account_contract_address.into(), info.contract_address.into())
+    let account = info.tx_info.account_contract_address.into();
+    if let Some(a) = super::alias::tx_account_alias(account) {
+        return a;
+    }
+    super::alias::alias_of_at(account, info.contract_address.into())
 }
 
 /// balance(a) / selfbalance(): 0. Native value is not routed yet (HD0111),

@@ -12,7 +12,7 @@ use starknet_types_core::felt::Felt;
 
 /// The typed entry point names of a contract: Solidity signature -> Cairo name.
 pub fn entries(abi: &serde_json::Value) -> Vec<(String, String)> {
-    match hd_lower::typed::generate(abi, "m::C") {
+    match hd_lower::typed::generate(abi, "m::C", 1) {
         Ok(t) => t.entries.into_iter().map(|(name, sig)| (sig, name)).collect(),
         Err(_) => Vec::new(),
     }

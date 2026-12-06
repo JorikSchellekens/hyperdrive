@@ -10,8 +10,9 @@ reset()
 count()
 owner()
 
-# erin is controlled by an Ethereum key and claimed her Ethereum address as
-# alias, so msg.sender is the same 160-bit address on both chains.
+# erin is controlled by an Ethereum key and claimed her Ethereum address in
+# the registry. In the default address mode (hyperdrive.toml [addresses])
+# claims are ignored: msg.sender is her account's low 160 bits on both chains.
 erin: increment()
 erin: reset()                       # not the owner
 

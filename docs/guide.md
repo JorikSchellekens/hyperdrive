@@ -201,7 +201,7 @@ command line.
 
 | EVM | On Starknet with hyperdrive |
 |---|---|
-| 160-bit addresses | Kept. A registry gives every contract its EVM CREATE address as an alias. Accounts with an Ethereum key claim their real address |
+| 160-bit addresses | Kept. A registry gives every contract its EVM CREATE address as an alias. An account is the low 160 bits of its Starknet address; with `ethereum_accounts = true`, accounts with an Ethereum key are seen at the address they claimed ([addresses](#addresses)) |
 | Hard-coded addresses | `[links]` in `hyperdrive.toml`: deploy a translated contract at the alias, or point it at an existing Starknet contract |
 | `msg.value`, balances | The network's value token (ETH or STRK), moved by approve and pull |
 | Storage | One felt per EVM word below 2^251 at a Poseidon-derived key; larger words take two |
@@ -217,6 +217,66 @@ command line.
 
 `hyperdrive build` writes `ASSUMPTIONS.md` next to the class: the mapped
 behaviours and your acknowledgements that the build relies on.
+
+## Addresses
+
+Solidity sees 160-bit addresses; Starknet addresses have 251 bits. The
+`HdRegistry` (one per network) gives every compiled contract a 160-bit
+alias: the address the EVM's CREATE or CREATE2 would give it, so
+`address(this)`, `new` and CREATE2 predictions match Ethereum. Accounts
+are mapped by the `[addresses]` section of `hyperdrive.toml`:
+
+| Setting | msg.sender, tx.origin, address arguments of an account | Cost |
+|---|---|---|
+| default | the low 160 bits of its Starknet address | no registry call for the transaction's account |
+| `ethereum_accounts = true` | the Ethereum address it claimed in the registry, else its low 160 bits | one registry call per lookup |
+
+An account controlled by an Ethereum key can `claim` its Ethereum address
+in the registry (an EIP-191 signature over its Starknet address). With
+`ethereum_accounts = true` the contract sees it there everywhere, so
+allowlists, balances and signatures made on Ethereum keep working for it.
+By default claims are ignored: signatures still recover Ethereum addresses
+(permits and meta-transactions work), but the signer's account is not its
+Ethereum address as `msg.sender`, so tokens held by the Ethereum address
+move only by signature. `hyperdrive check` notes this (HD0104) where a
+contract both recovers signers and reads `msg.sender`.
+
+Contracts on one network built with different settings disagree about a
+claimed account: a default contract sees it at its low 160 bits, an
+`ethereum_accounts` contract at its Ethereum address. Tokens sent to one of
+those addresses are not visible under the other.
+
+In scenarios, `erin` has an Ethereum key and claims her address. By
+default `erin` in arguments is her Ethereum address and `erin: ...` sends
+from her account's low 160 bits; with `ethereum_accounts = true` both are
+her Ethereum address.
+
+## hyperdrive.toml
+
+`hyperdrive.toml` sits at the project root (it is found from the compiled
+file upward) and records the decisions the build relies on. Every section
+is optional.
+
+```toml
+[acknowledge]            # divergent findings you accept, with a reason
+HD0151 = "deadlines are in hours; Starknet block times are fine for that"
+
+[links]                  # hard-coded addresses the code calls
+FEED = { evm = "0x5f4e...8419", translate = "PriceFeed" }          # deploy a compiled contract there
+STRK = { evm = "0x4718...5cd6", native = "0x04718f...", adapter = "IStarkToken" }  # an existing Cairo contract
+
+[addresses]              # how Starknet addresses become 160-bit addresses
+ethereum_accounts = false   # true: accounts are seen at their claimed Ethereum address
+
+[abi]
+typed = true             # typed Starknet entry points next to __evm_call
+
+[storage]
+slots = "auto"           # "keccak": keep solc's keccak256 mapping slots (no Poseidon slots)
+
+[split]
+main = ["transfer(address,uint256)"]   # functions kept in the main class when a contract is split
+```
 
 ## What is proved, tested and trusted
 

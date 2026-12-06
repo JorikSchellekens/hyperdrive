@@ -108,4 +108,53 @@ theorem resolve_unregistered (r : Reg) (x : Nat) (rx : r.byAddr x = 0) (small : 
   unfold resolve aliasOf
   simp [rx, Nat.mod_eq_of_lt small, free]
 
+/-! ## Address modes (hyperdrive.toml `[addresses]`)
+
+A contract built with claims ignored (`ethereum_accounts = false`, mode bit
+ACCOUNTS_LOW160) asks the registry for `contract_alias_of`, which hides
+claimed aliases, and resolves with `resolve_with`, which treats a claimed
+alias as unregistered. `register_with(deployer, mode)` is `register` with
+the alias the mode computes (pinned, or the CREATE address of the deployer
+as the new contract sees it), so `register_ok` covers it.
+
+`cl a` says alias a was claimed by an account (registry `claimed`). -/
+
+/-- rt::alias::alias_of_at: the alias of Starknet address x for a contract
+that ignores claims (`accountsLow`) or honours them. -/
+def aliasWith (r : Reg) (cl : Nat → Bool) (accountsLow : Bool) (x : Nat) : Nat :=
+  if r.byAddr x ≠ 0 ∧ ¬ (accountsLow = true ∧ cl (r.byAddr x) = true) then r.byAddr x
+  else x % LOW
+
+/-- rt::alias::resolve with registry `resolve_with`: the Starknet address
+of alias a (an unregistered alias is taken as the account's own number). -/
+def resolveWith (r : Reg) (cl : Nat → Bool) (accountsLow : Bool) (a : Nat) : Nat :=
+  if r.byAlias (a % LOW) ≠ 0 ∧ ¬ (cl (a % LOW) = true ∧ accountsLow = true) then r.byAlias (a % LOW)
+  else a % LOW
+
+/-- Claims ignored (mode 1): a registered contract resolves back from its
+alias, and an account resolves back from its low 160 bits, whether or not
+it claimed an Ethereum address, provided its number is not the alias of a
+contract (A-ALIAS). -/
+theorem resolve_accounts_mode (r : Reg) (h : Consistent r) (cl : Nat → Bool) (x : Nat) (hx : x ≠ 0) :
+    (r.byAddr x ≠ 0 → cl (r.byAddr x) = false → r.byAddr x < LOW →
+      resolveWith r cl true (aliasWith r cl true x) = x) ∧
+    ((r.byAddr x = 0 ∨ cl (r.byAddr x) = true) → x < LOW → (r.byAlias x = 0 ∨ cl x = true) →
+      resolveWith r cl true (aliasWith r cl true x) = x) := by
+  constructor
+  · intro rx ncl small
+    have back := h x hx rx
+    unfold resolveWith aliasWith
+    simp [rx, ncl, Nat.mod_eq_of_lt small, back, hx]
+  · intro acct small free
+    have al : aliasWith r cl true x = x := by
+      unfold aliasWith
+      rcases acct with a0 | c
+      · simp [a0, Nat.mod_eq_of_lt small]
+      · simp [c, Nat.mod_eq_of_lt small]
+    rw [al]
+    unfold resolveWith
+    rcases free with f | c
+    · simp [Nat.mod_eq_of_lt small, f]
+    · simp [Nat.mod_eq_of_lt small, c]
+
 end Hyperdrive.RegistryProof

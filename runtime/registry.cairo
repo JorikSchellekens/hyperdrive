@@ -34,6 +34,10 @@ pub mod HdRegistry {
         endowment: Map<felt252, u256>,
     }
 
+    /// Address mode bits (rt::alias, hyperdrive.toml `[addresses]`): the
+    /// contract ignores claims and sees every account as its low 160 bits.
+    const ACCOUNTS_LOW160: u8 = 1;
+
     #[constructor]
     fn constructor(ref self: ContractState) {
         // The account that sent the deploying transaction: on a network the
@@ -112,6 +116,12 @@ pub mod HdRegistry {
         }
     }
 
+    fn low160(addr: felt252) -> u256 {
+        let w: u256 = addr.into();
+        w & LOW160
+    }
+
+
     /// Called by a new contract from its constructor: assigns and records the
     /// alias `keccak256(rlp([alias(deployer), nonce(deployer)]))[12..]`.
     /// Value-token call by the registry; fails the transaction if refused.
@@ -133,14 +143,31 @@ pub mod HdRegistry {
     }
 
     /// Returns (alias, value): the value the deployer escrowed, now moved
-    /// to the new contract.
+    /// to the new contract. `register_with(deployer, 0)`: the alias of a
+    /// contract built with `ethereum_accounts = true` and CREATE aliases.
     #[external(v0)]
     fn register(ref self: ContractState, deployer: felt252) -> (u256, u256) {
+        register_impl(ref self, deployer, 0)
+    }
+
+    /// Called by a new contract from its constructor, with its address
+    /// mode (bit ACCOUNTS_LOW160). The alias is a pinned alias if the
+    /// deployer has one, else its CREATE address `keccak256(rlp([d, nonce(deployer)]))[12..]`, where d is the
+    /// deployer as the new contract sees it: its registered alias, but with
+    /// ACCOUNTS_LOW160 a claimed account counts as its low 160 bits. The
+    /// alias is computed here, never chosen by the caller, and must be free.
+    /// The deployer's nonce advances in every mode.
+    #[external(v0)]
+    fn register_with(ref self: ContractState, deployer: felt252, mode: u8) -> (u256, u256) {
+        register_impl(ref self, deployer, mode)
+    }
+
+    fn register_impl(ref self: ContractState, deployer: felt252, mode: u8) -> (u256, u256) {
         let me: felt252 = get_caller_address().into();
         assert(self.by_address.read(me) == 0, 'hd: already registered');
-        let d = alias_or_low(@self, deployer);
+        let reg = self.by_address.read(deployer);
         // Contracts start at nonce 1 (EIP-161), accounts at 0.
-        let base = if self.by_address.read(deployer) != 0 && !self.claimed.read(d) {
+        let base = if reg != 0 && !self.claimed.read(reg) {
             1
         } else {
             0
@@ -157,8 +184,14 @@ pub mod HdRegistry {
             self.pinned.write(deployer, 0);
             pinned
         } else {
+            let d = if mode & ACCOUNTS_LOW160 != 0 {
+                contract_alias_or_low(@self, deployer)
+            } else {
+                alias_or_low(@self, deployer)
+            };
             create_address(d, n)
         };
+        assert(a != 0, 'hd: bad alias');
         assert(self.by_alias.read(a) == 0, 'hd: alias taken');
         self.by_alias.write(a, me);
         self.by_address.write(me, a);
@@ -233,6 +266,35 @@ pub mod HdRegistry {
         self.by_address.read(addr)
     }
 
+    /// Alias of a registered contract (or native link), or 0: unlike
+    /// `alias_of`, 0 also for an account that claimed an Ethereum address.
+    /// Contracts that ignore claims (ACCOUNTS_LOW160) see every account as
+    /// its low 160 bits.
+    #[external(v0)]
+    fn contract_alias_of(self: @ContractState, addr: felt252) -> u256 {
+        let a = self.by_address.read(addr);
+        if a != 0 && self.claimed.read(a) {
+            0
+        } else {
+            a
+        }
+    }
+
+    /// `resolve` for a contract with address mode `mode`: with
+    /// ACCOUNTS_LOW160 a claimed alias counts as unregistered.
+    #[external(v0)]
+    fn resolve_with(self: @ContractState, alias: u256, mode: u8) -> (felt252, bool, felt252) {
+        let mut a = self.by_alias.read(alias);
+        let claimed = a != 0 && self.claimed.read(alias);
+        if claimed && mode & ACCOUNTS_LOW160 != 0 {
+            a = 0;
+        }
+        if a == 0 {
+            return (0, false, 0);
+        }
+        (a, !claimed, self.adapters.read(alias))
+    }
+
     /// Starknet address registered under an alias (0 if none), whether it
     /// is a contract (false for accounts that claimed their alias), and the
     /// adapter class to call it through (0: it speaks `__evm_call`).
@@ -256,8 +318,16 @@ pub mod HdRegistry {
         if r != 0 {
             return r;
         }
-        let w: u256 = addr.into();
-        w & LOW160
+        low160(addr)
+    }
+
+    /// `alias_or_low`, with claimed accounts as their low 160 bits.
+    fn contract_alias_or_low(self: @ContractState, addr: felt252) -> u256 {
+        let r = self.by_address.read(addr);
+        if r != 0 && !self.claimed.read(r) {
+            return r;
+        }
+        low160(addr)
     }
 
     /// The EVM CREATE2 address: keccak256(0xff ++ sender ++ salt ++ inithash)[12..].

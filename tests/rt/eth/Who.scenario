@@ -1,0 +1,23 @@
+# `ethereum_accounts = true`: erin claimed her Ethereum address in the
+# registry, so she is seen at it as msg.sender, tx.origin, typed address
+# argument and value recipient, on both chains. Her deployments are CREATE
+# addresses from her Ethereum address.
+deploy Who() as who
+seen(bob)
+erin: seen(erin)
+seen(who)
+note(erin, "hello")
+erin: note(bob, "hi")
+viaChild()
+erin: viaChild()
+pay{value: 1 gwei}(erin)                 # reaches erin's account
+pay{value: 2 gwei}(dave)
+isContract(who)
+isContract(erin)
+hits(erin)
+from erin
+deploy Who() as who2
+deployer()
+seen(alice)
+from alice
+who2.child()

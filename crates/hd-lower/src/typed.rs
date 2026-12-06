@@ -125,8 +125,11 @@ impl Ty {
         true
     }
 
-    /// The codec's type descriptor (rt::abi, "the codec").
-    fn desc(&self, d: &mut Vec<String>) {
+    /// The codec's type descriptor (rt::abi, "the codec"). An address is
+    /// `[3]` for address mode 0 and `[8 + mode]` otherwise (`addr`, the
+    /// contract's mode: hd_check::config::Addresses::mode), so the shared
+    /// codec maps address arguments as the contract would.
+    fn desc(&self, d: &mut Vec<String>, addr: u8) {
         let mut put = |v: usize| d.push(v.to_string());
         match self {
             Ty::Uint(n) => {
@@ -138,7 +141,7 @@ impl Ty {
                 put(*n as usize / 8)
             }
             Ty::Bool => put(2),
-            Ty::Address => put(3),
+            Ty::Address => put(if addr == 0 { 3 } else { 8 + addr as usize }),
             Ty::FixedBytes(n) => {
                 put(4);
                 put(*n as usize)
@@ -146,18 +149,18 @@ impl Ty {
             Ty::Bytes | Ty::String => put(5),
             Ty::Array(t) => {
                 put(6);
-                t.desc(d)
+                t.desc(d, addr)
             }
             Ty::FixedArray(t, k) => {
                 put(7);
                 put(*k);
-                t.desc(d)
+                t.desc(d, addr)
             }
             Ty::Struct(_, fs) => {
                 put(8);
                 put(fs.len());
                 for (_, f) in fs {
-                    f.desc(d);
+                    f.desc(d, addr);
                 }
             }
         }
@@ -417,7 +420,7 @@ fn signature(name: &str, inputs: &Value) -> String {
 
 /// Generate the typed entry points of a contract from its solc ABI.
 /// `module` is the Cairo path of the contract module (for ABI type names).
-pub fn generate(abi: &Value, module: &str) -> Result<Typed> {
+pub fn generate(abi: &Value, module: &str, addr: u8) -> Result<Typed> {
     let mut parser = Parser { structs: BTreeMap::new(), names: BTreeMap::new() };
     let items = abi.as_array().map(Vec::as_slice).unwrap_or_default();
     let mut out = Typed::default();
@@ -451,7 +454,7 @@ pub fn generate(abi: &Value, module: &str) -> Result<Typed> {
         used.insert(name.clone());
         let view = matches!(f["stateMutability"].as_str(), Some("view" | "pure"));
         let sel = u32::from_be_bytes(keccak256(sig.as_bytes())[..4].try_into().unwrap());
-        let mut f = function(&name, &sig, sel, view, &inputs, &outputs);
+        let mut f = function(&name, &sig, sel, view, &inputs, &outputs, addr);
         let mut defs = Vec::new();
         let ins: Vec<Value> = inputs
             .iter()
@@ -477,7 +480,7 @@ pub fn generate(abi: &Value, module: &str) -> Result<Typed> {
     // Constructor.
     let ctor_inputs = items.iter().find(|i| i["type"] == "constructor").map(|c| c["inputs"].clone()).unwrap_or(json!([]));
     let inputs = parser.params(&ctor_inputs).map_err(|e| anyhow::anyhow!("constructor: {e}; set [abi] typed = false in hyperdrive.toml"))?;
-    out.ctor = ctor(&inputs);
+    out.ctor = ctor(&inputs, addr);
     let mut abi_inputs = vec![json!({"name": "registry", "type": "core::starknet::contract_address::ContractAddress"})];
     let mut defs = Vec::new();
     for p in &inputs {
@@ -578,10 +581,10 @@ pub fn legacy_ctor_abi() -> Vec<Value> {
 /// The packed descriptor of a parameter tuple (rt::abi, "the shared codec
 /// class"), as a Cairo span expression: the value count and the values in
 /// LEB128, 31 bytes per felt, byte i of a felt at bits 8i.
-fn tuple_desc(ps: &[Param]) -> String {
+fn tuple_desc(ps: &[Param], addr: u8) -> String {
     let mut d = vec!["8".to_string(), ps.len().to_string()];
     for p in ps {
-        p.ty.desc(&mut d);
+        p.ty.desc(&mut d, addr);
     }
     let mut bytes = Vec::new();
     let mut leb = |mut v: u64| loop {
@@ -640,7 +643,7 @@ fn fast_desc(ps: &[Param]) -> Option<(u128, u128)> {
     Some((ops.iter().rev().fold(0u128, |acc, &o| (acc << 4) | o as u128), words + (felts << 32)))
 }
 
-fn function(name: &str, sig: &str, sel: u32, view: bool, inputs: &[Param], outputs: &[Param]) -> TypedFn {
+fn function(name: &str, sig: &str, sel: u32, view: bool, inputs: &[Param], outputs: &[Param], addr: u8) -> TypedFn {
     let selfp = if view { "self: @ContractState" } else { "ref self: ContractState" };
     let (body, fast) = match (fast_desc(inputs), fast_desc(outputs)) {
         // Static: encoded, run and decoded in this class (`__hd_fast`).
@@ -651,7 +654,7 @@ fn function(name: &str, sig: &str, sel: u32, view: bool, inputs: &[Param], outpu
             (format!("__hd_fast({head:#x}, {i:#x}, {o:#x}, {view}, args)"), true)
         }
         // Dynamic: the codec in HdAbi.
-        _ => (format!("rt::abi::typed(__hd_abi_class(), {sel:#x}, {view}, {}, {}, args)", tuple_desc(inputs), tuple_desc(outputs)), false),
+        _ => (format!("rt::abi::typed(__hd_abi_class(), {sel:#x}, {view}, {}, {}, args)", tuple_desc(inputs, addr), tuple_desc(outputs, addr)), false),
     };
     let external = format!(
         "    /// Solidity `{sig}` (selector {sel:#010x}); typed in the class ABI.\n    #[external(v0)]\n    fn {name}({selfp}, args: rt::abi::Rest) -> rt::abi::Rest {{\n        {body}\n    }}\n\n"
@@ -659,11 +662,11 @@ fn function(name: &str, sig: &str, sel: u32, view: bool, inputs: &[Param], outpu
     TypedFn { name: name.to_string(), sel, fast, external, abi: Vec::new() }
 }
 
-fn ctor(inputs: &[Param]) -> String {
+fn ctor(inputs: &[Param], addr: u8) -> String {
     let mut s = String::new();
     let _ = writeln!(s, "                let registry = *__d.pop_front().expect('hd: missing registry');");
     let _ = writeln!(s, "                let __value = rt::alias::init(registry, rt::alias::deployer(starknet::get_caller_address().into()));");
-    let _ = writeln!(s, "                start_constructor(__value, rt::abi::typed_ctor(__hd_abi_class(), {}, __d));", tuple_desc(inputs));
+    let _ = writeln!(s, "                start_constructor(__value, rt::abi::typed_ctor(__hd_abi_class(), {}, __d));", tuple_desc(inputs, addr));
     s
 }
 
@@ -690,7 +693,7 @@ mod tests {
              "inputs": [{"name": "from", "type": "address"}, {"name": "to", "type": "address"}, {"name": "id", "type": "uint256"}, {"name": "data", "type": "bytes"}], "outputs": []},
             {"type": "function", "name": "type", "stateMutability": "view", "inputs": [], "outputs": [{"name": "", "type": "uint8"}]},
         ]);
-        let t = generate(&abi, "m::C").unwrap();
+        let t = generate(&abi, "m::C", 1).unwrap();
         let names: Vec<&str> = t.entries.iter().map(|(n, _)| n.as_str()).collect();
         assert_eq!(names, ["safe_transfer_from_address_address_uint256", "safe_transfer_from_address_address_uint256_bytes", "type_"]);
     }
@@ -699,7 +702,7 @@ mod tests {
     fn unsupported_types_are_skipped() {
         let abi = json!([{"type": "function", "name": "f", "stateMutability": "view",
             "inputs": [{"name": "g", "type": "function"}], "outputs": []}]);
-        let t = generate(&abi, "m::C").unwrap();
+        let t = generate(&abi, "m::C", 1).unwrap();
         assert!(t.entries.is_empty());
         assert_eq!(t.skipped[0].signature, "f(function)");
     }

@@ -95,6 +95,15 @@ pub fn check(object: &Object, config: &Config) -> Report {
         cx.object(rt, Phase::Runtime);
     }
 
+    // Address mode notes (hyperdrive.toml `[addresses]`).
+    if !config.addresses.ethereum_accounts && cx.reads_sender {
+        for (loc, phase, function) in std::mem::take(&mut cx.ecrecovers) {
+            cx.phase = Some(phase);
+            cx.function = function;
+            cx.report(codes::CLAIMS_OFF, loc);
+        }
+    }
+
     // The same Solidity construct often appears in both objects: report once.
     let mut seen = HashSet::new();
     let mut findings: Vec<Finding> = cx
@@ -157,6 +166,10 @@ struct Cx {
     function: Option<String>,
     /// Yul functions of the current object whose every path reverts.
     reverting: HashSet<String>,
+    /// The contract reads msg.sender or tx.origin.
+    reads_sender: bool,
+    /// ecrecover calls (precompile 0x01).
+    ecrecovers: Vec<(Loc, Phase, Option<String>)>,
 }
 
 impl Cx {
@@ -257,9 +270,15 @@ impl Cx {
         }
         use codes::*;
         match n {
-            "caller" => self.report(CALLER, loc),
+            "caller" => {
+                self.reads_sender = true;
+                self.report(CALLER, loc)
+            }
             "address" => self.report(SELF_ADDRESS, loc),
-            "origin" => self.report(ORIGIN, loc),
+            "origin" => {
+                self.reads_sender = true;
+                self.report(ORIGIN, loc)
+            }
             "callvalue" if ctx.nonpayable_guard => self.op_exact(),
             "callvalue" => self.report(VALUE, loc),
             "balance" | "selfbalance" => self.report(BALANCE, loc),
@@ -284,7 +303,12 @@ impl Cx {
             "blockhash" => self.report(BLOCKHASH, loc),
             "coinbase" | "gaslimit" | "basefee" | "gasprice" | "blobbasefee" | "blobhash" => self.report(BLOCK_MISC, loc),
             "prevrandao" | "difficulty" => self.report(RANDOMNESS, loc),
-            "call" | "staticcall" if is_precompile(args.get(1), SUPPORTED_PRECOMPILES) => self.op_exact(),
+            "call" | "staticcall" if is_precompile(args.get(1), SUPPORTED_PRECOMPILES) => {
+                if is_precompile(args.get(1), &[1]) {
+                    self.ecrecovers.push((loc, self.phase.unwrap(), self.function.clone()));
+                }
+                self.op_exact()
+            }
             "call" | "staticcall" => {
                 self.report(CALL, loc);
                 if !ctx.result_forwarded {
