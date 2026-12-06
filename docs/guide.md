@@ -72,8 +72,10 @@ Build the deployable class (Sierra and CASM in `out/Counter/`):
 hyperdrive build src/Counter.sol
 ```
 
-Deploying to a network: `hyperdrive deploy` is in progress. Until it
-lands, declare and deploy `out/Counter/` with your usual Starknet tooling.
+Deploying to a network: `hyperdrive deploy src/Counter.sol --network
+sepolia --account <sncast account> --args 5` declares what the network
+lacks and deploys; `--dry-run` prints the fee estimates and sends nothing.
+See [Deploying](#deploying).
 
 In an existing Foundry project, run `hyperdrive init` in its root. It adds
 `hyperdrive.toml` and keeps `foundry.toml`, `src/`, `test/`, `lib/` and the
@@ -197,6 +199,38 @@ roll 5000                                     # set the block number on both cha
 Accounts `alice`, `bob`, `carol`, `dave` and `erin` each start with 100
 ether. `hyperdrive run` and `hyperdrive diff` take the same steps on the
 command line.
+
+## Deploying
+
+```sh
+# once: a network and an account (sncast's accounts file, or --keystore)
+cat >> ~/.hyperdrive/networks.toml <<'TOML'
+[networks.sepolia]
+rpc = "https://starknet-sepolia.drpc.org"
+TOML
+
+hyperdrive deploy src/Counter.sol --network sepolia --account me --args 5 --dry-run
+hyperdrive deploy src/Counter.sol --network sepolia --account me --args 5
+hyperdrive call src/Counter.sol "count()" --network sepolia
+hyperdrive invoke src/Counter.sol "add(10)" --network sepolia --account me
+```
+
+The first deploy on a network also deploys the alias registry (HdRegistry)
+and declares the shared classes (precompiles, the typed ABI codec); later
+deploys reuse them, and networks.toml records where they are. Each deploy is
+recorded in `out/<Name>/deployments.json`, which `call` and `invoke` read.
+`--network devnet` talks to a local `starknet-devnet --seed 0`, with
+`--account devnet`.
+
+Fees: declaring a class costs STRK in proportion to its size, about 0.72
+to 0.88 STRK per 1,000 CASM felts on Sepolia and mainnet
+([costs](costs.md#declaring-classes)); run `--dry-run` first. Calls cost
+far less (a PEPE transfer: 0.028 STRK).
+
+Public RPC endpoints balance requests over nodes that can lag one another
+by a block; `deploy` and `invoke` wait for each transaction to settle and
+resend on a stale nonce. An RPC without `starknet_simulateTransactions`
+still works: `invoke` checks for a revert with a fee estimate instead.
 
 ## From the EVM to Starknet
 
@@ -333,7 +367,9 @@ listed in its certificate.
   wallets, which have code on Ethereum (HD0143).
 - `block.number` follows Starknet's block cadence (HD0151).
 - Cost: compiled contracts cost more than hand-written Cairo. An ERC20
-  transfer costs about 4.6 times a native Cairo transfer ([costs](costs.md)).
+  transfer costs 1,009k L2 gas raw, about 1.9 times a native Cairo transfer
+  (528k), and declaring a class costs STRK in proportion to its size
+  ([costs](costs.md)).
 - Foundry tests: the cheatcodes listed above. No invariant tests, no
   `vm.etch`, `vm.mockCall`, `vm.recordLogs`, `vm.snapshot`, forking or
   `vm.ffi`. Fuzzing is random with edge values, without forge's
@@ -358,6 +394,9 @@ Every subcommand has `--help` with examples.
 | `hyperdrive diff <file.sol> <calls...>` | The same, also on the EVM, compared call by call |
 | `hyperdrive test [paths]` | Foundry tests and scenarios on Cairo |
 | `hyperdrive bench [paths]` | L2 gas per call, class sizes, native baselines |
+| `hyperdrive deploy <file.sol>` | Declare what the network lacks and deploy; `--dry-run` estimates fees |
+| `hyperdrive call <file.sol> <call>` | Call a view on the deployed contract |
+| `hyperdrive invoke <file.sol> <call>` | Send a transaction to it: simulated first, events and reverts decoded |
 | `hyperdrive prove [file.sol]` | Check the Lean proof; write a contract's certificate |
 | `hyperdrive verify <eth address>` | Rebuild a Sourcify-verified contract; with `--starknet`, compare with a deployment; `--attest` records it |
 | `hyperdrive attestations show <address>` | Attestations of an Ethereum or Starknet address on a network |

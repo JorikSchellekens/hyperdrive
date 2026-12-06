@@ -305,6 +305,8 @@ class Site:
         counts = {k: sum(1 for c in cs if c.get("status") == k) for k in STATUSES}
         fits = sum(1 for c in cs if c.get("fits"))
         attested = sum(1 for d in self.contracts.values() if d and d.get("attestations"))
+        # Deployed means running on the network, attested or not.
+        deployed = sum(1 for c in cs if (c.get("starknet") or {}).get("address"))
         net = self.network(self.index.get("network"))["name"]
         preview = cs[:6]
         body = f"""
@@ -316,7 +318,7 @@ class Site:
 <div class="stats" aria-label="Registry status">
 <div><b>{len(cs)}</b><span>contracts</span></div>
 <div><b>{fits}</b><span>build and fit Starknet</span></div>
-<div><b>{counts["deployed"]}</b><span>deployed</span></div>
+<div><b>{deployed}</b><span>deployed</span></div>
 <div><b>{attested}</b><span>attested on chain</span></div>
 </div>
 </div></section>
@@ -753,7 +755,7 @@ class Site:
              "hyperdrive bench"),
             ("Deploy", "Declare and deploy. <code>--dry-run</code> estimates fees first.",
              "hyperdrive deploy src/MyContract.sol --network sepolia --account myaccount"),
-            ("Get it verified", "Link the deployment to the Ethereum contract so users can check it is the same code. <code>verify</code> is in progress (milestone M12).",
+            ("Get it verified", "Link the deployment to the Ethereum contract so users can check it is the same code. Anyone can rebuild it and compare class hashes with <code>hyperdrive verify</code>, then record the result on chain.",
              "hyperdrive verify <ethereum address> --starknet <starknet address> --network sepolia"),
         ]
         lis = "".join(f'<li><h3>{t}</h3><p>{d}</p>{cmd(c)}</li>' for t, d, c in steps)

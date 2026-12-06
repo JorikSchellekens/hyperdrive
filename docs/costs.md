@@ -40,8 +40,10 @@ Native Cairo baselines on the same runner:
 | native ERC20 `balance_of` | 361 | 188k |
 | native ERC20 `transfer` (no event) | 542 | 528k |
 
-A compiled ERC20 transfer costs 2,445k L2 gas, 4.6 times the native
-transfer (528k). About half of it is Starknet OS work for syscalls (storage
+At 56db701 a compiled ERC20 transfer cost 2,445k L2 gas, 4.6 times the
+native transfer (528k). Since then (M10, M11b) it is 1,009k raw and 1,254k
+typed with the default address mode (SPEC.md M11b, `hyperdrive bench`),
+about 1.9 times native. About half of it is Starknet OS work for syscalls (storage
 reads and writes, the event, the alias registry lookup of `msg.sender`).
 
 Class sizes: Token is split into three classes (55,767, 34,015 and 49,291
@@ -96,3 +98,23 @@ as upper bounds):
 | `hyperdrive doctor` on a fresh machine (solc and corelib, 31 MB) | 9.1 s |
 | `examples/test/Token.t.sol`: solc, lowering, Cairo compile | 50.5 s |
 | `test/Counter.t.sol` from `hyperdrive init` | 51.6 s |
+
+## Declaring classes
+
+Declaring a class is a one-time cost per network, and it grows with the
+class. Measured on Starknet Sepolia on 2026-12-06 (actual fees from the
+receipts; the L2 gas price was 12.9 gfri, mainnet's 13.0 gfri the same day):
+
+| Class | CASM felts | Sierra felts | Declare fee |
+|---|---:|---:|---:|
+| HdAbi | 16,387 | 6,856 | 12.4 STRK |
+| Counter | 20,671 | 9,385 | 16.1 STRK |
+| PepeToken | 62,318 | 40,318 | 55.0 STRK |
+| HdPrecompilesBls | 71,526 | 25,291 | 51.7 STRK |
+
+That is 0.72 to 0.88 STRK per 1,000 CASM felts. A split contract pays it
+for each of its classes (Uniswap v4 PoolManager, 4 classes: 225.6 STRK
+estimated by `hdreg deploy --dry-run`). The shared classes (HdRegistry,
+the precompiles, HdAbi) are declared once per network. Deploying an
+instance of a declared class and calling it cost far less: deploying PEPE
+cost 0.28 STRK, a PEPE transfer 0.028 STRK.
