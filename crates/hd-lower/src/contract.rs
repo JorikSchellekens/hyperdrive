@@ -354,6 +354,11 @@ fn indent(s: &str) -> String {
     s.lines().map(|l| if l.is_empty() { "\n".to_string() } else { format!("    {l}\n") }).collect()
 }
 
+/// Block n's hash on the local runner's chains: (n + 1) times this, on both
+/// the Starknet side (the harness sets it for get_block_hash_syscall) and
+/// revm (hd_evm::test_block_hash), so `diff` compares blockhash results.
+pub const TEST_BLOCK_HASH_FACTOR: u128 = 0x9e3779b97f4a7c15f39cc0605cedc835;
+
 /// Test harness contract used by the local runner: deploys contracts and
 /// calls them as a given account, with chosen block context.
 fn harness(contracts: &[Lowered]) -> String {
@@ -374,6 +379,16 @@ fn harness(contracts: &[Lowered]) -> String {
             contract_ident(&c.name)
         );
     }
+    // blockhash (HD0153): the runner's chain has block hashes only when a
+    // contract reads them, so other runs pay no steps for them.
+    let hashes = if contracts.iter().any(|c| c.source.contains("rt::env::blockhash(")) {
+        format!(
+            "        let mut n = if number > 256 {{ number - 256 }} else {{ 0 }};\n        while n + crate::rt::env::BLOCKHASH_LAG <= number {{\n            let nf: felt252 = n.into();\n            let h = (nf + 1) * {:#x};\n            testing::set_block_hash(n, h);\n            n += 1;\n        }}\n",
+            TEST_BLOCK_HASH_FACTOR
+        )
+    } else {
+        String::new()
+    };
     format!(
         r#"//! Local execution harness (not deployed).
 
@@ -409,7 +424,7 @@ pub mod Harness {{
         testing::set_account_contract_address(deployer.try_into().unwrap());
         testing::set_block_timestamp(timestamp);
         testing::set_block_number(number);
-        testing::set_chain_id('SN_LOCAL');
+{hashes}        testing::set_chain_id('SN_LOCAL');
         match deploy_syscall(class_hash.try_into().unwrap(), salt, args, false) {{
             Ok((addr, _)) => array![0, addr.into()].span(),
             Err(data) => {{
@@ -430,7 +445,7 @@ pub mod Harness {{
         testing::set_account_contract_address(caller.try_into().unwrap());
         testing::set_block_timestamp(timestamp);
         testing::set_block_number(number);
-        testing::set_chain_id('SN_LOCAL');
+{hashes}        testing::set_chain_id('SN_LOCAL');
         testing::set_transaction_hash(tx_hash);
         match call_contract_syscall(to.try_into().unwrap(), selector, calldata) {{
             Ok(ret) => {{
@@ -456,7 +471,7 @@ pub mod Harness {{
         testing::set_account_contract_address(caller.try_into().unwrap());
         testing::set_block_timestamp(timestamp);
         testing::set_block_number(number);
-        testing::set_chain_id('SN_LOCAL');
+{hashes}        testing::set_chain_id('SN_LOCAL');
         testing::set_transaction_hash(tx_hash);
     }}
 

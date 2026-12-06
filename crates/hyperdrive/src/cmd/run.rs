@@ -103,6 +103,8 @@ pub enum Step {
     /// permit signed with the account's Ethereum key, submitted by the
     /// current sender.
     Permit { signer: String, target: Option<String>, args: String },
+    /// `roll <n>`: the following calls run in block n on both engines.
+    Roll(u64),
 }
 
 fn is_ident(s: &str) -> bool {
@@ -136,6 +138,10 @@ pub fn parse_step(line: &str) -> Result<Step> {
             }
         }
         return Ok(Step::Deploy { contract: None, args: body.to_string(), name, at });
+    }
+    if let Some(n) = line.strip_prefix("roll ") {
+        let n = n.trim().parse().map_err(|_| anyhow!("`roll <block number>`: `{}` is not a block number", n.trim()))?;
+        return Ok(Step::Roll(n));
     }
     if let Some(who) = line.strip_prefix("from ") {
         return Ok(Step::From(who.trim().to_string()));
@@ -1045,6 +1051,12 @@ pub fn execute(file: &Path, opts: &Options, args: &RunArgs) -> Result<Stats> {
             }
             Step::Call { from, target, text } => eng.call(from.as_deref(), target.as_deref(), &text)?,
             Step::Permit { signer, target, args } => eng.permit(&signer, target.as_deref(), &args)?,
+            Step::Roll(n) => {
+                eng.chain.number = n;
+                if let Some(e) = eng.evm.as_mut() {
+                    e.number = n;
+                }
+            }
         }
     }
     eng.compare_storage()?;
@@ -1098,6 +1110,8 @@ mod tests {
             Step::Deploy { contract: Some("PriceFeed".into()), args: "5".into(), name: Some("feed".into()), at: Some("FEED".into()) }
         );
         assert_eq!(parse_step("from bob").unwrap(), Step::From("bob".into()));
+        assert_eq!(parse_step("roll 300").unwrap(), Step::Roll(300));
+        assert!(parse_step("roll x").is_err());
         assert_eq!(
             parse_step("bob: token.transfer(vault, 5)").unwrap(),
             Step::Call { from: Some("bob".into()), target: Some("token".into()), text: "transfer(vault, 5)".into() }

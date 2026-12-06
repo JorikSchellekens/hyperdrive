@@ -327,6 +327,35 @@ pub fn coinbase() -> u256 {
     s.into()
 }
 
+/// Blocks behind the current one before Starknet's get_block_hash_syscall
+/// serves a block's hash.
+pub const BLOCKHASH_LAG: u64 = 10;
+
+/// blockhash(n) (HD0153). Spec, the EVM's BLOCKHASH: with c the current
+/// block number, the hash of block n when c - 256 <= n < c, else 0.
+/// Starknet: the block hash is a felt (returned as its word); blocks
+/// c - 9 .. c - 1 are not served by get_block_hash_syscall yet and give 0
+/// (the divergence HD0153 names); n outside the EVM's window gives 0 as on
+/// the EVM, without a syscall.
+#[inline(never)]
+pub fn blockhash(n: u256) -> u256 {
+    let c: u64 = get_execution_info().block_info.block_number;
+    let c256: u256 = c.into();
+    if n >= c256 {
+        return 0;
+    }
+    let back = c256 - n;
+    if back > 256 || back < BLOCKHASH_LAG.into() {
+        return 0;
+    }
+    // n < c < 2^64.
+    let n64: u64 = n.try_into().unwrap();
+    match starknet::syscalls::get_block_hash_syscall(n64) {
+        Ok(h) => h.into(),
+        Err(_) => 0,
+    }
+}
+
 /// gas(): a fixed large value; Starknet gas is not EVM gas (HD0150).
 #[inline(never)]
 pub fn gas() -> u256 {

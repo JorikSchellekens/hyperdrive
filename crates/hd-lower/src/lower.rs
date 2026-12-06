@@ -688,6 +688,8 @@ impl<'a> Lowerer<'a> {
             "address" | "origin" | "timestamp" | "number" | "chainid" | "coinbase" | "gas" => {
                 env(n, 0)
             }
+            // HD0153: Starknet serves block hashes from 10 blocks back.
+            "blockhash" => env(n, 1),
             "gaslimit" | "basefee" | "gasprice" | "blobbasefee" => "rt::env::zero()".into(),
             "blobhash" => {
                 self.line(&format!("let _ = {};", a(0)));

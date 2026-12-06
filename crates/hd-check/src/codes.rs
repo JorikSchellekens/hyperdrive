@@ -199,8 +199,11 @@ codes! {
     BLOCKHASH = "HD0153", Divergent,
         "blockhash uses Starknet block hashes, unavailable for the last 10 blocks",
         "acknowledge, or avoid blockhash",
-        "blockhash(n) uses get_block_hash_syscall, which only serves blocks at least 10 behind \
-         the current one; more recent blocks return 0.";
+        "blockhash(n) is the Starknet block hash (a felt) from get_block_hash_syscall. As on \
+         the EVM, it is 0 unless current - 256 <= n < current. Starknet serves only blocks at \
+         least 10 behind the current one, so blockhash(current - 1) .. blockhash(current - 9) \
+         are 0 on Starknet where the EVM has a hash; blockhash(block.number - 1) is always 0. \
+         Block numbers also follow Starknet's cadence (HD0151).";
     BLOCK_MISC = "HD0154", Divergent,
         "fee and coinbase values have no Starknet equivalent",
         "acknowledge; these return fixed values",

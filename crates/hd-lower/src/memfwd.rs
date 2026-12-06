@@ -100,7 +100,7 @@ fn no_mem_write(name: &str) -> bool {
             | "clz" | "keccak256" | "pop" | "mload" | "msize" | "sload" | "sstore" | "tload" | "tstore"
             | "calldataload" | "calldatasize" | "returndatasize" | "codesize" | "callvalue" | "caller" | "address"
             | "origin" | "timestamp" | "number" | "chainid" | "coinbase" | "gas" | "gaslimit" | "basefee"
-            | "gasprice" | "blobbasefee" | "blobhash" | "selfbalance" | "balance" | "extcodesize" | "log0" | "log1"
+            | "gasprice" | "blobbasefee" | "blobhash" | "blockhash" | "selfbalance" | "balance" | "extcodesize" | "log0" | "log1"
             | "log2" | "log3" | "log4" | "return" | "revert" | "stop" | "invalid" | "selfdestruct" | "memoryguard"
             | "datasize" | "dataoffset" | "loadimmutable" | "setimmutable" | "linkersymbol" | "create" | "create2"
     ) || matches!(name, crate::slots::SLOT_HASH | crate::slots::SLOT_HASH_WORDS | crate::slots::SLOT_HASH_WORD)

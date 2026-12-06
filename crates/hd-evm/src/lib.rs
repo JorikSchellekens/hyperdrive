@@ -100,6 +100,13 @@ pub fn address(v: u128) -> Address {
     Address::from(b)
 }
 
+/// Block n's hash on the local chains: (n + 1) * 0x9e3779b97f4a7c15f39cc0605cedc835
+/// (below 2^192, so also a felt). The Starknet harness sets the same values
+/// (hd_lower::contract::TEST_BLOCK_HASH_FACTOR).
+pub fn test_block_hash(n: u64) -> [u8; 32] {
+    (U256::from(n) + U256::from(1)).wrapping_mul(U256::from(0x9e3779b97f4a7c15f39cc0605cedc835u128)).to_be_bytes()
+}
+
 impl Evm {
     pub fn new() -> Self {
         let ctx = Context::mainnet().with_db(CacheDB::<EmptyDB>::default()).modify_cfg_chained(|c: &mut CfgEnv| {
@@ -121,6 +128,12 @@ impl Evm {
         block.timestamp = U256::from(t);
         block.number = U256::from(n);
         block.basefee = 0;
+        // BLOCKHASH sees the hashes the local Starknet runner gives
+        // get_block_hash_syscall (hd_lower's TEST_BLOCK_HASH_FACTOR).
+        let hashes = &mut self.evm.ctx.journaled_state.database.cache.block_hashes;
+        for b in n.saturating_sub(256)..n {
+            hashes.entry(U256::from(b)).or_insert_with(|| test_block_hash(b).into());
+        }
     }
 
     fn transact(&mut self, caller: Address, kind: TxKind, data: Vec<u8>) -> Result<ExecutionResult> {

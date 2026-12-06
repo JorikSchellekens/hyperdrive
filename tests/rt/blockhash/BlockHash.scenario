@@ -1,0 +1,18 @@
+# blockhash on both engines. The runner's chains give block n the same
+# hash on Starknet (get_block_hash_syscall) and revm. Blocks 1 to 9 back
+# are the documented divergence (HD0153: 0 on Starknet) and are not called.
+deploy
+roll 300
+hashOf(290)              # 10 back: the newest block Starknet serves
+hashOf(200)
+hashOf(44)               # 256 back: the oldest block in the EVM's window
+hashOf(43)               # 257 back: 0 on both
+hashOf(300)              # the current block: 0
+hashOf(301)              # a future block: 0
+hashOf(115792089237316195423570985008687907853269984665640564039457584007913129639935)
+recent()
+record(100)
+roll 5000
+hashOf(4990)
+hashOf(4743)             # 257 back
+record(4744)         # 256 back
