@@ -382,10 +382,11 @@ class Site:
             "hyperdrive test examples",
             "hyperdrive build examples/Token.sol",
         ])
-        bench = [("ERC20 <code>transfer</code>", "1.20M", "0.58M", False), ("ERC20 <code>approve</code>", "0.73M", "0.33M", False),
-                 ("ERC20 <code>balanceOf</code>", "0.32M", "0.19M", False), ("ERC721 <code>transferFrom</code>", "1.86M", "1.98M", True)]
+        bench = [("ERC20 <code>transfer</code>", "1.01M", "0.76M", "0.58M", False), ("ERC20 <code>approve</code>", "0.84M", "0.60M", "0.33M", False),
+                 ("ERC20 <code>balanceOf</code>", "0.59M", "0.35M", "0.19M", False), ("ERC721 <code>transferFrom</code>", "2.13M", "1.67M", "1.98M", True),
+                 ("ERC721 <code>safeTransferFrom</code>", "2.28M", "1.82M", "1.84M", True)]
         bench_rows = "".join(
-            f'<tr{" class=win" if w else ""}><td>{c}</td><td class="num">{h}</td><td class="num">{n}</td></tr>' for c, h, n, w in bench)
+            f'<tr{" class=win" if w else ""}><td>{c}</td><td class="num">{t}</td><td class="num">{r}</td><td class="num">{n}</td></tr>' for c, t, r, n, w in bench)
         body = f"""
 <section class="hero"><div class="wrap">
 <div class="eyebrow"><span class="dot"></span>Solidity to Cairo compiler, MIT or Apache-2.0</div>
@@ -403,9 +404,9 @@ class Site:
 </div>
 <div><p class="kicker">Benchmarks</p><h2>L2 gas per call</h2>
 <p class="muted"><code>hyperdrive bench</code>, Starknet v0.14.5 pricing, excluding account validation. Native: OpenZeppelin Contracts for Cairo 4.0.1.</p>
-<div class="table bench"><table><thead><tr><th scope="col">Call</th><th scope="col" class="num">hyperdrive</th><th scope="col" class="num">Native Cairo</th></tr></thead>
+<div class="table bench"><table><thead><tr><th scope="col">Call</th><th scope="col" class="num">Typed</th><th scope="col" class="num">Raw</th><th scope="col" class="num">Native</th></tr></thead>
 <tbody>{bench_rows}</tbody></table></div>
-<p class="faint" style="font-size:13px;margin-top:12px">ERC721 <code>transferFrom</code> compiled from Solidity costs less than the native Cairo implementation. <a href="{DOCS}/costs.md">Where the gas goes</a>.</p>
+<p class="faint" style="font-size:13px;margin-top:12px">Through the raw <code>__evm_call</code> entry point, ERC721 transfers compiled from Solidity cost less than native Cairo. Typed entry points (what starknet.js calls) add ABI re-encoding. <a href="{DOCS}/costs.md">Where the gas goes</a>.</p>
 </div>
 </div></section>
 

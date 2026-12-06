@@ -47,3 +47,20 @@ The CLI embeds `runtime/` at build time: rebuild after editing it.
 - The affected scenarios pass, and the full suite before a merge.
 - `hyperdrive prove` passes if `runtime/`, `crates/hd-lower` or `proofs/` changed.
 - `SPEC.md` is updated if a design decision or milestone changed.
+
+## Copy and docs style
+
+Applies to the README, docs/, the registry site and announcement text.
+
+- Write like a compiler engineer, not a product marketer.
+- No "Not X, not Y" contrasts ("Not a port, not a rewrite", "Nothing is
+  silently different").
+- No rhetorical question headings ("Bringing a protocol to Starknet?") and
+  no abstract headings ("The promise", "Proved where it matters"). Use
+  literal nouns: Verification, Benchmarks, Diagnostics, CLI, Trust model.
+- State the pitch (same code, differences listed, checked against revm,
+  proved in Lean) once per page at most.
+- Lead with measured numbers (gas, pass rates, felt limits) and exact
+  commands. Name the tools: revm, Lean 4, Sourcify.
+- Never show a 0 metric in a hero section; hide a counter until it is
+  above 0.
