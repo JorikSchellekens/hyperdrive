@@ -9,6 +9,11 @@
 </p>
 
 <p align="center">
+  <a href="https://hyperdrive.mempoolsurfer.com"><b>Registry and explorer: hyperdrive.mempoolsurfer.com</b></a>
+  : Starknet builds of popular Ethereum contracts, each checked and live on Starknet Sepolia.
+</p>
+
+<p align="center">
   <a href="LICENSE-MIT"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-0C0C4F" alt="license"></a>
   <img src="https://img.shields.io/badge/solc-0.8.38-EC796B" alt="solc">
   <img src="https://img.shields.io/badge/Cairo-2.22-0C0C4F" alt="Cairo">
