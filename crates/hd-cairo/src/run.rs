@@ -555,6 +555,27 @@ impl Chain {
         Ok(CallResult { outcome, events, steps: usage.steps, mod_ops: usage.mod_ops, usage })
     }
 
+    /// Call entry point `entry` on `to` as `caller` with Serde calldata `args`
+    /// (a typed entry point, as a wallet would), counted as a transaction
+    /// like [`Chain::call`]. The outcome's success data is the returned
+    /// felts, each as 32 big-endian bytes; a revert is classified like
+    /// `__evm_call`'s.
+    pub fn call_entry(&mut self, caller: Felt252, to: Felt252, entry: &str, args: &[Felt252]) -> Result<(std::result::Result<Vec<Felt252>, Outcome>, CallResult)> {
+        self.tx += 1;
+        let mut a = vec![caller, to, selector(entry), self.timestamp.into(), self.number.into(), Felt252::from(self.tx)];
+        a.push(Felt252::from(args.len() as u64));
+        a.extend_from_slice(args);
+        let (out, usage) = self.harness_call("call", &a)?;
+        let r = if out.first() == Some(&Felt252::ZERO) { Ok(out[1..].to_vec()) } else { Err(classify_panic(&out[1..])) };
+        let events = self.drain_events(to)?;
+        let events = if r.is_ok() { events } else { Vec::new() };
+        let outcome = match &r {
+            Ok(_) => Outcome::Success(Vec::new()),
+            Err(o) => o.clone(),
+        };
+        Ok((r, CallResult { outcome, events, steps: usage.steps, mod_ops: usage.mod_ops, usage }))
+    }
+
     /// Call the alias registry as its admin (the account that deployed it).
     fn registry_admin(&mut self, entry: &str, args: &[Felt252]) -> Result<()> {
         let r = self.registry;

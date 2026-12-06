@@ -459,25 +459,38 @@ compare every balance at the end.
 Each compiled contract exposes `__evm_call(calldata)` (raw EVM ABI as
 `[len, 16-byte chunks]`, used between hyperdrive contracts and by
 `hyperdrive call`/`invoke`) and typed Starknet entry points generated from
-solc's ABI (crates/hd-lower/src/typed.rs, runtime/rt/abi.cairo). The
-codec lives in a shared class, `HdAbi` (runtime/precompiles.cairo),
-declared once per network and registered as `'hd.abi'` like the
-precompile classes. A typed entry point takes and returns raw felts
-(`rt::abi::Rest`) and makes one library call to `HdAbi.typed` with its
-selector, its raw Serde arguments and packed (LEB128) type descriptors of
-its parameter and result tuples. HdAbi ABI-encodes the arguments, runs
-them through the contract's own `__evm_call`/`__evm_staticcall` by
-library call (same frame, so the caller stays the caller; routing to part
-classes as usual) and decodes the return data into Serde felts. The
-contract caches HdAbi's class hash in its hyperdrive storage namespace
-after the first lookup. The class ABI gets the typed signatures
-(`typed::patch_abi`; checked identical to what the Cairo compiler writes
-for typed parameters). Measured cost in the contract's class: about 105
-CASM felts per entry point plus about 500 fixed (see M11). The split
-planner counts the wrappers against the main class only (measured as the
-typed minus untyped main class). The lowering of the Yul itself is
+solc's ABI (crates/hd-lower/src/typed.rs, runtime/rt/abi.cairo). A
+typed entry point takes and returns raw felts (`rt::abi::Rest`); the class
+ABI gets the typed signatures (`typed::patch_abi`; checked identical to
+what the Cairo compiler writes for typed parameters). Two paths:
+- Static signatures (every parameter and result a uintN, intN, bool,
+  address, bytes32, or a fixed array or struct of these): the entry point
+  calls the contract's one `#[inline(never)] __hd_fast` with a u128
+  descriptor of 4-bit ops per leaf and a head (selector, calldata bytes,
+  Serde felt count). `rt::abi::fast_calldata` builds the calldata,
+  `__hd_exec` (the same function behind every `__evm_*` entry point)
+  runs solc's dispatcher, routing to part classes as usual, and
+  `rt::abi::fast_decode` gives the Serde result. No library call and no
+  storage access.
+- Dynamic signatures (bytes, string, T[], bytesN with N < 32): one
+  library call to the shared codec class `HdAbi` (runtime/precompiles.cairo)
+  with the selector, the raw Serde arguments and packed (LEB128)
+  descriptors; HdAbi ABI-encodes, runs the contract's own
+  `__evm_call`/`__evm_staticcall` by library call (same frame, so the
+  caller stays the caller) and decodes. HdAbi's class hash is embedded at
+  build time (`__hd_abi_class`): hyperdrive compiles HdAbi and computes
+  its class hash with ABI `[]` (tool-independent, like the part classes),
+  `build` checks the written HdAbi class has that hash, and `deploy`
+  declares that class. It is still registered as `'hd.abi'` for
+  discovery. Test builds use HdAbi's test class hash.
+Both paths give the same results as `__evm_call` (checked on every call of
+every optimized `hyperdrive test` run and in `bench`: the runner makes the
+typed call on a snapshot of the chain and compares results, revert data
+and events, crates/hyperdrive/src/typed_abi.rs). The split planner counts
+the wrappers and fast-path helpers against the main class only (measured
+as the typed minus untyped main class). The lowering of the Yul itself is
 unchanged, so the proof is unaffected; the codec is glue outside the
-proved core (tested against devnet, not proved).
+proved core (tested against the raw path and devnet, not proved).
 
 - Types: `uintN` -> `u8..u128` or `u256` (next Cairo width up), `intN`
   (N <= 128) -> `i8..i128`, wider ints -> `u256` two's complement, `bool`,
@@ -848,7 +861,23 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       way), Governor unsplit 157,992 -> 163,320 (9 classes either way).
       A typed ERC20 transfer on devnet costs 4,002,880 L2 gas against
       2,223,360 through `__evm_call` (registry lookup, library calls into
-      HdAbi and back into `__evm_call`, codec)
+      HdAbi and back into `__evm_call`, codec).
+      Typed cost (2026-12-06): static signatures encode and decode in the
+      class (`__hd_fast`, rt::abi::fast_calldata/fast_decode) and run the
+      dispatcher directly; HdAbi's class hash is embedded at build time
+      (no registry lookup or storage cache). Devnet ERC20 transfer: typed
+      2,162,880 L2 gas against 1,903,360 through `__evm_call`. `bench`
+      prints typed L2 per call (runner, Token): transfer 2,695k -> 1,442k
+      (raw 1,200k), approve 2,231k -> 977k (736k), transferFrom 3,158k ->
+      1,831k (1,375k), balanceOf 1,735k -> 555k (325k); the rest over raw
+      is the encoding and the registry `alias_of` call per address
+      argument. Dynamic signatures (string, bytes, T[], bytesN < 32) keep
+      HdAbi. Typed results, reverts and events are checked equal to
+      `__evm_call` on every optimized `hyperdrive test` call
+      (tests/rt/TypedAbi.scenario covers small and wide signed ints, fixed
+      arrays, structs, addresses, bytesN, dynamic types and reverts).
+      Classes: Counter 20,713, Token 69,653, HyperToken 74,489, HyperNFT
+      81,752 CASM felts (each one class), Governor 4 classes
       (try: `starknet-devnet --seed 0 &` then
       `hyperdrive deploy examples/Counter.sol --args 5 --account devnet`,
       `hyperdrive invoke examples/Counter.sol "increment()" --account devnet`;

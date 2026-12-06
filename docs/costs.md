@@ -48,6 +48,28 @@ Class sizes: Token is split into three classes (55,767, 34,015 and 49,291
 CASM felts), all under the limit. The shared infrastructure classes
 (precompiles, the alias registry) are declared once per network.
 
+## Typed entry points
+
+`bench` also runs every call through the class's typed entry point
+(`transfer(to: ContractAddress, amount: u256)`, what starknet.js and sncast
+call) on a copy of the chain, and prints its L2 gas in the `typed L2`
+column; the native comparison uses the typed number. Functions with only
+static parameters and results encode and decode inside the class and run
+the dispatcher directly; the extra cost over `__evm_call` is the encoding
+and, per `address` argument, its alias lookup. Functions with dynamic
+types (`string`, `bytes`, `T[]`, `bytesN` with N < 32) make a library call
+to the shared codec class HdAbi and back. Measured with `hyperdrive bench`
+(examples/Token.scenario), L2 gas, `__evm_call` / typed:
+
+| Call | `__evm_call` | typed |
+|---|---:|---:|
+| `transfer(bob, 100)` | 1,200k | 1,442k |
+| `approve(dave, 50)` | 736k | 977k |
+| `transferFrom(alice, dave, 20)` | 1,375k | 1,831k |
+| `balanceOf(alice)` | 325k | 555k |
+| `decimals()` | 249k | 259k |
+| `name()` (string: HdAbi) | 794k | 1,901k |
+
 ## Foundry tests
 
 `hyperdrive test` prints steps and L2 gas per test, priced the same way.

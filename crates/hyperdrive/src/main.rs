@@ -8,6 +8,7 @@ mod project;
 mod srcmap;
 mod timings;
 mod slotmap;
+mod typed_abi;
 mod ui;
 mod validate;
 
@@ -380,7 +381,7 @@ const FOUND_PROBLEM: i32 = 1;
 const COULD_NOT_RUN: i32 = 3;
 
 fn run(file: &std::path::Path, steps: &[String], exec: &Exec, opts: &project::Options, diff: bool) -> anyhow::Result<bool> {
-    let args = cmd::run::RunArgs { ctor_args: &exec.args, from: &exec.from, steps, diff, quiet: false, bench: false, profile: 0 };
+    let args = cmd::run::RunArgs { ctor_args: &exec.args, from: &exec.from, steps, diff, quiet: false, bench: false, profile: 0, typed: false };
     cmd::run::run(file, opts, args)
 }
 

@@ -59,7 +59,15 @@ pub fn build(file: &Path, opts: &Options) -> Result<pipeline::Built> {
     let mut pre_paths = Vec::new();
     for ((ident, _, _), pre) in hd_lower::runtime::PRECOMPILE_CLASSES.iter().zip(&infra[1..]) {
         let path = b.out_dir.join(format!("{ident}.contract_class.json"));
-        std::fs::write(&path, &pre.sierra_json)?;
+        if format!("hd_out::precompiles::{ident}") == pipeline::HD_ABI_PATH {
+            // The contract embeds HdAbi's class hash: declare exactly that class.
+            let sierra = pipeline::abi_class_declared(&pre.sierra_json)?;
+            let h = hd_cairo::class_hash::sierra_class_hash(&sierra, "[]")?;
+            anyhow::ensure!(h == pipeline::abi_class_hash(&corelib)?, "HdAbi compiled to a different class than the one embedded in {name}");
+            std::fs::write(&path, sierra)?;
+        } else {
+            std::fs::write(&path, &pre.sierra_json)?;
+        }
         std::fs::write(b.out_dir.join(format!("{ident}.compiled_contract_class.json")), &pre.casm_json)?;
         pre_paths.push(path);
     }

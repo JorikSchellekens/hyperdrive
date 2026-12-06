@@ -91,6 +91,40 @@ impl Ty {
         }
     }
 
+    /// The static fast path's ops for this type (rt::abi, "the static
+    /// fast path"), or false if the type is dynamic.
+    fn fast_ops(&self, ops: &mut Vec<u8>) -> bool {
+        match self {
+            Ty::Uint(n) => ops.push(if *n > 128 { 2 } else { 1 }),
+            Ty::Int(n) => ops.push(if *n > 128 { 2 } else { 3 }),
+            Ty::FixedBytes(32) => ops.push(2),
+            Ty::Bool => ops.push(1),
+            Ty::Address => ops.push(5),
+            // bytesN, N < 32: through HdAbi (shifting it here costs class size).
+            Ty::FixedBytes(_) => return false,
+            Ty::FixedArray(t, k) => {
+                if *k == 0 || *k > 255 {
+                    return false;
+                }
+                ops.extend([7, (*k & 15) as u8, (*k >> 4) as u8]);
+                for _ in 0..*k {
+                    if !t.fast_ops(ops) {
+                        return false;
+                    }
+                }
+            }
+            Ty::Struct(_, fs) => {
+                for (_, f) in fs {
+                    if !f.fast_ops(ops) {
+                        return false;
+                    }
+                }
+            }
+            Ty::Bytes | Ty::String | Ty::Array(_) => return false,
+        }
+        true
+    }
+
     /// The codec's type descriptor (rt::abi, "the codec").
     fn desc(&self, d: &mut Vec<String>) {
         let mut put = |v: usize| d.push(v.to_string());
@@ -319,6 +353,9 @@ pub struct TypedFn {
     pub name: String,
     /// The Solidity function selector (the dispatcher's case).
     pub sel: u32,
+    /// Static signature: encoded and decoded in the contract (`__hd_fast`),
+    /// not by HdAbi.
+    pub fast: bool,
     /// The Cairo entry point (raw felts in and out, see the module doc).
     pub external: String,
     /// Its typed ABI entry, then the type definitions it needs (patch_abi).
@@ -573,21 +610,60 @@ fn tuple_desc(ps: &[Param]) -> String {
     format!("array![{}].span()", felts.join(", "))
 }
 
+/// The static fast path's descriptor of a parameter tuple: its ops packed
+/// in a u128, first op lowest (rt::abi, "the static fast path"), and the
+/// number of words it encodes to plus 2^32 times the number of Serde felts
+/// it takes; None if a parameter is dynamic or the ops do not fit in 32
+/// nibbles.
+fn fast_desc(ps: &[Param]) -> Option<(u128, u128)> {
+    let mut ops = Vec::new();
+    let mut words = 0;
+    for p in ps {
+        if !p.ty.fast_ops(&mut ops) {
+            return None;
+        }
+    }
+    if ops.len() > 32 {
+        return None;
+    }
+    let mut felts = 0;
+    let mut i = 0;
+    while i < ops.len() {
+        felts += if ops[i] == 2 { 2 } else { 1 };
+        if ops[i] == 7 {
+            i += 3;
+        } else {
+            words += 1;
+            i += 1;
+        }
+    }
+    Some((ops.iter().rev().fold(0u128, |acc, &o| (acc << 4) | o as u128), words + (felts << 32)))
+}
+
 fn function(name: &str, sig: &str, sel: u32, view: bool, inputs: &[Param], outputs: &[Param]) -> TypedFn {
     let selfp = if view { "self: @ContractState" } else { "ref self: ContractState" };
+    let (body, fast) = match (fast_desc(inputs), fast_desc(outputs)) {
+        // Static: encoded, run and decoded in this class (`__hd_fast`).
+        (Some((i, sizes)), Some((o, _))) => {
+            // Selector, calldata bytes, Serde felts (rt::abi::fast_calldata).
+            let (words, felts) = (sizes & 0xffffffff, sizes >> 32);
+            let head = sel as u128 + ((4 + 32 * words) << 32) + (felts << 64);
+            (format!("__hd_fast({head:#x}, {i:#x}, {o:#x}, {view}, args)"), true)
+        }
+        // Dynamic: the codec in HdAbi.
+        _ => (format!("rt::abi::typed(__hd_abi_class(), {sel:#x}, {view}, {}, {}, args)", tuple_desc(inputs), tuple_desc(outputs)), false),
+    };
     let external = format!(
-        "    /// Solidity `{sig}` (selector {sel:#010x}); typed in the class ABI.\n    #[external(v0)]\n    fn {name}({selfp}, args: rt::abi::Rest) -> rt::abi::Rest {{\n        rt::abi::typed({sel:#x}, {view}, {}, {}, args)\n    }}\n\n",
-        tuple_desc(inputs),
-        tuple_desc(outputs)
+        "    /// Solidity `{sig}` (selector {sel:#010x}); typed in the class ABI.\n    #[external(v0)]\n    fn {name}({selfp}, args: rt::abi::Rest) -> rt::abi::Rest {{\n        {body}\n    }}\n\n"
     );
-    TypedFn { name: name.to_string(), sel, external, abi: Vec::new() }
+    TypedFn { name: name.to_string(), sel, fast, external, abi: Vec::new() }
 }
 
 fn ctor(inputs: &[Param]) -> String {
     let mut s = String::new();
     let _ = writeln!(s, "                let registry = *__d.pop_front().expect('hd: missing registry');");
     let _ = writeln!(s, "                let __value = rt::alias::init(registry, rt::alias::deployer(starknet::get_caller_address().into()));");
-    let _ = writeln!(s, "                start_constructor(__value, rt::abi::typed_ctor({}, __d));", tuple_desc(inputs));
+    let _ = writeln!(s, "                start_constructor(__value, rt::abi::typed_ctor(__hd_abi_class(), {}, __d));", tuple_desc(inputs));
     s
 }
 

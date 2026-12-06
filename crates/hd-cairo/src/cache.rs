@@ -145,7 +145,10 @@ pub fn put(key: &str, bytes: &[u8]) -> Result<()> {
     }
     let path = entry_path(key)?;
     std::fs::create_dir_all(path.parent().unwrap())?;
-    let tmp = path.with_extension(format!("tmp{}", std::process::id()));
+    // Per process and per call: threads of one process may store the same key.
+    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let tmp = path.with_extension(format!("tmp{}-{n}", std::process::id()));
     {
         let f = std::fs::File::create(&tmp)?;
         let mut gz = flate2::write::GzEncoder::new(std::io::BufWriter::new(f), flate2::Compression::fast());

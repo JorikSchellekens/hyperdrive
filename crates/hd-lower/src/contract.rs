@@ -68,15 +68,17 @@ pub fn lower_contract_split(name: &str, creation: &Object, bytecode: &BTreeMap<S
 }
 
 /// `lower_contract_split`, with typed Starknet entry points generated from
-/// solc's JSON ABI `abi` (crate::typed), or only the EVM-style entry points
-/// when `abi` is None.
+/// solc's JSON ABI (crate::typed), or only the EVM-style entry points when
+/// `abi` is None. `abi` is (solc's ABI, the class hash of the shared codec
+/// class HdAbi as this hyperdrive build compiles it): the typed entry
+/// points with dynamic types library-call HdAbi at that hash.
 pub fn lower_contract_typed(
     name: &str,
     creation: &Object,
     bytecode: &BTreeMap<String, Vec<u8>>,
     plan: &Plan,
     mode: Mode,
-    abi: Option<&serde_json::Value>,
+    abi: Option<(&serde_json::Value, &str)>,
 ) -> Result<Lowered> {
     let runtime = creation.runtime().with_context(|| format!("`{}` has no runtime object", creation.name))?;
     let mut kids: Vec<String> = creation
@@ -131,7 +133,7 @@ pub fn lower_contract_typed(
     let solname = name;
     let module = module_name(name);
     let typed = match abi {
-        Some(a) => Some(crate::typed::generate(a, &format!("hd_out::{module}::{ident}")).with_context(|| format!("typed ABI of {name}"))?),
+        Some((a, _)) => Some(crate::typed::generate(a, &format!("hd_out::{module}::{ident}")).with_context(|| format!("typed ABI of {name}"))?),
         None => None,
     };
 
@@ -165,26 +167,22 @@ pub fn lower_contract_typed(
         ),
     };
     let routed = !routes.is_empty();
-    let route = |v: &str, st: &str, owner: &str| {
-        if routed {
-            format!("        let part = route(calldata);\n        if part != 0 {{\n            return rt::entry::run_part(part, calldata, {v}, {st}, {owner});\n        }}\n")
-        } else {
-            String::new()
-        }
+    let route_exec = if routed {
+        "        let part = route(calldata);\n        if part != 0 {\n            return rt::entry::run_part(part, calldata, value, is_static, code_owner);\n        }\n".to_string()
+    } else {
+        String::new()
     };
-    let (route_call, route_value, route_delegate, route_static) =
-        (route("0", "false", "0"), route("value", "false", "0"), route("value", "is_static", "code_owner"), route("0", "true", "0"));
     let router = router(&ident, plan);
-    let (uses, structs, ctor_doc, ctor_typed, typed_fns, run_fn) = match &typed {
-        Some(t) => (
+    let (uses, structs, ctor_doc, ctor_typed, typed_fns, run_fn) = match (&typed, abi) {
+        (Some(t), Some((_, abi_class))) => (
             String::new(),
             String::new(),
             "`[registry, arguments...]` with the typed arguments of the Starknet ABI".to_string(),
             t.ctor.clone(),
             t.functions.iter().map(|f| f.external.as_str()).collect::<String>(),
-            String::new(),
+            typed_glue(abi_class, t.functions.iter().any(|f| f.fast)),
         ),
-        None => (
+        _ => (
             String::new(),
             String::new(),
             "the legacy `[registry, len, chunks..., deferred]`".to_string(),
@@ -253,11 +251,26 @@ pub mod {ident} {{
         run_constructor(registry, args);
     }}
 
+    /// Runs `calldata` through solc's dispatcher, in a frame with call
+    /// value `value`, static with `is_static`, and running for the storage of
+    /// `code_owner` if it is not 0 (delegatecall): the `__evm_*` entry
+    /// points and the typed entry points with static signatures (`__hd_fast`).
+    #[inline(never)]
+    fn __hd_exec(calldata: Span<felt252>, value: u256, is_static: bool, code_owner: felt252) -> Span<felt252> {{
+{route_exec}        let mut ctx = rt::ctx::new(rt::bytes::from_felts(calldata), rt::bytes::empty(), is_static);
+        if value != 0 {{
+            rt::ctx::set_value(ref ctx, value);
+        }}
+        if code_owner != 0 {{
+            rt::ctx::set_code_owner(ref ctx, code_owner);
+        }}
+        rt::entry::finish_call(super::runtime::main(ref ctx))
+    }}
+
     /// Executes an EVM call: `calldata` and the result are `[len, 16-byte chunks...]`.
     #[external(v0)]
     fn __evm_call(ref self: ContractState, calldata: Span<felt252>) -> Span<felt252> {{
-{route_call}        let mut ctx = rt::ctx::new(rt::bytes::from_felts(calldata), rt::bytes::empty(), false);
-        rt::entry::finish_call(super::runtime::main(ref ctx))
+        __hd_exec(calldata, 0, false, 0)
     }}
 
     /// Executes an EVM call carrying `value` of the value token, which the
@@ -265,9 +278,7 @@ pub mod {ident} {{
     #[external(v0)]
     fn __evm_call_value(ref self: ContractState, calldata: Span<felt252>, value: u256) -> Span<felt252> {{
         rt::value::receive(value);
-{route_value}        let mut ctx = rt::ctx::new(rt::bytes::from_felts(calldata), rt::bytes::empty(), false);
-        rt::ctx::set_value(ref ctx, value);
-        rt::entry::finish_call(super::runtime::main(ref ctx))
+        __hd_exec(calldata, value, false, 0)
     }}
 
     /// Runs this class's code for another contract's `delegatecall`, on that
@@ -275,10 +286,7 @@ pub mod {ident} {{
     #[external(v0)]
     fn __evm_delegatecall(ref self: ContractState, calldata: Span<felt252>) -> Span<felt252> {{
         let (value, is_static, code_owner) = rt::call::delegate_entry();
-{mode_check}{route_delegate}        let mut ctx = rt::ctx::new(rt::bytes::from_felts(calldata), rt::bytes::empty(), is_static);
-        rt::ctx::set_value(ref ctx, value);
-        rt::ctx::set_code_owner(ref ctx, code_owner);
-        rt::entry::finish_call(super::runtime::main(ref ctx))
+{mode_check}        __hd_exec(calldata, value, is_static, code_owner)
     }}
 
     /// This contract's immutable `name` (for delegatecall frames running
@@ -291,8 +299,7 @@ pub mod {ident} {{
     /// Executes an EVM staticcall: like `__evm_call`, but state changes halt.
     #[external(v0)]
     fn __evm_staticcall(ref self: ContractState, calldata: Span<felt252>) -> Span<felt252> {{
-{route_static}        let mut ctx = rt::ctx::new(rt::bytes::from_felts(calldata), rt::bytes::empty(), true);
-        rt::entry::finish_call(super::runtime::main(ref ctx))
+        __hd_exec(calldata, 0, true, 0)
     }}
 
     /// The selector of this contract's Solidity name (what `new` looks up).
@@ -322,6 +329,24 @@ pub mod {ident} {{
         None => (Vec::new(), Vec::new()),
     };
     Ok(Lowered { name: name.to_string(), module, source: src, ctor_abi, entries, skipped })
+}
+
+/// The typed entry points' shared code in the contract module: HdAbi's
+/// class hash (the codec for dynamic types; Cairo's test class hash on the
+/// local runner, which declares the classes of its own build) and, when
+/// some entry point has a static signature, `__hd_fast`, which encodes its
+/// arguments, runs the call as `__evm_call`/`__evm_staticcall` would and
+/// decodes the result, all in this class (rt::abi, "the static fast path").
+fn typed_glue(abi_class: &str, fast: bool) -> String {
+    let mut s = format!(
+        "    /// Class hash of the shared codec class HdAbi, as this hyperdrive build compiles it.\n    #[cfg(not(test))]\n    fn __hd_abi_class() -> felt252 {{\n        {abi_class}\n    }}\n\n    #[cfg(test)]\n    fn __hd_abi_class() -> felt252 {{\n        crate::precompiles::HdAbi::TEST_CLASS_HASH.into()\n    }}\n\n"
+    );
+    if fast {
+        s.push_str(
+            "    /// A typed entry point with a static signature: selector and length\n    /// (rt::abi::fast_calldata), static\n    /// descriptors of its parameters and results (rt::abi::fast_calldata), static\n    /// flag (views), raw Serde arguments; the raw Serde result. Runs the call\n    /// as `__evm_call` (`__evm_staticcall` for views) does; a revert panics\n    /// with the same data.\n    #[inline(never)]\n    fn __hd_fast(head: u128, ins: u128, outs: u128, is_static: bool, args: rt::abi::Rest) -> rt::abi::Rest {\n        let r = __hd_exec(rt::abi::fast_calldata(head, ins, args.data), 0, is_static, 0);\n        rt::abi::Rest { data: rt::abi::fast_decode(rt::bytes::from_felts(r), outs) }\n    }\n\n",
+        );
+    }
+    s
 }
 
 fn indent(s: &str) -> String {

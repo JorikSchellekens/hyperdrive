@@ -148,6 +148,7 @@ impl Runner {
             event_keys: events.iter().map(|e| e.keys.len()).sum(),
             event_data: events.iter().map(|e| e.data.len()).sum(),
             profile: Vec::new(),
+            typed: None,
         };
         self.calls.push(NativeCall { kind, op, cost });
         Ok(out)

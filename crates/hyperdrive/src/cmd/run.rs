@@ -44,6 +44,10 @@ pub struct RunArgs<'a> {
     pub bench: bool,
     /// With `bench`: profile each call and keep its top functions by steps.
     pub profile: usize,
+    /// Also run each call through its typed Starknet entry point (on a
+    /// copy of the state) and check it against the `__evm_call` result:
+    /// the same results as Serde felts, revert data and events.
+    pub typed: bool,
 }
 
 /// One call's measured resources (for `hyperdrive bench`).
@@ -60,6 +64,8 @@ pub struct CallCost {
     pub event_data: usize,
     /// Top functions by steps (cold first call, contract code only), with `profile`.
     pub profile: Vec<(String, usize)>,
+    /// The same call through its typed entry point (with `typed`).
+    pub typed: Option<Box<CallCost>>,
 }
 
 #[derive(Debug, Default, Clone)]
@@ -268,6 +274,14 @@ impl Block {
 
 // ---- engine ----------------------------------------------------------------
 
+/// A call through its typed entry point (see `RunArgs::typed`).
+struct TypedRun {
+    entry: String,
+    out: std::result::Result<Vec<Felt>, SnOutcome>,
+    events: Vec<Ev>,
+    cost: CallCost,
+}
+
 struct Instance {
     name: String,
     contract: usize,
@@ -292,6 +306,8 @@ struct Engine<'a> {
     quiet: bool,
     bench: bool,
     profile: usize,
+    /// With `typed`: (Solidity signature, typed entry point) of each contract.
+    typed: Option<Vec<Vec<(String, String)>>>,
     stats: Stats,
 }
 
@@ -529,6 +545,7 @@ impl Engine<'_> {
         } else {
             Vec::new()
         };
+        let typed = self.typed_call(idx, who, sn_addr, alias, &call, value)?;
         let r = self.chain.call(Felt::from(who), sn_addr, &call.calldata, value.to_be_bytes())?;
         self.stats.cairo_steps += r.steps;
         self.stats.mod_ops += r.mod_ops;
@@ -544,6 +561,8 @@ impl Engine<'_> {
         let label = if self.instances.len() > 1 { format!("{}.{text}", self.instances[inst].name) } else { text.to_string() };
         let head = format!("{sender:<6} {label:<28} {shown}");
 
+        let typed_diff = typed.as_ref().map(|t| self.typed_check(&call, &sn, &sn_events, t)).unwrap_or_default();
+        self.stats.mismatches += usize::from(!typed_diff.is_empty());
         let mut evm_gas = None;
         let mut b = match (self.evm.as_mut(), evm_addr) {
             (Some(e), Some(ea)) => {
@@ -555,7 +574,7 @@ impl Engine<'_> {
                 evm_events.sort_by_key(|e| e.emitter);
                 let ok = same(&sn, &ev) && sn_events == evm_events;
                 self.stats.mismatches += usize::from(!ok);
-                let mut b = Block::new(true, ok, head);
+                let mut b = Block::new(true, ok && typed_diff.is_empty(), head);
                 if !same(&sn, &ev) {
                     b.push(format!("evm:      {}", self.describe(Some(&call), &ev)));
                     b.push(format!("starknet: {shown}"));
@@ -565,8 +584,11 @@ impl Engine<'_> {
                 }
                 b
             }
-            _ => Block::new(false, true, head),
+            _ => Block::new(false, typed_diff.is_empty(), head),
         };
+        for l in typed_diff {
+            b.push(l);
+        }
         if self.bench {
             self.stats.costs.push(CallCost {
                 profile,
@@ -578,6 +600,7 @@ impl Engine<'_> {
                 calldata_felts: 2 + call.calldata.len().div_ceil(16) + if value.is_zero() { 0 } else { 2 },
                 event_keys: r.events.iter().map(|e| e.keys.len()).sum(),
                 event_data: r.events.iter().map(|e| e.data.len()).sum(),
+                typed: typed.map(|t| Box::new(t.cost)),
             });
         }
         if matches!(sn, Obs::Revert(_) | Obs::Fail(_)) && (!self.quiet || !b.ok) {
@@ -595,15 +618,94 @@ impl Engine<'_> {
         Ok(())
     }
 
+    /// The Starknet address a typed call passes as `ContractAddress` for the
+    /// 160-bit address `a`: the instance or account with that alias, else
+    /// `a` itself (alias_of maps an unregistered address to its low 160 bits).
+    fn starknet_address(&self, a: Address) -> Felt {
+        if let Some(i) = self.instances.iter().find(|i| i.alias == a) {
+            return i.sn;
+        }
+        for (n, sn) in abi::ACCOUNTS.iter().chain(abi::ETH_ACCOUNTS) {
+            if self.names.get(n).is_ok_and(|x| x == a) {
+                return Felt::from(*sn);
+            }
+        }
+        Felt::from_bytes_be_slice(a.as_slice())
+    }
+
+    /// Run `call` through its typed entry point on a copy of the state
+    /// (with `typed`; none for calls with value or without a typed entry).
+    fn typed_call(&mut self, idx: usize, who: u128, to: Felt, alias: Address, call: &Call, value: U256) -> Result<Option<TypedRun>> {
+        let Some(entries) = &self.typed else { return Ok(None) };
+        let sig = call.func.signature();
+        let Some((_, entry)) = entries.get(idx).and_then(|e| e.iter().find(|(s, _)| *s == sig)) else { return Ok(None) };
+        if !value.is_zero() {
+            return Ok(None);
+        }
+        let entry = entry.clone();
+        let args = crate::typed_abi::args(&call.func, &call.calldata, &|a| self.starknet_address(a))?;
+        let snap = self.chain.snapshot();
+        let (out, r) = self.chain.call_entry(Felt::from(who), to, &entry, &args)?;
+        let mut events: Vec<Ev> = r.events.iter().map(|e| sn_event(alias, e)).collect();
+        let others = self.drain_sn()?;
+        if out.is_ok() {
+            events.extend(others);
+        }
+        events.sort_by_key(|e| e.emitter);
+        self.chain.restore(&snap);
+        let cost = CallCost {
+            label: entry.clone(),
+            ok: out.is_ok(),
+            evm_gas: None,
+            usage: r.usage,
+            calldata_felts: args.len(),
+            event_keys: r.events.iter().map(|e| e.keys.len()).sum(),
+            event_data: r.events.iter().map(|e| e.data.len()).sum(),
+            profile: Vec::new(),
+            typed: None,
+        };
+        Ok(Some(TypedRun { entry, out, events, cost }))
+    }
+
+    /// Differences between a typed run and the raw call's outcome `raw`
+    /// and events: one line each, empty if they agree.
+    fn typed_check(&self, call: &Call, raw: &Obs, raw_events: &[Ev], t: &TypedRun) -> Vec<String> {
+        let mut out = Vec::new();
+        let hex = |fs: &[Felt]| fs.iter().map(|f| format!("{f:#x}")).collect::<Vec<_>>().join(", ");
+        match (raw, &t.out) {
+            (Obs::Ok(d), Ok(got)) => match crate::typed_abi::result(&call.func, d) {
+                Ok(want) if want == *got => {}
+                Ok(want) => out.push(format!("typed {}: returned [{}], expected [{}]", t.entry, hex(got), hex(&want))),
+                // Return data that is not an encoding of the declared result
+                // (assembly `return`): no typed result is defined for it.
+                Err(_) => {}
+            },
+            (Obs::Ok(d), Err(_)) if crate::typed_abi::result(&call.func, d).is_err() => {}
+            (Obs::Revert(d), Err(SnOutcome::Revert(g))) if d == g => {}
+            (Obs::Fail(_), Err(SnOutcome::Failure(_))) => {}
+            (_, got) => {
+                let shown = match got {
+                    Ok(fs) => format!("returned [{}]", hex(fs)),
+                    Err(o) => self.describe(Some(call), &sn_obs(o)),
+                };
+                out.push(format!("typed {}: {shown}, but __evm_call {}", t.entry, self.describe(Some(call), raw)));
+            }
+        }
+        if t.out.is_ok() && t.events != raw_events {
+            out.push(format!("typed {}: events differ from __evm_call's ({} vs {})", t.entry, t.events.len(), raw_events.len()));
+        }
+        out
+    }
+
     /// The runner's native Cairo ERC20 (HdValue): a read and a transfer
     /// between funded accounts, measured like the compiled calls.
     fn native_baselines(&mut self) -> Result<()> {
         let t = self.chain.value_token;
         let (alice, bob) = (Felt::from(self.names.account("alice")?), Felt::from(self.names.account("bob")?));
         let (_, u) = self.chain.invoke_measured(alice, t, "balance_of", &[alice])?;
-        self.stats.native.push(CallCost { label: "native HdValue balance_of".into(), ok: true, evm_gas: None, usage: u, calldata_felts: 1, event_keys: 0, event_data: 0, profile: Vec::new() });
+        self.stats.native.push(CallCost { label: "native HdValue balance_of".into(), ok: true, evm_gas: None, usage: u, calldata_felts: 1, event_keys: 0, event_data: 0, profile: Vec::new(), typed: None });
         let (_, u) = self.chain.invoke_measured(alice, t, "transfer", &[bob, Felt::from(7u64), Felt::ZERO])?;
-        self.stats.native.push(CallCost { label: "native HdValue transfer (no event)".into(), ok: true, evm_gas: None, usage: u, calldata_felts: 3, event_keys: 0, event_data: 0, profile: Vec::new() });
+        self.stats.native.push(CallCost { label: "native HdValue transfer (no event)".into(), ok: true, evm_gas: None, usage: u, calldata_felts: 3, event_keys: 0, event_data: 0, profile: Vec::new(), typed: None });
         Ok(())
     }
 
@@ -776,6 +878,7 @@ pub fn execute(file: &Path, opts: &Options, args: &RunArgs) -> Result<Stats> {
         quiet: args.quiet,
         bench: args.bench,
         profile: args.profile,
+        typed: args.typed.then(|| built.contracts.iter().map(|u| if u.config.abi.typed { crate::typed_abi::entries(&u.contract.abi) } else { Vec::new() }).collect()),
         stats: Stats::default(),
     };
     // `new Name(...)` deploys the compiled class of Name.

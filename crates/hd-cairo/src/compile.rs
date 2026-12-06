@@ -267,12 +267,17 @@ fn artifacts(class: cairo_lang_starknet_classes::contract_class::ContractClass, 
     let sierra_json = serde_json::to_string_pretty(&class)?;
     let extracted = class.extract_sierra_program(false).map_err(|e| anyhow!("{e:?}"))?;
     // Debug aid: HD_DUMP_SIERRA=path writes the Sierra program, so a CASM
-    // error's statement number (#N) can be traced to its function.
-    if let Ok(path) = std::env::var("HD_DUMP_SIERRA") {
+    // error's statement number (#N) can be traced to its function, and
+    // `<path>.<Contract>.casm_sizes`: CASM felts per Sierra function, largest
+    // first (where a class's size goes).
+    let dump = std::env::var("HD_DUMP_SIERRA").ok().map(|path| {
         let mut program = extracted.program.clone();
         if let Some(info) = &class.sierra_program_debug_info {
             info.populate(&mut program);
         }
+        (path, program)
+    });
+    if let Some((path, program)) = &dump {
         let mut out = String::new();
         for f in &program.funcs {
             out.push_str(&format!("func {} {}\n", f.entry_point.0, f.id));
@@ -282,12 +287,29 @@ fn artifacts(class: cairo_lang_starknet_classes::contract_class::ContractClass, 
         }
         // One file per class: HD_DUMP_SIERRA=dir/x.sierra writes dir/x.<Contract>.sierra.
         let name = contract_path.rsplit("::").next().unwrap_or("class");
-        let path = std::path::Path::new(&path);
-        let file = path.with_extension(format!("{name}.sierra"));
+        let file = std::path::Path::new(path).with_extension(format!("{name}.sierra"));
         std::fs::write(&file, out)?;
     }
-    let casm = CasmContractClass::from_contract_class(class, extracted, false, usize::MAX)
+    let (casm, debug) = CasmContractClass::from_contract_class_with_debug_info(class, extracted, false, usize::MAX)
         .map_err(|e| anyhow!("Sierra to CASM failed: {e}"))?;
+    if let Some((path, program)) = &dump {
+        let mut starts: Vec<(usize, String)> = program.funcs.iter().map(|f| (f.entry_point.0, f.id.to_string())).collect();
+        starts.sort();
+        let mut sizes: Vec<(usize, String)> = Vec::new();
+        for (k, (start, name)) in starts.iter().enumerate() {
+            let end = starts.get(k + 1).map(|s| s.0).unwrap_or(debug.sierra_statement_info.len());
+            let n: usize = debug.sierra_statement_info[*start..end].iter().map(|i| i.end_offset - i.start_offset).sum();
+            sizes.push((n, name.clone()));
+        }
+        sizes.sort_by(|a, b| b.cmp(a));
+        let mut out: String = sizes.iter().map(|(n, f)| format!("{n} {f}\n")).collect();
+        // Then each statement's CASM felts: `#<statement> <felts>`.
+        for (i, s) in debug.sierra_statement_info.iter().enumerate() {
+            out.push_str(&format!("#{i} {}\n", s.end_offset - s.start_offset));
+        }
+        let name = contract_path.rsplit("::").next().unwrap_or("class");
+        std::fs::write(std::path::Path::new(path).with_extension(format!("{name}.casm_sizes")), out)?;
+    }
     Ok(ContractArtifacts {
         sierra_json,
         casm_len: casm.bytecode.len(),

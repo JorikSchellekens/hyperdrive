@@ -558,19 +558,175 @@ pub fn typed_ctor_args(ins: Span<felt252>, args: Span<felt252>) -> Span<felt252>
     finish(b)
 }
 
+// ---- the static fast path --------------------------------------------------
+
+// A function whose parameters and results are all static (uintN, intN,
+// bool, address, bytes32, and fixed arrays and structs of these) has an
+// encoding with one 32-byte word per leaf value, in order, and no tails. Its
+// typed entry point encodes and decodes in the contract itself with the two
+// functions below, then runs solc's dispatcher directly: no library call.
+//
+// A static descriptor is a u128 of 4-bit ops, the first op in the lowest
+// bits, one op per leaf value (preorder), ending where the rest is 0:
+//   1 uintN (N <= 128), bool   one felt
+//   2 a 256-bit word           [low, high]: uint136..uint256, int136..int256, bytes32
+//   3 intN, N <= 128           one felt (i8..i128)
+//   5 address                  ContractAddress (argument) or EthAddress (result)
+//   7 T[k]                     the Serde length k of a fixed array; the next
+//                              8 bits are k, then the ops of its k elements
+// bytesN with N < 32 (left-aligned in its word) is not a fast op: shifting
+// it here costs more class size than it saves, so those functions keep the
+// codec class. Each op encodes and decodes as `encode`/`decode` above do for
+// its type, so both paths give the same calldata and the same Serde felts,
+// with two differences on input no well-formed caller sends: a bool argument other
+// than 0 or 1 is passed on as that word (solc's decoder then reverts, where
+// the codec would read it as true), and results are taken to be encoded as
+// solc encodes them (sign-extended ints, clean words), which the fast path
+// does not re-check.
+
+const TWO96: felt252 = 0x1000000000000000000000000;
+const TWO127: felt252 = 0x80000000000000000000000000000000;
+const TOP_BIT: u128 = 0x80000000000000000000000000000000;
+
+/// `f` as a u128, or 0 with `ok` cleared (the caller panics once, after
+/// its loop: a panic inside the loop would cost class size at every exit).
+#[inline(never)]
+fn to_u128(f: felt252, ref ok: bool) -> u128 {
+    match f.try_into() {
+        Some(x) => x,
+        None => {
+            ok = false;
+            0
+        },
+    }
+}
+
+/// The next felt of `s`, 0 past the end (the caller checked the length).
+fn pop0(ref s: Span<felt252>) -> felt252 {
+    match s.pop_front() {
+        Some(x) => *x,
+        None => 0,
+    }
+}
+
+/// Calldata from the Serde arguments `args` of the static parameter tuple
+/// described by `ins`, as `[len, 16-byte chunks...]`: the selector, then one
+/// word per leaf (Solidity ABI, static types: heads only), the chunks
+/// shifted by the selector's 4 bytes. `head` is the selector, plus 2^32
+/// times the calldata's length in bytes (4 + 32 per leaf), plus 2^64 times
+/// the number of Serde felts the descriptor takes (both from the
+/// descriptor, computed when the entry point is generated).
+#[inline(never)]
+pub fn fast_calldata(head: u128, ins: u128, args: Span<felt252>) -> Span<felt252> {
+    let (rest, sel) = DivRem::div_rem(head, 0x100000000);
+    let (n, len) = DivRem::div_rem(rest, 0x100000000);
+    assert(args.len().into() == n, 'hd: wrong typed argument count');
+    let mut s = args;
+    let mut d = ins;
+    let mut ok = true;
+    let mut out: Array<felt252> = array![len.into()];
+    // The last 4 bytes written, not yet in a chunk.
+    let mut carry: felt252 = sel.into();
+    while d != 0 {
+        let (rest, op) = DivRem::div_rem(d, 16);
+        d = rest;
+        let f = pop0(ref s);
+        if op == 7 {
+            let (after, k) = DivRem::div_rem(rest, 256);
+            d = after;
+            if f != k.into() {
+                ok = false;
+            }
+            continue;
+        }
+        let mut high: u128 = 0;
+        let mut low: u128 = 0;
+        if op == 5 {
+            let a = super::alias::alias_of(f);
+            high = a.high;
+            low = a.low;
+        } else if op == 3 {
+            // i8..i128, sign-extended: x = v + 2^127 is in [0, 2^128), and
+            // the low half of the word is v mod 2^128 = x xor 2^127.
+            let x = to_u128(f + TWO127, ref ok);
+            low = x ^ TOP_BIT;
+            if x < TOP_BIT {
+                high = 0xffffffffffffffffffffffffffffffff;
+            }
+        } else {
+            low = to_u128(f, ref ok);
+            if op == 2 {
+                high = to_u128(pop0(ref s), ref ok);
+            }
+        }
+        let (h, hr) = DivRem::div_rem(high, 0x100000000);
+        let (l, lr) = DivRem::div_rem(low, 0x100000000);
+        out.append(carry * TWO96 + h.into());
+        out.append(hr.into() * TWO96 + l.into());
+        carry = lr.into();
+    }
+    assert(ok, 'hd: bad typed argument');
+    out.append(carry * TWO96);
+    out.span()
+}
+
+/// The Serde felts of the static result tuple described by `outs` (ops
+/// 1, 2, 3, 5 and 7) from the EVM return data `r` (word i of the tuple at
+/// byte 32i; zero past the end, as `decode` reads it).
+#[inline(never)]
+pub fn fast_decode(r: Bytes, outs: u128) -> Span<felt252> {
+    let mut o: Array<felt252> = array![];
+    let mut d = outs;
+    let mut cs: Span<u128> = r.chunks;
+    while d != 0 {
+        let (rest, op) = DivRem::div_rem(d, 16);
+        d = rest;
+        if op == 7 {
+            let (after, k) = DivRem::div_rem(rest, 256);
+            d = after;
+            o.append(k.into());
+            continue;
+        }
+        let high: u128 = match cs.pop_front() {
+            Some(c) => *c,
+            None => 0,
+        };
+        let mut v: felt252 = match cs.pop_front() {
+            Some(c) => (*c).into(),
+            None => 0,
+        };
+        if op == 5 {
+            // The low 160 bits.
+            v += (high % 0x100000000).into() * TWO128;
+        }
+        if op == 3 {
+            if high != 0 {
+                v -= TWO128;
+            }
+        }
+        o.append(v);
+        if op == 2 {
+            o.append(high.into());
+        }
+    }
+    o.span()
+}
+
 // ---- the shared codec class ------------------------------------------------
 
-// The codec runs in the shared class HdAbi (runtime/precompiles.cairo),
-// declared once per network and registered as 'hd.abi', so a contract
-// carries only its entry points: each passes its selector, two packed
-// descriptors and its raw Serde felts to `typed`, one library call.
+// For functions with dynamic types the codec runs in the shared class HdAbi
+// (runtime/precompiles.cairo), declared once per network (and registered as
+// 'hd.abi' for discovery), so a contract carries only its entry points: each
+// passes its selector, two packed descriptors and its raw Serde felts to
+// `typed`, one library call. HdAbi's class hash is deterministic for a
+// hyperdrive build and embedded in the contract (`__hd_abi_class`).
 //
 // A packed descriptor is the descriptor above in felts of 31 bytes each,
 // byte i of a felt being (felt >> 8i) & 0xff: the number of values, then
 // the values, each in LEB128 (7 bits per byte, high bit set on all but the
 // last byte). uintN and intN carry their width in bytes (N / 8).
 
-/// Registry name of the codec class.
+/// Registry name of the codec class (`hyperdrive deploy` registers it).
 pub const CLASS: felt252 = 'hd.abi';
 
 /// The descriptor values of a packed descriptor.
@@ -635,50 +791,37 @@ pub fn run_ctor_args(ins: Span<felt252>, args: Span<felt252>) -> Span<felt252> {
     typed_ctor_args(unpack(ins), args)
 }
 
-/// The codec class's hash, from the registry; remembered in this
-/// contract's storage (hyperdrive's namespace 'hd.abi') after the first use.
-fn codec_class() -> starknet::ClassHash {
-    let cached = super::env::read_slot(CLASS, 0);
-    if cached != 0 {
-        let c: felt252 = cached.try_into().unwrap();
-        return c.try_into().unwrap();
-    }
-    let registry: starknet::ContractAddress = super::alias::registry().try_into().unwrap();
-    let class = *starknet::syscalls::call_contract_syscall(registry, selector!("class_of"), array![CLASS].span())
-        .unwrap_syscall()[0];
-    assert(class != 0, 'hd: hd.abi not declared');
-    super::env::write_slot(CLASS, 0, class.into());
-    class.try_into().unwrap()
-}
-
-fn library_span(entry: felt252, args: Span<felt252>) -> Span<felt252> {
-    match starknet::syscalls::library_call_syscall(codec_class(), entry, args) {
+/// Library call `entry` of the codec class `class` (HdAbi's class hash,
+/// embedded in the contract at build time: crates/hd-lower/src/contract.rs).
+fn library_span(class: felt252, entry: felt252, args: Span<felt252>) -> Span<felt252> {
+    match starknet::syscalls::library_call_syscall(class.try_into().unwrap(), entry, args) {
         // The returned Span, serialized: [n, felts...].
         Ok(r) => r.slice(1, r.len() - 1),
         Err(p) => core::panics::panic(p),
     }
 }
 
-/// A typed entry point (in the contract): selector, static flag, packed
-/// descriptors of the parameter and result tuples, raw Serde arguments;
-/// returns the raw Serde result. Runs `run_typed` in HdAbi.
+/// A typed entry point with dynamic types (in the contract): HdAbi's class
+/// hash, selector, static flag, packed descriptors of the parameter and
+/// result tuples, raw Serde arguments; returns the raw Serde result. Runs
+/// `run_typed` in HdAbi.
 #[inline(never)]
-pub fn typed(sel: u32, is_static: bool, ins: Span<felt252>, outs: Span<felt252>, args: Rest) -> Rest {
+pub fn typed(class: felt252, sel: u32, is_static: bool, ins: Span<felt252>, outs: Span<felt252>, args: Rest) -> Rest {
     let mut a = array![sel.into(), if is_static { 1 } else { 0 }];
     ins.serialize(ref a);
     outs.serialize(ref a);
     args.data.serialize(ref a);
-    Rest { data: library_span(selector!("typed"), a.span()) }
+    Rest { data: library_span(class, selector!("typed"), a.span()) }
 }
 
 /// The typed constructor (in the contract): its Solidity arguments as
-/// `[len, chunks...]`, by `run_ctor_args` in HdAbi. Needs the registry.
+/// `[len, chunks...]`, by `run_ctor_args` in HdAbi (class hash `class`).
 #[inline(never)]
-pub fn typed_ctor(ins: Span<felt252>, args: Span<felt252>) -> Span<felt252> {
+pub fn typed_ctor(class: felt252, ins: Span<felt252>, args: Span<felt252>) -> Span<felt252> {
     let mut a = array![];
     ins.serialize(ref a);
     args.serialize(ref a);
-    library_span(selector!("ctor_args"), a.span())
+    library_span(class, selector!("ctor_args"), a.span())
 }
 
 // ---- constructor -------------------------------------------------------------

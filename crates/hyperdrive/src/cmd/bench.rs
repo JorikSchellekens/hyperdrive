@@ -122,7 +122,10 @@ struct Pair {
     op: &'static str,
     /// The compiled call's label (the scenario line).
     call: String,
+    /// L2 gas through the typed entry point (what wallets call), else through `__evm_call`.
     compiled: u64,
+    /// L2 gas through `__evm_call`.
+    raw: u64,
     native: u64,
     casm: Vec<(String, usize)>,
     native_casm: Option<usize>,
@@ -149,7 +152,8 @@ fn compare(runs: &[Scenario], native: &crate::native::Native) -> Vec<Pair> {
                 kind: k,
                 op,
                 call: c.label.clone(),
-                compiled: row(c).0.total(),
+                compiled: c.typed.as_deref().map(|t| row(t).0.total()).unwrap_or(row(c).0.total()),
+                raw: row(c).0.total(),
                 native: row(&n.cost).0.total(),
                 casm: r.casm.clone(),
                 native_casm: native.class_size(k),
@@ -178,7 +182,7 @@ pub fn run(paths: &[PathBuf], solc: &str, csv: Option<&Path>, profile: usize, js
         let opts = Options { solc, contract: None, unoptimized: false };
         ui::set_quiet(true);
         let built = super::build::run(&sc.sol, &opts);
-        let args = RunArgs { ctor_args: "", from: "alice", steps: &sc.steps, diff: true, quiet: true, bench: true, profile };
+        let args = RunArgs { ctor_args: "", from: "alice", steps: &sc.steps, diff: true, quiet: true, bench: true, profile, typed: true };
         let s = run::execute(&sc.sol, &opts, &args);
         ui::set_quiet(false);
         let s = match s {
@@ -218,19 +222,25 @@ pub fn run(paths: &[PathBuf], solc: &str, csv: Option<&Path>, profile: usize, js
                 }
             }
         }
-        println!("  {:<44} {:>9} {:>11} {:>9} {:>24} {:>6} {:>7}", "call", "EVM gas", "Cairo steps", "L2 gas", "code / OS / data", "writes", "limit");
+        println!(
+            "  {:<44} {:>9} {:>11} {:>9} {:>24} {:>6} {:>7} {:>9}",
+            "call", "EVM gas", "Cairo steps", "L2 gas", "code / OS / data", "writes", "limit", "typed L2"
+        );
         for c in &s.costs {
             let (g, writes) = row(c);
             let label: String = if c.label.chars().count() > 44 { c.label.chars().take(41).collect::<String>() + "..." } else { c.label.clone() };
             let pct = 100.0 * g.total() as f64 / cost::MAX_EXECUTE_GAS as f64;
+            // The same call through its typed entry point (Serde calldata).
+            let typed = c.typed.as_deref().map(|t| fmt_gas(row(t).0.total())).unwrap_or_else(|| "-".into());
             println!(
-                "  {label:<44} {:>9} {:>11} {:>9} {:>24} {:>6} {:>6.2}%{}",
+                "  {label:<44} {:>9} {:>11} {:>9} {:>24} {:>6} {:>6.2}% {:>9}{}",
                 c.evm_gas.map(|g| g.to_string()).unwrap_or_default(),
                 c.usage.steps,
                 fmt_gas(g.total()),
                 format!("{} / {} / {}", fmt_gas(g.code), fmt_gas(g.os), fmt_gas(g.data)),
                 writes,
                 pct,
+                typed,
                 if c.ok { "" } else { "  (reverts)" }
             );
             for (f, n) in &c.profile {
@@ -269,8 +279,12 @@ pub fn run(paths: &[PathBuf], solc: &str, csv: Option<&Path>, profile: usize, js
     let pairs = measured.as_ref().map(|n| compare(&runs, n)).unwrap_or_default();
     if !pairs.is_empty() {
         println!();
-        println!("{}", "Compiled vs native (L2 gas per call; CASM felts of the compiled contract's classes vs the native class)".if_supports_color(Stdout, |t| t.bold().to_string()));
-        println!("  {:<8} {:<26} {:<40} {:>9} {:>9} {:>7}", "kind", "native op", "compiled call", "compiled", "native", "ratio");
+        println!(
+            "{}",
+            "Compiled vs native (L2 gas per call through the typed entry point, `__evm_call` alongside; CASM felts of the compiled contract's classes vs the native class)"
+                .if_supports_color(Stdout, |t| t.bold().to_string())
+        );
+        println!("  {:<8} {:<26} {:<40} {:>9} {:>9} {:>9} {:>7}", "kind", "native op", "compiled call", "typed", "raw", "native", "ratio");
         let mut last = String::new();
         for p in &pairs {
             let key = format!("{} {}", p.stem, p.kind);
@@ -290,28 +304,37 @@ pub fn run(paths: &[PathBuf], solc: &str, csv: Option<&Path>, profile: usize, js
                 last = key;
             }
             let label: String = if p.call.chars().count() > 40 { p.call.chars().take(37).collect::<String>() + "..." } else { p.call.clone() };
-            println!("  {:<8} {:<26} {label:<40} {:>9} {:>9} {:>6.1}x", p.kind, p.op, fmt_gas(p.compiled), fmt_gas(p.native), p.compiled as f64 / p.native as f64);
+            println!(
+                "  {:<8} {:<26} {label:<40} {:>9} {:>9} {:>9} {:>6.1}x",
+                p.kind,
+                p.op,
+                fmt_gas(p.compiled),
+                fmt_gas(p.raw),
+                fmt_gas(p.native),
+                p.compiled as f64 / p.native as f64
+            );
         }
     }
 
     let mut records: Vec<serde_json::Value> = Vec::new();
     {
-        let mut table = String::from("scenario,call,ok,evm_gas,cairo_steps,l2_gas,code_gas,os_gas,data_gas,storage_writes,syscalls,kind,native_op,native_l2_gas,l2_ratio,casm_felts,native_casm_felts\n");
+        let mut table = String::from("scenario,call,ok,evm_gas,cairo_steps,l2_gas,code_gas,os_gas,data_gas,storage_writes,syscalls,kind,native_op,native_l2_gas,l2_ratio,casm_felts,native_casm_felts,typed_l2_gas\n");
         for r in &runs {
             let casm: usize = r.casm.iter().map(|(_, n)| n).sum();
             for c in &r.costs {
                 let (g, writes) = row(c);
                 let sys: Vec<String> = c.usage.syscalls.iter().map(|(k, n)| format!("{k}={n}")).collect();
                 let m = pairs.iter().find(|p| p.stem == r.stem && p.call == c.label);
+                let typed = c.typed.as_deref().map(|t| row(t).0.total());
                 records.push(serde_json::json!({
                     "scenario": r.stem, "call": c.label, "ok": c.ok, "evm_gas": c.evm_gas, "cairo_steps": c.usage.steps,
                     "l2_gas": g.total(), "code_gas": g.code, "os_gas": g.os, "data_gas": g.data, "storage_writes": writes,
                     "syscalls": c.usage.syscalls, "kind": m.map(|p| p.kind), "native_l2_gas": m.map(|p| p.native),
-                    "casm_felts": if casm > 0 { Some(casm) } else { None },
+                    "casm_felts": if casm > 0 { Some(casm) } else { None }, "typed_l2_gas": typed,
                 }));
                 let _ = writeln!(
                     table,
-                    "{},\"{}\",{},{},{},{},{},{},{},{},\"{}\",{},{},{},{},{},{}",
+                    "{},\"{}\",{},{},{},{},{},{},{},{},\"{}\",{},{},{},{},{},{},{}",
                     r.stem,
                     c.label.replace('"', "'"),
                     c.ok,
@@ -329,6 +352,7 @@ pub fn run(paths: &[PathBuf], solc: &str, csv: Option<&Path>, profile: usize, js
                     m.map(|p| format!("{:.2}", p.compiled as f64 / p.native as f64)).unwrap_or_default(),
                     if casm > 0 { casm.to_string() } else { String::new() },
                     m.and_then(|p| p.native_casm).map(|n| n.to_string()).unwrap_or_default(),
+                    typed.map(|n| n.to_string()).unwrap_or_default(),
                 );
             }
         }
@@ -342,7 +366,7 @@ pub fn run(paths: &[PathBuf], solc: &str, csv: Option<&Path>, profile: usize, js
             }));
             let _ = writeln!(
                 table,
-                "native,\"{}\",true,0,{},{},{},{},{},{},\"{}\",{kind},,,,,{class}",
+                "native,\"{}\",true,0,{},{},{},{},{},{},\"{}\",{kind},,,,,{class},",
                 c.label,
                 c.usage.steps,
                 g.total(),

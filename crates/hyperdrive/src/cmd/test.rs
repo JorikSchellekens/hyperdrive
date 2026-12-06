@@ -171,7 +171,7 @@ pub fn run(files: &[PathBuf], solc: &str, json: bool, jobs: Option<usize>) -> Re
                     let Some(job) = work.get(i) else { break };
                     let sc = &scenarios[job.sc];
                     let opts = Options { solc, contract: None, unoptimized: job.unoptimized };
-                    let args = RunArgs { ctor_args: "", from: "alice", steps: &sc.steps, diff: true, quiet: true, bench: false, profile: 0 };
+                    let args = RunArgs { ctor_args: "", from: "alice", steps: &sc.steps, diff: true, quiet: true, bench: false, profile: 0, typed: !job.unoptimized };
                     let t = Instant::now();
                     let (result, log) = ui::capture(|| run::execute(&sc.sol, &opts, &args));
                     if tx.send((i, Done { result, log, secs: t.elapsed().as_secs_f64() })).is_err() {
