@@ -405,3 +405,17 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       2.45M L2 gas, from 12.4M (target 2.5M; native Cairo 528k): table
       shifts, chunk-wise keccak input and memory copies, one felt per
       storage word, and a per-frame keccak cache.
+- [ ] M10 performant in general (agreed 2026-12-06):
+      (a) native baselines: Cairo ERC721, ERC4626 and Governor in
+      `hyperdrive bench` next to the ERC20, so each contract kind has a
+      native-vs-compiled ratio;
+      (b) storage slot hashing pass: solc's keccak mapping slots become
+      Poseidon slots when no slot hash escapes storage and no slot comes
+      from outside (else keccak, with a diagnostic at the Solidity line);
+      delegatecall frames check a per-storage slot-mode marker so code
+      compiled with different modes never shares storage;
+      (c) range analysis: provably small values (addresses, bools,
+      lengths, counters) in felt arithmetic instead of u256;
+      (d) solc's scratch space and free memory pointer (0x00-0x7f) in
+      locals instead of the memory dictionary.
+      Open for discussion: msg.sender registry lookup and value-token cost.
