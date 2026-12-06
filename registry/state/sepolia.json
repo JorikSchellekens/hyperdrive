@@ -1,0 +1,17 @@
+{
+  "network": "sepolia",
+  "chain_id": "SN_SEPOLIA",
+  "attestations": "0x0298a3967dee038c0ce85f00d4f9068ddbad73141549f578171aece8872924bb",
+  "hd_registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+  "contracts": {
+    "pepe": {
+      "address": "0x01370443e286ef41d120a89315e289b064176b031537fa91426845c94905b90c",
+      "evm_address": "0x23EE0C709f9A6711e954566F8f2b267398042f80",
+      "class_hash": "0x0717331971814a944665357946644f2fd8bff4e1dd8e0b038dd9a9c1427683f9",
+      "deploy_tx": "0x05727ca4e91eb8eaa6fe5d40a9f3d0d2147bf263802e38f65fa0141cae5532f7",
+      "deploy_block": 19244997,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-06T18:51:21Z"
+    }
+  }
+}

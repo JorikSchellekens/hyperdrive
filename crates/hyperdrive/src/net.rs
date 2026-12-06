@@ -249,6 +249,7 @@ pub async fn wait(client: &Client, tx: Felt) -> Result<TransactionReceiptWithBlo
                 if let ExecutionResult::Reverted { reason } = r.receipt.execution_result() {
                     bail!("transaction {tx:#066x} reverted: {}", explain_revert(reason, &[]));
                 }
+                settle(client, tx).await;
                 return Ok(r);
             }
             Err(ProviderError::StarknetError(StarknetError::TransactionHashNotFound)) => {}
@@ -257,6 +258,56 @@ pub async fn wait(client: &Client, tx: Felt) -> Result<TransactionReceiptWithBlo
         tokio::time::sleep(Duration::from_millis(500)).await;
     }
     bail!("transaction {tx:#066x} was not accepted within 5 minutes")
+}
+
+/// Public RPC endpoints balance requests across nodes that can lag one
+/// another by a block: a receipt seen on one node may be missing on the
+/// next, which then reports a stale nonce or "contract not found". Wait
+/// until the receipt shows up on three reads in a row, about a second
+/// apart, so later requests very likely see the transaction's effects.
+async fn settle(client: &Client, tx: Felt) {
+    let mut seen = 1;
+    for _ in 0..60 {
+        if seen >= 3 {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(1000)).await;
+        match client.get_transaction_receipt(tx).await {
+            Ok(_) => seen += 1,
+            Err(_) => seen = 0,
+        }
+    }
+}
+
+/// Run a send again while the node reports a stale nonce (a lagging node
+/// behind a load balancer, see `settle`); up to about a minute.
+pub async fn retry_stale<T, E: std::fmt::Debug, F, Fut>(mut send: F) -> std::result::Result<T, E>
+where
+    F: FnMut() -> Fut,
+    Fut: std::future::Future<Output = std::result::Result<T, E>>,
+{
+    let mut tries = 0;
+    loop {
+        match send().await {
+            Err(e) if tries < 20 && is_stale_nonce(&format!("{e:?}")) => {
+                tries += 1;
+                tokio::time::sleep(Duration::from_millis(3000)).await;
+            }
+            r => return r,
+        }
+    }
+}
+
+/// The RPC does not serve this method (JSON-RPC -32601).
+pub fn method_unavailable(e: &str) -> bool {
+    e.contains("-32601") || e.to_lowercase().contains("method is not available") || e.to_lowercase().contains("method not found")
+}
+
+fn is_stale_nonce(e: &str) -> bool {
+    let l = e.to_lowercase();
+    // A node that has not seen the previous declare yet reports the class
+    // as missing, see `settle`.
+    e.contains("InvalidTransactionNonce") || l.contains("invalid transaction nonce") || e.contains("ClassHashNotFound") || l.contains("is not declared")
 }
 
 /// The fee a receipt paid, as `0.0123 STRK`.

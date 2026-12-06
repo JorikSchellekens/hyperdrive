@@ -71,7 +71,7 @@ pub fn deploy(network: &str, spec: AccountSpec, json_out: bool) -> Result<bool> 
         let factory = ContractFactory::new_with_udc(class, &acct, UdcSelector::New);
         let d = factory.deploy_v3(vec![owner], deploy::random_salt(), false);
         let addr = d.deployed_address();
-        let sent = d.send().await.map_err(|e| deploy::tx_error("deploying HdAttestations", e))?;
+        let sent = net::retry_stale(|| d.send()).await.map_err(|e| deploy::tx_error("deploying HdAttestations", e))?;
         net::wait(&client, sent.transaction_hash).await?;
         ui::row("deploy", "HdAttestations", &format!("{} (owner {})", hexf(addr), hexf(owner)));
         state.networks.entry(net.key.clone()).or_default().attestations = Some(hexf(addr));

@@ -291,7 +291,7 @@ def main():
         "network": "SN_SEPOLIA",
         "registry_address": None,
         "networks": {"SN_SEPOLIA": {"name": "Starknet Sepolia", "chain_id": "0x534e5f5345504f4c4941",
-                                    "rpc": ["https://starknet-sepolia.drpc.org", "/rpc/sepolia"],
+                                    "rpc": ["https://starknet-sepolia-rpc.publicnode.com", "https://starknet-sepolia.drpc.org"],
                                     "explorer": "https://sepolia.voyager.online", "registry": None, "dev": False}},
         "contracts": summaries,
     }

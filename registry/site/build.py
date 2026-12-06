@@ -45,11 +45,12 @@ NETWORKS = {
     "SN_MAIN": ("Starknet", "https://voyager.online", "https://starkscan.co"),
 }
 # Browser RPC endpoints when index.json `networks` gives none (SCHEMA.md).
-# drpc answers CORS for any origin; /rpc/<name> is the optional same-origin
-# proxy (README.md, "RPC"), tried second.
+# publicnode answers CORS for any origin and serves JSON-RPC batches;
+# drpc's free plan refuses batches of more than 3 requests (measured
+# 2026-12-06), so it is the fallback.
 DEFAULT_RPC = {
-    "SN_SEPOLIA": ["https://starknet-sepolia.drpc.org", "/rpc/sepolia"],
-    "SN_MAIN": ["https://starknet.drpc.org", "/rpc/mainnet"],
+    "SN_SEPOLIA": ["https://starknet-sepolia-rpc.publicnode.com", "https://starknet-sepolia.drpc.org"],
+    "SN_MAIN": ["https://starknet-rpc.publicnode.com", "https://starknet.drpc.org"],
 }
 ETH = {1: ("Ethereum", "https://etherscan.io"), 11155111: ("Sepolia", "https://sepolia.etherscan.io")}
 

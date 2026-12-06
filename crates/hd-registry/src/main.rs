@@ -112,6 +112,9 @@ enum Cmd {
         network: String,
         #[command(flatten)]
         acct: Acct,
+        /// Estimate the fees (`hyperdrive deploy --dry-run`); send nothing.
+        #[arg(long)]
+        dry_run: bool,
     },
     /// Deploy the attestation registry (HdAttestations) on a network, once; the account owns it.
     Registry {
@@ -228,11 +231,11 @@ fn run(cli: Cli) -> Result<bool> {
             }
             Ok(ok)
         }
-        Cmd::Deploy { which, network, acct } => {
+        Cmd::Deploy { which, network, acct, dry_run } => {
             let c = load()?;
             let mut ok = true;
             for e in c.select(which.slug.as_deref(), which.all)? {
-                ok &= deploy(&reg, e, &network, &acct)?;
+                ok &= deploy(&reg, e, &network, &acct, dry_run)?;
             }
             Ok(ok)
         }
@@ -478,7 +481,7 @@ fn on_chain_match(reg: &Path, e: &Entry, address: &str, network: &str) -> Result
     Ok(hyperdrive_json(&a)?.1)
 }
 
-fn deploy(reg: &Path, e: &Entry, network: &str, acct: &Acct) -> Result<bool> {
+fn deploy(reg: &Path, e: &Entry, network: &str, acct: &Acct, dry_run: bool) -> Result<bool> {
     eprintln!("\n== deploy {} to {network}", e.slug);
     let Some(r) = SyncResult::load(reg, &e.slug) else { bail!("{}: run `hdreg sync {}` first", e.slug, e.slug) };
     if let Some(f) = r.failure() {
@@ -507,6 +510,10 @@ fn deploy(reg: &Path, e: &Entry, network: &str, acct: &Acct) -> Result<bool> {
         a.extend(["--args".into(), e.args.clone()]);
     }
     a.extend(acct.args());
+    if dry_run {
+        a.push("--dry-run".into());
+        return Ok(hyperdrive(&a)?.status.success());
+    }
     if !hyperdrive(&a)?.status.success() {
         println!("{:<28} DEPLOY FAILED (see above)", e.slug);
         return Ok(false);

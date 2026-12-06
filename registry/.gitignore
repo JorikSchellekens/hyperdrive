@@ -4,3 +4,5 @@ out/
 # Local networks: never tracked
 state/devnet.json
 state/http*.json
+site/data/
+site/dist/

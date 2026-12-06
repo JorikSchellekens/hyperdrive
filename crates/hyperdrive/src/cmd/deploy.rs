@@ -117,10 +117,15 @@ pub(crate) async fn declare(acct: &Acct, client: &Client, sierra: &Path, casm: &
     }
     // Starknet v0.14.1 commits declares to the Blake2s CASM hash; older
     // networks to the Poseidon one.
-    let sent = match acct.declare_v3(flat.clone(), blake).send().await {
+    let sent = match net::retry_stale(|| async { acct.declare_v3(flat.clone(), blake).send().await }).await {
         Ok(r) => r,
         Err(e) if format!("{e:?}").to_lowercase().contains("compiled class hash") => {
-            acct.declare_v3(flat.clone(), poseidon).send().await.map_err(|e| tx_error(&format!("declaring {label}"), e))?
+            net::retry_stale(|| async { acct.declare_v3(flat.clone(), poseidon).send().await }).await.map_err(|e| tx_error(&format!("declaring {label}"), e))?
+        }
+        // A send that timed out at the RPC may still have landed.
+        Err(e) if format!("{e:?}").contains("already declared") => {
+            ui::row("class", label, &format!("{} (already declared)", hexf(hash)));
+            return Ok(hash);
         }
         Err(e) => return Err(tx_error(&format!("declaring {label}"), e)),
     };
@@ -142,7 +147,7 @@ pub(crate) async fn execute(acct: &Acct, client: &Client, calls: Vec<Call>, what
         }
         return Ok(None);
     }
-    let sent = acct.execute_v3(calls).send().await.map_err(|e| tx_error(what, e))?;
+    let sent = net::retry_stale(|| async { acct.execute_v3(calls.clone()).send().await }).await.map_err(|e| tx_error(what, e))?;
     let r = net::wait(client, sent.transaction_hash).await?;
     let fee = ledger.paid(&r.receipt);
     ui::row("invoke", what, &format!("tx {} (fee {fee})", hexf(sent.transaction_hash)));
@@ -181,7 +186,7 @@ async fn registry(acct: &Acct, client: &Client, net: &Net, state: &mut State, ou
             let factory = ContractFactory::new_with_udc(class, acct, UdcSelector::New);
             let d = factory.deploy_v3(vec![], random_salt(), false);
             let addr = d.deployed_address();
-            let sent = d.send().await.map_err(|e| tx_error("deploying HdRegistry", e))?;
+            let sent = net::retry_stale(|| d.send()).await.map_err(|e| tx_error("deploying HdRegistry", e))?;
             let r = net::wait(client, sent.transaction_hash).await?;
             let fee = ledger.paid(&r.receipt);
             ui::row("deploy", "HdRegistry", &format!("{} (fee {fee})", hexf(addr)));
@@ -374,7 +379,7 @@ async fn deploy_async(b: &crate::pipeline::Built, abi: &JsonAbi, a: DeployArgs<'
         finish_plan(&ledger);
         return Ok(());
     }
-    let sent = d.send().await.map_err(|e| {
+    let sent = net::retry_stale(|| d.send()).await.map_err(|e| {
         let msg = format!("{e:?}");
         anyhow!("deploying {name} failed: {}", net::explain_revert(&msg, &[abi]))
     })?;
@@ -507,16 +512,29 @@ async fn call_async(abi: &JsonAbi, out: &Path, addr: hd_check::config::Addresses
     }
     ui::row("account", "", &who);
     // Simulate first: a revert is reported without paying for it.
-    let sim = acct.execute_v3(calls.clone()).simulate(false, true).await.map_err(|e| tx_error(&sig, e))?;
-    let TransactionTrace::Invoke(trace) = sim.transaction_trace else { bail!("unexpected simulation trace") };
-    let ret = match trace.execute_invocation {
-        ExecuteInvocation::Reverted(r) => {
-            ui::row(&sig, "reverted", &format!("{} (simulated; nothing sent)", net::explain_revert(&r.revert_reason, &[abi])));
-            return Ok(false);
+    // Some public RPCs do not serve starknet_simulateTransactions; a fee
+    // estimate still catches a revert, without the return values.
+    let ret = match acct.execute_v3(calls.clone()).simulate(false, true).await {
+        Ok(sim) => {
+            let TransactionTrace::Invoke(trace) = sim.transaction_trace else { bail!("unexpected simulation trace") };
+            match trace.execute_invocation {
+                ExecuteInvocation::Reverted(r) => {
+                    ui::row(&sig, "reverted", &format!("{} (simulated; nothing sent)", net::explain_revert(&r.revert_reason, &[abi])));
+                    return Ok(false);
+                }
+                ExecuteInvocation::Success(inv) => find_result(&inv, at).unwrap_or_default(),
+            }
         }
-        ExecuteInvocation::Success(inv) => find_result(&inv, at).unwrap_or_default(),
+        Err(e) if net::method_unavailable(&format!("{e:?}")) => {
+            if let Err(e) = acct.execute_v3(calls.clone()).estimate_fee().await {
+                ui::row(&sig, "reverted", &format!("{} (estimated; nothing sent)", net::explain_revert(&format!("{e:?}"), &[abi])));
+                return Ok(false);
+            }
+            Vec::new()
+        }
+        Err(e) => return Err(tx_error(&sig, e)),
     };
-    let sent = acct.execute_v3(calls).send().await.map_err(|e| tx_error(&sig, e))?;
+    let sent = net::retry_stale(|| async { acct.execute_v3(calls.clone()).send().await }).await.map_err(|e| tx_error(&sig, e))?;
     let r = net::wait(&client, sent.transaction_hash).await.map_err(|e| anyhow!("{}", net::explain_revert(&e.to_string(), &[abi])))?;
     let data = hd_cairo::run::decode_bytes(ret.get(1..).unwrap_or_default()).unwrap_or_default();
     ui::row(&sig, "->", &abi::fmt_return(&c.func, &data, &names));
