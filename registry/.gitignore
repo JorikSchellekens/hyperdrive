@@ -1,0 +1,6 @@
+# hdreg scratch: sources and builds per contract (registry/work/<slug>), results (out/, also ignored globally)
+work/
+out/
+# Local networks: never tracked
+state/devnet.json
+state/http*.json

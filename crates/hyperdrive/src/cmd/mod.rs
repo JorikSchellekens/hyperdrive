@@ -1,3 +1,4 @@
+pub mod attestations;
 pub mod bench;
 pub mod build;
 pub mod cache;
@@ -9,4 +10,5 @@ pub mod init;
 pub mod prove;
 pub mod run;
 pub mod test;
+pub mod verify;
 pub mod yul;

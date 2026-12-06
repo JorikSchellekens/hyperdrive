@@ -23,6 +23,7 @@ toml.workspace = true
 hd-lower.workspace = true
 hd-cairo.workspace = true
 hd-evm.workspace = true
+hd-registry.workspace = true
 alloy-primitives.workspace = true
 alloy-dyn-abi.workspace = true
 alloy-json-abi.workspace = true

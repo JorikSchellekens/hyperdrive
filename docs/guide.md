@@ -357,9 +357,11 @@ Every subcommand has `--help` with examples.
 | `hyperdrive test [paths]` | Foundry tests and scenarios on Cairo |
 | `hyperdrive bench [paths]` | L2 gas per call, class sizes, native baselines |
 | `hyperdrive prove [file.sol]` | Check the Lean proof; write a contract's certificate |
+| `hyperdrive verify <eth address>` | Rebuild a Sourcify-verified contract; with `--starknet`, compare with a deployment; `--attest` records it |
+| `hyperdrive attestations show <address>` | Attestations of an Ethereum or Starknet address on a network |
 | `hyperdrive completions <shell>` | Shell completions (bash, zsh, fish, elvish, powershell) |
 
-- `--json` on `check`, `test` and `bench` prints machine-readable results
+- `--json` on `check`, `test`, `bench` and `verify` prints machine-readable results
   on stdout. Progress stays on stderr.
 - Exit codes: 0 success; 1 the command ran and found a problem (a failing
   test, an EVM mismatch, a blocking finding); 2 bad usage; 3 the command

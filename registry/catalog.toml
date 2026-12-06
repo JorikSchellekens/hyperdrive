@@ -1,0 +1,96 @@
+# hyperdrive registry catalog: the Ethereum contracts the registry tracks.
+#
+# Managed with `hdreg` (crates/hd-registry): `hdreg add <address>` appends an
+# entry prefilled from Sourcify; edit the rest by hand. Fields:
+#   slug          URL key (lowercase, digits, -)
+#   name          shown name, unique across the registry
+#   protocol      kind          description (one sentence)
+#   chain         EIP-155 chain id of the Ethereum contract (default 1)
+#   address       the Ethereum contract (the implementation, for a proxy)
+#   proxy         the proxy address users call, when `address` is an implementation
+#   featured      shown first; `hdreg feature` features its attestation on-chain
+#   notes         free text for the owner
+#   args          constructor arguments for `hdreg deploy` (Solidity syntax)
+#   solc          build with this solc instead of the deployed one (IR pipeline
+#                 incomplete before 0.8.13); such a build never verifies
+#   headline      the scenario call shown as the gas headline
+#   [contract.acknowledge]  hyperdrive.toml acknowledgements: CODE = "reason"
+#   config        more hyperdrive.toml (links, split, storage), verbatim
+# A scenario in registry/scenarios/<slug>.scenario adds a differential test
+# against revm and gas numbers.
+
+[[contract]]
+slug = "uniswap-v4-pool-manager"
+name = "PoolManager"
+protocol = "Uniswap v4"
+kind = "dex"
+description = "Holds every Uniswap v4 pool and settles swaps and liquidity changes through flash accounting."
+chain = 1
+address = "0x000000000004444c5dc75cB358380D2e3dE08A90"
+featured = true
+notes = "Singleton; constructor takes the initial owner (protocol fee controller admin)."
+args = "0x00000000000000000000000000000000000000aa"
+
+[[contract]]
+slug = "uniswap-permit2"
+name = "Permit2"
+protocol = "Uniswap"
+kind = "infra"
+description = "Signature-based token approvals and transfers shared by every app that integrates it."
+chain = 1
+address = "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+featured = true
+notes = "The 2026-12-06 survey measured one class over the size limit with no dispatcher to split by."
+[contract.acknowledge]
+HD0151 = "signature deadlines and allowance expirations are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+
+[[contract]]
+slug = "erc4337-entrypoint-v0-7"
+name = "EntryPoint v0.7"
+protocol = "ERC-4337"
+kind = "infra"
+description = "The ERC-4337 account abstraction entry point: validates and executes user operations for smart accounts."
+chain = 1
+address = "0x0000000071727De22E5E9d8BAf0edAc6f37da032"
+featured = false
+notes = ""
+
+[[contract]]
+slug = "pepe"
+name = "PEPE"
+protocol = "Pepe"
+kind = "token"
+description = "The PEPE memecoin, an ERC20 with a trading-limits blacklist set by its owner."
+chain = 1
+address = "0x6982508145454Ce325dDbE47a25d4ec3d2311933"
+featured = false
+notes = "Deployed with solc 0.8.0, whose IR pipeline has no modifiers: built with 0.8.38 (pragma ^0.8.0), so it builds but cannot verify."
+solc = "0.8.38"
+args = "1000000000000000000000000"
+
+[[contract]]
+slug = "wld"
+name = "WLD"
+protocol = "Worldcoin"
+kind = "token"
+description = "The Worldcoin token, an ERC20 with a scheduled inflation cap."
+chain = 1
+address = "0x163f8C2467924be0ae7B5347228CABF260318753"
+featured = false
+notes = ""
+[contract.acknowledge]
+HD0151 = "the inflation lock period is in seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+
+[[contract]]
+slug = "eigen"
+name = "EIGEN"
+protocol = "EigenLayer"
+kind = "restaking"
+description = "The EIGEN token implementation behind its transparent upgradeable proxy."
+chain = 1
+address = "0x2C4A81e257381F87F5A5C4bd525116466D972E50"
+proxy = "0xec53bF9167f50cDEB3Ae105f56099aaaB9061F83"
+featured = false
+notes = "Implementation of a proxy: deployed alone it runs uninitialized."
+[contract.acknowledge]
+HD0151 = "permit deadlines, mint and transfer-restriction times and the ERC20Votes clock are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"

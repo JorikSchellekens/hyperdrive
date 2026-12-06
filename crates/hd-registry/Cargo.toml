@@ -1,0 +1,29 @@
+[package]
+name = "hd-registry"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "hyperdrive's contract registry: Sourcify fetching, the attestation registry, and the hdreg management tool"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "hdreg"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+ureq.workspace = true
+sha2.workspace = true
+hex.workspace = true
+alloy-primitives.workspace = true
+starknet-types-core = { version = "0.2", features = ["hash"] }
+
+[dev-dependencies]
+hd-cairo.workspace = true
+hd-lower.workspace = true

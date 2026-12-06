@@ -2846,6 +2846,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "hd-registry"
+version = "0.1.0"
+dependencies = [
+ "alloy-primitives",
+ "anyhow",
+ "clap",
+ "hd-cairo",
+ "hd-lower",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "starknet-types-core",
+ "toml 0.9.12+spec-1.1.0",
+ "ureq",
+]
+
+[[package]]
 name = "hd-solc"
 version = "0.1.0"
 dependencies = [
@@ -3056,6 +3074,7 @@ dependencies = [
  "hd-check",
  "hd-evm",
  "hd-lower",
+ "hd-registry",
  "hd-solc",
  "hd-yul",
  "indicatif",

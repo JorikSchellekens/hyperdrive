@@ -31,6 +31,7 @@ hd-check = { path = "crates/hd-check" }
 hd-lower = { path = "crates/hd-lower" }
 hd-cairo = { path = "crates/hd-cairo" }
 hd-evm = { path = "crates/hd-evm" }
+hd-registry = { path = "crates/hd-registry" }
 
 # The embedded Cairo compiler is large: keep the build cache small.
 [profile.dev]

@@ -35,7 +35,7 @@ pub struct DeployArgs<'a> {
     pub salt: Option<&'a str>,
 }
 
-fn runtime() -> Result<tokio::runtime::Runtime> {
+pub(crate) fn runtime() -> Result<tokio::runtime::Runtime> {
     Ok(tokio::runtime::Builder::new_current_thread().enable_all().build()?)
 }
 
@@ -43,17 +43,17 @@ fn read(p: &Path) -> Result<String> {
     std::fs::read_to_string(p).with_context(|| format!("reading {}", p.display()))
 }
 
-fn hexf(f: Felt) -> String {
+pub(crate) fn hexf(f: Felt) -> String {
     format!("{f:#066x}")
 }
 
 /// Fees of the transactions sent, and plan lines of a dry run.
 #[derive(Default)]
-struct Ledger {
-    dry: bool,
+pub(crate) struct Ledger {
+    pub(crate) dry: bool,
     /// Sum of fees paid or estimated, in FRI (STRK) or WEI.
-    total: u128,
-    sent: usize,
+    pub(crate) total: u128,
+    pub(crate) sent: usize,
 }
 
 impl Ledger {
@@ -78,18 +78,24 @@ fn fee_amount(r: &starknet_rust::core::types::TransactionReceipt) -> Felt {
     }
 }
 
-fn strk(v: u128) -> String {
+pub(crate) fn strk(v: u128) -> String {
     format!("{} STRK", net::decimals(Felt::from(v)))
 }
 
 /// An account error, with an EVM revert decoded when there is one.
-fn tx_error(what: &str, e: impl std::fmt::Debug) -> anyhow::Error {
+pub(crate) fn tx_error(what: &str, e: impl std::fmt::Debug) -> anyhow::Error {
     let msg = format!("{e:?}");
     anyhow!("{what} failed: {}", net::explain_revert(&msg, &[]))
 }
 
+/// Class hash of a Sierra class file, as `declare` sends it.
+pub(crate) fn class_hash_of(sierra: &Path) -> Result<Felt> {
+    let class: SierraClass = serde_json::from_str(&read(sierra)?).with_context(|| format!("parsing {}", sierra.display()))?;
+    Ok(class.flatten().map_err(|e| anyhow!("{e}"))?.class_hash())
+}
+
 /// Declare a class unless the network has it. Returns its class hash.
-async fn declare(acct: &Acct, client: &Client, sierra: &Path, casm: &Path, label: &str, ledger: &mut Ledger) -> Result<Felt> {
+pub(crate) async fn declare(acct: &Acct, client: &Client, sierra: &Path, casm: &Path, label: &str, ledger: &mut Ledger) -> Result<Felt> {
     let class: SierraClass = serde_json::from_str(&read(sierra)?).with_context(|| format!("parsing {}", sierra.display()))?;
     let flat = class.flatten().map_err(|e| anyhow!("{e}"))?;
     let hash = flat.class_hash();
@@ -125,7 +131,7 @@ async fn declare(acct: &Acct, client: &Client, sierra: &Path, casm: &Path, label
 }
 
 /// Send `calls` from the account and wait. Returns the receipt.
-async fn execute(acct: &Acct, client: &Client, calls: Vec<Call>, what: &str, ledger: &mut Ledger) -> Result<Option<starknet_rust::core::types::TransactionReceiptWithBlockInfo>> {
+pub(crate) async fn execute(acct: &Acct, client: &Client, calls: Vec<Call>, what: &str, ledger: &mut Ledger) -> Result<Option<starknet_rust::core::types::TransactionReceiptWithBlockInfo>> {
     if ledger.dry {
         match acct.execute_v3(calls).estimate_fee().await {
             Ok(e) => {
@@ -231,7 +237,7 @@ async fn precompiles(acct: &Acct, client: &Client, reg: Option<Felt>, out: &Path
     Ok(())
 }
 
-fn random_salt() -> Felt {
+pub(crate) fn random_salt() -> Felt {
     starknet_rust::signers::SigningKey::from_random().secret_scalar()
 }
 
@@ -397,7 +403,7 @@ async fn deploy_async(b: &crate::pipeline::Built, abi: &JsonAbi, a: DeployArgs<'
     record(
         out,
         &net,
-        serde_json::json!({"address": hexf(addr), "evm_address": alias.to_checksum(None), "class_hash": hexf(class), "registry": hexf(reg), "tx": hexf(sent.transaction_hash)}),
+        serde_json::json!({"address": hexf(addr), "evm_address": alias.to_checksum(None), "class_hash": hexf(class), "registry": hexf(reg), "tx": hexf(sent.transaction_hash), "block": r.block.block_number()}),
     )?;
     ui::blank();
     if let Some((n, sig)) = b.lowered.entries.first() {

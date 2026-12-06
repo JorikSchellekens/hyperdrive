@@ -49,7 +49,7 @@ pub fn render(unit: &Unit, report: &Report, verbose: bool) {
     summary(unit, report);
 }
 
-fn location(unit: &Unit, f: &Finding) -> String {
+pub(crate) fn location(unit: &Unit, f: &Finding) -> String {
     match f.src() {
         Some(s) => match unit.sources.get(&s.source) {
             Some((name, text)) => {
@@ -62,7 +62,7 @@ fn location(unit: &Unit, f: &Finding) -> String {
     }
 }
 
-fn line_col(text: &str, offset: usize) -> (usize, usize) {
+pub(crate) fn line_col(text: &str, offset: usize) -> (usize, usize) {
     let before = &text[..offset.min(text.len())];
     (before.matches('\n').count() + 1, before.len() - before.rfind('\n').map_or(0, |n| n + 1) + 1)
 }

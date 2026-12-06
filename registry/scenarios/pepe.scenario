@@ -1,0 +1,22 @@
+# PEPE: ERC20 with an owner-set blacklist and trading rules.
+deploy 1000000000000000000000000
+
+transfer(bob, 1000)
+bob: transfer(carol, 10)              # trading is not started (no pair set)
+setRule(false, dave, 0, 0)            # owner starts trading
+bob: transfer(carol, 10)
+approve(dave, 500)
+dave: transferFrom(alice, dave, 200)
+blacklist(carol, true)
+bob: transfer(carol, 1)               # Blacklisted
+bob: blacklist(bob, false)            # only the owner
+setRule(true, dave, 1000, 100)
+dave: transfer(erin, 50)              # Forbid: below the minimum holding
+dave: transfer(erin, 150)
+bob: burn(5)
+balanceOf(bob)
+totalSupply()
+allowance(alice, dave)
+name()
+symbol()
+decimals()

@@ -284,6 +284,61 @@ Exits with 1 when a class exceeds Starknet's class size limit.")]
         #[command(flatten)]
         sel: Select,
     },
+    /// Rebuild a Sourcify-verified Ethereum contract and check a Starknet deployment against it.
+    ///
+    /// Fetches the verified sources and compiler input from Sourcify, lays
+    /// them out as a project, checks and builds with the contract's solc
+    /// version, and prints the class hashes a correct deployment has. With
+    /// --starknet, compares them with the deployed contract's class. With
+    /// --attest, records the result in the network's attestation registry.
+    #[command(after_help = "\
+Examples:
+  hyperdrive verify 0x000000000022D473030F116dDEE9F6B43aC78BA3
+  hyperdrive verify 0x0000...8BA3 --starknet 0x04ab... --network sepolia
+  hyperdrive verify 0x0000...8BA3 --starknet 0x04ab... --network sepolia --attest --account me
+  hyperdrive verify 0x0000...8BA3 --json
+
+Exits with 1 when the build fails or the deployed class differs.")]
+    Verify {
+        /// Ethereum address of the verified contract.
+        #[arg(value_name = "ETH_ADDRESS")]
+        eth_address: String,
+        /// EIP-155 chain id of the Ethereum contract.
+        #[arg(long, default_value_t = 1)]
+        chain: u64,
+        /// Project directory for the sources and build (default ~/.hyperdrive/verify/<chain>/<address>).
+        #[arg(long)]
+        dir: Option<PathBuf>,
+        /// hyperdrive.toml to build with (acknowledgements, links, split).
+        #[arg(long)]
+        config: Option<PathBuf>,
+        /// Reuse the sources an earlier verify laid out in --dir instead of fetching them.
+        #[arg(long)]
+        offline: bool,
+        /// Starknet address of the deployment to compare with.
+        #[arg(long, value_name = "ADDRESS")]
+        starknet: Option<String>,
+        #[command(flatten)]
+        net: NetArgs,
+        /// Record the result in the network's HdAttestations (needs an account).
+        #[arg(long)]
+        attest: bool,
+        #[command(flatten)]
+        acct: AccountArgs,
+        /// HdAttestations address (default: the one `hyperdrive attestations deploy` recorded).
+        #[arg(long)]
+        registry: Option<String>,
+        /// Build with this solc instead of the deployed one (solc's IR
+        /// pipeline is incomplete before 0.8.13); the result cannot verify.
+        #[arg(long, value_name = "VERSION")]
+        build_solc: Option<String>,
+        /// Machine-readable report on stdout.
+        #[arg(long)]
+        json: bool,
+    },
+    /// The attestation registry: who rebuilt which Ethereum contract into which Starknet classes.
+    #[command(subcommand)]
+    Attestations(AttCmd),
     /// Explain a diagnostic code (or list all codes).
     #[command(after_help = "Examples:\n  hyperdrive explain\n  hyperdrive explain HD0151")]
     Explain {
@@ -302,6 +357,58 @@ Examples:
     Completions {
         /// bash, zsh, fish, elvish or powershell.
         shell: clap_complete::Shell,
+    },
+}
+
+#[derive(Subcommand)]
+enum AttCmd {
+    /// Deploy HdAttestations on a network once (the account becomes its owner).
+    Deploy {
+        #[command(flatten)]
+        net: NetArgs,
+        #[command(flatten)]
+        acct: AccountArgs,
+        #[arg(long)]
+        json: bool,
+    },
+    /// List attestations of an Ethereum address, a Starknet address, or `featured`.
+    Show {
+        what: String,
+        /// Chain id of an Ethereum address.
+        #[arg(long, default_value_t = 1)]
+        chain: u64,
+        #[command(flatten)]
+        net: NetArgs,
+        #[arg(long)]
+        registry: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Owner: feature an attestation (or --off to unfeature).
+    Feature {
+        id: u64,
+        #[arg(long)]
+        off: bool,
+        #[command(flatten)]
+        net: NetArgs,
+        #[command(flatten)]
+        acct: AccountArgs,
+        #[arg(long)]
+        registry: Option<String>,
+    },
+    /// Owner: flag an attestation revoked (or --undo), with a short reason.
+    Revoke {
+        id: u64,
+        #[arg(long, default_value = "")]
+        reason: String,
+        #[arg(long)]
+        undo: bool,
+        #[command(flatten)]
+        net: NetArgs,
+        #[command(flatten)]
+        acct: AccountArgs,
+        #[arg(long)]
+        registry: Option<String>,
     },
 }
 
@@ -448,6 +555,29 @@ fn main() {
             },
         )
         .map(|_| true),
+        Cmd::Verify { eth_address, chain, dir, config, offline, starknet, net, attest, acct, registry, build_solc, json } => cmd::verify::run(cmd::verify::VerifyArgs {
+            address: &eth_address,
+            chain,
+            dir: dir.as_deref(),
+            config: config.as_deref(),
+            offline,
+            starknet: starknet.as_deref(),
+            network: &net.network,
+            json,
+            attest: attest.then(|| acct.spec()),
+            registry: registry.as_deref(),
+            build_solc: build_solc.as_deref(),
+        }),
+        Cmd::Attestations(c) => match c {
+            AttCmd::Deploy { net, acct, json } => cmd::attestations::deploy(&net.network, acct.spec(), json),
+            AttCmd::Show { what, chain, net, registry, json } => cmd::attestations::show(&what, chain, &net.network, registry.as_deref(), json),
+            AttCmd::Feature { id, off, net, acct, registry } => {
+                cmd::attestations::curate("set_featured", id, !off, None, &net.network, acct.spec(), registry.as_deref())
+            }
+            AttCmd::Revoke { id, reason, undo, net, acct, registry } => {
+                cmd::attestations::curate("set_revoked", id, !undo, Some(&reason), &net.network, acct.spec(), registry.as_deref())
+            }
+        },
         Cmd::Call { file, call, net, at, sel } => {
             let a = cmd::deploy::CallArgs { network: &net.network, call: &call, at: at.as_deref(), account: None };
             cmd::deploy::call(&file, &sel.options(solc), a)
@@ -465,5 +595,14 @@ fn main() {
             ui::error(&format!("{e:#}"));
             std::process::exit(COULD_NOT_RUN);
         }
+    }
+}
+
+#[cfg(test)]
+mod cli_tests {
+    #[test]
+    fn cli_is_consistent() {
+        use clap::CommandFactory;
+        super::Cli::command().debug_assert();
     }
 }

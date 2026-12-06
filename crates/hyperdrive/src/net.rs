@@ -44,6 +44,9 @@ pub struct NetState {
     /// Address of the HdRegistry deployed by hyperdrive.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub registry: Option<String>,
+    /// Address of the HdAttestations registry (`hyperdrive attestations deploy`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attestations: Option<String>,
 }
 
 /// `~/.hyperdrive/networks.toml`, or `$HD_NETWORKS_FILE`.

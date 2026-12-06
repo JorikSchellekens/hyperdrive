@@ -764,6 +764,8 @@ crates/hd-check       environment classification + diagnostics
 crates/hd-lower       Yul -> Cairo-Core -> Cairo source
 crates/hd-cairo       in-process Cairo compile + execution harness
 crates/hd-evm         revm harness for differential testing
+crates/hd-registry    registry backend (bin: hdreg): catalog, Sourcify, attestations, site data
+registry/             catalog.toml, attestation contract, scenarios, configs, explorer site
 runtime/              hyperdrive Cairo runtime library
 examples/             Solidity contracts used in demos and tests
 proofs/               Lean 4 project: semantics, lowering, theorems
@@ -1024,11 +1026,26 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       match of the Ethereum bytecode, then a reproducible hyperdrive build
       whose class hashes must equal the deployed ones (inputs: source, solc
       version and settings, hyperdrive version, hyperdrive.toml).
+      Done 2026-12-06 (try: `hyperdrive verify
+      0x000000000004444c5dc75cB358380D2e3dE08A90`): Sourcify v2 sources laid
+      out as a project (exact solc, remappings, evmVersion), check + build,
+      class hashes (main, parts, HdAbi) compared with
+      starknet_getClassHashAt; `--json`; without `--starknet` it prints the
+      expected hashes. Same hashes from two directories with the cache off.
+      Builds with `--build-solc` (solc < 0.8.13 has no IR modifiers) are
+      verdict `built`, never a verification, and are never attested.
       (c) Attestation registry on Starknet only: (chain, Ethereum address,
       code hash, class hashes, hyperdrive version, config hash, attester).
       A backend is the first attester; anyone running `verify` can add one.
       ZK proofs of the build are a later, stronger attestation kind, after a
       spike measures their cost.
+      Done 2026-12-06: registry/cairo/attestations.cairo (anyone attests;
+      the owner features and revokes; events on every write; lists by
+      Ethereum and Starknet address), `hyperdrive verify --attest`,
+      `hyperdrive attestations deploy|show|feature|revoke`, and `hdreg`
+      (catalog, sync, deploy, attest, site, status, publish). Try on a
+      devnet: `hdreg registry --network devnet --account devnet`, then
+      `hdreg deploy uniswap-v4-pool-manager ...` and `hdreg attest ...`.
       (d) Explorer site on a subdomain of mempoolsurfer.com, for developers
       bringing a protocol over and for users judging a deployment: clean,
       simple, beautiful. Per contract: source, both addresses, the `check`
