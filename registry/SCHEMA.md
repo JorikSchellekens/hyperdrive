@@ -93,3 +93,45 @@ reproduced and matched, not deployed), `builds` (compiles, not verified),
   "UniversalRouter v1.2"); `slug` stays the URL key.
 - `gas_headline` is chosen by the pipeline (the catalog's `headline` call
   for the contract, else the first successful measured call).
+
+## Additions (2026-12-06, the contract explorer)
+
+- `index.networks`: per network key (the value of `index.network` and
+  `starknet.network`), what the browser needs to talk to it:
+
+  ```json
+  "networks": {
+    "SN_SEPOLIA": {
+      "name": "Starknet Sepolia",
+      "chain_id": "0x534e5f5345504f4c4941",
+      "rpc": ["https://starknet-sepolia.drpc.org", "/rpc/sepolia"],
+      "explorer": "https://sepolia.voyager.online",
+      "registry": "0x...",                  // HdRegistry: alias_of, resolve, value_token
+      "value_token": "0x...",               // optional; the registry's value_token() wins
+      "dev": false                          // true only for a local devnet
+    }
+  }
+  ```
+
+  Every field is optional: the site falls back to its built-in name,
+  explorer and RPC list for `SN_SEPOLIA` and `SN_MAIN`, the chain id
+  encoded from the key, and `index.registry_address` for `registry`.
+  `rpc` endpoints are tried in order. A mainnet entry later is data only.
+- `abi` (per contract): solc's JSON ABI of the deployed contract, as
+  solc writes it (`internalType` kept: struct names in forms). With
+  `starknet.address` it turns on the Read, Write and Events tabs. The site
+  serves it as `/contracts/<slug>/abi.json` (not inlined in the page).
+- `starknet.entry_points`: Solidity signature (`transfer(address,uint256)`)
+  -> typed Starknet entry point name (`transfer`), as
+  crates/hd-lower/src/typed.rs `generate` names them (`Typed::entries`).
+  Functions without a typed entry point are absent and are called through
+  `__evm_call`. Optional: without it the site computes names with
+  typed.rs's rules (snake case, overload suffixes). The pipeline should
+  write it from the build so the two never disagree; `hyperdrive build`
+  does not write it to `out/` yet (registry/site/tools/devnet_data.py
+  computes it and checks every name is in the class ABI).
+- `starknet.deploy_block`: block number of `deploy_tx`, where the Events
+  tab stops scanning back. Without it the scan can go back to block 0.
+- `starknet.classes[0]` is the deployed (main) class; split part classes
+  follow. The Overview compares `classes[0].class_hash` with
+  `starknet_getClassHashAt(address)`.

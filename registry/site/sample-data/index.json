@@ -6,6 +6,19 @@
   },
   "network": "SN_SEPOLIA",
   "registry_address": null,
+  "networks": {
+    "SN_SEPOLIA": {
+      "name": "Starknet Sepolia",
+      "chain_id": "0x534e5f5345504f4c4941",
+      "rpc": [
+        "https://starknet-sepolia.drpc.org",
+        "/rpc/sepolia"
+      ],
+      "explorer": "https://sepolia.voyager.online",
+      "registry": null,
+      "dev": false
+    }
+  },
   "contracts": [
     {
       "slug": "1inch-aggregation-router-v6",

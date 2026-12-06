@@ -24,6 +24,108 @@
     if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () {});
   });
 
+  // Header search: Ethereum address, Starknet address, EVM alias, name or
+  // protocol. The index (/search.json) loads on first focus.
+  var gq = document.getElementById("gq");
+  var gres = document.getElementById("gres");
+  var gform = gq && gq.form;
+  var gopen = document.querySelector(".gopen");
+  var index = null;
+  var sel = -1;
+  function loadIndex() {
+    if (index) return index;
+    index = fetch("/search.json").then(function (r) { return r.json(); }).catch(function () { return []; });
+    return index;
+  }
+  function hexNorm(s) {
+    s = (s || "").toLowerCase();
+    if (!/^0x[0-9a-f]+$/.test(s)) return null;
+    s = s.slice(2).replace(/^0+/, "");
+    return s;
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; });
+  }
+  function shortA(a) { return a && a.length > 14 ? a.slice(0, 6) + "…" + a.slice(-4) : a; }
+  function search(rows, q) {
+    var t = q.trim().toLowerCase();
+    if (!t) return [];
+    var hx = hexNorm(t);
+    var out = [];
+    rows.forEach(function (r) {
+      var why = null, score = 0;
+      if (hx !== null && hx.length >= 3) {
+        [["e", "Ethereum address"], ["sn", "Starknet address"], ["a", "EVM alias on Starknet"]].forEach(function (f) {
+          var v = hexNorm(r[f[0]]);
+          if (v === null || why) return;
+          if (v === hx) { why = f[1] + " " + shortA(r[f[0]]); score = 3; }
+          else if (v.indexOf(hx) === 0 || (r[f[0]] || "").toLowerCase().indexOf(t) >= 0) { why = f[1] + " " + shortA(r[f[0]]); score = 2; }
+        });
+      } else {
+        var name = (r.n || "").toLowerCase(), proto = (r.p || "").toLowerCase();
+        if (name.indexOf(t) === 0) score = 3;
+        else if (name.indexOf(t) >= 0) score = 2;
+        else if (proto.indexOf(t) >= 0 || (r.s || "").indexOf(t) >= 0 || (r.k || "") === t) score = 1;
+        if (score) why = r.p || "";
+      }
+      if (score) out.push({ r: r, why: why, score: score });
+    });
+    out.sort(function (a, b) { return b.score - a.score || (a.r.n || "").localeCompare(b.r.n || ""); });
+    return out.slice(0, 8);
+  }
+  function show(list, q) {
+    sel = list.length ? 0 : -1;
+    if (!q.trim()) { gres.hidden = true; gq.setAttribute("aria-expanded", "false"); return; }
+    var hx = hexNorm(q.trim());
+    gres.innerHTML = list.length ? list.map(function (m, i) {
+      return '<a role="option" id="gr' + i + '" href="/contracts/' + esc(m.r.s) + '/"' + (i === 0 ? ' aria-selected="true"' : "") + ">" +
+        "<b>" + esc(m.r.n) + "</b><span class=\"badge " + esc(m.r.st) + "\">" + esc(m.r.st) + "</span><small>" + esc(m.why) + "</small></a>";
+    }).join("") : "<p>" + (hx !== null && hx.length >= 38 ? "No contract in the registry has this address." : "No contracts match.") + "</p>";
+    gres.hidden = false;
+    gq.setAttribute("aria-expanded", "true");
+  }
+  function pick(i) {
+    var opts = gres.querySelectorAll("a[role=option]");
+    if (!opts.length) return;
+    sel = (i + opts.length) % opts.length;
+    opts.forEach(function (o, j) { o.setAttribute("aria-selected", String(j === sel)); });
+    gq.setAttribute("aria-activedescendant", "gr" + sel);
+  }
+  if (gq) {
+    var last = [];
+    var run = function () {
+      var q = gq.value;
+      loadIndex().then(function (rows) { if (gq.value === q) { last = search(rows, q); show(last, q); } });
+    };
+    gq.addEventListener("focus", loadIndex);
+    gq.addEventListener("input", run);
+    gq.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown") { e.preventDefault(); pick(sel + 1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); pick(sel - 1); }
+      else if (e.key === "Escape") { gres.hidden = true; gq.blur(); if (gform) gform.classList.remove("open"); }
+    });
+    gform.addEventListener("submit", function (e) {
+      var opts = gres.querySelectorAll("a[role=option]");
+      if (opts.length && sel >= 0) { e.preventDefault(); location.href = opts[sel].getAttribute("href"); }
+    });
+    document.addEventListener("click", function (e) {
+      if (!gform.contains(e.target) && e.target !== gopen && !(gopen && gopen.contains(e.target))) {
+        gres.hidden = true;
+        gform.classList.remove("open");
+      }
+    });
+    if (gopen) gopen.addEventListener("click", function () { gform.classList.add("open"); gq.focus(); });
+    document.addEventListener("keydown", function (e) {
+      var a = document.activeElement;
+      var typing = a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT" || a.isContentEditable);
+      if (e.key === "/" && !typing && !document.getElementById("catalog")) {
+        e.preventDefault();
+        if (gopen && getComputedStyle(gopen).display !== "none") gform.classList.add("open");
+        gq.focus();
+      }
+    });
+  }
+
   var cat = document.getElementById("catalog");
   if (!cat) return;
   var rows = Array.prototype.slice.call(cat.querySelectorAll("tbody tr[data-search]"));
@@ -63,7 +165,8 @@
   q.addEventListener("input", apply);
   status.addEventListener("change", apply);
   document.addEventListener("keydown", function (e) {
-    if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); q.focus(); }
+    var a = document.activeElement;
+    if (e.key === "/" && !(a && (a.tagName === "INPUT" || a.tagName === "SELECT"))) { e.preventDefault(); q.focus(); }
   });
   apply();
 })();

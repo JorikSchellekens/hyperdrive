@@ -44,6 +44,13 @@ NETWORKS = {
     "SN_SEPOLIA": ("Starknet Sepolia", "https://sepolia.voyager.online", "https://sepolia.starkscan.co"),
     "SN_MAIN": ("Starknet", "https://voyager.online", "https://starkscan.co"),
 }
+# Browser RPC endpoints when index.json `networks` gives none (SCHEMA.md).
+# drpc answers CORS for any origin; /rpc/<name> is the optional same-origin
+# proxy (README.md, "RPC"), tried second.
+DEFAULT_RPC = {
+    "SN_SEPOLIA": ["https://starknet-sepolia.drpc.org", "/rpc/sepolia"],
+    "SN_MAIN": ["https://starknet.drpc.org", "/rpc/mainnet"],
+}
 ETH = {1: ("Ethereum", "https://etherscan.io"), 11155111: ("Sepolia", "https://sepolia.etherscan.io")}
 
 e = html.escape
@@ -141,14 +148,42 @@ def load(data):
 
 # ---------------------------------------------------------------- layout
 
+def chain_id_of(key):
+    """Starknet chain id of a network key that is a short string (SN_SEPOLIA)."""
+    return "0x" + key.encode().hex() if key and len(key) < 32 and key.isascii() else None
+
+
 class Site:
-    def __init__(self, index, contracts, diags, out, base_url, sample):
+    def __init__(self, index, contracts, diags, out, base_url, sample, dev_signer=False):
         self.index, self.contracts, self.diags = index, contracts, diags
-        self.out, self.base, self.sample = out, base_url.rstrip("/"), sample
+        self.out, self.base, self.sample, self.dev_signer = out, base_url.rstrip("/"), sample, dev_signer
         self.pages = []
         css = (HERE / "static" / "style.css").read_bytes()
         js = (HERE / "static" / "site.js").read_bytes()
-        self.v = hashlib.sha256(css + js).hexdigest()[:10]
+        xjs = b"".join(p.read_bytes() for p in sorted((HERE / "static" / "x").glob("*.js")))
+        self.v = hashlib.sha256(css + js + xjs).hexdigest()[:10]
+
+    def network(self, key):
+        """A network for the browser: index.json `networks[key]` over the defaults."""
+        nets = self.index.get("networks") or {}
+        n = dict(nets.get(key) or {})
+        name, voyager, _ = NETWORKS.get(key, (key or "Starknet", None, None))
+        n.setdefault("name", name)
+        n.setdefault("explorer", voyager)
+        n.setdefault("chain_id", chain_id_of(key))
+        n.setdefault("registry", self.index.get("registry_address") if key == self.index.get("network") else None)
+        rpc = n.get("rpc") or DEFAULT_RPC.get(key) or []
+        n["rpc"] = [rpc] if isinstance(rpc, str) else rpc
+        n["key"] = key
+        n["dev"] = bool(n.get("dev"))
+        return n
+
+    def interactive(self, d):
+        """Does the contract page get Read, Write and Events tabs?"""
+        sn = (d or {}).get("starknet") or {}
+        if not (sn.get("address") and d.get("abi")):
+            return False
+        return bool(self.network(sn.get("network") or self.index.get("network"))["rpc"])
 
     def nav(self, active):
         items = [("/contracts/", "Contracts", ""), ("/how-it-works/", "How it works", ""),
@@ -158,7 +193,7 @@ class Site:
         return (f'{links}<a class="icon-btn" href="{GITHUB}" aria-label="hyperdrive on GitHub">{ICON["github"]}</a>'
                 f'<button class="icon-btn" id="theme" type="button" aria-label="Dark theme">{ICON["sun"]}{ICON["moon"]}</button>')
 
-    def page(self, path, title, desc, body, active=""):
+    def page(self, path, title, desc, body, active="", scripts=""):
         url = self.base + path
         full = title if title.startswith("hyperdrive") else f"{title} - hyperdrive registry"
         gen = self.index.get("generated_at") or ""
@@ -168,6 +203,15 @@ class Site:
         ver_html = f'hyperdrive {ver}' + (f' (<a href="{GITHUB}/commit/{e(commit)}">{e(commit[:7])}</a>)' if commit else "")
         banner = ('<div class="sample" role="note"><strong>Sample data.</strong> Built from the compile survey; '
                   'nothing on this site is deployed or attested yet.</div>') if self.sample else ""
+        if self.dev_signer:
+            banner += ('<div class="sample" role="note"><strong>Dev build.</strong> The devnet account signer is enabled '
+                       'for local testing. Never deploy this build.</div>')
+        search = (f'<form class="gsearch" role="search" action="/contracts/" method="get" autocomplete="off">'
+                  f'<label><span class="sr">Search the registry</span>{ICON["search"]}'
+                  f'<input id="gq" name="q" type="search" placeholder="Address, alias or name" spellcheck="false" '
+                  f'aria-autocomplete="list" aria-controls="gres" aria-expanded="false" role="combobox"><kbd aria-hidden="true">/</kbd></label>'
+                  f'<div class="gres" id="gres" role="listbox" hidden></div></form>'
+                  f'<button class="icon-btn gopen" type="button" aria-label="Search">{ICON["search"]}</button>')
         doc = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -193,12 +237,13 @@ class Site:
 <link rel="stylesheet" href="/style.css?v={self.v}">
 <script>(function(){{try{{var t=localStorage.getItem("theme")}}catch(e){{}}document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}})()</script>
 <script src="/site.js?v={self.v}" defer></script>
-</head>
+{scripts}</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 {banner}
 <header class="top"><div class="wrap">
 <a class="brand" href="/" aria-label="hyperdrive registry home">{MARK}<span>hyperdrive</span><span class="sub">registry</span></a>
+{search}
 <nav class="main" aria-label="Main">{self.nav(active)}</nav>
 </div></header>
 <main id="main">
@@ -235,8 +280,9 @@ class Site:
             g = s.get("gas_headline")
             gas = (f'<b>{num(g.get("l2_gas"))}</b> <span class="faint">L2</span><small>{e(g.get("call") or "")}: {num(g.get("evm_gas"))} EVM</small>'
                    if g else '<span class="nm">not yet measured</span>')
+            sn = ((self.contracts.get(s.get("slug")) or {}).get("starknet") or s.get("starknet") or {})
             search = " ".join([s.get("name", ""), s.get("protocol", ""), s.get("kind", ""), s.get("slug", ""),
-                               (s.get("ethereum") or {}).get("address") or "", (s.get("starknet") or {}).get("address") or ""]).lower()
+                               (s.get("ethereum") or {}).get("address") or "", sn.get("address") or "", sn.get("alias") or ""]).lower()
             trs.append(
                 f'<tr data-search="{e(search)}" data-kind="{e(s.get("kind", ""))}" data-status="{e(s.get("status", ""))}">'
                 f'<td class="cname"><a href="/contracts/{e(s["slug"])}/">{e(s["name"])}</a><span class="proto">{e(s.get("protocol", ""))}</span></td>'
@@ -258,7 +304,7 @@ class Site:
         counts = {k: sum(1 for c in cs if c.get("status") == k) for k in STATUSES}
         fits = sum(1 for c in cs if c.get("fits"))
         attested = sum(1 for d in self.contracts.values() if d and d.get("attestations"))
-        net = NETWORKS.get(self.index.get("network"), (self.index.get("network") or "Starknet",))[0]
+        net = self.network(self.index.get("network"))["name"]
         preview = cs[:6]
         body = f"""
 <section class="hero"><div class="wrap">
@@ -341,7 +387,8 @@ class Site:
         sn = d.get("starknet") or {}
         net_id = sn.get("network") or self.index.get("network")
         net_name, voyager, starkscan = NETWORKS.get(net_id, (net_id or "Starknet", None, None))
-        eth_name, etherscan = ETH.get(eth.get("chain_id"), (f"Chain {eth.get('chain_id')}", None))
+        net_name = self.network(net_id)["name"]
+        eth_name, etherscan = ETH.get(eth.get("chain_id"), (f"Chain {eth.get('chain_id')}" if eth.get("chain_id") else "Ethereum", None))
         status = d.get("status") or s.get("status")
 
         # header
@@ -379,7 +426,7 @@ class Site:
 {fail}
 <div class="chains">
 <div class="chain"><div class="label">{ICON["eth"]}{e(eth_name)}</div>{full_addr(eth.get("address"), "Ethereum address")}<div class="links">{" ".join(eth_links)}</div>{proxy}</div>
-<div class="chain"><div class="label">{ICON["stark"]}{e(net_name)}</div>{full_addr(sn.get("address"), "Starknet address")}<div class="links">{" ".join(sn_links) or '<span class="faint">No explorer links until it is deployed</span>'}</div>{alias}</div>
+<div class="chain"><div class="label">{ICON["stark"]}{e(net_name)}</div>{full_addr(sn.get("address"), "Starknet address")}<div class="links">{" ".join(sn_links) or ('<span class="faint">No public explorer for this network</span>' if sn.get("address") else '<span class="faint">No explorer links until it is deployed</span>')}</div>{alias}</div>
 </div>
 <div class="callout note"><strong>Same code, not same state.</strong> The Starknet contract runs the same code as the Ethereum one, but it starts empty: balances, positions, owners and settings on Ethereum do not carry over.</div>
 """
@@ -395,11 +442,68 @@ class Site:
         main = "".join(
             f'<section class="csec" id="{i}" aria-labelledby="{i}-h"><h2 id="{i}-h">{t}<a class="anchor" href="#{i}" aria-label="Link to {t}">#</a></h2>{h}</section>'
             for i, t, h in secs)
+        report = f'<div class="layout"><div>{main}</div><aside class="toc" aria-label="On this page"><p>On this page</p>{toc}</aside></div>'
+        scripts = ""
+        if self.interactive(d):
+            body_main, scripts = self.explorer(slug, d, sn, net_id, report)
+        else:
+            body_main = report
         body = f"""<div class="wrap">{header}
-<div class="layout"><div>{main}</div><aside class="toc" aria-label="On this page"><p>On this page</p>{toc}</aside></div>
+{body_main}
 </div>"""
         desc = f'{d.get("protocol") or ""} {d.get("name") or slug} on Starknet: status {status}. ' + (d.get("description") or "")
-        self.page(f"/contracts/{slug}/", f'{d.get("name") or slug} ({d.get("protocol") or ""})', desc.strip(), body, "/contracts/")
+        self.page(f"/contracts/{slug}/", f'{d.get("name") or slug} ({d.get("protocol") or ""})', desc.strip(), body, "/contracts/", scripts)
+
+    def explorer(self, slug, d, sn, net_id, report):
+        """Tabs of a deployed contract: Overview (live state and the report), Read, Write, Events."""
+        net = self.network(net_id)
+        abi_path = self.out / "contracts" / slug / "abi.json"
+        abi_path.parent.mkdir(parents=True, exist_ok=True)
+        abi_bytes = json.dumps(d["abi"], separators=(",", ":")).encode()
+        abi_path.write_bytes(abi_bytes)
+        abi_v = hashlib.sha256(abi_bytes).hexdigest()[:10]
+        known = {}
+        for c in self.contracts.values():
+            a = ((c or {}).get("starknet") or {}).get("alias")
+            if a:
+                known[a.lower()] = c["slug"]
+        cfg = {
+            "slug": slug,
+            "name": d.get("name"),
+            "address": sn["address"],
+            "alias": sn.get("alias"),
+            "deploy_tx": sn.get("deploy_tx"),
+            "deploy_block": sn.get("deploy_block"),
+            "classes": [{"name": c.get("name"), "class_hash": c.get("class_hash")} for c in sn.get("classes") or []],
+            "network": {k: net.get(k) for k in ["key", "name", "chain_id", "rpc", "explorer", "registry", "value_token", "dev"]},
+            "abi": f"/contracts/{slug}/abi.json?v={abi_v}",
+            "entry_points": sn.get("entry_points"),
+            "known": known,
+        }
+        cfg_json = json.dumps(cfg, separators=(",", ":")).replace("</", "<\\/")
+        n_read = sum(1 for i in d["abi"] if i.get("type") == "function" and i.get("stateMutability") in ("view", "pure"))
+        n_write = sum(1 for i in d["abi"] if i.get("type") == "function" and i.get("stateMutability") not in ("view", "pure"))
+        n_ev = sum(1 for i in d["abi"] if i.get("type") == "event")
+        tabs = [("overview", "Overview", None), ("read", "Read", n_read), ("write", "Write", n_write), ("events", "Events", n_ev)]
+        bar = "".join(
+            f'<a role="tab" href="#{"" if t == "overview" else t}" data-tab="{t}" id="t-{t}" aria-controls="tab-{t}" aria-selected="{"true" if t == "overview" else "false"}">'
+            f'{label}{f" <span class=c>{n}</span>" if n is not None else ""}</a>'
+            for t, label, n in tabs)
+        nojs = '<p class="muted">Calling the contract needs JavaScript.</p>'
+        body = f"""<nav class="xtabs" role="tablist" aria-label="Contract">{bar}</nav>
+<noscript><style>.xtabs{{display:none}} [role=tabpanel]{{display:block!important}}</style></noscript>
+<section role="tabpanel" id="tab-overview" aria-labelledby="t-overview">
+<div class="livebox" id="x-live"><p class="faint">Reading the contract on {e(net["name"])}…</p><noscript>{nojs}</noscript></div>
+{report}
+</section>
+<section role="tabpanel" id="tab-read" aria-labelledby="t-read" hidden><div class="xpanel" id="x-read">{nojs}</div></section>
+<section role="tabpanel" id="tab-write" aria-labelledby="t-write" hidden><div class="xpanel" id="x-write">{nojs}</div></section>
+<section role="tabpanel" id="tab-events" aria-labelledby="t-events" hidden><div class="xpanel" id="x-events">{nojs}</div></section>
+<script type="application/json" id="hd-contract">{cfg_json}</script>"""
+        scripts = f'<script type="module" src="/x/explorer.js?v={self.v}"></script>\n'
+        if self.dev_signer and net["dev"]:
+            scripts += f'<script src="/devsigner.js?v={self.v}" defer></script>\n'
+        return body, scripts
 
     def sec_findings(self, d):
         check = d.get("check") or {}
@@ -682,6 +786,19 @@ class Site:
     def finish(self):
         for name in ["style.css", "site.js", "og.png", "favicon-32.png", "apple-touch-icon.png"]:
             shutil.copy2(HERE / "static" / name, self.out / name)
+        # The explorer bundle (registry/site/js, `npm run bundle`). The dev
+        # signer only with --dev-signer: it must never reach production.
+        shutil.copytree(HERE / "static" / "x", self.out / "x")
+        if self.dev_signer:
+            shutil.copy2(HERE / "static" / "devsigner.js", self.out / "devsigner.js")
+        # The header search's index.
+        rows = []
+        for s in self.index["contracts"]:
+            d = self.contracts.get(s["slug"]) or {}
+            sn = d.get("starknet") or s.get("starknet") or {}
+            rows.append({"s": s["slug"], "n": s.get("name"), "p": s.get("protocol"), "k": s.get("kind"), "st": s.get("status"),
+                         "e": (s.get("ethereum") or {}).get("address"), "sn": sn.get("address"), "a": sn.get("alias")})
+        (self.out / "search.json").write_text(json.dumps(rows, separators=(",", ":")))
         shutil.copy2(REPO / "assets" / "logo.svg", self.out / "favicon.svg")
         day = (self.index.get("generated_at") or "")[:10]
         urls = "".join(f"<url><loc>{e(self.base + p)}</loc>{f'<lastmod>{day}</lastmod>' if day else ''}</url>" for p in self.pages)
@@ -696,6 +813,8 @@ def main():
     ap.add_argument("--out", type=Path, default=HERE / "dist")
     ap.add_argument("--base-url", default="https://hyperdrive.mempoolsurfer.com")
     ap.add_argument("--sample", action="store_true", help="show the sample data banner (default: on when --data is a sample-data directory)")
+    ap.add_argument("--dev-signer", action="store_true",
+                    help="LOCAL TESTING ONLY: include the devnet account signer (static/devsigner.js) on networks marked dev")
     args = ap.parse_args()
     if not (args.data / "index.json").exists():
         sys.exit(f"no {args.data / 'index.json'}; build from the samples with --data {HERE / 'sample-data'}")
@@ -704,7 +823,7 @@ def main():
     if args.out.exists():
         shutil.rmtree(args.out)
     args.out.mkdir(parents=True)
-    site = Site(index, contracts, load_diagnostics(), args.out, args.base_url, sample)
+    site = Site(index, contracts, load_diagnostics(), args.out, args.base_url, sample, args.dev_signer)
     site.home()
     site.catalog()
     for s in index["contracts"]:

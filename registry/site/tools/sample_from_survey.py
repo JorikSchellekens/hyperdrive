@@ -290,6 +290,9 @@ def main():
         "hyperdrive": {"version": args.version, "commit": args.commit},
         "network": "SN_SEPOLIA",
         "registry_address": None,
+        "networks": {"SN_SEPOLIA": {"name": "Starknet Sepolia", "chain_id": "0x534e5f5345504f4c4941",
+                                    "rpc": ["https://starknet-sepolia.drpc.org", "/rpc/sepolia"],
+                                    "explorer": "https://sepolia.voyager.online", "registry": None, "dev": False}},
         "contracts": summaries,
     }
     (args.out / "index.json").write_text(json.dumps(index, indent=2) + "\n")
