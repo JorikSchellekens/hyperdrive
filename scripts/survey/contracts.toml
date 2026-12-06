@@ -1,0 +1,343 @@
+# M12a compile survey: widely used solc 0.8.x contracts on Ethereum mainnet.
+#
+# Every entry was confirmed on Sourcify (v2 API, chain 1) on 2026-12-06:
+# verified (match or exact_match), Solidity, the compiler version below and
+# the main contract name below. `survey.py resolve` re-checks all of this.
+# For proxies `address` is the implementation and `proxy` the proxy users
+# call; `resolve` reports when the proxy now points elsewhere.
+#
+# Fields: name, chain, address, kind, solc (expected, from Sourcify),
+# contract (main contract name), proxy (optional), why (selection reason),
+# notes (optional).
+
+[[contract]]
+name = "UniswapV4PoolManager"
+chain = 1
+address = "0x000000000004444c5dc75cB358380D2e3dE08A90"
+kind = "dex"
+solc = "0.8.26"
+contract = "PoolManager"
+why = "Uniswap v4 singleton: every v4 pool and swap goes through it"
+notes = "transient storage (tload/tstore), custom accounting"
+smoke_args = "alice"
+smoke_calls = ["owner()", "setProtocolFeeController(bob)", "protocolFeeController()", "carol: setProtocolFeeController(carol)", "sync(carol)"]
+
+[[contract]]
+name = "UniswapV4PositionManager"
+chain = 1
+address = "0xbD216513d74C8cf14cf4747E6AaA6420FF64ee9e"
+kind = "dex"
+solc = "0.8.26"
+contract = "PositionManager"
+why = "Uniswap v4 liquidity positions (ERC721)"
+
+[[contract]]
+name = "UniversalRouterV2"
+chain = 1
+address = "0x66a9893cc07d91d95644aedd05d03f95e1dba8af"
+kind = "dex"
+solc = "0.8.26"
+contract = "UniversalRouter"
+why = "Uniswap's current swap router (v2/v3/v4 routes); the most called DEX entry point"
+
+[[contract]]
+name = "UniversalRouterV1_2"
+chain = 1
+address = "0x3fC91A3afd70395Cd496C647d5a6CC9D4B2b7FAD"
+kind = "dex"
+solc = "0.8.17"
+contract = "UniversalRouter"
+why = "previous Universal Router, still heavily used by aggregators and wallets"
+
+[[contract]]
+name = "Permit2"
+chain = 1
+address = "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+kind = "dex"
+solc = "0.8.17"
+contract = "Permit2"
+why = "signature-based approvals shared by Uniswap, 1inch, CoW and many wallets"
+
+[[contract]]
+name = "BalancerV3Vault"
+chain = 1
+address = "0xbA1333333333a1BA1108E8412f11850A5C319bA9"
+kind = "dex"
+solc = "0.8.26"
+contract = "Vault"
+why = "Balancer v3 singleton vault"
+notes = "delegates to VaultExtension by fallback"
+
+[[contract]]
+name = "OneInchAggregationRouterV6"
+chain = 1
+address = "0x111111125421cA6dc452d289314280a0f8842A65"
+kind = "dex"
+solc = "0.8.23"
+contract = "AggregationRouterV6"
+why = "1inch's current router, one of the largest DEX aggregators"
+notes = "much inline assembly"
+
+[[contract]]
+name = "PendleRouterV4"
+chain = 1
+address = "0x888888888889758F76e7103c6CbF23ABbF58F946"
+kind = "dex"
+solc = "0.8.24"
+contract = "PendleRouterV4"
+why = "Pendle yield trading router (selector-routing proxy to facets)"
+
+[[contract]]
+name = "AaveV3Pool"
+chain = 1
+address = "0x4295Fe69b3e978Eb511e4558B4407AD871612fCb"
+proxy = "0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2"
+kind = "lending"
+solc = "0.8.27"
+contract = "PoolInstance"
+why = "Aave v3 Ethereum core market Pool implementation, the largest lending market"
+notes = "uses linked external libraries (SupplyLogic, BorrowLogic, ...)"
+
+[[contract]]
+name = "CompoundIIIComet"
+chain = 1
+address = "0x0B07565A8ef48170e15918b251EbD95109B23255"
+proxy = "0xc3d688B66703497DAA19211EEdff47f25384cdc3"
+kind = "lending"
+solc = "0.8.15"
+contract = "CometWithExtendedAssetList"
+why = "Compound III cUSDCv3 implementation"
+notes = "falls back to CometExt by delegatecall"
+
+[[contract]]
+name = "MorphoBlue"
+chain = 1
+address = "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb"
+kind = "lending"
+solc = "0.8.19"
+contract = "Morpho"
+why = "Morpho Blue singleton lending protocol"
+smoke_args = "alice"
+smoke_calls = ["owner()", "enableIrm(bob)", "isIrmEnabled(bob)", "enableLltv(860000000000000000)", "carol: setFeeRecipient(dave)"]
+
+[[contract]]
+name = "SkyUSDS"
+chain = 1
+address = "0x1923DfeE706A8E78157416C29cBCCFDe7cdF4102"
+proxy = "0xdC035D45d973E3EC169d2276DDab16f1e407384F"
+kind = "stablecoin"
+solc = "0.8.21"
+contract = "Usds"
+why = "Sky (Maker) USDS stablecoin implementation"
+
+[[contract]]
+name = "SkySUSDS"
+chain = 1
+address = "0x4e7991e5C547ce825BdEb665EE14a3274f9F61e0"
+proxy = "0xa3931d71877C0E7a3148CB7Eb4463524FEc27fbD"
+kind = "stablecoin"
+solc = "0.8.21"
+contract = "SUsds"
+why = "Sky savings USDS (ERC4626) implementation"
+
+[[contract]]
+name = "EthenaUSDe"
+chain = 1
+address = "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3"
+kind = "stablecoin"
+solc = "0.8.19"
+contract = "USDe"
+why = "Ethena synthetic dollar"
+smoke_args = "alice"
+smoke_calls = ["setMinter(bob)", "bob: mint(carol, 1000)", "carol: transfer(dave, 400)", "balanceOf(dave)", "dave: mint(dave, 1)"]
+
+[[contract]]
+name = "EthenaSUSDe"
+chain = 1
+address = "0x9D39A5DE30e57443BfF2A8307A4256c8797A3497"
+kind = "stablecoin"
+solc = "0.8.19"
+contract = "StakedUSDeV2"
+why = "Ethena staked USDe (ERC4626 with cooldown)"
+
+[[contract]]
+name = "AaveGHO"
+chain = 1
+address = "0x40D16FC0246aD3160Ccc09B8D0D3A2cD28aE6C2f"
+kind = "stablecoin"
+solc = "0.8.10"
+contract = "GhoToken"
+why = "Aave's GHO stablecoin"
+
+[[contract]]
+name = "PayPalPYUSD"
+chain = 1
+address = "0x8C35CaA5FD5bDC64b6B11344aD57594A3676256a"
+proxy = "0x6c3ea9036406852006290770BEdFcAbA0e23A0e8"
+kind = "stablecoin"
+solc = "0.8.28"
+contract = "PYUSD"
+why = "PayPal USD implementation (the proxy itself is solc 0.4.24)"
+
+[[contract]]
+name = "EigenLayerStrategyManager"
+chain = 1
+address = "0xa7536C85898dC424c6BFe8592F983661f830656A"
+proxy = "0x858646372CC42E1A627fcE94aa7A7033e7CF075A"
+kind = "restaking"
+solc = "0.8.30"
+contract = "StrategyManager"
+why = "EigenLayer deposits into strategies"
+
+[[contract]]
+name = "EigenLayerDelegationManager"
+chain = 1
+address = "0x6a8BEd4062C895130E2d09bA442D3eCEAd5Df6c2"
+proxy = "0x39053D51B77DC0d36036Fc1fCc8Cb819df8Ef37A"
+kind = "restaking"
+solc = "0.8.30"
+contract = "DelegationManager"
+why = "EigenLayer operator delegation and withdrawals"
+
+[[contract]]
+name = "EtherFiWeETH"
+chain = 1
+address = "0xA6Ca0607190d03CF16fe6F2865Cf40c3D160ccf3"
+proxy = "0xCd5fE23C85820F7B72D0926FC9b05b43E359b7ee"
+kind = "restaking"
+solc = "0.8.27"
+contract = "WeETH"
+why = "ether.fi wrapped eETH, a top liquid restaking token"
+
+[[contract]]
+name = "EtherFiLiquidityPool"
+chain = 1
+address = "0x17A16747D03006c9754548AC0d0afF48783A4a45"
+proxy = "0x308861A430be4cce5502d0A12724771Fc6DaF216"
+kind = "restaking"
+solc = "0.8.27"
+contract = "LiquidityPool"
+why = "ether.fi deposit pool behind eETH"
+
+[[contract]]
+name = "LidoWithdrawalQueue"
+chain = 1
+address = "0xE42C659Dc09109566720EA8b2De186c2Be7D94D9"
+proxy = "0x889edC2eDab5f40e902b864aD4d7AdE8E412F9B1"
+kind = "restaking"
+solc = "0.8.9"
+contract = "WithdrawalQueueERC721"
+why = "Lido stETH withdrawal queue (unstETH NFTs); the Lido 0.8 part (stETH itself is 0.4.24)"
+
+[[contract]]
+name = "EntryPointV07"
+chain = 1
+address = "0x0000000071727De22E5E9d8BAf0edAc6f37da032"
+kind = "infra"
+solc = "0.8.23"
+contract = "EntryPoint"
+why = "ERC-4337 EntryPoint v0.7, every smart account user operation"
+
+[[contract]]
+name = "LayerZeroEndpointV2"
+chain = 1
+address = "0x1a44076050125825900e736c501f859c50fE728c"
+kind = "infra"
+solc = "0.8.22"
+contract = "EndpointV2"
+why = "LayerZero v2 messaging endpoint (OFT tokens bridge through it)"
+
+[[contract]]
+name = "Seaport16"
+chain = 1
+address = "0x0000000000000068F116a894984e2DB1123eB395"
+kind = "nft-market"
+solc = "0.8.24"
+contract = "Seaport"
+why = "Seaport 1.6, OpenSea's order book settlement"
+notes = "very large hand-optimized assembly"
+
+[[contract]]
+name = "ENSETHRegistrarController"
+chain = 1
+address = "0x253553366Da8546fC250F225fe3d25d0C782303b"
+kind = "infra"
+solc = "0.8.17"
+contract = "ETHRegistrarController"
+why = "ENS .eth name registration"
+
+[[contract]]
+name = "PEPE"
+chain = 1
+address = "0x6982508145454Ce325dDbE47a25d4ec3d2311933"
+kind = "token"
+solc = "0.8.0"
+contract = "PepeToken"
+why = "most traded meme token on 0.8"
+smoke_args = "1000000"
+smoke_calls = ["transfer(bob, 100)", "balanceOf(bob)", "bob: approve(carol, 5)", "carol: transferFrom(bob, dave, 5)"]
+
+[[contract]]
+name = "EIGEN"
+chain = 1
+address = "0x2C4A81e257381F87F5A5C4bd525116466D972E50"
+proxy = "0xec53bF9167f50cDEB3Ae105f56099aaaB9061F83"
+kind = "token"
+solc = "0.8.27"
+contract = "Eigen"
+why = "EigenLayer token implementation"
+
+[[contract]]
+name = "ENA"
+chain = 1
+address = "0x57e114B691Db790C35207b2e685D4A43181e6061"
+kind = "token"
+solc = "0.8.20"
+contract = "ENA"
+why = "Ethena governance token"
+
+[[contract]]
+name = "ONDO"
+chain = 1
+address = "0xfAbA6f8e4a5E8Ab82F62fe7C39859FA577269BE3"
+kind = "token"
+solc = "0.8.3"
+contract = "Ondo"
+why = "Ondo governance token"
+
+[[contract]]
+name = "WLD"
+chain = 1
+address = "0x163f8C2467924be0ae7B5347228CABF260318753"
+kind = "token"
+solc = "0.8.19"
+contract = "WLD"
+why = "Worldcoin token"
+
+[[contract]]
+name = "ETHFI"
+chain = 1
+address = "0xFe0c30065B384F05761f15d0CC899D4F9F9Cc0eB"
+kind = "token"
+solc = "0.8.24"
+contract = "EtherFiGovernanceToken"
+why = "ether.fi governance token"
+
+[[contract]]
+name = "PudgyPenguins"
+chain = 1
+address = "0xBd3531dA5CF5857e7CfAA92426877b022e612cf8"
+kind = "nft"
+solc = "0.8.6"
+contract = "PudgyPenguins"
+why = "top NFT collection (OpenZeppelin ERC721Enumerable)"
+notes = "Sourcify source unit names are absolute (/usr/src/app/...)"
+
+[[contract]]
+name = "Azuki"
+chain = 1
+address = "0xED5AF388653567Af2F388E6224dC7C4b3241C544"
+kind = "nft"
+solc = "0.8.4"
+contract = "Azuki"
+why = "top NFT collection; the original ERC721A"

@@ -1,0 +1,142 @@
+{
+  "name": "SkySUSDS",
+  "chain": 1,
+  "address": "0x4e7991e5C547ce825BdEb665EE14a3274f9F61e0",
+  "proxy": "0xa3931d71877C0E7a3148CB7Eb4463524FEc27fbD",
+  "kind": "stablecoin",
+  "contract": "SUsds",
+  "why": "Sky savings USDS (ERC4626) implementation",
+  "notes": null,
+  "expected_solc": "0.8.21",
+  "fetch": {
+    "ok": true,
+    "match": "match",
+    "sources": 8,
+    "lines": 1387
+  },
+  "deployed": {
+    "solc": "0.8.21+commit.d9974bed",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "paris",
+    "libraries": {},
+    "target": "src/SUsds.sol:SUsds"
+  },
+  "proxy_points_here": true,
+  "target": "src/SUsds.sol:SUsds",
+  "check": {
+    "0.8.21": {
+      "exit": 1,
+      "seconds": 1.9,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 1655,
+      "tiers": {
+        "divergent": 8,
+        "mapped": 59,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 8
+        },
+        "mapped": {
+          "HD0130": 18,
+          "HD0102": 10,
+          "HD0140": 9,
+          "HD0160": 9,
+          "HD0101": 7,
+          "HD0161": 2,
+          "HD0152": 2,
+          "HD0110": 1,
+          "HD0162": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 1,
+      "seconds": 0.5,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 1668,
+      "tiers": {
+        "divergent": 8,
+        "mapped": 59,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 8
+        },
+        "mapped": {
+          "HD0130": 18,
+          "HD0102": 10,
+          "HD0140": 9,
+          "HD0160": 9,
+          "HD0101": 7,
+          "HD0161": 2,
+          "HD0152": 2,
+          "HD0110": 1,
+          "HD0162": 1
+        }
+      },
+      "blocked": []
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.21",
+  "acknowledged": [
+    "HD0151"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 8,
+      "mapped": 59,
+      "info": 1
+    },
+    "codes": {
+      "divergent": {
+        "HD0151": 8
+      },
+      "mapped": {
+        "HD0130": 18,
+        "HD0102": 10,
+        "HD0140": 9,
+        "HD0160": 9,
+        "HD0101": 7,
+        "HD0161": 2,
+        "HD0152": 2,
+        "HD0110": 1,
+        "HD0162": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 2.4,
+    "classes": 3,
+    "casm_felts": {
+      "SUsds": 73566,
+      "SUsds_Ctor": 15775,
+      "SUsds_P1": 62890
+    },
+    "max_casm_felts": 73566,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
+  },
+  "classification": "builds",
+  "total_seconds": 6.8
+}

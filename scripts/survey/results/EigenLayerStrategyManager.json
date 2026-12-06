@@ -1,0 +1,137 @@
+{
+  "name": "EigenLayerStrategyManager",
+  "chain": 1,
+  "address": "0xa7536C85898dC424c6BFe8592F983661f830656A",
+  "proxy": "0x858646372CC42E1A627fcE94aa7A7033e7CF075A",
+  "kind": "restaking",
+  "contract": "StrategyManager",
+  "why": "EigenLayer deposits into strategies",
+  "notes": null,
+  "expected_solc": "0.8.30",
+  "fetch": {
+    "ok": true,
+    "match": "exact_match",
+    "sources": 46,
+    "lines": 9378
+  },
+  "deployed": {
+    "solc": "0.8.30+commit.73712a01",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "prague",
+    "libraries": {},
+    "target": "src/contracts/core/StrategyManager.sol:StrategyManager"
+  },
+  "proxy_points_here": true,
+  "target": "src/contracts/core/StrategyManager.sol:StrategyManager",
+  "check": {
+    "0.8.30": {
+      "exit": 1,
+      "seconds": 1.1,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 2624,
+      "tiers": {
+        "divergent": 4,
+        "mapped": 46
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 4
+        },
+        "mapped": {
+          "HD0160": 15,
+          "HD0130": 13,
+          "HD0101": 8,
+          "HD0140": 4,
+          "HD0102": 2,
+          "HD0161": 2,
+          "HD0123": 1,
+          "HD0152": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 1,
+      "seconds": 0.9,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 2623,
+      "tiers": {
+        "divergent": 4,
+        "mapped": 46
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 4
+        },
+        "mapped": {
+          "HD0160": 15,
+          "HD0130": 13,
+          "HD0101": 8,
+          "HD0140": 4,
+          "HD0102": 2,
+          "HD0161": 2,
+          "HD0123": 1,
+          "HD0152": 1
+        }
+      },
+      "blocked": []
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.30",
+  "acknowledged": [
+    "HD0151"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 4,
+      "mapped": 46
+    },
+    "codes": {
+      "divergent": {
+        "HD0151": 4
+      },
+      "mapped": {
+        "HD0160": 15,
+        "HD0130": 13,
+        "HD0101": 8,
+        "HD0140": 4,
+        "HD0102": 2,
+        "HD0161": 2,
+        "HD0123": 1,
+        "HD0152": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 1.8,
+    "classes": 4,
+    "casm_felts": {
+      "StrategyManager": 78120,
+      "StrategyManager_Ctor": 14847,
+      "StrategyManager_P1": 69767,
+      "StrategyManager_P2": 29906
+    },
+    "max_casm_felts": 78120,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
+  },
+  "classification": "builds",
+  "total_seconds": 5.0
+}

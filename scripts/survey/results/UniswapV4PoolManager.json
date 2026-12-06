@@ -1,0 +1,109 @@
+{
+  "name": "UniswapV4PoolManager",
+  "chain": 1,
+  "address": "0x000000000004444c5dc75cB358380D2e3dE08A90",
+  "proxy": null,
+  "kind": "dex",
+  "contract": "PoolManager",
+  "why": "Uniswap v4 singleton: every v4 pool and swap goes through it",
+  "notes": "transient storage (tload/tstore), custom accounting",
+  "expected_solc": "0.8.26",
+  "fetch": {
+    "ok": true,
+    "match": "match",
+    "sources": 179,
+    "lines": 17034
+  },
+  "deployed": {
+    "solc": "0.8.26+commit.8a97fa7a",
+    "viaIR": true,
+    "optimizer": {
+      "enabled": true,
+      "runs": 44444444
+    },
+    "evmVersion": "cancun",
+    "libraries": {},
+    "target": "lib/v4-core/src/PoolManager.sol:PoolManager"
+  },
+  "proxy_points_here": null,
+  "target": "lib/v4-core/src/PoolManager.sol:PoolManager",
+  "check": {
+    "0.8.26": {
+      "exit": 0,
+      "seconds": 1.9,
+      "ok": true,
+      "clean": true,
+      "exact_ops": 3723,
+      "tiers": {
+        "mapped": 60,
+        "info": 1
+      },
+      "codes": {
+        "mapped": {
+          "HD0101": 19,
+          "HD0121": 15,
+          "HD0130": 14,
+          "HD0160": 5,
+          "HD0102": 3,
+          "HD0110": 2,
+          "HD0161": 1,
+          "HD0111": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 3,
+      "seconds": 0.0,
+      "ok": false,
+      "error_kind": "solc-version",
+      "error": "ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n --> lib/v4-core/src/PoolManager.sol:2:1:\n  |\n2 | pragma solidity 0.8.26;\n  | ^^^^^^^^^^^^^^^^^^^^^^^\nerror: solc reported errors"
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.26",
+  "acknowledged": [],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "mapped": 60,
+      "info": 1
+    },
+    "codes": {
+      "mapped": {
+        "HD0101": 19,
+        "HD0121": 15,
+        "HD0130": 14,
+        "HD0160": 5,
+        "HD0102": 3,
+        "HD0110": 2,
+        "HD0161": 1,
+        "HD0111": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 3.7,
+    "classes": 4,
+    "casm_felts": {
+      "PoolManager": 79610,
+      "PoolManager_Ctor": 9732,
+      "PoolManager_P1": 74217,
+      "PoolManager_P2": 76928
+    },
+    "max_casm_felts": 79610,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
+  },
+  "classification": "builds",
+  "total_seconds": 7.8
+}

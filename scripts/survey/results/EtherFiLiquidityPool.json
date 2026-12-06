@@ -1,0 +1,149 @@
+{
+  "name": "EtherFiLiquidityPool",
+  "chain": 1,
+  "address": "0x17A16747D03006c9754548AC0d0afF48783A4a45",
+  "proxy": "0x308861A430be4cce5502d0A12724771Fc6DaF216",
+  "kind": "restaking",
+  "contract": "LiquidityPool",
+  "why": "ether.fi deposit pool behind eETH",
+  "notes": null,
+  "expected_solc": "0.8.27",
+  "fetch": {
+    "ok": true,
+    "match": "match",
+    "sources": 50,
+    "lines": 8059
+  },
+  "deployed": {
+    "solc": "0.8.27+commit.40a35a09",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 1500
+    },
+    "evmVersion": "prague",
+    "libraries": {},
+    "target": "src/core/LiquidityPool.sol:LiquidityPool"
+  },
+  "proxy_points_here": true,
+  "target": "src/core/LiquidityPool.sol:LiquidityPool",
+  "check": {
+    "0.8.27": {
+      "exit": 1,
+      "seconds": 2.0,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 3459,
+      "tiers": {
+        "divergent": 3,
+        "mapped": 120
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 3
+        },
+        "mapped": {
+          "HD0160": 38,
+          "HD0130": 20,
+          "HD0140": 20,
+          "HD0101": 20,
+          "HD0102": 7,
+          "HD0161": 4,
+          "HD0110": 3,
+          "HD0111": 3,
+          "HD0121": 2,
+          "HD0162": 1,
+          "HD0152": 1,
+          "HD0123": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 1,
+      "seconds": 1.1,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 3458,
+      "tiers": {
+        "divergent": 3,
+        "mapped": 120
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 3
+        },
+        "mapped": {
+          "HD0160": 38,
+          "HD0130": 20,
+          "HD0140": 20,
+          "HD0101": 20,
+          "HD0102": 7,
+          "HD0161": 4,
+          "HD0110": 3,
+          "HD0111": 3,
+          "HD0121": 2,
+          "HD0162": 1,
+          "HD0152": 1,
+          "HD0123": 1
+        }
+      },
+      "blocked": []
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.27",
+  "acknowledged": [
+    "HD0151"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 3,
+      "mapped": 120
+    },
+    "codes": {
+      "divergent": {
+        "HD0151": 3
+      },
+      "mapped": {
+        "HD0160": 38,
+        "HD0130": 20,
+        "HD0140": 20,
+        "HD0101": 20,
+        "HD0102": 7,
+        "HD0161": 4,
+        "HD0110": 3,
+        "HD0111": 3,
+        "HD0121": 2,
+        "HD0162": 1,
+        "HD0152": 1,
+        "HD0123": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 2.4,
+    "classes": 4,
+    "casm_felts": {
+      "LiquidityPool": 76195,
+      "LiquidityPool_Ctor": 15186,
+      "LiquidityPool_P1": 75348,
+      "LiquidityPool_P2": 58204
+    },
+    "max_casm_felts": 76195,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
+  },
+  "classification": "builds",
+  "total_seconds": 7.6
+}

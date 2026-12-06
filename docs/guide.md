@@ -77,7 +77,8 @@ lands, declare and deploy `out/Counter/` with your usual Starknet tooling.
 
 In an existing Foundry project, run `hyperdrive init` in its root. It adds
 `hyperdrive.toml` and keeps `foundry.toml`, `src/`, `test/`, `lib/` and the
-remappings as they are.
+remappings as they are. `evm_version` in foundry.toml is passed to solc.
+`--solc 0.8.x` compiles with another solc release than the pinned one.
 
 ## Foundry tests on Cairo
 

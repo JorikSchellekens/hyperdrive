@@ -1,0 +1,157 @@
+{
+  "name": "Azuki",
+  "chain": 1,
+  "address": "0xED5AF388653567Af2F388E6224dC7C4b3241C544",
+  "proxy": null,
+  "kind": "nft",
+  "contract": "Azuki",
+  "why": "top NFT collection; the original ERC721A",
+  "notes": null,
+  "expected_solc": "0.8.4",
+  "fetch": {
+    "ok": true,
+    "match": "exact_match",
+    "sources": 13,
+    "lines": 1491
+  },
+  "deployed": {
+    "solc": "0.8.4+commit.c7e474f2",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 500
+    },
+    "evmVersion": "istanbul",
+    "libraries": {},
+    "target": "contracts/Azuki.sol:Azuki"
+  },
+  "proxy_points_here": null,
+  "target": "contracts/Azuki.sol:Azuki",
+  "check": {
+    "0.8.4": {
+      "exit": 1,
+      "seconds": 2.9,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 2197,
+      "tiers": {
+        "divergent": 7,
+        "mapped": 62,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 7
+        },
+        "mapped": {
+          "HD0101": 35,
+          "HD0130": 9,
+          "HD0140": 4,
+          "HD0160": 4,
+          "HD0110": 4,
+          "HD0103": 3,
+          "HD0161": 2,
+          "HD0111": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 1,
+      "seconds": 0.8,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 2304,
+      "tiers": {
+        "divergent": 5,
+        "mapped": 16,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 5
+        },
+        "mapped": {
+          "HD0130": 5,
+          "HD0101": 3,
+          "HD0160": 3,
+          "HD0140": 1,
+          "HD0103": 1,
+          "HD0110": 1,
+          "HD0111": 1,
+          "HD0161": 1
+        }
+      },
+      "blocked": []
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.4",
+  "acknowledged": [
+    "HD0151"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 7,
+      "mapped": 62,
+      "info": 1
+    },
+    "codes": {
+      "divergent": {
+        "HD0151": 7
+      },
+      "mapped": {
+        "HD0101": 35,
+        "HD0130": 9,
+        "HD0140": 4,
+        "HD0160": 4,
+        "HD0110": 4,
+        "HD0103": 3,
+        "HD0161": 2,
+        "HD0111": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 3.2,
+    "classes": 1,
+    "casm_felts": {
+      "Azuki": 115642
+    },
+    "max_casm_felts": 115642,
+    "fits": false,
+    "hints": [
+      "hint: Azuki is 115642 CASM felts, over the 81920 limit, and has no selector dispatcher to split by"
+    ],
+    "classification": "oversize:no-dispatcher"
+  },
+  "classification": "oversize:no-dispatcher",
+  "build_alt": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 11.4,
+    "classes": 4,
+    "casm_felts": {
+      "Azuki": 71404,
+      "Azuki_Ctor": 22357,
+      "Azuki_P1": 16368,
+      "Azuki_P2": 66843
+    },
+    "max_casm_felts": 71404,
+    "fits": true,
+    "hints": [],
+    "classification": "builds",
+    "solc": "0.8.38"
+  },
+  "total_seconds": 21.2
+}

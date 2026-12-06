@@ -191,17 +191,49 @@ impl Solc {
     /// Compile in-memory sources (name, content) through the IR pipeline.
     pub fn compile(&self, sources: &[(String, String)]) -> Result<Output> {
         let srcs = sources.iter().map(|(n, c)| (n.clone(), json!({ "content": c }))).collect();
-        self.run(srcs, None, &[])
+        self.run(srcs, None, None, &[])
+    }
+
+    /// `--include-path` exists from solc 0.8.8 on.
+    fn has_include_path(&self) -> bool {
+        let v: Vec<u32> = self.version.split('.').filter_map(|p| p.parse().ok()).collect();
+        v.as_slice() >= [0, 8, 8].as_slice()
     }
 
     /// Compile files relative to `base` (imports resolve against `base` and
-    /// `include` paths, plus remappings like `@oz/=lib/oz/`).
-    pub fn compile_files(&self, base: &Path, files: &[String], include: &[PathBuf], remappings: &[String]) -> Result<Output> {
+    /// `include` paths, plus remappings like `@oz/=lib/oz/`). `evm_version`
+    /// is solc's `evmVersion` setting (None: solc's default).
+    pub fn compile_files(
+        &self,
+        base: &Path,
+        files: &[String],
+        include: &[PathBuf],
+        remappings: &[String],
+        evm_version: Option<&str>,
+    ) -> Result<Output> {
         let srcs = files.iter().map(|f| (f.clone(), json!({ "urls": [f] }))).collect();
         let mut args = vec!["--base-path".into(), base.display().to_string()];
-        for inc in include {
-            args.push("--include-path".into());
-            args.push(inc.display().to_string());
+        let mut remapped;
+        let mut remappings = remappings;
+        if self.has_include_path() {
+            for inc in include {
+                args.push("--include-path".into());
+                args.push(inc.display().to_string());
+            }
+        } else {
+            // solc before 0.8.8 has no --include-path: point remappings whose
+            // target lives in an include directory there by absolute path.
+            remapped = remappings.to_vec();
+            for r in &mut remapped {
+                let Some((prefix, target)) = r.split_once('=') else { continue };
+                if Path::new(target).is_absolute() || base.join(target).exists() {
+                    continue;
+                }
+                if let Some(dir) = include.iter().find(|d| d.join(target).exists()) {
+                    *r = format!("{prefix}={}", dir.join(target).display());
+                }
+            }
+            remappings = &remapped;
         }
         // Libraries are often symlinks (pnpm's node_modules, linked lib/
         // checkouts); solc checks the resolved path, so allow their targets.
@@ -222,11 +254,11 @@ impl Solc {
         allowed.dedup();
         args.push("--allow-paths".into());
         args.push(allowed.join(","));
-        self.run(srcs, Some(remappings), &args)
+        self.run(srcs, Some(remappings), evm_version, &args)
     }
 
-    fn run(&self, srcs: serde_json::Map<String, Value>, remappings: Option<&[String]>, args: &[String]) -> Result<Output> {
-        let input = json!({
+    fn run(&self, srcs: serde_json::Map<String, Value>, remappings: Option<&[String]>, evm_version: Option<&str>, args: &[String]) -> Result<Output> {
+        let mut input = json!({
             "language": "Solidity",
             "sources": srcs,
             "settings": {
@@ -241,6 +273,9 @@ impl Solc {
             }
         });
 
+        if let Some(v) = evm_version {
+            input["settings"]["evmVersion"] = json!(v);
+        }
         let mut child = Command::new(&self.path)
             .arg("--standard-json")
             .args(args)
@@ -303,4 +338,18 @@ fn parse_output(v: &Value) -> Result<Output> {
         }
     }
     Ok(Output { contracts, errors, source_ids })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn include_path_from_0_8_8() {
+        let s = |v: &str| Solc { path: PathBuf::new(), version: v.into() };
+        assert!(!s("0.8.0").has_include_path());
+        assert!(!s("0.8.7").has_include_path());
+        assert!(s("0.8.8").has_include_path());
+        assert!(s("0.8.38").has_include_path());
+    }
 }

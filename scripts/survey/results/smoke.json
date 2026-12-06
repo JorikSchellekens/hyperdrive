@@ -1,0 +1,53 @@
+{
+  "UniswapV4PoolManager": {
+    "solc": "0.8.26",
+    "exit": 0,
+    "seconds": 25.2,
+    "calls": [
+      "owner()",
+      "setProtocolFeeController(bob)",
+      "protocolFeeController()",
+      "carol: setProtocolFeeController(carol)",
+      "sync(carol)"
+    ],
+    "summary": "ok identical behaviour: 5 calls, 2 storage slots compared, 0 mismatch(es). EVM gas 143630, Cairo steps 14135"
+  },
+  "MorphoBlue": {
+    "solc": "0.8.19",
+    "exit": 0,
+    "seconds": 49.1,
+    "calls": [
+      "owner()",
+      "enableIrm(bob)",
+      "isIrmEnabled(bob)",
+      "enableLltv(860000000000000000)",
+      "carol: setFeeRecipient(dave)"
+    ],
+    "summary": "ok identical behaviour: 5 calls, 3 storage slots compared, 0 mismatch(es). EVM gas 167924, Cairo steps 22834"
+  },
+  "EthenaUSDe": {
+    "solc": "0.8.19",
+    "exit": 0,
+    "seconds": 42.0,
+    "calls": [
+      "setMinter(bob)",
+      "bob: mint(carol, 1000)",
+      "carol: transfer(dave, 400)",
+      "balanceOf(dave)",
+      "dave: mint(dave, 1)"
+    ],
+    "summary": "ok identical behaviour: 5 calls, 8 storage slots compared, 0 mismatch(es). EVM gas 216994, Cairo steps 18696"
+  },
+  "PEPE": {
+    "solc": "0.8.38",
+    "exit": 0,
+    "seconds": 17.8,
+    "calls": [
+      "transfer(bob, 100)",
+      "balanceOf(bob)",
+      "bob: approve(carol, 5)",
+      "carol: transferFrom(bob, dave, 5)"
+    ],
+    "summary": "ok identical behaviour: 4 calls, 11 storage slots compared, 0 mismatch(es). EVM gas 160679, Cairo steps 16469"
+  }
+}

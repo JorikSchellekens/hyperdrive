@@ -1,0 +1,150 @@
+{
+  "name": "AaveV3Pool",
+  "chain": 1,
+  "address": "0x4295Fe69b3e978Eb511e4558B4407AD871612fCb",
+  "proxy": "0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2",
+  "kind": "lending",
+  "contract": "PoolInstance",
+  "why": "Aave v3 Ethereum core market Pool implementation, the largest lending market",
+  "notes": "uses linked external libraries (SupplyLogic, BorrowLogic, ...)",
+  "expected_solc": "0.8.27",
+  "fetch": {
+    "ok": true,
+    "match": "match",
+    "sources": 44,
+    "lines": 9402
+  },
+  "deployed": {
+    "solc": "0.8.27+commit.40a35a09",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "cancun",
+    "libraries": {
+      "lib/aave-v3-origin-private/src/contracts/protocol/libraries/logic/BorrowLogic.sol:BorrowLogic": "0x52da0ce88202d1542543598d1e1e27f0d344726a",
+      "lib/aave-v3-origin-private/src/contracts/protocol/libraries/logic/FlashLoanLogic.sol:FlashLoanLogic": "0xc27a4d7ac0623b129919786d88714ef16132beae",
+      "lib/aave-v3-origin-private/src/contracts/protocol/libraries/logic/LiquidationLogic.sol:LiquidationLogic": "0x96d5686812e33ab509eccdb38c89d15607b2a413",
+      "lib/aave-v3-origin-private/src/contracts/protocol/libraries/logic/PoolLogic.sol:PoolLogic": "0xd70593841c57cbaa04957cc3eace95708e48853b",
+      "lib/aave-v3-origin-private/src/contracts/protocol/libraries/logic/SupplyLogic.sol:SupplyLogic": "0x584c7d8c4cb05304fe5ac7fbc97f20a10fb07564"
+    },
+    "target": "lib/aave-v3-origin-private/src/contracts/instances/PoolInstance.sol:PoolInstance"
+  },
+  "proxy_points_here": true,
+  "target": "lib/aave-v3-origin-private/src/contracts/instances/PoolInstance.sol:PoolInstance",
+  "check": {
+    "0.8.27": {
+      "exit": 1,
+      "seconds": 6.2,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 3315,
+      "tiers": {
+        "divergent": 2,
+        "mapped": 106,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 2
+        },
+        "mapped": {
+          "HD0171": 28,
+          "HD0162": 24,
+          "HD0160": 21,
+          "HD0140": 20,
+          "HD0102": 5,
+          "HD0130": 3,
+          "HD0121": 2,
+          "HD0161": 2,
+          "HD0101": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 1,
+      "seconds": 3.9,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 3316,
+      "tiers": {
+        "divergent": 2,
+        "mapped": 106,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 2
+        },
+        "mapped": {
+          "HD0171": 28,
+          "HD0162": 24,
+          "HD0160": 21,
+          "HD0140": 20,
+          "HD0102": 5,
+          "HD0130": 3,
+          "HD0121": 2,
+          "HD0161": 2,
+          "HD0101": 1
+        }
+      },
+      "blocked": []
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.27",
+  "acknowledged": [
+    "HD0151"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 2,
+      "mapped": 106,
+      "info": 1
+    },
+    "codes": {
+      "divergent": {
+        "HD0151": 2
+      },
+      "mapped": {
+        "HD0171": 28,
+        "HD0162": 24,
+        "HD0160": 21,
+        "HD0140": 20,
+        "HD0102": 5,
+        "HD0130": 3,
+        "HD0121": 2,
+        "HD0161": 2,
+        "HD0101": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 8.4,
+    "classes": 5,
+    "casm_felts": {
+      "PoolInstance": 79675,
+      "PoolInstance_Ctor": 9372,
+      "PoolInstance_P1": 77578,
+      "PoolInstance_P2": 30657,
+      "PoolInstance_P3": 77261
+    },
+    "max_casm_felts": 79675,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
+  },
+  "classification": "builds",
+  "total_seconds": 24.6
+}

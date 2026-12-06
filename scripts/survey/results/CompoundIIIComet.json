@@ -1,0 +1,137 @@
+{
+  "name": "CompoundIIIComet",
+  "chain": 1,
+  "address": "0x0B07565A8ef48170e15918b251EbD95109B23255",
+  "proxy": "0xc3d688B66703497DAA19211EEdff47f25384cdc3",
+  "kind": "lending",
+  "contract": "CometWithExtendedAssetList",
+  "why": "Compound III cUSDCv3 implementation",
+  "notes": "falls back to CometExt by delegatecall",
+  "expected_solc": "0.8.15",
+  "fetch": {
+    "ok": true,
+    "match": "exact_match",
+    "sources": 11,
+    "lines": 1823
+  },
+  "deployed": {
+    "solc": "0.8.15+commit.e14f2714",
+    "viaIR": true,
+    "optimizer": {
+      "details": {
+        "constantOptimizer": true,
+        "cse": true,
+        "deduplicate": true,
+        "inliner": true,
+        "jumpdestRemover": true,
+        "orderLiterals": true,
+        "peephole": true,
+        "yul": true,
+        "yulDetails": {
+          "optimizerSteps": "dhfoDgvulfnTUtnIf [xa[r]scLM cCTUtTOntnfDIul Lcul Vcul [j] Tpeul xa[rul] xa[r]cL gvif CTUca[r]LsTOtfDnca[r]Iulc] jmul[jul] VcTOcul jmul",
+          "stackAllocation": true
+        }
+      },
+      "runs": 1
+    },
+    "evmVersion": "london",
+    "libraries": {},
+    "target": "contracts/CometWithExtendedAssetList.sol:CometWithExtendedAssetList"
+  },
+  "proxy_points_here": true,
+  "target": "contracts/CometWithExtendedAssetList.sol:CometWithExtendedAssetList",
+  "check": {
+    "0.8.15": {
+      "exit": 1,
+      "seconds": 8.8,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 3198,
+      "tiers": {
+        "divergent": 4,
+        "mapped": 49,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0150": 2,
+          "HD0151": 1,
+          "HD0154": 1
+        },
+        "mapped": {
+          "HD0130": 15,
+          "HD0101": 14,
+          "HD0160": 13,
+          "HD0102": 3,
+          "HD0140": 3,
+          "HD0162": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 3,
+      "seconds": 0.0,
+      "ok": false,
+      "error_kind": "solc-version",
+      "error": "ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n --> contracts/CometWithExtendedAssetList.sol:2:1:\n  |\n2 | pragma solidity 0.8.15;\n  | ^^^^^^^^^^^^^^^^^^^^^^^\nerror: solc reported errors"
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.15",
+  "acknowledged": [
+    "HD0150",
+    "HD0151",
+    "HD0154"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 4,
+      "mapped": 49,
+      "info": 1
+    },
+    "codes": {
+      "divergent": {
+        "HD0150": 2,
+        "HD0151": 1,
+        "HD0154": 1
+      },
+      "mapped": {
+        "HD0130": 15,
+        "HD0101": 14,
+        "HD0160": 13,
+        "HD0102": 3,
+        "HD0140": 3,
+        "HD0162": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 9.5,
+    "classes": 7,
+    "casm_felts": {
+      "CometWithExtendedAssetList": 73306,
+      "CometWithExtendedAssetList_Ctor": 37086,
+      "CometWithExtendedAssetList_P1": 59635,
+      "CometWithExtendedAssetList_P2": 48358,
+      "CometWithExtendedAssetList_P3": 64974,
+      "CometWithExtendedAssetList_P4": 66219,
+      "CometWithExtendedAssetList_P5": 60468
+    },
+    "max_casm_felts": 73306,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
+  },
+  "classification": "builds",
+  "total_seconds": 25.5
+}

@@ -1,0 +1,159 @@
+{
+  "name": "EigenLayerDelegationManager",
+  "chain": 1,
+  "address": "0x6a8BEd4062C895130E2d09bA442D3eCEAd5Df6c2",
+  "proxy": "0x39053D51B77DC0d36036Fc1fCc8Cb819df8Ef37A",
+  "kind": "restaking",
+  "contract": "DelegationManager",
+  "why": "EigenLayer operator delegation and withdrawals",
+  "notes": null,
+  "expected_solc": "0.8.30",
+  "fetch": {
+    "ok": true,
+    "match": "exact_match",
+    "sources": 44,
+    "lines": 9055
+  },
+  "deployed": {
+    "solc": "0.8.30+commit.73712a01",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "prague",
+    "libraries": {},
+    "target": "src/contracts/core/DelegationManager.sol:DelegationManager"
+  },
+  "proxy_points_here": true,
+  "target": "src/contracts/core/DelegationManager.sol:DelegationManager",
+  "check": {
+    "0.8.30": {
+      "exit": 1,
+      "seconds": 1.8,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 3468,
+      "tiers": {
+        "divergent": 6,
+        "mapped": 60,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 6
+        },
+        "mapped": {
+          "HD0160": 19,
+          "HD0130": 18,
+          "HD0101": 14,
+          "HD0140": 4,
+          "HD0102": 3,
+          "HD0161": 1,
+          "HD0152": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 1,
+      "seconds": 1.4,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 3466,
+      "tiers": {
+        "divergent": 6,
+        "mapped": 60,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 6
+        },
+        "mapped": {
+          "HD0160": 19,
+          "HD0130": 18,
+          "HD0101": 14,
+          "HD0140": 4,
+          "HD0102": 3,
+          "HD0161": 1,
+          "HD0152": 1
+        }
+      },
+      "blocked": []
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.30",
+  "acknowledged": [
+    "HD0151"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 6,
+      "mapped": 60,
+      "info": 1
+    },
+    "codes": {
+      "divergent": {
+        "HD0151": 6
+      },
+      "mapped": {
+        "HD0160": 19,
+        "HD0130": 18,
+        "HD0101": 14,
+        "HD0140": 4,
+        "HD0102": 3,
+        "HD0161": 1,
+        "HD0152": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": false,
+    "exit": 3,
+    "seconds": 11.4,
+    "error_kind": "class-size",
+    "error": " 1051 \u2502         return keccak256(abi.encode(withdrawal));\n      \u2502                \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u252c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500  \n      \u2502                                \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 part of a slot hash is read from memory\n      \u2502 \n      \u2502 Help: keep mapping slots inside storage (do not return, emit, compare or store them) to save a Keccak syscall per mapping access\n      \u2502 \n      \u2502 Note: details: hyperdrive explain HD0124\n\u2500\u2500\u2500\u2500\u2500\u2500\u256f\n     Lowered 268 Yul functions to 7474 lines of Cairo in work/EigenLayerDelegationManager/out/DelegationManager/cairo/src/c_delegation_manager.cairo\n   Splitting round 1: compiling 6 part classes\n       Split round 1: DelegationManager 85064, DelegationManager_Ctor 15587, DelegationManager_P1 80506, DelegationManager_P2 74728, DelegationManager_P3 37342, DelegationManager_P4 79541, DelegationManager_P5 79776 (over the limit; packing tighter)\n   Splitting round 2: compiling 6 part classes\n       Split round 2: DelegationManager 85064, DelegationManager_Ctor 15587, DelegationManager_P1 80506, DelegationManager_P2 74728, DelegationManager_P3 37342, DelegationManager_P4 79541, DelegationManager_P5 79776 (over the limit; packing tighter)\n   Splitting round 3: compiling 6 part classes\n       Split round 3: DelegationManager 85064, DelegationManager_Ctor 15587, DelegationManager_P1 80506, DelegationManager_P2 74728, DelegationManager_P3 37342, DelegationManager_P4 79541, DelegationManager_P5 79776 (over the limit; packing tighter)\n   Splitting round 4: compiling 6 part classes\n       Split round 4: DelegationManager 85064, DelegationManager_Ctor 15587, DelegationManager_P1 80506, DelegationManager_P2 74728, DelegationManager_P3 37342, DelegationManager_P4 79541, DelegationManager_P5 79776 (over the limit; packing tighter)\n   Splitting round 5: compiling 6 part classes\n       Split round 5: DelegationManager 85064, DelegationManager_Ctor 15587, DelegationManager_P1 80506, DelegationManager_P2 74728, DelegationManager_P3 37342, DelegationManager_P4 79541, DelegationManager_P5 79776 (over the limit; packing tighter)\nerror: DelegationManager could not be split under Starknet's class size limit in 5 rounds: an external function with the code it shares may be too large for one class",
+    "classification": "build:class-size"
+  },
+  "classification": "build:class-size",
+  "build_untyped": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 3.9,
+    "classes": 7,
+    "casm_felts": {
+      "DelegationManager": 78684,
+      "DelegationManager_Ctor": 15587,
+      "DelegationManager_P1": 80506,
+      "DelegationManager_P2": 74728,
+      "DelegationManager_P3": 37342,
+      "DelegationManager_P4": 79541,
+      "DelegationManager_P5": 79776
+    },
+    "max_casm_felts": 80506,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
+  },
+  "build_alt": {
+    "attempted": true,
+    "ok": false,
+    "exit": 3,
+    "seconds": 9.0,
+    "error_kind": "class-size",
+    "error": " 1051 \u2502         return keccak256(abi.encode(withdrawal));\n      \u2502                \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u252c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500  \n      \u2502                                \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 part of a slot hash is read from memory\n      \u2502 \n      \u2502 Help: keep mapping slots inside storage (do not return, emit, compare or store them) to save a Keccak syscall per mapping access\n      \u2502 \n      \u2502 Note: details: hyperdrive explain HD0124\n\u2500\u2500\u2500\u2500\u2500\u2500\u256f\n     Lowered 268 Yul functions to 7475 lines of Cairo in work/EigenLayerDelegationManager/out/DelegationManager/cairo/src/c_delegation_manager.cairo\n   Splitting round 1: compiling 6 part classes\n       Split round 1: DelegationManager 85029, DelegationManager_Ctor 15587, DelegationManager_P1 80781, DelegationManager_P2 74912, DelegationManager_P3 37376, DelegationManager_P4 79725, DelegationManager_P5 80051 (over the limit; packing tighter)\n   Splitting round 2: compiling 6 part classes\n       Split round 2: DelegationManager 85029, DelegationManager_Ctor 15587, DelegationManager_P1 80781, DelegationManager_P2 74912, DelegationManager_P3 37376, DelegationManager_P4 79725, DelegationManager_P5 80051 (over the limit; packing tighter)\n   Splitting round 3: compiling 6 part classes\n       Split round 3: DelegationManager 85029, DelegationManager_Ctor 15587, DelegationManager_P1 80781, DelegationManager_P2 74912, DelegationManager_P3 37376, DelegationManager_P4 79725, DelegationManager_P5 80051 (over the limit; packing tighter)\n   Splitting round 4: compiling 6 part classes\n       Split round 4: DelegationManager 85029, DelegationManager_Ctor 15587, DelegationManager_P1 80781, DelegationManager_P2 74912, DelegationManager_P3 37376, DelegationManager_P4 79725, DelegationManager_P5 80051 (over the limit; packing tighter)\n   Splitting round 5: compiling 6 part classes\n       Split round 5: DelegationManager 85029, DelegationManager_Ctor 15587, DelegationManager_P1 80781, DelegationManager_P2 74912, DelegationManager_P3 37376, DelegationManager_P4 79725, DelegationManager_P5 80051 (over the limit; packing tighter)\nerror: DelegationManager could not be split under Starknet's class size limit in 5 rounds: an external function with the code it shares may be too large for one class",
+    "classification": "build:class-size",
+    "solc": "0.8.38"
+  },
+  "total_seconds": 29.6
+}

@@ -1,0 +1,144 @@
+{
+  "name": "AaveGHO",
+  "chain": 1,
+  "address": "0x40D16FC0246aD3160Ccc09B8D0D3A2cD28aE6C2f",
+  "proxy": null,
+  "kind": "stablecoin",
+  "contract": "GhoToken",
+  "why": "Aave's GHO stablecoin",
+  "notes": null,
+  "expected_solc": "0.8.10",
+  "fetch": {
+    "ok": true,
+    "match": "match",
+    "sources": 12,
+    "lines": 1740
+  },
+  "deployed": {
+    "solc": "0.8.10+commit.fc410830",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "london",
+    "libraries": {},
+    "target": "lib/gho-core/src/contracts/gho/GhoToken.sol:GhoToken"
+  },
+  "proxy_points_here": null,
+  "target": "lib/gho-core/src/contracts/gho/GhoToken.sol:GhoToken",
+  "check": {
+    "0.8.10": {
+      "exit": 1,
+      "seconds": 2.9,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 1620,
+      "tiers": {
+        "divergent": 1,
+        "mapped": 23,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 1
+        },
+        "mapped": {
+          "HD0130": 13,
+          "HD0101": 6,
+          "HD0152": 3,
+          "HD0102": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 1,
+      "seconds": 0.6,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 1740,
+      "tiers": {
+        "divergent": 1,
+        "mapped": 22,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 1
+        },
+        "mapped": {
+          "HD0130": 13,
+          "HD0101": 6,
+          "HD0152": 2,
+          "HD0102": 1
+        }
+      },
+      "blocked": []
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.10",
+  "acknowledged": [
+    "HD0151"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 1,
+      "mapped": 23,
+      "info": 1
+    },
+    "codes": {
+      "divergent": {
+        "HD0151": 1
+      },
+      "mapped": {
+        "HD0130": 13,
+        "HD0101": 6,
+        "HD0152": 3,
+        "HD0102": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 2.8,
+    "classes": 1,
+    "casm_felts": {
+      "GhoToken": 96008
+    },
+    "max_casm_felts": 96008,
+    "fits": false,
+    "hints": [
+      "hint: GhoToken is 96008 CASM felts, over the 81920 limit, and has no selector dispatcher to split by"
+    ],
+    "classification": "oversize:no-dispatcher"
+  },
+  "classification": "oversize:no-dispatcher",
+  "build_alt": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.9,
+    "classes": 3,
+    "casm_felts": {
+      "GhoToken": 67941,
+      "GhoToken_Ctor": 24142,
+      "GhoToken_P1": 42031
+    },
+    "max_casm_felts": 67941,
+    "fits": true,
+    "hints": [],
+    "classification": "builds",
+    "solc": "0.8.38"
+  },
+  "total_seconds": 10.2
+}

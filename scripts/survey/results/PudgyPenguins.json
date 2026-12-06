@@ -1,0 +1,174 @@
+{
+  "name": "PudgyPenguins",
+  "chain": 1,
+  "address": "0xBd3531dA5CF5857e7CfAA92426877b022e612cf8",
+  "proxy": null,
+  "kind": "nft",
+  "contract": "PudgyPenguins",
+  "why": "top NFT collection (OpenZeppelin ERC721Enumerable)",
+  "notes": "Sourcify source unit names are absolute (/usr/src/app/...)",
+  "expected_solc": "0.8.6",
+  "fetch": {
+    "ok": true,
+    "match": "exact_match",
+    "sources": 18,
+    "lines": 1750
+  },
+  "deployed": {
+    "solc": "0.8.6+commit.11564f7e",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": false,
+      "runs": 200
+    },
+    "evmVersion": "berlin",
+    "libraries": {},
+    "target": "/usr/src/app/contracts/PudgyPenguins.sol:PudgyPenguins"
+  },
+  "proxy_points_here": null,
+  "target": "usr/src/app/contracts/PudgyPenguins.sol:PudgyPenguins",
+  "check": {
+    "0.8.6": {
+      "exit": 1,
+      "seconds": 2.9,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 1828,
+      "tiers": {
+        "blocked": 2,
+        "mapped": 51,
+        "info": 1
+      },
+      "codes": {
+        "blocked": {
+          "HD0172": 2
+        },
+        "mapped": {
+          "HD0101": 25,
+          "HD0130": 13,
+          "HD0140": 4,
+          "HD0160": 4,
+          "HD0161": 2,
+          "HD0111": 2,
+          "HD0110": 1
+        }
+      },
+      "blocked": [
+        {
+          "code": "HD0172",
+          "location": "generated code in `fun_widthdraw`",
+          "line": "",
+          "detail": null
+        },
+        {
+          "code": "HD0172",
+          "location": "generated code in `modifier_onlyOwner`",
+          "line": "",
+          "detail": null
+        }
+      ]
+    },
+    "0.8.38": {
+      "exit": 1,
+      "seconds": 0.7,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 1938,
+      "tiers": {
+        "blocked": 2,
+        "mapped": 17,
+        "info": 1
+      },
+      "codes": {
+        "blocked": {
+          "HD0172": 2
+        },
+        "mapped": {
+          "HD0130": 9,
+          "HD0160": 2,
+          "HD0111": 2,
+          "HD0161": 1,
+          "HD0140": 1,
+          "HD0101": 1,
+          "HD0110": 1
+        }
+      },
+      "blocked": [
+        {
+          "code": "HD0172",
+          "location": "usr/src/app/contracts/PudgyPenguins.sol:21:46",
+          "line": "address public constant creatorAddress = 0x6F84Fa72Ca4554E0eEFcB9032e5A4F1FB41b726C;",
+          "detail": null
+        },
+        {
+          "code": "HD0172",
+          "location": "usr/src/app/contracts/PudgyPenguins.sol:22:42",
+          "line": "address public constant devAddress = 0xcBCc84766F2950CF867f42D766c43fB2D2Ba3256;",
+          "detail": null
+        }
+      ]
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.6",
+  "acknowledged": [],
+  "placeholder_links": 2,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "mapped": 53,
+      "info": 1
+    },
+    "codes": {
+      "mapped": {
+        "HD0101": 25,
+        "HD0130": 13,
+        "HD0140": 4,
+        "HD0160": 4,
+        "HD0161": 2,
+        "HD0170": 2,
+        "HD0111": 2,
+        "HD0110": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 3.1,
+    "classes": 1,
+    "casm_felts": {
+      "PudgyPenguins": 100471
+    },
+    "max_casm_felts": 100471,
+    "fits": false,
+    "hints": [
+      "hint: PudgyPenguins is 100471 CASM felts, over the 81920 limit, and has no selector dispatcher to split by"
+    ],
+    "classification": "oversize:no-dispatcher"
+  },
+  "classification": "oversize:no-dispatcher",
+  "build_alt": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 10.6,
+    "classes": 3,
+    "casm_felts": {
+      "PudgyPenguins": 63828,
+      "PudgyPenguins_Ctor": 26220,
+      "PudgyPenguins_P1": 59357
+    },
+    "max_casm_felts": 63828,
+    "fits": true,
+    "hints": [],
+    "classification": "builds",
+    "solc": "0.8.38"
+  },
+  "total_seconds": 20.3
+}

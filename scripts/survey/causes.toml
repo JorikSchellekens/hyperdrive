@@ -1,0 +1,26 @@
+# Suggested fix and rough difficulty per failure cause, shown in
+# results/README.md. Keys are the classifications survey.py produces.
+
+["oversize:no-dispatcher"]
+fix = "split.rs is_dispatch: accept calldataload(x) where x is bound by `let x := 0` (or constant-propagate before splitting); repro: repros/dispatcher-zero-variable"
+difficulty = "small (hd-lower split.rs, a few lines plus a test)"
+
+["build:class-size"]
+fix = "one external function plus the code it reaches is over 81,920 CASM felts, or the main class is (DelegationManager fits with [abi] typed = false); move typed wrappers to the parts, split inside large functions (outline shared helpers into a library class), and stop the split rounds when the plan does not change"
+difficulty = "large for the function-level split; medium for moving typed wrappers out of the main class"
+
+["build:lowering-unsupported"]
+fix = "lower blockhash (HD0153 is divergent and acknowledgeable, but the lowering refuses it) with get_block_hash_syscall; repro: repros/blockhash"
+difficulty = "small to medium (runtime + lowering + revm test)"
+
+[solc-ice]
+fix = "solc 0.8.9's IR code generator crashes (InternalCompilerError: Invalid stack item name: slot); the pragma pins 0.8.9 exactly. Only a newer solc with the pragma relaxed would work, which breaks reproducibility of the deployment"
+difficulty = "not fixable in hyperdrive for the exact deployment"
+
+[solc-ir-unimplemented]
+fix = "solc before ~0.8.13 cannot compile some code via IR (UnimplementedFeatureError); pick the newest solc the pragma allows"
+difficulty = "small (pragma-aware solc selection in the survey or hyperdrive)"
+
+[solc-stack-too-deep]
+fix = "solc's IR pipeline runs out of stack where the legacy pipeline did not; only the deployed solc version works for these"
+difficulty = "not in hyperdrive's hands; use the deployed version"

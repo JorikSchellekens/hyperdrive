@@ -1,0 +1,171 @@
+{
+  "name": "BalancerV3Vault",
+  "chain": 1,
+  "address": "0xbA1333333333a1BA1108E8412f11850A5C319bA9",
+  "proxy": null,
+  "kind": "dex",
+  "contract": "Vault",
+  "why": "Balancer v3 singleton vault",
+  "notes": "delegates to VaultExtension by fallback",
+  "expected_solc": "0.8.26",
+  "fetch": {
+    "ok": true,
+    "match": "exact_match",
+    "sources": 63,
+    "lines": 12647
+  },
+  "deployed": {
+    "solc": "0.8.26+commit.8a97fa7a",
+    "viaIR": true,
+    "optimizer": {
+      "details": {
+        "constantOptimizer": true,
+        "cse": true,
+        "deduplicate": true,
+        "inliner": true,
+        "jumpdestRemover": true,
+        "orderLiterals": true,
+        "peephole": true,
+        "simpleCounterForLoopUncheckedIncrement": true,
+        "yul": true,
+        "yulDetails": {
+          "optimizerSteps": "dhfoDgvulfnTUtnIf [ xa[r]EscLM cCTUtTOntnfDIul Lcul Vcul [j] Tpeul xa[rul] xa[r]cL gvif CTUca[r]LSsTFOtfDnca[r]Iulc ] jmul[jul] VcTOcul jmul : fDnTOcmu",
+          "stackAllocation": true
+        }
+      },
+      "runs": 500
+    },
+    "evmVersion": "cancun",
+    "libraries": {},
+    "target": "contracts/Vault.sol:Vault"
+  },
+  "proxy_points_here": null,
+  "target": "contracts/Vault.sol:Vault",
+  "check": {
+    "0.8.26": {
+      "exit": 1,
+      "seconds": 3.6,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 3816,
+      "tiers": {
+        "divergent": 1,
+        "mapped": 93,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 1
+        },
+        "mapped": {
+          "HD0160": 49,
+          "HD0101": 12,
+          "HD0130": 9,
+          "HD0102": 7,
+          "HD0140": 6,
+          "HD0161": 4,
+          "HD0121": 3,
+          "HD0103": 1,
+          "HD0162": 1,
+          "HD0110": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 1,
+      "seconds": 2.7,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 3812,
+      "tiers": {
+        "divergent": 1,
+        "mapped": 93,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 1
+        },
+        "mapped": {
+          "HD0160": 49,
+          "HD0101": 12,
+          "HD0130": 9,
+          "HD0102": 7,
+          "HD0140": 6,
+          "HD0161": 4,
+          "HD0121": 3,
+          "HD0103": 1,
+          "HD0162": 1,
+          "HD0110": 1
+        }
+      },
+      "blocked": []
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.26",
+  "acknowledged": [
+    "HD0151"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 1,
+      "mapped": 93,
+      "info": 1
+    },
+    "codes": {
+      "divergent": {
+        "HD0151": 1
+      },
+      "mapped": {
+        "HD0160": 49,
+        "HD0101": 12,
+        "HD0130": 9,
+        "HD0102": 7,
+        "HD0140": 6,
+        "HD0161": 4,
+        "HD0121": 3,
+        "HD0103": 1,
+        "HD0162": 1,
+        "HD0110": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": false,
+    "exit": 3,
+    "seconds": 12.1,
+    "error_kind": "class-size",
+    "error": " 1599 \u2502 \u251c\u2500\u25b6 }\n      \u2502 \u2502       \n      \u2502 \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500 part of a slot hash is read from memory\n      \u2502     \n      \u2502     Help: keep mapping slots inside storage (do not return, emit, compare or store them) to save a Keccak syscall per mapping access\n      \u2502     \n      \u2502     Note: details: hyperdrive explain HD0124\n\u2500\u2500\u2500\u2500\u2500\u2500\u256f\n     Lowered 251 Yul functions to 8602 lines of Cairo in work/BalancerV3Vault/out/Vault/cairo/src/c_vault.cairo\n   Splitting round 1: compiling 4 part classes\n       Split round 1: Vault 82290, Vault_Ctor 23750, Vault_P1 94777, Vault_P2 81575, Vault_P3 91002 (over the limit; packing tighter)\n   Splitting round 2: compiling 4 part classes\n       Split round 2: Vault 82290, Vault_Ctor 23750, Vault_P1 94777, Vault_P2 81575, Vault_P3 91002 (over the limit; packing tighter)\n   Splitting round 3: compiling 4 part classes\n       Split round 3: Vault 82290, Vault_Ctor 23750, Vault_P1 94777, Vault_P2 81575, Vault_P3 91002 (over the limit; packing tighter)\n   Splitting round 4: compiling 4 part classes\n       Split round 4: Vault 82290, Vault_Ctor 23750, Vault_P1 94777, Vault_P2 81575, Vault_P3 91002 (over the limit; packing tighter)\n   Splitting round 5: compiling 4 part classes\n       Split round 5: Vault 82290, Vault_Ctor 23750, Vault_P1 94777, Vault_P2 81575, Vault_P3 91002 (over the limit; packing tighter)\nerror: Vault could not be split under Starknet's class size limit in 5 rounds: an external function with the code it shares may be too large for one class",
+    "classification": "build:class-size"
+  },
+  "classification": "build:class-size",
+  "build_untyped": {
+    "attempted": true,
+    "ok": false,
+    "exit": 3,
+    "seconds": 8.9,
+    "error_kind": "class-size",
+    "error": " 1599 \u2502 \u251c\u2500\u25b6 }\n      \u2502 \u2502       \n      \u2502 \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500 part of a slot hash is read from memory\n      \u2502     \n      \u2502     Help: keep mapping slots inside storage (do not return, emit, compare or store them) to save a Keccak syscall per mapping access\n      \u2502     \n      \u2502     Note: details: hyperdrive explain HD0124\n\u2500\u2500\u2500\u2500\u2500\u2500\u256f\n     Lowered 251 Yul functions to 8512 lines of Cairo in work/BalancerV3Vault/out/Vault/cairo/src/c_vault.cairo\n   Splitting round 1: compiling 4 part classes\n       Split round 1: Vault 79716, Vault_Ctor 23750, Vault_P1 94777, Vault_P2 81575, Vault_P3 91002 (over the limit; packing tighter)\n   Splitting round 2: compiling 4 part classes\n       Split round 2: Vault 79716, Vault_Ctor 23750, Vault_P1 94777, Vault_P2 81575, Vault_P3 91002 (over the limit; packing tighter)\n   Splitting round 3: compiling 4 part classes\n       Split round 3: Vault 79716, Vault_Ctor 23750, Vault_P1 94777, Vault_P2 81575, Vault_P3 91002 (over the limit; packing tighter)\n   Splitting round 4: compiling 4 part classes\n       Split round 4: Vault 79716, Vault_Ctor 23750, Vault_P1 94777, Vault_P2 81575, Vault_P3 91002 (over the limit; packing tighter)\n   Splitting round 5: compiling 4 part classes\n       Split round 5: Vault 79716, Vault_Ctor 23750, Vault_P1 94777, Vault_P2 81575, Vault_P3 91002 (over the limit; packing tighter)\nerror: Vault could not be split under Starknet's class size limit in 5 rounds: an external function with the code it shares may be too large for one class",
+    "classification": "build:class-size"
+  },
+  "build_alt": {
+    "attempted": true,
+    "ok": false,
+    "exit": 3,
+    "seconds": 7.3,
+    "error_kind": "class-size",
+    "error": " 1599 \u2502 \u251c\u2500\u25b6 }\n      \u2502 \u2502       \n      \u2502 \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500 part of a slot hash is read from memory\n      \u2502     \n      \u2502     Help: keep mapping slots inside storage (do not return, emit, compare or store them) to save a Keccak syscall per mapping access\n      \u2502     \n      \u2502     Note: details: hyperdrive explain HD0124\n\u2500\u2500\u2500\u2500\u2500\u2500\u256f\n     Lowered 251 Yul functions to 8614 lines of Cairo in work/BalancerV3Vault/out/Vault/cairo/src/c_vault.cairo\n   Splitting round 1: compiling 4 part classes\n       Split round 1: Vault 82273, Vault_Ctor 23750, Vault_P1 94839, Vault_P2 81574, Vault_P3 91023 (over the limit; packing tighter)\n   Splitting round 2: compiling 4 part classes\n       Split round 2: Vault 82273, Vault_Ctor 23750, Vault_P1 94839, Vault_P2 81574, Vault_P3 91023 (over the limit; packing tighter)\n   Splitting round 3: compiling 4 part classes\n       Split round 3: Vault 82273, Vault_Ctor 23750, Vault_P1 94839, Vault_P2 81574, Vault_P3 91023 (over the limit; packing tighter)\n   Splitting round 4: compiling 4 part classes\n       Split round 4: Vault 82273, Vault_Ctor 23750, Vault_P1 94839, Vault_P2 81574, Vault_P3 91023 (over the limit; packing tighter)\n   Splitting round 5: compiling 4 part classes\n       Split round 5: Vault 82273, Vault_Ctor 23750, Vault_P1 94839, Vault_P2 81574, Vault_P3 91023 (over the limit; packing tighter)\nerror: Vault could not be split under Starknet's class size limit in 5 rounds: an external function with the code it shares may be too large for one class",
+    "classification": "build:class-size",
+    "solc": "0.8.38"
+  },
+  "total_seconds": 39.1
+}

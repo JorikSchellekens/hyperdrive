@@ -1,0 +1,49 @@
+{
+  "name": "LidoWithdrawalQueue",
+  "chain": 1,
+  "address": "0xE42C659Dc09109566720EA8b2De186c2Be7D94D9",
+  "proxy": "0x889edC2eDab5f40e902b864aD4d7AdE8E412F9B1",
+  "kind": "restaking",
+  "contract": "WithdrawalQueueERC721",
+  "why": "Lido stETH withdrawal queue (unstETH NFTs); the Lido 0.8 part (stETH itself is 0.4.24)",
+  "notes": null,
+  "expected_solc": "0.8.9",
+  "fetch": {
+    "ok": true,
+    "match": "exact_match",
+    "sources": 23,
+    "lines": 3139
+  },
+  "deployed": {
+    "solc": "0.8.9+commit.e5eed63a",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "istanbul",
+    "libraries": {},
+    "target": "contracts/0.8.9/WithdrawalQueueERC721.sol:WithdrawalQueueERC721"
+  },
+  "proxy_points_here": true,
+  "target": "contracts/0.8.9/WithdrawalQueueERC721.sol:WithdrawalQueueERC721",
+  "check": {
+    "0.8.9": {
+      "exit": 3,
+      "seconds": 1.1,
+      "ok": false,
+      "error_kind": "solc-error",
+      "error": "InternalCompilerError: Invalid stack item name: slot\nerror: solc reported errors"
+    },
+    "0.8.38": {
+      "exit": 3,
+      "seconds": 0.0,
+      "ok": false,
+      "error_kind": "solc-version",
+      "error": "Support for EVM versions older than london is deprecated and will be removed in the future.ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n --> contracts/0.8.9/WithdrawalQueueERC721.sol:5:1:\n  |\n5 | pragma solidity 0.8.9;\n  | ^^^^^^^^^^^^^^^^^^^^^^\nerror: solc reported errors"
+    }
+  },
+  "own_solc_ok": false,
+  "classification": "solc-error",
+  "total_seconds": 1.3
+}

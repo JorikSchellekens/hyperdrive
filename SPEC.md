@@ -644,7 +644,10 @@ Fast feedback:
 - `hyperdrive init [dir]` - scaffold a project (Counter.sol, a scenario,
   Counter.t.sol, foundry.toml, hyperdrive.toml), or add hyperdrive.toml to
   an existing Foundry project. Projects read foundry.toml (src, test, libs,
-  remappings) and remappings.txt, as forge does.
+  remappings, evm_version) and remappings.txt, as forge does. `--solc`
+  takes any official 0.8.x release (fetched and sha256-checked); before
+  0.8.8, which has no `--include-path`, include directories are passed as
+  absolute remapping targets.
 - `hyperdrive completions <shell>`; `--json` on check, test and bench;
   exit codes 0 ok, 1 found a problem, 2 usage, 3 could not run; colors
   off when piped, with NO_COLOR or `--color never`.
@@ -887,6 +890,14 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       (a) Compile survey: the ~30 most used solc 0.8.x mainnet contracts,
       sources from Sourcify, `check` and `build` each, failures grouped by
       cause; the harness and contract list are kept so the survey can rerun.
+      Done 2026-12-06 (try: `uv run scripts/survey/survey.py run`, results
+      in scripts/survey/results/README.md): 34 contracts; `check` runs
+      with the deployed solc for 32; 28 build, 17 fit Starknet's class
+      limit as built, 21 with the pinned solc or without the typed ABI.
+      Causes: 11 do not split because the dispatcher reads
+      `calldataload(_x)` with `let _x := 0` (split.rs), 4 have one
+      function or the main class over the limit, Seaport needs blockhash
+      in the lowering, Lido's solc 0.8.9 crashes in IR codegen.
       (b) `hyperdrive verify <eth address> <starknet address>`: Sourcify
       match of the Ethereum bytecode, then a reproducible hyperdrive build
       whose class hashes must equal the deployed ones (inputs: source, solc

@@ -1,0 +1,154 @@
+{
+  "name": "EntryPointV07",
+  "chain": 1,
+  "address": "0x0000000071727De22E5E9d8BAf0edAc6f37da032",
+  "proxy": null,
+  "kind": "infra",
+  "contract": "EntryPoint",
+  "why": "ERC-4337 EntryPoint v0.7, every smart account user operation",
+  "notes": null,
+  "expected_solc": "0.8.23",
+  "fetch": {
+    "ok": true,
+    "match": "exact_match",
+    "sources": 18,
+    "lines": 2032
+  },
+  "deployed": {
+    "solc": "0.8.23+commit.f704f362",
+    "viaIR": true,
+    "optimizer": {
+      "enabled": true,
+      "runs": 1000000
+    },
+    "evmVersion": "paris",
+    "libraries": {},
+    "target": "contracts/core/EntryPoint.sol:EntryPoint"
+  },
+  "proxy_points_here": null,
+  "target": "contracts/core/EntryPoint.sol:EntryPoint",
+  "check": {
+    "0.8.23": {
+      "exit": 1,
+      "seconds": 2.9,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 2373,
+      "tiers": {
+        "divergent": 17,
+        "mapped": 50,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0150": 13,
+          "HD0151": 3,
+          "HD0154": 1
+        },
+        "mapped": {
+          "HD0130": 14,
+          "HD0160": 11,
+          "HD0101": 7,
+          "HD0161": 6,
+          "HD0140": 4,
+          "HD0102": 3,
+          "HD0110": 2,
+          "HD0163": 1,
+          "HD0152": 1,
+          "HD0162": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 1,
+      "seconds": 0.6,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 2385,
+      "tiers": {
+        "divergent": 17,
+        "mapped": 50,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0150": 13,
+          "HD0151": 3,
+          "HD0154": 1
+        },
+        "mapped": {
+          "HD0130": 14,
+          "HD0160": 11,
+          "HD0101": 7,
+          "HD0161": 6,
+          "HD0140": 4,
+          "HD0102": 3,
+          "HD0110": 2,
+          "HD0163": 1,
+          "HD0152": 1,
+          "HD0162": 1
+        }
+      },
+      "blocked": []
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.23",
+  "acknowledged": [
+    "HD0150",
+    "HD0151",
+    "HD0154"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 17,
+      "mapped": 50,
+      "info": 1
+    },
+    "codes": {
+      "divergent": {
+        "HD0150": 13,
+        "HD0151": 3,
+        "HD0154": 1
+      },
+      "mapped": {
+        "HD0130": 14,
+        "HD0160": 11,
+        "HD0101": 7,
+        "HD0161": 6,
+        "HD0140": 4,
+        "HD0102": 3,
+        "HD0110": 2,
+        "HD0163": 1,
+        "HD0152": 1,
+        "HD0162": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 22.8,
+    "classes": 4,
+    "casm_felts": {
+      "EntryPoint": 71433,
+      "EntryPoint_Ctor": 14218,
+      "EntryPoint_P1": 65232,
+      "EntryPoint_P2": 71378
+    },
+    "max_casm_felts": 71433,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
+  },
+  "classification": "builds",
+  "total_seconds": 29.0
+}

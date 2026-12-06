@@ -1,0 +1,127 @@
+{
+  "name": "UniswapV4PositionManager",
+  "chain": 1,
+  "address": "0xbD216513d74C8cf14cf4747E6AaA6420FF64ee9e",
+  "proxy": null,
+  "kind": "dex",
+  "contract": "PositionManager",
+  "why": "Uniswap v4 liquidity positions (ERC721)",
+  "notes": null,
+  "expected_solc": "0.8.26",
+  "fetch": {
+    "ok": true,
+    "match": "match",
+    "sources": 231,
+    "lines": 17602
+  },
+  "deployed": {
+    "solc": "0.8.26+commit.8a97fa7a",
+    "viaIR": true,
+    "optimizer": {
+      "enabled": true,
+      "runs": 30000
+    },
+    "evmVersion": "cancun",
+    "libraries": {},
+    "target": "src/PositionManager.sol:PositionManager"
+  },
+  "proxy_points_here": null,
+  "target": "src/PositionManager.sol:PositionManager",
+  "check": {
+    "0.8.26": {
+      "exit": 1,
+      "seconds": 2.5,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 3522,
+      "tiers": {
+        "divergent": 3,
+        "mapped": 84,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 2,
+          "HD0150": 1
+        },
+        "mapped": {
+          "HD0160": 28,
+          "HD0140": 14,
+          "HD0102": 12,
+          "HD0101": 9,
+          "HD0130": 7,
+          "HD0161": 7,
+          "HD0111": 2,
+          "HD0152": 2,
+          "HD0121": 2,
+          "HD0162": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 3,
+      "seconds": 0.0,
+      "ok": false,
+      "error_kind": "solc-version",
+      "error": "ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n --> src/PositionManager.sol:2:1:\n  |\n2 | pragma solidity 0.8.26;\n  | ^^^^^^^^^^^^^^^^^^^^^^^\nerror: solc reported errors"
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.26",
+  "acknowledged": [
+    "HD0150",
+    "HD0151"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 3,
+      "mapped": 84,
+      "info": 1
+    },
+    "codes": {
+      "divergent": {
+        "HD0151": 2,
+        "HD0150": 1
+      },
+      "mapped": {
+        "HD0160": 28,
+        "HD0140": 14,
+        "HD0102": 12,
+        "HD0101": 9,
+        "HD0130": 7,
+        "HD0161": 7,
+        "HD0111": 2,
+        "HD0152": 2,
+        "HD0121": 2,
+        "HD0162": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": false,
+    "exit": 3,
+    "seconds": 8.6,
+    "error_kind": "class-size",
+    "error": " 563 \u2502 \u251c\u2500\u25b6 }\n     \u2502 \u2502       \n     \u2502 \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500 a slot hash is used in an operation other than a storage slot\n     \u2502     \n     \u2502     Help: keep mapping slots inside storage (do not return, emit, compare or store them) to save a Keccak syscall per mapping access\n     \u2502     \n     \u2502     Note: details: hyperdrive explain HD0124\n\u2500\u2500\u2500\u2500\u2500\u256f\n     Lowered 220 Yul functions to 6714 lines of Cairo in work/UniswapV4PositionManager/out/PositionManager/cairo/src/c_position_manager.cairo\n   Splitting round 1: compiling 4 part classes\n       Split round 1: PositionManager 98163, PositionManager_Ctor 20959, PositionManager_P1 39333, PositionManager_P2 82325, PositionManager_P3 83946 (over the limit; packing tighter)\n   Splitting round 2: compiling 4 part classes\n       Split round 2: PositionManager 98163, PositionManager_Ctor 20959, PositionManager_P1 39333, PositionManager_P2 82325, PositionManager_P3 83946 (over the limit; packing tighter)\n   Splitting round 3: compiling 4 part classes\n       Split round 3: PositionManager 98163, PositionManager_Ctor 20959, PositionManager_P1 39333, PositionManager_P2 82325, PositionManager_P3 83946 (over the limit; packing tighter)\n   Splitting round 4: compiling 4 part classes\n       Split round 4: PositionManager 98163, PositionManager_Ctor 20959, PositionManager_P1 39333, PositionManager_P2 82325, PositionManager_P3 83946 (over the limit; packing tighter)\n   Splitting round 5: compiling 4 part classes\n       Split round 5: PositionManager 98163, PositionManager_Ctor 20959, PositionManager_P1 39333, PositionManager_P2 82325, PositionManager_P3 83946 (over the limit; packing tighter)\nerror: PositionManager could not be split under Starknet's class size limit in 5 rounds: an external function with the code it shares may be too large for one class",
+    "classification": "build:class-size"
+  },
+  "classification": "build:class-size",
+  "build_untyped": {
+    "attempted": true,
+    "ok": false,
+    "exit": 3,
+    "seconds": 7.4,
+    "error_kind": "class-size",
+    "error": " 563 \u2502 \u251c\u2500\u25b6 }\n     \u2502 \u2502       \n     \u2502 \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500 a slot hash is used in an operation other than a storage slot\n     \u2502     \n     \u2502     Help: keep mapping slots inside storage (do not return, emit, compare or store them) to save a Keccak syscall per mapping access\n     \u2502     \n     \u2502     Note: details: hyperdrive explain HD0124\n\u2500\u2500\u2500\u2500\u2500\u256f\n     Lowered 220 Yul functions to 6462 lines of Cairo in work/UniswapV4PositionManager/out/PositionManager/cairo/src/c_position_manager.cairo\n   Splitting round 1: compiling 4 part classes\n       Split round 1: PositionManager 96478, PositionManager_Ctor 20959, PositionManager_P1 31462, PositionManager_P2 82325, PositionManager_P3 83946 (over the limit; packing tighter)\n   Splitting round 2: compiling 4 part classes\n       Split round 2: PositionManager 96478, PositionManager_Ctor 20959, PositionManager_P1 31462, PositionManager_P2 82325, PositionManager_P3 83946 (over the limit; packing tighter)\n   Splitting round 3: compiling 4 part classes\n       Split round 3: PositionManager 96478, PositionManager_Ctor 20959, PositionManager_P1 31462, PositionManager_P2 82325, PositionManager_P3 83946 (over the limit; packing tighter)\n   Splitting round 4: compiling 4 part classes\n       Split round 4: PositionManager 96478, PositionManager_Ctor 20959, PositionManager_P1 31462, PositionManager_P2 82325, PositionManager_P3 83946 (over the limit; packing tighter)\n   Splitting round 5: compiling 4 part classes\n       Split round 5: PositionManager 96478, PositionManager_Ctor 20959, PositionManager_P1 31462, PositionManager_P2 82325, PositionManager_P3 83946 (over the limit; packing tighter)\nerror: PositionManager could not be split under Starknet's class size limit in 5 rounds: an external function with the code it shares may be too large for one class",
+    "classification": "build:class-size"
+  },
+  "total_seconds": 21.3
+}

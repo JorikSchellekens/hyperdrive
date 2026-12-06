@@ -1,0 +1,102 @@
+{
+  "name": "PendleRouterV4",
+  "chain": 1,
+  "address": "0x888888888889758F76e7103c6CbF23ABbF58F946",
+  "proxy": null,
+  "kind": "dex",
+  "contract": "PendleRouterV4",
+  "why": "Pendle yield trading router (selector-routing proxy to facets)",
+  "notes": null,
+  "expected_solc": "0.8.24",
+  "fetch": {
+    "ok": true,
+    "match": "exact_match",
+    "sources": 4,
+    "lines": 153
+  },
+  "deployed": {
+    "solc": "0.8.24+commit.e11b9ed9",
+    "viaIR": true,
+    "optimizer": {
+      "enabled": true,
+      "runs": 1000000
+    },
+    "evmVersion": "shanghai",
+    "libraries": {},
+    "target": "contracts/pendle/contracts/router/PendleRouterV4.sol:PendleRouterV4"
+  },
+  "proxy_points_here": null,
+  "target": "contracts/pendle/contracts/router/PendleRouterV4.sol:PendleRouterV4",
+  "check": {
+    "0.8.24": {
+      "exit": 0,
+      "seconds": 0.1,
+      "ok": true,
+      "clean": true,
+      "exact_ops": 88,
+      "tiers": {
+        "mapped": 1,
+        "info": 1
+      },
+      "codes": {
+        "mapped": {
+          "HD0162": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 0,
+      "seconds": 0.0,
+      "ok": true,
+      "clean": true,
+      "exact_ops": 93,
+      "tiers": {
+        "mapped": 1,
+        "info": 1
+      },
+      "codes": {
+        "mapped": {
+          "HD0162": 1
+        }
+      },
+      "blocked": []
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.24",
+  "acknowledged": [],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "mapped": 1,
+      "info": 1
+    },
+    "codes": {
+      "mapped": {
+        "HD0162": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.3,
+    "classes": 1,
+    "casm_felts": {
+      "PendleRouterV4": 20822
+    },
+    "max_casm_felts": 20822,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
+  },
+  "classification": "builds",
+  "total_seconds": 0.5
+}

@@ -1,0 +1,140 @@
+{
+  "name": "SkyUSDS",
+  "chain": 1,
+  "address": "0x1923DfeE706A8E78157416C29cBCCFDe7cdF4102",
+  "proxy": "0xdC035D45d973E3EC169d2276DDab16f1e407384F",
+  "kind": "stablecoin",
+  "contract": "Usds",
+  "why": "Sky (Maker) USDS stablecoin implementation",
+  "notes": null,
+  "expected_solc": "0.8.21",
+  "fetch": {
+    "ok": true,
+    "match": "match",
+    "sources": 8,
+    "lines": 1168
+  },
+  "deployed": {
+    "solc": "0.8.21+commit.d9974bed",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "paris",
+    "libraries": {},
+    "target": "src/Usds.sol:Usds"
+  },
+  "proxy_points_here": true,
+  "target": "src/Usds.sol:Usds",
+  "check": {
+    "0.8.21": {
+      "exit": 1,
+      "seconds": 1.1,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 990,
+      "tiers": {
+        "divergent": 1,
+        "mapped": 38,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 1
+        },
+        "mapped": {
+          "HD0130": 12,
+          "HD0102": 8,
+          "HD0101": 6,
+          "HD0140": 4,
+          "HD0160": 2,
+          "HD0161": 2,
+          "HD0152": 2,
+          "HD0110": 1,
+          "HD0162": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 1,
+      "seconds": 0.3,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 980,
+      "tiers": {
+        "divergent": 1,
+        "mapped": 38,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 1
+        },
+        "mapped": {
+          "HD0130": 12,
+          "HD0102": 8,
+          "HD0101": 6,
+          "HD0140": 4,
+          "HD0160": 2,
+          "HD0161": 2,
+          "HD0152": 2,
+          "HD0110": 1,
+          "HD0162": 1
+        }
+      },
+      "blocked": []
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.21",
+  "acknowledged": [
+    "HD0151"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 1,
+      "mapped": 38,
+      "info": 1
+    },
+    "codes": {
+      "divergent": {
+        "HD0151": 1
+      },
+      "mapped": {
+        "HD0130": 12,
+        "HD0102": 8,
+        "HD0101": 6,
+        "HD0140": 4,
+        "HD0160": 2,
+        "HD0161": 2,
+        "HD0152": 2,
+        "HD0110": 1,
+        "HD0162": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 1.1,
+    "classes": 1,
+    "casm_felts": {
+      "Usds": 69207
+    },
+    "max_casm_felts": 69207,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
+  },
+  "classification": "builds",
+  "total_seconds": 3.4
+}

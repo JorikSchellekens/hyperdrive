@@ -1,0 +1,123 @@
+{
+  "name": "Seaport16",
+  "chain": 1,
+  "address": "0x0000000000000068F116a894984e2DB1123eB395",
+  "proxy": null,
+  "kind": "nft-market",
+  "contract": "Seaport",
+  "why": "Seaport 1.6, OpenSea's order book settlement",
+  "notes": "very large hand-optimized assembly",
+  "expected_solc": "0.8.24",
+  "fetch": {
+    "ok": true,
+    "match": "match",
+    "sources": 62,
+    "lines": 28451
+  },
+  "deployed": {
+    "solc": "0.8.24+commit.e11b9ed9",
+    "viaIR": true,
+    "optimizer": {
+      "enabled": true,
+      "runs": 9999999
+    },
+    "evmVersion": "cancun",
+    "libraries": {},
+    "target": "src/Seaport.sol:Seaport"
+  },
+  "proxy_points_here": null,
+  "target": "src/Seaport.sol:Seaport",
+  "check": {
+    "0.8.24": {
+      "exit": 1,
+      "seconds": 10.6,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 4085,
+      "tiers": {
+        "divergent": 10,
+        "mapped": 67,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0150": 5,
+          "HD0151": 4,
+          "HD0153": 1
+        },
+        "mapped": {
+          "HD0101": 25,
+          "HD0160": 11,
+          "HD0130": 6,
+          "HD0161": 5,
+          "HD0111": 4,
+          "HD0121": 4,
+          "HD0140": 4,
+          "HD0110": 3,
+          "HD0152": 3,
+          "HD0102": 1,
+          "HD0163": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 3,
+      "seconds": 1.9,
+      "ok": false,
+      "error_kind": "solc-error",
+      "error": "YulException: Cannot swap Variable var_containsNonOpen with Variable _3: too deep in the stack by 1 slots in [ var_orderHashes_6562_mpos var_containsNonOpen RET var_maximumFulfilled expr var_revertOnInvalid var_advancedOrders_6548_mpos var_recipient var_criteriaResolvers_6552_mpos var_invalidNativeOfferItemErrorBuffer expr_2 expr_1 var_i _2 expr_component_1 expr_6633_component _1 expr_6621_mpos _3 ]\nNo memoryguard was present. Consider using memory-safe assembly only and annotating it via 'assembly (\"memory-safe\") { ... }'.\n  --> src/lib/Consideration.sol:55:1:\n   |\n55 | contract Consideration is ConsiderationInterface, OrderCombiner {\n   | ^ (Relevant source part starts here and spans across multiple lines).\nerror: solc reported errors"
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.24",
+  "acknowledged": [
+    "HD0150",
+    "HD0151",
+    "HD0153"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 10,
+      "mapped": 67,
+      "info": 1
+    },
+    "codes": {
+      "divergent": {
+        "HD0150": 5,
+        "HD0151": 4,
+        "HD0153": 1
+      },
+      "mapped": {
+        "HD0101": 25,
+        "HD0160": 11,
+        "HD0130": 6,
+        "HD0161": 5,
+        "HD0111": 4,
+        "HD0121": 4,
+        "HD0140": 4,
+        "HD0110": 3,
+        "HD0152": 3,
+        "HD0102": 1,
+        "HD0163": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": false,
+    "exit": 3,
+    "seconds": 10.6,
+    "error_kind": "error",
+    "error": "   --> src/lib/ReentrancyGuard.sol:254:21:\n    |\n254 |                     tstore(_REENTRANCY_GUARD_SLOT, _NOT_ENTERED_TSTORE)\n    |                     ^^^^^^\n     Checked 4085 exact ops, 67 mapped, 10 acknowledged\n     Storage keccak256 for all 10 slot computation(s)\n\u001b[36m[HD0124] note:\u001b[0m slot hashing off: a storage slot hash is used outside storage\n     \u256d\u2500[ src/lib/BasicOrderFulfiller.sol:939:13 ]\n     \u2502\n 939 \u2502 \u256d\u2500\u25b6             assembly {\n     \u2506 \u2506   \n 976 \u2502 \u251c\u2500\u25b6             }\n     \u2502 \u2502                   \n     \u2502 \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 a slot hash is written to memory outside the scratch space\n     \u2502     \n     \u2502     Help: keep mapping slots inside storage (do not return, emit, compare or store them) to save a Keccak syscall per mapping access\n     \u2502     \n     \u2502     Note: details: hyperdrive explain HD0124\n\u2500\u2500\u2500\u2500\u2500\u256f\nerror: lowering Seaport: `blockhash` is not supported by the lowering yet; see `hyperdrive check`",
+    "classification": "build:error"
+  },
+  "classification": "build:error",
+  "total_seconds": 33.2
+}

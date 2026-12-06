@@ -205,6 +205,8 @@ fn to_json(unit: &Unit, report: &Report) -> serde_json::Value {
             "location": location(unit, f),
             "acknowledged": f.acknowledged,
             "detail": f.detail,
+            "literal": f.literal.map(|v| format!("{v:#x}")),
+            "link": f.link,
         })).collect::<Vec<_>>(),
     })
 }

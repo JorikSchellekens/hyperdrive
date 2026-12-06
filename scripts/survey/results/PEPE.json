@@ -1,0 +1,94 @@
+{
+  "name": "PEPE",
+  "chain": 1,
+  "address": "0x6982508145454Ce325dDbE47a25d4ec3d2311933",
+  "proxy": null,
+  "kind": "token",
+  "contract": "PepeToken",
+  "why": "most traded meme token on 0.8",
+  "notes": null,
+  "expected_solc": "0.8.0",
+  "fetch": {
+    "ok": true,
+    "match": "match",
+    "sources": 1,
+    "lines": 631
+  },
+  "deployed": {
+    "solc": "0.8.0+commit.c7dfd78e",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "istanbul",
+    "libraries": {},
+    "target": "PepeToken.sol:PepeToken"
+  },
+  "proxy_points_here": null,
+  "target": "PepeToken.sol:PepeToken",
+  "check": {
+    "0.8.0": {
+      "exit": 3,
+      "seconds": 0.4,
+      "ok": false,
+      "error_kind": "solc-ir-unimplemented",
+      "error": "UnimplementedFeatureError: Modifiers not implemented yet.\nerror: solc reported errors"
+    },
+    "0.8.38": {
+      "exit": 0,
+      "seconds": 0.4,
+      "ok": true,
+      "clean": true,
+      "exact_ops": 1165,
+      "tiers": {
+        "mapped": 8
+      },
+      "codes": {
+        "mapped": {
+          "HD0130": 5,
+          "HD0101": 2,
+          "HD0123": 1
+        }
+      },
+      "blocked": []
+    }
+  },
+  "own_solc_ok": false,
+  "build_solc": "0.8.38",
+  "acknowledged": [],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "mapped": 8
+    },
+    "codes": {
+      "mapped": {
+        "HD0130": 5,
+        "HD0101": 2,
+        "HD0123": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.5,
+    "classes": 1,
+    "casm_felts": {
+      "PepeToken": 62360
+    },
+    "max_casm_felts": 62360,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
+  },
+  "classification": "builds",
+  "total_seconds": 1.7
+}

@@ -1,0 +1,116 @@
+{
+  "name": "UniversalRouterV2",
+  "chain": 1,
+  "address": "0x66a9893cc07d91d95644aedd05d03f95e1dba8af",
+  "proxy": null,
+  "kind": "dex",
+  "contract": "UniversalRouter",
+  "why": "Uniswap's current swap router (v2/v3/v4 routes); the most called DEX entry point",
+  "notes": null,
+  "expected_solc": "0.8.26",
+  "fetch": {
+    "ok": true,
+    "match": "match",
+    "sources": 93,
+    "lines": 6181
+  },
+  "deployed": {
+    "solc": "0.8.26+commit.8a97fa7a",
+    "viaIR": true,
+    "optimizer": {
+      "enabled": true,
+      "runs": 44444444
+    },
+    "evmVersion": "cancun",
+    "libraries": {},
+    "target": "src/pkgs/universal-router/contracts/UniversalRouter.sol:UniversalRouter"
+  },
+  "proxy_points_here": null,
+  "target": "src/pkgs/universal-router/contracts/UniversalRouter.sol:UniversalRouter",
+  "check": {
+    "0.8.26": {
+      "exit": 1,
+      "seconds": 2.1,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 2815,
+      "tiers": {
+        "divergent": 1,
+        "mapped": 87
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 1
+        },
+        "mapped": {
+          "HD0160": 38,
+          "HD0102": 20,
+          "HD0161": 8,
+          "HD0140": 7,
+          "HD0111": 6,
+          "HD0101": 4,
+          "HD0121": 4
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 3,
+      "seconds": 0.1,
+      "ok": false,
+      "error_kind": "solc-version",
+      "error": "ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n --> src/pkgs/universal-router/lib/v4-periphery/src/V4Router.sol:2:1:\n  |\n2 | pragma solidity 0.8.26;\n  | ^^^^^^^^^^^^^^^^^^^^^^^\nWarning: SPDX license identifier not provided in source file. Before publishing, consider adding a comment containing \"SPDX-License-Identifier: <SPDX-License>\" to each source file. Use \"SPDX-License-Identifier: UNLICENSED\" for non-open-source code. Please see https://spdx.org for more information.\n--> src/pkgs/v2-core/contracts/interfaces/IUniswapV2Pair.sol\nerror: solc reported errors"
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.26",
+  "acknowledged": [
+    "HD0151"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 1,
+      "mapped": 87
+    },
+    "codes": {
+      "divergent": {
+        "HD0151": 1
+      },
+      "mapped": {
+        "HD0160": 38,
+        "HD0102": 20,
+        "HD0161": 8,
+        "HD0140": 7,
+        "HD0111": 6,
+        "HD0101": 4,
+        "HD0121": 4
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": false,
+    "exit": 3,
+    "seconds": 7.2,
+    "error_kind": "class-size",
+    "error": "Warning: SPDX license identifier not provided in source file. Before publishing, consider adding a comment containing \"SPDX-License-Identifier: <SPDX-License>\" to each source file. Use \"SPDX-License-Identifier: UNLICENSED\" for non-open-source code. Please see https://spdx.org for more information.\n--> src/pkgs/v2-core/contracts/interfaces/IUniswapV2Pair.sol\nWarning: Transient storage as defined by EIP-1153 can break the composability of smart contracts: Since transient storage is cleared only at the end of the transaction and not at the end of the outermost call frame to the contract within a transaction, your contract may unintentionally misbehave when invoked multiple times in a complex transaction. To avoid this, be sure to clear all transient storage at the end of any call to your contract. The use of transient storage for reentrancy guards that are cleared at the end of the call is safe.\n  --> src/pkgs/universal-router/contracts/libraries/MaxInputAmount.sol:11:13:\n   |\n11 |             tstore(MAX_AMOUNT_IN_SLOT, maxAmountIn)\n   |             ^^^^^^\n     Checked 2815 exact ops, 87 mapped, 1 acknowledged\n     Lowered 70 Yul functions to 5166 lines of Cairo in work/UniversalRouterV2/out/UniversalRouter/cairo/src/c_universal_router.cairo\n   Splitting round 1: compiling 3 part classes\n       Split round 1: UniversalRouter 68635, UniversalRouter_Ctor 13847, UniversalRouter_P1 88328, UniversalRouter_P2 88932 (over the limit; packing tighter)\n   Splitting round 2: compiling 3 part classes\n       Split round 2: UniversalRouter 68635, UniversalRouter_Ctor 13847, UniversalRouter_P1 88328, UniversalRouter_P2 88932 (over the limit; packing tighter)\n   Splitting round 3: compiling 3 part classes\n       Split round 3: UniversalRouter 68635, UniversalRouter_Ctor 13847, UniversalRouter_P1 88328, UniversalRouter_P2 88932 (over the limit; packing tighter)\n   Splitting round 4: compiling 3 part classes\n       Split round 4: UniversalRouter 68635, UniversalRouter_Ctor 13847, UniversalRouter_P1 88328, UniversalRouter_P2 88932 (over the limit; packing tighter)\n   Splitting round 5: compiling 3 part classes\n       Split round 5: UniversalRouter 68635, UniversalRouter_Ctor 13847, UniversalRouter_P1 88328, UniversalRouter_P2 88932 (over the limit; packing tighter)\nerror: UniversalRouter could not be split under Starknet's class size limit in 5 rounds: an external function with the code it shares may be too large for one class",
+    "classification": "build:class-size"
+  },
+  "classification": "build:class-size",
+  "build_untyped": {
+    "attempted": true,
+    "ok": false,
+    "exit": 3,
+    "seconds": 7.9,
+    "error_kind": "class-size",
+    "error": "Warning: SPDX license identifier not provided in source file. Before publishing, consider adding a comment containing \"SPDX-License-Identifier: <SPDX-License>\" to each source file. Use \"SPDX-License-Identifier: UNLICENSED\" for non-open-source code. Please see https://spdx.org for more information.\n--> src/pkgs/v2-core/contracts/interfaces/IUniswapV2Pair.sol\nWarning: Transient storage as defined by EIP-1153 can break the composability of smart contracts: Since transient storage is cleared only at the end of the transaction and not at the end of the outermost call frame to the contract within a transaction, your contract may unintentionally misbehave when invoked multiple times in a complex transaction. To avoid this, be sure to clear all transient storage at the end of any call to your contract. The use of transient storage for reentrancy guards that are cleared at the end of the call is safe.\n  --> src/pkgs/universal-router/contracts/libraries/MaxInputAmount.sol:11:13:\n   |\n11 |             tstore(MAX_AMOUNT_IN_SLOT, maxAmountIn)\n   |             ^^^^^^\n     Checked 2815 exact ops, 87 mapped, 1 acknowledged\n     Lowered 70 Yul functions to 5100 lines of Cairo in work/UniversalRouterV2/out/UniversalRouter/cairo/src/c_universal_router.cairo\n   Splitting round 1: compiling 3 part classes\n       Split round 1: UniversalRouter 66522, UniversalRouter_Ctor 13847, UniversalRouter_P1 88328, UniversalRouter_P2 88932 (over the limit; packing tighter)\n   Splitting round 2: compiling 3 part classes\n       Split round 2: UniversalRouter 66522, UniversalRouter_Ctor 13847, UniversalRouter_P1 88328, UniversalRouter_P2 88932 (over the limit; packing tighter)\n   Splitting round 3: compiling 3 part classes\n       Split round 3: UniversalRouter 66522, UniversalRouter_Ctor 13847, UniversalRouter_P1 88328, UniversalRouter_P2 88932 (over the limit; packing tighter)\n   Splitting round 4: compiling 3 part classes\n       Split round 4: UniversalRouter 66522, UniversalRouter_Ctor 13847, UniversalRouter_P1 88328, UniversalRouter_P2 88932 (over the limit; packing tighter)\n   Splitting round 5: compiling 3 part classes\n       Split round 5: UniversalRouter 66522, UniversalRouter_Ctor 13847, UniversalRouter_P1 88328, UniversalRouter_P2 88932 (over the limit; packing tighter)\nerror: UniversalRouter could not be split under Starknet's class size limit in 5 rounds: an external function with the code it shares may be too large for one class",
+    "classification": "build:class-size"
+  },
+  "total_seconds": 19.3
+}

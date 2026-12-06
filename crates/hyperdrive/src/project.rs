@@ -106,7 +106,7 @@ pub fn load(path: &Path, opts: &Options) -> Result<Unit> {
     }
 
     let solc = solc(opts.solc)?;
-    let out = compile_once(&solc, &root, &name, &include, &remappings)?;
+    let out = compile_once(&solc, &root, &name, &include, &remappings, foundry.evm_version.as_deref())?;
     // Errors always; warnings only for the project's own sources, not for
     // libraries under lib/ or node_modules/.
     for e in &out.errors {
@@ -161,10 +161,17 @@ pub fn load(path: &Path, opts: &Options) -> Result<Unit> {
 /// file for optimized and unoptimized Yul, and `build` lowers it again in
 /// every split round; solc's output holds both Yul flavours. Sources are
 /// read when first compiled, so one command sees one version of them.
-fn compile_once(solc: &hd_solc::Solc, root: &Path, name: &str, include: &[PathBuf], remappings: &[String]) -> Result<hd_solc::Output> {
+fn compile_once(
+    solc: &hd_solc::Solc,
+    root: &Path,
+    name: &str,
+    include: &[PathBuf],
+    remappings: &[String],
+    evm_version: Option<&str>,
+) -> Result<hd_solc::Output> {
     type Memo = std::sync::Mutex<Vec<(String, std::sync::Arc<std::sync::OnceLock<Result<hd_solc::Output, String>>>)>>;
     static MEMO: Memo = std::sync::Mutex::new(Vec::new());
-    let key = format!("{}\0{}\0{}\0{include:?}\0{remappings:?}", solc.path.display(), root.display(), name);
+    let key = format!("{}\0{}\0{}\0{include:?}\0{remappings:?}\0{evm_version:?}", solc.path.display(), root.display(), name);
     let cell = {
         let mut m = MEMO.lock().unwrap_or_else(|e| e.into_inner());
         match m.iter().find(|(k, _)| *k == key) {
@@ -178,7 +185,7 @@ fn compile_once(solc: &hd_solc::Solc, root: &Path, name: &str, include: &[PathBu
     };
     // Concurrent loads of the same file wait for one solc run.
     let out = cell.get_or_init(|| {
-        crate::timings::time("solc", || solc.compile_files(root, &[name.to_string()], include, remappings)).map_err(|e| format!("{e:#}"))
+        crate::timings::time("solc", || solc.compile_files(root, &[name.to_string()], include, remappings, evm_version)).map_err(|e| format!("{e:#}"))
     });
     out.clone().map_err(|e| anyhow::anyhow!(e))
 }
@@ -197,11 +204,13 @@ pub struct Foundry {
     pub test: String,
     pub libs: Vec<String>,
     remappings: Vec<String>,
+    /// solc's `evmVersion` (`evm_version` in foundry.toml); None: solc's default.
+    pub evm_version: Option<String>,
 }
 
 impl Foundry {
     pub fn read(root: &Path) -> Foundry {
-        let mut f = Foundry { src: "src".into(), test: "test".into(), libs: vec!["lib".into(), "node_modules".into()], remappings: Vec::new() };
+        let mut f = Foundry { src: "src".into(), test: "test".into(), libs: vec!["lib".into(), "node_modules".into()], remappings: Vec::new(), evm_version: None };
         if let Some(p) = std::fs::read_to_string(root.join("foundry.toml"))
             .ok()
             .and_then(|t| t.parse::<toml::Table>().ok())
@@ -222,6 +231,7 @@ impl Foundry {
             if let Some(v) = p.get("remappings") {
                 f.remappings = strs(v);
             }
+            f.evm_version = p.get("evm_version").and_then(|v| v.as_str()).map(String::from);
         }
         f.remappings.extend(
             std::fs::read_to_string(root.join("remappings.txt"))

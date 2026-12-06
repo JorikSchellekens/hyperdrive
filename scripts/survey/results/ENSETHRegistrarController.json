@@ -1,0 +1,128 @@
+{
+  "name": "ENSETHRegistrarController",
+  "chain": 1,
+  "address": "0x253553366Da8546fC250F225fe3d25d0C782303b",
+  "proxy": null,
+  "kind": "infra",
+  "contract": "ETHRegistrarController",
+  "why": "ENS .eth name registration",
+  "notes": null,
+  "expected_solc": "0.8.17",
+  "fetch": {
+    "ok": true,
+    "match": "exact_match",
+    "sources": 40,
+    "lines": 3183
+  },
+  "deployed": {
+    "solc": "0.8.17+commit.8df45f5f",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 1300
+    },
+    "evmVersion": "london",
+    "libraries": {},
+    "target": "contracts/ethregistrar/ETHRegistrarController.sol:ETHRegistrarController"
+  },
+  "proxy_points_here": null,
+  "target": "contracts/ethregistrar/ETHRegistrarController.sol:ETHRegistrarController",
+  "check": {
+    "0.8.17": {
+      "exit": 1,
+      "seconds": 6.1,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 1262,
+      "tiers": {
+        "divergent": 3,
+        "mapped": 24,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 3
+        },
+        "mapped": {
+          "HD0160": 13,
+          "HD0101": 5,
+          "HD0130": 3,
+          "HD0110": 2,
+          "HD0111": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 1,
+      "seconds": 1.1,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 1223,
+      "tiers": {
+        "divergent": 3,
+        "mapped": 24,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 3
+        },
+        "mapped": {
+          "HD0160": 13,
+          "HD0101": 5,
+          "HD0130": 3,
+          "HD0110": 2,
+          "HD0111": 1
+        }
+      },
+      "blocked": []
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.17",
+  "acknowledged": [
+    "HD0151"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 3,
+      "mapped": 24,
+      "info": 1
+    },
+    "codes": {
+      "divergent": {
+        "HD0151": 3
+      },
+      "mapped": {
+        "HD0160": 13,
+        "HD0101": 5,
+        "HD0130": 3,
+        "HD0110": 2,
+        "HD0111": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 6.8,
+    "classes": 1,
+    "casm_felts": {
+      "ETHRegistrarController": 75704
+    },
+    "max_casm_felts": 75704,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
+  },
+  "classification": "builds",
+  "total_seconds": 19.9
+}

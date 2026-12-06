@@ -1,0 +1,122 @@
+{
+  "name": "WLD",
+  "chain": 1,
+  "address": "0x163f8C2467924be0ae7B5347228CABF260318753",
+  "proxy": null,
+  "kind": "token",
+  "contract": "WLD",
+  "why": "Worldcoin token",
+  "notes": null,
+  "expected_solc": "0.8.19",
+  "fetch": {
+    "ok": true,
+    "match": "exact_match",
+    "sources": 7,
+    "lines": 821
+  },
+  "deployed": {
+    "solc": "0.8.19+commit.7dd6d404",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "paris",
+    "libraries": {},
+    "target": "src/WLD.sol:WLD"
+  },
+  "proxy_points_here": null,
+  "target": "src/WLD.sol:WLD",
+  "check": {
+    "0.8.19": {
+      "exit": 1,
+      "seconds": 2.7,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 1277,
+      "tiers": {
+        "divergent": 2,
+        "mapped": 12,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 2
+        },
+        "mapped": {
+          "HD0130": 7,
+          "HD0101": 4,
+          "HD0102": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 1,
+      "seconds": 0.4,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 1290,
+      "tiers": {
+        "divergent": 2,
+        "mapped": 13
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 2
+        },
+        "mapped": {
+          "HD0130": 7,
+          "HD0101": 4,
+          "HD0123": 1,
+          "HD0102": 1
+        }
+      },
+      "blocked": []
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.19",
+  "acknowledged": [
+    "HD0151"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 2,
+      "mapped": 12,
+      "info": 1
+    },
+    "codes": {
+      "divergent": {
+        "HD0151": 2
+      },
+      "mapped": {
+        "HD0130": 7,
+        "HD0101": 4,
+        "HD0102": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 2.5,
+    "classes": 1,
+    "casm_felts": {
+      "WLD": 71670
+    },
+    "max_casm_felts": 71670,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
+  },
+  "classification": "builds",
+  "total_seconds": 8.0
+}

@@ -1,0 +1,168 @@
+{
+  "name": "OneInchAggregationRouterV6",
+  "chain": 1,
+  "address": "0x111111125421cA6dc452d289314280a0f8842A65",
+  "proxy": null,
+  "kind": "dex",
+  "contract": "AggregationRouterV6",
+  "why": "1inch's current router, one of the largest DEX aggregators",
+  "notes": "much inline assembly",
+  "expected_solc": "0.8.23",
+  "fetch": {
+    "ok": true,
+    "match": "exact_match",
+    "sources": 1,
+    "lines": 5786
+  },
+  "deployed": {
+    "solc": "0.8.23+commit.f704f362",
+    "viaIR": true,
+    "optimizer": {
+      "details": {
+        "constantOptimizer": true,
+        "cse": true,
+        "deduplicate": true,
+        "inliner": true,
+        "jumpdestRemover": true,
+        "orderLiterals": true,
+        "peephole": true,
+        "simpleCounterForLoopUncheckedIncrement": true,
+        "yul": true,
+        "yulDetails": {
+          "optimizerSteps": "dhfoDgvulfnTUtnIf[xa[r]EscLMcCTUtTOntnfDIulLculVcul [j]Tpeulxa[rul]xa[r]cLCTUca[r]LSsTFOtfDnca[r]Iulc]jmul[jul] VcTOcul jmul : fDnTOc",
+          "stackAllocation": true
+        }
+      },
+      "runs": 1600
+    },
+    "evmVersion": "shanghai",
+    "libraries": {},
+    "target": "contracts/networks/AggregationRouterV6.mainnet.sol:AggregationRouterV6"
+  },
+  "proxy_points_here": null,
+  "target": "contracts/networks/AggregationRouterV6.mainnet.sol:AggregationRouterV6",
+  "check": {
+    "0.8.23": {
+      "exit": 1,
+      "seconds": 15.8,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 6427,
+      "tiers": {
+        "blocked": 3,
+        "divergent": 1,
+        "mapped": 141,
+        "info": 1
+      },
+      "codes": {
+        "blocked": {
+          "HD0172": 3
+        },
+        "divergent": {
+          "HD0151": 1
+        },
+        "mapped": {
+          "HD0101": 32,
+          "HD0102": 31,
+          "HD0160": 27,
+          "HD0110": 21,
+          "HD0130": 8,
+          "HD0140": 7,
+          "HD0161": 5,
+          "HD0152": 4,
+          "HD0111": 3,
+          "HD0162": 2,
+          "HD0103": 1
+        }
+      },
+      "blocked": [
+        {
+          "code": "HD0172",
+          "location": "contracts/networks/AggregationRouterV6.mainnet.sol:2204:9",
+          "line": "assembly (\"memory-safe\") { // solhint-disable-line no-inline-assembly",
+          "detail": null
+        },
+        {
+          "code": "HD0172",
+          "location": "contracts/networks/AggregationRouterV6.mainnet.sol:5397:9",
+          "line": "assembly (\"memory-safe\") {  // solhint-disable-line no-inline-assembly",
+          "detail": null
+        },
+        {
+          "code": "HD0172",
+          "location": "contracts/networks/AggregationRouterV6.mainnet.sol:5740:1",
+          "line": "contract AggregationRouterV6 is EIP712(\"1inch Aggregation Router\", \"6\"), Ownable, Pausable,",
+          "detail": null
+        }
+      ]
+    },
+    "0.8.38": {
+      "exit": 3,
+      "seconds": 0.0,
+      "ok": false,
+      "error_kind": "solc-version",
+      "error": "ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n  --> contracts/networks/AggregationRouterV6.mainnet.sol:74:1:\n   |\n74 | pragma solidity 0.8.23;\n   | ^^^^^^^^^^^^^^^^^^^^^^^\nerror: solc reported errors"
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.23",
+  "acknowledged": [
+    "HD0151"
+  ],
+  "placeholder_links": 2,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 1,
+      "mapped": 144,
+      "info": 1
+    },
+    "codes": {
+      "divergent": {
+        "HD0151": 1
+      },
+      "mapped": {
+        "HD0101": 32,
+        "HD0102": 31,
+        "HD0160": 27,
+        "HD0110": 21,
+        "HD0130": 8,
+        "HD0140": 7,
+        "HD0161": 5,
+        "HD0152": 4,
+        "HD0170": 3,
+        "HD0111": 3,
+        "HD0162": 2,
+        "HD0103": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 20.0,
+    "classes": 9,
+    "casm_felts": {
+      "AggregationRouterV6": 74970,
+      "AggregationRouterV6_Ctor": 26527,
+      "AggregationRouterV6_P1": 62216,
+      "AggregationRouterV6_P2": 59322,
+      "AggregationRouterV6_P3": 59783,
+      "AggregationRouterV6_P4": 61460,
+      "AggregationRouterV6_P5": 36081,
+      "AggregationRouterV6_P6": 60530,
+      "AggregationRouterV6_P7": 69430
+    },
+    "max_casm_felts": 74970,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
+  },
+  "classification": "builds",
+  "total_seconds": 54.3
+}

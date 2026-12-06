@@ -1,0 +1,134 @@
+{
+  "name": "EIGEN",
+  "chain": 1,
+  "address": "0x2C4A81e257381F87F5A5C4bd525116466D972E50",
+  "proxy": "0xec53bF9167f50cDEB3Ae105f56099aaaB9061F83",
+  "kind": "token",
+  "contract": "Eigen",
+  "why": "EigenLayer token implementation",
+  "notes": null,
+  "expected_solc": "0.8.27",
+  "fetch": {
+    "ok": true,
+    "match": "exact_match",
+    "sources": 27,
+    "lines": 4266
+  },
+  "deployed": {
+    "solc": "0.8.27+commit.40a35a09",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "cancun",
+    "libraries": {},
+    "target": "src/contracts/token/Eigen.sol:Eigen"
+  },
+  "proxy_points_here": true,
+  "target": "src/contracts/token/Eigen.sol:Eigen",
+  "check": {
+    "0.8.27": {
+      "exit": 1,
+      "seconds": 1.5,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 2522,
+      "tiers": {
+        "divergent": 5,
+        "mapped": 32,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 5
+        },
+        "mapped": {
+          "HD0130": 17,
+          "HD0101": 5,
+          "HD0102": 4,
+          "HD0160": 3,
+          "HD0152": 2,
+          "HD0140": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 1,
+      "seconds": 0.8,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 2525,
+      "tiers": {
+        "divergent": 5,
+        "mapped": 32,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 5
+        },
+        "mapped": {
+          "HD0130": 17,
+          "HD0101": 5,
+          "HD0102": 4,
+          "HD0160": 3,
+          "HD0152": 2,
+          "HD0140": 1
+        }
+      },
+      "blocked": []
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.27",
+  "acknowledged": [
+    "HD0151"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 5,
+      "mapped": 32,
+      "info": 1
+    },
+    "codes": {
+      "divergent": {
+        "HD0151": 5
+      },
+      "mapped": {
+        "HD0130": 17,
+        "HD0101": 5,
+        "HD0102": 4,
+        "HD0160": 3,
+        "HD0152": 2,
+        "HD0140": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 2.0,
+    "classes": 4,
+    "casm_felts": {
+      "Eigen": 75067,
+      "Eigen_Ctor": 14239,
+      "Eigen_P1": 61861,
+      "Eigen_P2": 73533
+    },
+    "max_casm_felts": 75067,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
+  },
+  "classification": "builds",
+  "total_seconds": 5.6
+}
