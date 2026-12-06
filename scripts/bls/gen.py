@@ -9,50 +9,159 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from circuits import (Circ, Tower, emit, f12_expr, f12_in, flat12, flat_g2, fp_chord, fp_tangent, g1_expr, g1_in,
                       g2_expr, g2_in, mul, neg, prelude, sub)
-from ref import B2, GAMMA, H_EFF_G1, ISO1, ISO2, P, PSI_X, PSI_Y, R, TAU_G2, XA, XI, g1 as to_g1, g2 as to_g2, inv2, mul2
+from ref import (B2, BETA, GAMMA, H_EFF_G1, ISO1, ISO2, P, PSI_X, PSI_Y, R, TAU_G2, XA, XI, XSEGS, g1 as to_g1,
+                 g2 as to_g2, inv2, mul2)
 import py_ecc.bls12_381 as PB
-from circuits import add, limbs
+from circuits import ONE, add, k4_expr, k4_in, limbs
+from circuits import inv as circuit_inv
 
 T = Tower(XI, GAMMA)
 fns = []
 
 
-def circuit(name, sig, build_outs, build_expr):
+def circuit(name, sig, build_outs, build_expr, fallible=False):
     c = Circ(name, P)
     outs = build_outs(c)
-    fns.append(emit(c, sig, outs, build_expr))
+    fns.append(emit(c, sig, outs, build_expr, fallible))
 
 
 circuit("mul12", "f: F12, g: F12) -> F12", lambda c: flat12(T.mul12(c, f12_in(c, "f"), f12_in(c, "g"))), f12_expr(0))
-circuit("sq12", "f: F12) -> F12", lambda c: flat12(T.sq12(c, f12_in(c, "f"))), f12_expr(0))
 circuit("frob12", "f: F12) -> F12", lambda c: flat12(T.frob12(c, f12_in(c, "f"))), f12_expr(0))
 circuit("conj12", "f: F12) -> F12", lambda c: flat12(T.conj12(c, f12_in(c, "f"))), f12_expr(0))
 circuit("easy", "f: F12) -> F12", lambda c: flat12(T.easy(c, f12_in(c, "f"))), f12_expr(0))
 
 
-def line(c, l, t, xp, yp):
-    """M-type twist, scaled by w^3: (l x_T - y_T) + (-l x_P) w^2 + y_P w^3."""
-    return [T.sub(c, T.mul(c, l, t[0]), t[1]), None, T.neg(c, T.scl(c, l, xp)), (yp, c.const(0)), None, None]
+# Cyclotomic squarings (k in a row), for the hard part of the final
+# exponentiation: runs of the chain of |x| (XSEGS) split into 4s and 1s.
+def cyc(k):
+    def build(c):
+        f = f12_in(c, "f")
+        for _ in range(k):
+            f = T.cyc_sq(c, f)
+        return flat12(f)
+    return build
 
 
-def miller_dbl(c):
-    f = f12_in(c, "f"); t = g2_in(c, "t"); xp = c.inp("p.x"); yp = c.inp("p.y")
-    l, t2 = T.tangent(c, t)
-    return flat12(T.mul12(c, T.sq12(c, f), line(c, l, t, xp, yp))) + flat_g2(t2)
+circuit("cyc1", "f: F12) -> F12", cyc(1), f12_expr(0))
+
+
+# Runs of squarings in compressed form (Karabina): ksq1, ksq4 on K4, then
+# kdec back to Fp12 (None when f1 = 0: then exp_x squares uncompressed).
+def ksq(k):
+    def build(c):
+        g = k4_in(c, "g")
+        for _ in range(k):
+            g = T.ksq(c, g)
+        return [s for v in g for s in v]
+    return build
+
+
+circuit("ksq1", "g: K4) -> K4", ksq(1), k4_expr(0))
+circuit("ksq4", "g: K4) -> K4", ksq(4), k4_expr(0))
+circuit("kdec", "g: K4) -> F12", lambda c: flat12(T.kdec(c, k4_in(c, "g"))), f12_expr(0), fallible=True)
+
+
+def line(c, l, t, pa, pb):
+    """M-type twist, scaled by w^3 / y_P: with pa = 1/y_P and pb = -x_P/y_P,
+    (l x_T - y_T) pa + (l pb) w^2 + w^3."""
+    return T.scl(c, T.sub(c, T.mul(c, l, t[0]), t[1]), pa), T.scl(c, l, pb)
+
+
+def mul_line(c, f, l0, l2):
+    return T.mul_sparse(c, f, [(0, l0), (2, l2), (3, ONE)])
+
+
+def miller_dbl(sq):
+    def build(c):
+        f = f12_in(c, "f"); t = g2_in(c, "t"); pa = c.inp("p.x"); pb = c.inp("p.y")
+        if sq:
+            f = T.sq12(c, f)
+        l, t2 = T.tangent(c, t)
+        return flat12(mul_line(c, f, *line(c, l, t, pa, pb))) + flat_g2(t2)
+    return build
 
 
 def miller_add(c):
-    f = f12_in(c, "f"); t = g2_in(c, "t"); q = g2_in(c, "q"); xp = c.inp("p.x"); yp = c.inp("p.y")
+    f = f12_in(c, "f"); t = g2_in(c, "t"); q = g2_in(c, "q"); pa = c.inp("p.x"); pb = c.inp("p.y")
     l, t2 = T.chord(c, t, q)
-    return flat12(T.mul12(c, f, line(c, l, t, xp, yp))) + flat_g2(t2)
+    return flat12(mul_line(c, f, *line(c, l, t, pa, pb))) + flat_g2(t2)
 
 
-circuit("miller_dbl", "f: F12, t: G2, p: G1) -> (F12, G2)", miller_dbl, f"({f12_expr(0)}, {g2_expr(12)})")
+def miller_prep(c):
+    x, y = g1_in(c, "p")
+    a = circuit_inv(c, y)
+    return [a, neg(c, mul(c, x, a))]
+
+
+circuit("miller_dbl_sq", "f: F12, t: G2, p: G1) -> (F12, G2)", miller_dbl(True), f"({f12_expr(0)}, {g2_expr(12)})")
+circuit("miller_dbl", "f: F12, t: G2, p: G1) -> (F12, G2)", miller_dbl(False), f"({f12_expr(0)}, {g2_expr(12)})")
 circuit("miller_add", "f: F12, t: G2, q: G2, p: G1) -> (F12, G2)", miller_add, f"({f12_expr(0)}, {g2_expr(12)})")
-circuit("g2_dbl", "t: G2) -> G2", lambda c: flat_g2(T.tangent(c, g2_in(c, "t"))[1]), g2_expr(0))
-circuit("g2_add_distinct", "t: G2, q: G2) -> G2", lambda c: flat_g2(T.chord(c, g2_in(c, "t"), g2_in(c, "q"))[1]), g2_expr(0))
-circuit("g1_dbl", "t: G1) -> G1", lambda c: list(fp_tangent(c, g1_in(c, "t"))), g1_expr(0))
-circuit("g1_add_distinct", "t: G1, q: G1) -> G1", lambda c: list(fp_chord(c, g1_in(c, "t"), g1_in(c, "q"))), g1_expr(0))
+circuit("miller_prep", "p: G1) -> G1", miller_prep, g1_expr(0))
+
+
+
+# Strict affine steps (None on an exceptional case: see ref.py's chain):
+# k doublings of t, then (with `add`) t + q.
+def g2_steps(k, add_q):
+    def build(c):
+        t = g2_in(c, "t")
+        q = g2_in(c, "q") if add_q else None
+        for _ in range(k):
+            t = T.tangent(c, t)[1]
+        if add_q:
+            t = T.chord(c, t, q)[1]
+        return flat_g2(t)
+    return build
+
+
+def g1_steps(k, add_q):
+    def build(c):
+        t = g1_in(c, "t")
+        q = g1_in(c, "q") if add_q else None
+        for _ in range(k):
+            t = fp_tangent(c, t)
+        if add_q:
+            t = fp_chord(c, t, q)
+        return list(t)
+    return build
+
+
+for k, a in ((0, True), (1, False), (1, True), (4, False), (4, True)):
+    name = f"g2_d{k}" + ("a" if a else "")
+    sig = "t: G2, q: G2) -> G2" if a else "t: G2) -> G2"
+    circuit(name, sig, g2_steps(k, a), g2_expr(0), fallible=True)
+for k, a in ((0, True), (1, False), (1, True), (4, False), (4, True)):
+    name = f"g1_d{k}" + ("a" if a else "")
+    sig = "t: G1, q: G1) -> G1" if a else "t: G1) -> G1"
+    circuit(name, sig, g1_steps(k, a), g1_expr(0), fallible=True)
+
+
+
+
+def g1_endo(c):
+    """phi(p) + [x^2]p, as (BETA p.x - t.x, p.y + t.y) with t = [x^2]p."""
+    p = g1_in(c, "p"); t = g1_in(c, "t")
+    return [sub(c, mul(c, c.const(BETA), p[0]), t[0]), add(c, p[1], t[1])]
+
+
+def g2_endo(c):
+    """psi(q) - [x]q, as psi(q) - (t.x, -t.y) with t = [|x|]q."""
+    q = g2_in(c, "q"); t = g2_in(c, "t")
+    px, py = T.mul(c, T.conj(c, q[0]), T.const(c, PSI_X)), T.mul(c, T.conj(c, q[1]), T.const(c, PSI_Y))
+    return list(T.sub(c, px, t[0])) + list(T.add(c, py, t[1]))
+
+
+def g2_psis(c):
+    """-psi(q), psi^2(q), -psi^3(q): [|x|^i]q for q in G2."""
+    q = g2_in(c, "q")
+    def psi(q): return (T.mul(c, T.conj(c, q[0]), T.const(c, PSI_X)), T.mul(c, T.conj(c, q[1]), T.const(c, PSI_Y)))
+    q1 = psi(q); q2 = psi(q1); q3 = psi(q2)
+    return flat_g2((q1[0], T.neg(c, q1[1]))) + flat_g2(q2) + flat_g2((q3[0], T.neg(c, q3[1])))
+
+
+circuit("g1_endo", "p: G1, t: G1) -> (u384, u384)", g1_endo, "(@0@, @1@)")
+circuit("g2_endo", "q: G2, t: G2) -> (F2, F2)", g2_endo, "(F2 { a: @0@, b: @1@ }, F2 { a: @2@, b: @3@ })")
+circuit("g2_psis", "q: G2) -> (G2, G2, G2)", g2_psis, f"({g2_expr(0)}, {g2_expr(4)}, {g2_expr(8)})")
 
 
 def g1_curve(c):
@@ -70,20 +179,12 @@ circuit("g1_curve", "p: G1) -> u384", g1_curve, "@0@")
 circuit("g2_curve", "q: G2) -> F2", g2_curve, "F2 { a: @0@, b: @1@ }")
 
 
-def decompress(c):
-    """y = (x^3 + 4)^((p + 1)/4) (a square root when one exists, p = 3 mod 4),
-    and y^2 - (x^3 + 4), zero exactly when it is one."""
+def g1_rhs(c):
     x = c.inp("x")
-    v = add(c, mul(c, mul(c, x, x), x), c.const(4))
-    r = v
-    for bit in bin((P + 1) // 4)[3:]:
-        r = mul(c, r, r)
-        if bit == '1':
-            r = mul(c, r, v)
-    return [r, sub(c, mul(c, r, r), v)]
+    return [add(c, mul(c, mul(c, x, x), x), c.const(4))]
 
 
-circuit("decompress", "x: u384) -> (u384, u384)", decompress, "(@0@, @1@)")
+circuit("g1_rhs", "x: u384) -> u384", g1_rhs, "@0@")
 circuit("fp_neg", "v: u384) -> u384", lambda c: [neg(c, c.inp("v"))], "@0@")
 circuit("f2_neg", "v: F2) -> F2", lambda c: list(T.neg(c, (c.inp("v.a"), c.inp("v.b")))), "F2 { a: @0@, b: @1@ }")
 
@@ -195,10 +296,12 @@ def u384_lit(v):
 
 def g1_lit(p): return f"G1 {{ x: {u384_lit(p[0])}, y: {u384_lit(p[1])} }}"
 def g2_lit(q):
-    return (f"G2 {{ x: F2 {{ a: {u384_lit(q[0][0])}, b: {u384_lit(q[0][1])} }}, "
-            f"y: F2 {{ a: {u384_lit(q[1][0])}, b: {u384_lit(q[1][1])} }} }}")
+    return (f"mk_g2(F2 {{ a: {u384_lit(q[0][0])}, b: {u384_lit(q[0][1])} }}, "
+            f"F2 {{ a: {u384_lit(q[1][0])}, b: {u384_lit(q[1][1])} }})")
 
 
+assert all(k % 4 == 0 for k, a in XSEGS if not a)
+XSEGS_LIT = ", ".join(f"({k}, {'true' if a else 'false'})" for k, a in XSEGS)
 G1_GEN, G2_GEN = to_g1(PB.G1), to_g2(PB.G2)
 HALF = (P - 1) // 2
 
@@ -233,6 +336,17 @@ struct G1 {{
     x: u384,
     y: u384,
 }}
+
+/// A cyclotomic Fp12 element compressed to (f2, f4, f1, f5) (Karabina).
+#[derive(Copy, Drop)]
+struct K4V {{
+    g1: F2,
+    g2: F2,
+    g3: F2,
+    g5: F2,
+}}
+
+type K4 = Box<K4V>;
 
 {chr(10).join(fns)}
 
@@ -309,7 +423,7 @@ fn read_g2(input: @Bytes, off: u32) -> Option<Option<G2>> {{
     let xb = read_fp(input, off + 64)?;
     let ya = read_fp(input, off + 128)?;
     let yb = read_fp(input, off + 192)?;
-    let q = G2 {{ x: F2 {{ a: xa, b: xb }}, y: F2 {{ a: ya, b: yb }} }};
+    let q = mk_g2(F2 {{ a: xa, b: xb }}, F2 {{ a: ya, b: yb }});
     if q.x == f2_zero() && q.y == f2_zero() {{
         return Some(None);
     }}
@@ -338,7 +452,7 @@ fn encode_g2(q: Option<G2>) -> Bytes {{
     let mut b = bytes::builder();
     let q = match q {{
         Some(q) => q,
-        None => G2 {{ x: f2_zero(), y: f2_zero() }},
+        None => mk_g2(f2_zero(), f2_zero()),
     }};
     push_fp(ref b, q.x.a);
     push_fp(ref b, q.x.b);
@@ -360,11 +474,11 @@ fn g1_add(p: Option<G1>, q: Option<G1>) -> Option<G1> {{
     }};
     if p.x == q.x {{
         if p.y == q.y && p.y != zero() {{
-            return Some(g1_dbl(p));
+            return g1_d1(p);
         }}
         return None;
     }}
-    Some(g1_add_distinct(p, q))
+    g1_d0a(p, q)
 }}
 
 fn g2_add(p: Option<G2>, q: Option<G2>) -> Option<G2> {{
@@ -378,11 +492,11 @@ fn g2_add(p: Option<G2>, q: Option<G2>) -> Option<G2> {{
     }};
     if p.x == q.x {{
         if p.y == q.y && p.y != f2_zero() {{
-            return Some(g2_dbl(p));
+            return g2_d1(p);
         }}
         return None;
     }}
-    Some(g2_add_distinct(p, q))
+    g2_d0a(p, q)
 }}
 
 /// s * p, double-and-add from the top set bit of s.
@@ -422,12 +536,229 @@ fn g2_mul(q: Option<G2>, s: u256) -> Option<G2> {{
     acc
 }}
 
-fn in_g1(p: Option<G1>) -> bool {{
-    g1_mul(p, R).is_none()
+/// [|x|]q by the chain of |x|'s bits; None on an exceptional step (a
+/// doubling of y = 0 or an addition of +-q), which needs k q = O for some
+/// 0 < k < 2^66: never for q of order r.
+fn g2_xmul(q: G2) -> Option<G2> {{
+    core::internal::revoke_ap_tracking();
+    let mut t = q;
+    for seg in xsegs() {{
+        let (mut k, a) = *seg;
+        while k > 4 {{
+            t = g2_d4(t)?;
+            k -= 4;
+        }}
+        if !a {{
+            t = g2_d4(t)?;
+        }} else if k == 4 {{
+            t = g2_d4a(t, q)?;
+        }} else {{
+            while k > 1 {{
+                t = g2_d1(t)?;
+                k -= 1;
+            }}
+            t = g2_d1a(t, q)?;
+        }}
+    }}
+    Some(t)
 }}
 
+/// [|x|]p by the same chain (None on an exceptional step).
+fn g1_xmul(p: G1) -> Option<G1> {{
+    core::internal::revoke_ap_tracking();
+    let mut t = p;
+    for seg in xsegs() {{
+        let (mut k, a) = *seg;
+        while k > 4 {{
+            t = g1_d4(t)?;
+            k -= 4;
+        }}
+        if !a {{
+            t = g1_d4(t)?;
+        }} else if k == 4 {{
+            t = g1_d4a(t, p)?;
+        }} else {{
+            while k > 1 {{
+                t = g1_d1(t)?;
+                k -= 1;
+            }}
+            t = g1_d1a(t, p)?;
+        }}
+    }}
+    Some(t)
+}}
+
+/// The chain of |x| after its leading bit: runs of k doublings, each but
+/// the last followed by an addition of the base (a).
+fn xsegs() -> Span<(u32, bool)> {{
+    array![{XSEGS_LIT}].span()
+}}
+
+/// p in G1, or infinity: phi(p) = -[x^2]p with phi(x, y) = (BETA x, y)
+/// (Scott, "A note on group membership tests for G1, G2 and GT on BLS
+/// pairing-friendly curves", 2021; checked on every small-order point in
+/// scripts/bls/ref.py). An exceptional step means p has order below 2^66.
+fn in_g1(p: Option<G1>) -> bool {{
+    let p = match p {{
+        Some(p) => p,
+        None => {{ return true; }},
+    }};
+    let t = match g1_xmul(p) {{
+        Some(t) => t,
+        None => {{ return false; }},
+    }};
+    let t = match g1_xmul(t) {{
+        Some(t) => t,
+        None => {{ return false; }},
+    }};
+    let (a, b) = g1_endo(p, t);
+    a == zero() && b == zero()
+}}
+
+/// q in G2, or infinity: psi(q) = [x]q (same note).
 fn in_g2(q: Option<G2>) -> bool {{
-    g2_mul(q, R).is_none()
+    let q = match q {{
+        Some(q) => q,
+        None => {{ return true; }},
+    }};
+    let t = match g2_xmul(q) {{
+        Some(t) => t,
+        None => {{ return false; }},
+    }};
+    let (a, b) = g2_endo(q, t);
+    a == f2_zero() && b == f2_zero()
+}}
+
+/// (v / 2^128, v % 2^128) digits of v in base 16, most significant first,
+/// leading zeros dropped.
+fn nibbles(s: u256) -> Array<u8> {{
+    let mut rev: Array<u8> = array![];
+    let sixteen: NonZero<u128> = 16;
+    let mut lo = s.low;
+    let mut hi = s.high;
+    while hi != 0 || lo != 0 {{
+        let mut k: u32 = 0;
+        // 32 nibbles of the low half while the high half remains.
+        while k < 32 && (lo != 0 || hi != 0) {{
+            let (q, r) = DivRem::div_rem(lo, sixteen);
+            rev.append(r.try_into().unwrap());
+            lo = q;
+            k += 1;
+        }}
+        if hi == 0 {{
+            break;
+        }}
+        while k < 32 {{
+            rev.append(0);
+            k += 1;
+        }}
+        lo = hi;
+        hi = 0;
+    }}
+    let mut out: Array<u8> = array![];
+    let mut sp = rev.span();
+    while let Some(n) = sp.pop_back() {{
+        out.append(*n);
+    }}
+    out
+}}
+
+/// s p for p in G1 (s mod r): 4-bit windows from the top over the table
+/// j p (0 < j < 16). For 0 < s < r every step is a proper doubling or a sum
+/// of points k p and j p with k != +-j mod r, so the strict circuits
+/// succeed; Some(None) for s = 0.
+fn g1_smul_fast(p: G1, s: u256) -> Option<Option<G1>> {{
+    core::internal::revoke_ap_tracking();
+    let nib = nibbles(s);
+    if nib.len() == 0 {{
+        return Some(None);
+    }}
+    let mut tab: Array<G1> = array![p, g1_d1(p)?];
+    let mut j = 2;
+    while j < 15 {{
+        tab.append(g1_d0a(*tab.at(j - 1), p)?);
+        j += 1;
+    }}
+    let mut sp = nib.span();
+    let top: u32 = (*sp.pop_front().unwrap()).into();
+    let mut acc = *tab.at(top - 1);
+    while let Some(n) = sp.pop_front() {{
+        let n: u32 = (*n).into();
+        acc = if n == 0 {{ g1_d4(acc)? }} else {{ g1_d4a(acc, *tab.at(n - 1))? }};
+    }}
+    Some(Some(acc))
+}}
+
+/// s p for p in G1 (or infinity), any 256-bit s.
+fn g1_smul(p: Option<G1>, s: u256) -> Option<G1> {{
+    let pt = match p {{
+        Some(pt) => pt,
+        None => {{ return None; }},
+    }};
+    let s = s % R;
+    match g1_smul_fast(pt, s) {{
+        Some(r) => r,
+        None => g1_mul(p, s),
+    }}
+}}
+
+/// s q for q in G2 (s mod r) by GLS: psi(q) = [x]q, so with
+/// s = d0 + d1 |x| + d2 |x|^2 + d3 |x|^3 (digits below |x| < 2^64),
+/// s q = d0 q + d1 (-psi q) + d2 psi^2 q + d3 (-psi^3 q): one double-and-add
+/// over the digits' bits with the 15 subset sums. None on an exceptional
+/// step (then g2_mul decides); Some(None) for s = 0.
+fn g2_smul_fast(q: G2, s: u256) -> Option<Option<G2>> {{
+    core::internal::revoke_ap_tracking();
+    if s == 0 {{
+        return Some(None);
+    }}
+    let xa: NonZero<u256> = {hex(XA)};
+    let (s, d0) = DivRem::div_rem(s, xa);
+    let (s, d1) = DivRem::div_rem(s, xa);
+    let (d3, d2) = DivRem::div_rem(s, xa);
+    let (mut d0, mut d1, mut d2, mut d3) = (d0.low, d1.low, d2.low, d3.low);
+    let (q1, q2, q3) = g2_psis(q);
+    let t3 = g2_d0a(q1, q)?;
+    let mut tab: Array<G2> = array![q, q1, t3, q2, g2_d0a(q2, q)?, g2_d0a(q2, q1)?, g2_d0a(q2, t3)?, q3];
+    let mut i = 0;
+    while i < 7 {{
+        tab.append(g2_d0a(q3, *tab.at(i))?);
+        i += 1;
+    }}
+    // Bits b of the digits, least significant first: sum bit_b(d_i) 2^i.
+    let two: NonZero<u128> = 2;
+    let mut idx: Array<u32> = array![];
+    while d0 != 0 || d1 != 0 || d2 != 0 || d3 != 0 {{
+        let (a0, b0) = DivRem::div_rem(d0, two);
+        let (a1, b1) = DivRem::div_rem(d1, two);
+        let (a2, b2) = DivRem::div_rem(d2, two);
+        let (a3, b3) = DivRem::div_rem(d3, two);
+        idx.append((b0 + 2 * b1 + 4 * b2 + 8 * b3).try_into().unwrap());
+        d0 = a0;
+        d1 = a1;
+        d2 = a2;
+        d3 = a3;
+    }}
+    let mut sp = idx.span();
+    let top = *sp.pop_back().unwrap();
+    let mut acc = *tab.at(top - 1);
+    while let Some(k) = sp.pop_back() {{
+        acc = if *k == 0 {{ g2_d1(acc)? }} else {{ g2_d1a(acc, *tab.at(*k - 1))? }};
+    }}
+    Some(Some(acc))
+}}
+
+/// s q for q in G2 (or infinity), any 256-bit s.
+fn g2_smul(q: Option<G2>, s: u256) -> Option<G2> {{
+    let qq = match q {{
+        Some(qq) => qq,
+        None => {{ return None; }},
+    }};
+    let s = s % R;
+    match g2_smul_fast(qq, s) {{
+        Some(r) => r,
+        None => g2_mul(q, s),
+    }}
 }}
 
 // ---- pairing ----------------------------------------------------------------
@@ -437,35 +768,86 @@ fn x_bits() -> Span<u8> {{
     array![{", ".join(bin(XA)[3:])}].span()
 }}
 
-/// Miller loop over |x| (no conjugation for x < 0: it inverts every factor
+/// The Miller loop over |x| of every pair (q, miller_prep(p)) at once, f
+/// squared once per step (no conjugation for x < 0: it inverts every factor
 /// alike, so "product == 1" is unchanged). For q of order r the loop never
 /// meets t = +-q.
 #[inline(never)]
-fn miller(q: G2, p: G1) -> F12 {{
+fn miller(pairs: Span<(G2, G1)>) -> F12 {{
     core::internal::revoke_ap_tracking();
     let mut f = f12_one();
-    let mut t = q;
+    let mut ts: Array<G2> = array![];
+    for pr in pairs {{
+        let (q, _) = *pr;
+        ts.append(q);
+    }}
     for bit in x_bits() {{
-        let (f2, t2) = miller_dbl(f, t, p);
-        f = f2;
-        t = t2;
+        let mut next: Array<G2> = array![];
+        let mut i = 0;
+        for pr in pairs {{
+            let (_, p) = *pr;
+            let (f2, t2) = if i == 0 {{ miller_dbl_sq(f, *ts.at(i), p) }} else {{ miller_dbl(f, *ts.at(i), p) }};
+            f = f2;
+            next.append(t2);
+            i += 1;
+        }}
+        ts = next;
         if *bit == 1 {{
-            let (f3, t3) = miller_add(f, t, q, p);
-            f = f3;
-            t = t3;
+            let mut next: Array<G2> = array![];
+            let mut i = 0;
+            for pr in pairs {{
+                let (q, p) = *pr;
+                let (f3, t3) = miller_add(f, *ts.at(i), q, p);
+                f = f3;
+                next.append(t3);
+                i += 1;
+            }}
+            ts = next;
         }}
     }}
     f
 }}
 
-/// f^x for f in the cyclotomic subgroup (x < 0: conj is the inverse there).
+/// r^(2^k) for r in the cyclotomic subgroup: one Granger-Scott squaring
+/// for k = 1, else k compressed squarings (Karabina) and one
+/// decompression, or k Granger-Scott squarings if that fails.
+fn cyc_pow(r: F12, k: u32) -> F12 {{
+    core::internal::revoke_ap_tracking();
+    if k == 1 {{
+        return cyc1(r);
+    }}
+    let mut g = BoxTrait::new(K4V {{ g1: r.c2, g2: r.c4, g3: r.c1, g5: r.c5 }});
+    let mut j = k;
+    while j >= 4 {{
+        g = ksq4(g);
+        j -= 4;
+    }}
+    while j > 0 {{
+        g = ksq1(g);
+        j -= 1;
+    }}
+    if let Some(v) = kdec(g) {{
+        return v;
+    }}
+    let mut r = r;
+    let mut j = k;
+    while j > 0 {{
+        r = cyc1(r);
+        j -= 1;
+    }}
+    r
+}}
+
+/// f^x for f in the cyclotomic subgroup (x < 0: conj is the inverse there):
+/// cyclotomic squarings and multiplications along the bits of |x|.
 #[inline(never)]
 fn exp_x(f: F12) -> F12 {{
     core::internal::revoke_ap_tracking();
     let mut r = f;
-    for bit in x_bits() {{
-        r = sq12(r);
-        if *bit == 1 {{
+    for seg in xsegs() {{
+        let (k, a) = *seg;
+        r = cyc_pow(r, k);
+        if a {{
             r = mul12(r, f);
         }}
     }}
@@ -478,10 +860,10 @@ fn final_exp(f: F12) -> F12 {{
     core::internal::revoke_ap_tracking();
     let f = easy(f);
     let fx = exp_x(f);
-    let t3 = mul12(mul12(exp_x(fx), sq12(conj12(fx))), f);
+    let t3 = mul12(mul12(exp_x(fx), cyc1(conj12(fx))), f);
     let t2 = exp_x(t3);
     let t1 = mul12(exp_x(t2), conj12(t3));
-    let t0 = mul12(exp_x(t1), mul12(sq12(f), f));
+    let t0 = mul12(exp_x(t1), mul12(cyc1(f), f));
     mul12(mul12(t0, frob12(t1)), mul12(frob12(frob12(t2)), frob12(frob12(frob12(t3)))))
 }}
 
@@ -513,7 +895,7 @@ fn g1_neg(p: Option<G1>) -> Option<G1> {{
 
 fn g2_neg(q: Option<G2>) -> Option<G2> {{
     match q {{
-        Some(q) => Some(G2 {{ x: q.x, y: f2_neg(q.y) }}),
+        Some(q) => Some(mk_g2(q.x, f2_neg(q.y))),
         None => None,
     }}
 }}
@@ -539,7 +921,7 @@ fn read_compressed(input: @Bytes, off: u32) -> Option<Option<G1>> {{
         return None;
     }}
     let x = to_u384(xh, lo);
-    let (y, check) = decompress(x);
+    let (y, check) = fp_sqrt(g1_rhs(x));
     if check != zero() {{
         return None;
     }}
@@ -582,19 +964,16 @@ pub fn kzg(input: @Bytes) -> Option<Bytes> {{
     }}
     let c = read_compressed(input, 96)?;
     let w = read_compressed(input, 144)?;
-    let pmy = g1_add(c, g1_neg(g1_mul(Some(g1_gen()), y)));
-    let xmz = g2_add(Some(tau_g2()), g2_neg(g2_mul(Some(g2_gen()), z)));
-    let mut f = f12_one();
-    let mut any = false;
+    let pmy = g1_add(c, g1_neg(g1_smul(Some(g1_gen()), y)));
+    let xmz = g2_add(Some(tau_g2()), g2_neg(g2_smul(Some(g2_gen()), z)));
+    let mut pairs: Array<(G2, G1)> = array![];
     if let (Some(p), Some(q)) = (pmy, g2_neg(Some(g2_gen()))) {{
-        f = mul12(f, miller(q, p));
-        any = true;
+        pairs.append((q, miller_prep(p)));
     }}
     if let (Some(p), Some(q)) = (w, xmz) {{
-        f = mul12(f, miller(q, p));
-        any = true;
+        pairs.append((q, miller_prep(p)));
     }}
-    if any && final_exp(f) != f12_one() {{
+    if pairs.len() > 0 && final_exp(miller(pairs.span())).unbox() != f12_one().unbox() {{
         return None;
     }}
     let mut b = bytes::builder();
@@ -659,7 +1038,12 @@ fn map_g1(u: u384) -> Option<G1> {{
     if xd == zero() || yd == zero() {{
         return None;
     }}
-    g1_mul(Some(iso1(G1 {{ x, y }})), {hex(H_EFF_G1)})
+    // h_eff = |x| + 1.
+    let q = iso1(G1 {{ x, y }});
+    match g1_xmul(q) {{
+        Some(t) => g1_add(Some(t), Some(q)),
+        None => g1_mul(Some(q), {hex(H_EFF_G1)}),
+    }}
 }}
 
 /// u to G2: SWU onto the 3-isogenous curve, the isogeny, then the
@@ -679,15 +1063,28 @@ fn map_g2(u: F2) -> Option<G2> {{
     if xd == f2_zero() || yd == f2_zero() {{
         return None;
     }}
-    let q = Some(iso2(G2 {{ x, y }}));
-    let t1 = g2_neg(g2_mul(q, {hex(XA)}));
+    let q = Some(iso2(mk_g2(x, y)));
+    let t1 = g2_neg(g2_xmul_any(q));
     let t2 = psi_opt(q);
     let t3 = psi_opt(psi_opt(g2_add(q, q)));
     let t3 = g2_add(t3, g2_neg(t2));
-    let t2 = g2_neg(g2_mul(g2_add(t1, t2), {hex(XA)}));
+    let t2 = g2_neg(g2_xmul_any(g2_add(t1, t2)));
     let t3 = g2_add(t3, t2);
     let t3 = g2_add(t3, g2_neg(t1));
     g2_add(t3, g2_neg(q))
+}}
+
+/// [|x|]q for any q on the curve (or infinity): the chain, or g2_mul if
+/// the chain meets an exceptional step.
+fn g2_xmul_any(q: Option<G2>) -> Option<G2> {{
+    let qq = match q {{
+        Some(qq) => qq,
+        None => {{ return None; }},
+    }};
+    match g2_xmul(qq) {{
+        Some(t) => Some(t),
+        None => g2_mul(q, {hex(XA)}),
+    }}
 }}
 
 fn psi_opt(q: Option<G2>) -> Option<G2> {{
@@ -752,7 +1149,7 @@ pub fn g1msm(input: @Bytes) -> Option<Bytes> {{
             return None;
         }}
         let s = bytes::load(input, (off + 128).into());
-        acc = g1_add(acc, g1_mul(p, s));
+        acc = g1_add(acc, g1_smul(p, s));
         off += 160;
     }}
     Some(encode_g1(acc))
@@ -773,7 +1170,7 @@ pub fn g2msm(input: @Bytes) -> Option<Bytes> {{
             return None;
         }}
         let s = bytes::load(input, (off + 256).into());
-        acc = g2_add(acc, g2_mul(q, s));
+        acc = g2_add(acc, g2_smul(q, s));
         off += 288;
     }}
     Some(encode_g2(acc))
@@ -786,8 +1183,7 @@ pub fn pairing(input: @Bytes) -> Option<Bytes> {{
     if len == 0 || len % 384 != 0 {{
         return None;
     }}
-    let mut f = f12_one();
-    let mut any = false;
+    let mut pairs: Array<(G2, G1)> = array![];
     let mut off = 0;
     while off < len {{
         let p = read_g1(input, off)?;
@@ -797,11 +1193,10 @@ pub fn pairing(input: @Bytes) -> Option<Bytes> {{
             return None;
         }}
         if let (Some(p), Some(q)) = (p, q) {{
-            f = mul12(f, miller(q, p));
-            any = true;
+            pairs.append((q, miller_prep(p)));
         }}
     }}
-    let one = !any || final_exp(f) == f12_one();
+    let one = pairs.len() == 0 || final_exp(miller(pairs.span())).unbox() == f12_one().unbox();
     let mut b = bytes::builder();
     bytes::push_chunk(ref b, 0);
     bytes::push_chunk(ref b, if one {{ 1 }} else {{ 0 }});

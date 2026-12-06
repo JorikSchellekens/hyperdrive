@@ -97,17 +97,12 @@ pub fn ec_add(input: @Bytes) -> Option<Bytes> {
 }
 
 /// ecMul(x, y, s): s * (x, y) for any 256-bit s; None for an invalid point.
+/// The multiplication runs on the modular-arithmetic builtins
+/// (rt::pairing::g1_smul).
 pub fn ec_mul(input: @Bytes) -> Option<Bytes> {
-    let p = point(word(input, 0), word(input, 1))?;
-    let s = word(input, 2);
-    let mut r = (0, 0);
-    let mut bit: u256 = 0x8000000000000000000000000000000000000000000000000000000000000000;
-    while bit != 0 {
-        r = double(r);
-        if s & bit != 0 {
-            r = plus(r, p);
-        }
-        bit /= 2;
+    let (x, y) = point(word(input, 0), word(input, 1))?;
+    if x == 0 && y == 0 {
+        return Some(encode((0, 0)));
     }
-    Some(encode(r))
+    Some(encode(super::pairing::g1_smul(x, y, word(input, 2))))
 }

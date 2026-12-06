@@ -5,22 +5,23 @@
 use core::num::traits::WrappingAdd;
 use super::bytes::{self, Bytes};
 
-/// Rotate left by `n` (1..31).
-fn rol(x: u32, n: u32) -> u32 {
-    let w: u64 = x.into() * pow2(n);
-    let lo: u64 = w % 0x100000000;
-    let hi: u64 = w / 0x100000000;
-    (lo | hi).try_into().unwrap()
+/// Rotate left by n (1..31), given m = 2^n: x * m split at bit 32, halves
+/// added (they do not overlap).
+#[inline(always)]
+fn rol(x: u32, m: u64) -> u32 {
+    let w: u64 = x.into() * m;
+    let (hi, lo) = DivRem::div_rem(w, 0x100000000);
+    (lo + hi).try_into().unwrap()
 }
 
-fn pow2(n: u32) -> u64 {
-    let mut p: u64 = 1;
-    let mut i = 0;
-    while i < n {
-        p *= 2;
-        i += 1;
-    }
-    p
+/// 2^n for n < 32.
+fn pow2() -> Span<u64> {
+    array![
+        0x1, 0x2, 0x4, 0x8, 0x10, 0x20, 0x40, 0x80, 0x100, 0x200, 0x400, 0x800, 0x1000, 0x2000, 0x4000, 0x8000,
+        0x10000, 0x20000, 0x40000, 0x80000, 0x100000, 0x200000, 0x400000, 0x800000, 0x1000000, 0x2000000,
+        0x4000000, 0x8000000, 0x10000000, 0x20000000, 0x40000000, 0x80000000,
+    ]
+        .span()
 }
 
 fn f(j: u32, x: u32, y: u32, z: u32) -> u32 {
@@ -122,7 +123,9 @@ fn padded(input: @Bytes) -> Array<u8> {
 
 /// ripemd160(input) as a word: 12 zero bytes, then the 20-byte digest.
 pub fn ripemd160(input: @Bytes) -> Bytes {
+    core::internal::revoke_ap_tracking();
     let m = padded(input);
+    let pw = pow2();
     let (r, rr, s, ss) = tables();
     let mut h0: u32 = 0x67452301;
     let mut h1: u32 = 0xefcdab89;
@@ -147,20 +150,20 @@ pub fn ripemd160(input: @Bytes) -> Bytes {
         let (mut a2, mut b2, mut c2, mut d2, mut e2) = (h0, h1, h2, h3, h4);
         let mut j = 0;
         while j < 80 {
-            let t = rol(a.wrapping_add(f(j, b, c, d)).wrapping_add(*x[*r[j]]).wrapping_add(k_left(j)), *s[j])
+            let t = rol(a.wrapping_add(f(j, b, c, d)).wrapping_add(*x[*r[j]]).wrapping_add(k_left(j)), *pw[*s[j]])
                 .wrapping_add(e);
             a = e;
             e = d;
-            d = rol(c, 10);
+            d = rol(c, 0x400);
             c = b;
             b = t;
             let t2 = rol(
-                a2.wrapping_add(f(79 - j, b2, c2, d2)).wrapping_add(*x[*rr[j]]).wrapping_add(k_right(j)), *ss[j],
+                a2.wrapping_add(f(79 - j, b2, c2, d2)).wrapping_add(*x[*rr[j]]).wrapping_add(k_right(j)), *pw[*ss[j]],
             )
                 .wrapping_add(e2);
             a2 = e2;
             e2 = d2;
-            d2 = rol(c2, 10);
+            d2 = rol(c2, 0x400);
             c2 = b2;
             b2 = t2;
             j += 1;

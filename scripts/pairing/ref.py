@@ -135,7 +135,7 @@ def miller(Q, xp, yp):
     f = mul12(f, l)
     return f
 
-def exp_x(f): return pow12(f, X)  # Cairo: square-and-multiply over X's bits
+def exp_x(f): return pow12(f, X)  # Cairo: cyclotomic squarings, width-3 windows
 
 def final_exp(f):
     # easy part: f^(p^6 - 1)(p^2 + 1)
@@ -167,6 +167,44 @@ def pairing_check(pairs):
         f = mul12(f, miller(Q, P1[0], P1[1]))
     return final_exp(f) == ONE12
 
+# ---- G2 membership (runtime: in_subgroup), El Housni, Guillevic, Piellard
+# 2022: q in G2 iff [x+1]q + psi([x]q) + psi^2([x]q) == psi^3([2x]q), psi
+# the Frobenius endomorphism of the twist (frob_pt).
+def in_g2_fast(q):
+    def psi(v): return None if v is None else frob_pt(v)
+    t = mul2pt(q, X)
+    lhs = add2pt(add2pt(add2pt(t, q), psi(t)), psi(psi(t)))
+    return lhs == psi(psi(psi(add2pt(t, t))))
+
+def sqrt_fp(v):
+    r = pow(v % P, (P + 1) // 4, P)
+    return r if r * r % P == v % P else None
+
+def sqrt2(v):
+    a0, a1 = v
+    if a1 == 0:
+        r = sqrt_fp(a0)
+        if r is not None: return (r, 0)
+        r = sqrt_fp(-a0)
+        return (0, r) if r is not None else None
+    n = sqrt_fp(a0 * a0 + a1 * a1)
+    if n is None: return None
+    for s in (n, P - n):
+        x0 = sqrt_fp((a0 + s) * pow(2, P - 2, P))
+        if not x0: continue
+        x1 = a1 * pow(2 * x0, P - 2, P) % P
+        if mul2((x0, x1), (x0, x1)) == (a0 % P, a1 % P): return (x0, x1)
+
+def rand_twist():
+    while True:
+        x = (random.randrange(P), random.randrange(P))
+        y = sqrt2(add2(mul2(mul2(x, x), x), B2))
+        if y: return (x, y)
+
+# The twist's cofactor 2p - r: small prime factors (the rest is one prime
+# above 2^100, whose points no test can reach by chance).
+H2_SMALL = (10069, 5864401, 1875725156269)
+
 # ---- checks against py_ecc
 def to_ref_g2(q):  # py_ecc FQ2 coeffs = (real, imag) with u^2 = -1
     c = lambda v: int(v); return (f2(c(q[0].coeffs[0]), c(q[0].coeffs[1])), f2(c(q[1].coeffs[0]), c(q[1].coeffs[1])))
@@ -177,6 +215,19 @@ if __name__ == '__main__':
     G2r = to_ref_g2(g2)
     assert on_twist(G2r)
     assert mul2pt(G2r, R) is None
+    # G2 membership: random twist points, multiples of the generator, and
+    # points of each small order in the cofactor (alone and plus G2).
+    h2 = 2 * P - R
+    assert all(h2 % l == 0 for l in H2_SMALL)
+    for _ in range(6):
+        q = rand_twist()
+        assert in_g2_fast(q) == (mul2pt(q, R) is None)
+        assert in_g2_fast(mul2pt(G2r, random.randrange(1, R)))
+    for l in H2_SMALL:
+        q = None
+        while q is None:
+            q = mul2pt(rand_twist(), h2 * R // l)
+        assert not in_g2_fast(q) and not in_g2_fast(add2pt(q, G2r))
     # hard part chain vs direct exponent, on a cyclotomic element
     f = [f2(random.randrange(P), random.randrange(P)) for _ in range(6)]
     f = mul12(conj12(f), inv12(f)); f = mul12(frob12(frob12(f)), f)

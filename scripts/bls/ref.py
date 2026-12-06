@@ -279,6 +279,132 @@ def map_g1(u):
 def map_g2(u):
     return clear_g2(iso_map(Fp2, ISO2, sswu(Fp2, ISO2, u)))
 
+# ---- fast subgroup checks and scalar multiplication (rt/bls.cairo)
+# phi(x, y) = (BETA x, y) acts on G1 as -[x^2]; psi acts on G2 as [x].
+# Scott, "A note on group membership tests for G1, G2 and GT on BLS
+# pairing-friendly curves" (2021): p is in G1 iff phi(p) = -[x^2]p, q is in
+# G2 iff psi(q) = [x]q. [|x|]p follows the bits of |x| (XSEGS: runs of
+# doublings, each but the last ending in an addition of p); an exceptional
+# step (a doubling of y = 0, an addition of +-p) means k p = O for some
+# 0 < k < 2^66 < r, so p (not O) is outside the subgroup.
+BETA = 0x5f19672fdf76ce51ba69c6076a0f77eaddb3a93be6f89688de17d813620a00022e01fffffffefffe
+def xsegs():
+    segs, k = [], 0
+    for bit in bin(XA)[3:]:
+        k += 1
+        if bit == '1':
+            segs.append((k, True)); k = 0
+    if k: segs.append((k, False))
+    return segs
+XSEGS = xsegs()
+class Exceptional(Exception): pass
+def chain(add, dbl, p):
+    t = p
+    for k, a in XSEGS:
+        for _ in range(k): t = dbl(t)
+        if a: t = add(t, p)
+    return t
+def strict(add):
+    """An addition that raises on the cases the affine circuit formulas
+    cannot evaluate (equal x, or an operand at infinity)."""
+    def f(p, q):
+        if p is None or q is None or p[0] == q[0]: raise Exceptional()
+        return add(p, q)
+    return f
+def strict_dbl(dbl, zero):
+    def f(p):
+        if p is None or p[1] == zero: raise Exceptional()
+        return dbl(p)
+    return f
+def g1_xmul(p): return chain(strict(g1_add), strict_dbl(lambda t: g1_add(t, t), 0), p)
+def g2_xmul(q): return chain(strict(g2_add), strict_dbl(lambda t: g2_add(t, t), ZERO2), q)
+def in_g1_fast(p):
+    if p is None: return True
+    try:
+        t = g1_xmul(g1_xmul(p))
+    except Exceptional:
+        return False
+    return (BETA * p[0] % P, p[1]) == (t[0], (-t[1]) % P)
+def in_g2_fast(q):
+    if q is None: return True
+    try:
+        t = g2_xmul(q)
+    except Exceptional:
+        return False
+    return psi(q) == neg_g2(t)
+def g1_mul_window(p, s):
+    """s p for p in G1: s mod r in 4-bit windows from the top, table j p."""
+    s %= R
+    if s == 0: return None
+    tab = [None, p, g1_add(p, p)]
+    for j in range(3, 16): tab.append(g1_add(tab[-1], p))
+    nib = [(s >> (4 * i)) & 15 for i in range(64)][::-1]
+    while nib[0] == 0: nib.pop(0)
+    acc = tab[nib[0]]
+    for n in nib[1:]:
+        for _ in range(4): acc = g1_add(acc, acc)
+        if n: acc = g1_add(acc, tab[n])
+    return acc
+def g2_mul_gls(q, s):
+    """s q for q in G2: s mod r = d0 + d1 |x| + d2 |x|^2 + d3 |x|^3 and
+    [|x|]q = -psi(q), so s q = d0 q + d1 (-psi q) + d2 psi^2 q + d3 (-psi^3 q),
+    by one shared double-and-add over the digits' bits."""
+    s %= R
+    d = [(s // XA ** i) % XA for i in range(4)]
+    pts = [q, neg_g2(psi(q)), psi(psi(q)), neg_g2(psi(psi(psi(q))))]
+    tab = [None]
+    for idx in range(1, 16):
+        acc = None
+        for i in range(4):
+            if idx >> i & 1: acc = g2_add(acc, pts[i])
+        tab.append(acc)
+    acc = None
+    for b in range(63, -1, -1):
+        acc = g2_add(acc, acc)
+        idx = sum(((d[i] >> b) & 1) << i for i in range(4))
+        if idx: acc = g2_add(acc, tab[idx])
+    return acc
+
+# Cyclotomic squaring (Granger-Scott) over Fp4 = Fp2[s]/(s^2 - xi), s = w^3:
+# for f in the cyclotomic subgroup, f = A + B w + C w^2 and
+# f^2 = (3A^2 - 2 conj A) + (3 s C^2 + 2 conj B) w + (3B^2 - 2 conj C) w^2.
+def cyc_sq(f):
+    def sq4(a0, a1): return (add2(mul2(a0, a0), mulxi(mul2(a1, a1))), scl2(mul2(a0, a1), 2))
+    A, B, C = sq4(f[0], f[3]), sq4(f[1], f[4]), sq4(f[2], f[5])
+    sC = (mulxi(C[1]), C[0])
+    def m(x, a): return sub2(scl2(x, 3), scl2(a, 2))
+    def pl(x, a): return add2(scl2(x, 3), scl2(a, 2))
+    return [m(A[0], f[0]), pl(sC[0], f[1]), m(B[0], f[2]), pl(A[1], f[3]), m(sC[1], f[4]), pl(B[1], f[5])]
+def exp_x_cyc(f):
+    r = f
+    for k, a in XSEGS:
+        for _ in range(k): r = cyc_sq(r)
+        if a: r = mul12(r, f)
+    return conj12(r)
+
+# Miller loop of several pairs at once, f squared once per step; lines
+# divided by y_P (an Fp factor, killed by the final exponentiation), so
+# their w^3 coefficient is 1: (l x_T - y_T)/y_P + (-l x_P / y_P) w^2 + w^3.
+def line_scaled(l, T, a, b):
+    return [scl2(sub2(mul2(l, T[0]), T[1]), a), ZERO2, scl2(l, b), ONE2, ZERO2, ZERO2]
+def miller_multi(pairs):
+    pre = [(q, pow(p[1], P - 2, P), (-p[0]) * pow(p[1], P - 2, P) % P) for (p, q) in pairs]
+    f = ONE12
+    ts = [q for (q, _, _) in pre]
+    for bit in bin(XA)[3:]:
+        f = sq12(f)
+        for i, (q, a, b) in enumerate(pre):
+            x, y = ts[i]
+            l = mul2(scl2(mul2(x, x), 3), inv2(scl2(y, 2)))
+            f = mul12(f, line_scaled(l, ts[i], a, b))
+            ts[i] = g2_add(ts[i], ts[i])
+        if bit == '1':
+            for i, (q, a, b) in enumerate(pre):
+                l = mul2(sub2(q[1], ts[i][1]), inv2(sub2(q[0], ts[i][0])))
+                f = mul12(f, line_scaled(l, ts[i], a, b))
+                ts[i] = g2_add(ts[i], q)
+    return f
+
 # ---- py_ecc conversions
 def g1(p): return None if p is None or B.is_inf(p) else (int(p[0]), int(p[1]))
 def g2(q):
@@ -332,4 +458,47 @@ if __name__ == '__main__':
         want = aff(HC.clear_cofactor_G2(HC.map_to_curve_G2(FQ2o(u))))
         c = lambda v: (int(v.coeffs[0]), int(v.coeffs[1]))
         assert map_g2(u) == (None if want is None else (c(want[0]), c(want[1]))), u
+    # fast subgroup checks, against r p = O, on subgroup points, random
+    # curve points and points of each small order dividing the cofactors
+    def rand_g1():
+        while True:
+            x = random.randrange(P); y = sqrt_fp(x ** 3 + 4)
+            if y is not None: return (x, y)
+    def rand_g2():
+        while True:
+            x = (random.randrange(P), random.randrange(P)); y = sqrt_fp2(add2(mul2(mul2(x, x), x), B2))
+            if y is not None: return (x, y)
+    H1 = (XA + 1) ** 2 // 3
+    H2 = 0x5d543a95414e7f1091d50792876a202cd91de4547085abaa68a205b2e5a7ddfa628f1cb4d9e82ef21537e293a6691ae1616ec6e786f0c70cf1c38e31c7238e5
+    assert g1_mul(rand_g1(), H1 * R) is None and g2_mul(rand_g2(), H2 * R) is None
+    for _ in range(8):
+        p, q = rand_g1(), rand_g2()
+        assert in_g1_fast(p) == (g1_mul(p, R) is None) and in_g2_fast(q) == (g2_mul(q, R) is None)
+        a = random.randrange(1, R)
+        assert in_g1_fast(g1_mul(G1, a)) and in_g2_fast(g2_mul(G2, a))
+    def of_order(rand, mul, n, l):
+        """A point of order exactly l in a group of order n."""
+        e = 0
+        while n % l ** (e + 1) == 0: e += 1
+        while True:
+            p = mul(rand(), n // l ** e)
+            if p is None: continue
+            while mul(p, l) is not None: p = mul(p, l)
+            return p
+    for l in (3, 11, 10177, 859267, 52437899):
+        p = of_order(rand_g1, g1_mul, H1 * R, l)
+        assert not in_g1_fast(p) and not in_g1_fast(g1_add(p, G1))
+    for l in (13, 23, 2713, 11953, 262069):
+        q = of_order(rand_g2, g2_mul, H2 * R, l)
+        assert not in_g2_fast(q) and not in_g2_fast(g2_add(q, G2))
+    # windowed and GLS scalar multiplication
+    for s in [0, 1, 15, 16, R - 1, R, R + 5, 2 ** 256 - 1] + [random.randrange(2 ** 256) for _ in range(3)]:
+        assert g1_mul_window(G1, s) == g1_mul(G1, s % R)
+        assert g2_mul_gls(G2, s) == g2_mul(G2, s % R)
+    # cyclotomic squaring, exp_x and the multi-pair Miller loop
+    e = easy([(random.randrange(P), random.randrange(P)) for _ in range(6)])
+    assert cyc_sq(e) == sq12(e) and exp_x_cyc(e) == exp_x(e)
+    pairs = [(A, Bq), (C, G2)]
+    assert final_exp(miller_multi(pairs)) == ONE12
+    assert final_exp(miller_multi([(A, Bq), (g1(B.multiply(B.G1, 5)), G2)])) != ONE12
     print("bls12-381 reference ok (incl. KZG vector from c-kzg)")
