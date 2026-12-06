@@ -212,12 +212,10 @@ fn build_fitting(file: &Path, opts: &Options) -> Result<(pipeline::Built, hd_cai
         return Ok((b, art));
     }
     let Some(runtime) = b.unit.yul.runtime() else { return Ok((b, art)) };
-    let Some((cases, total)) = split::cases(runtime) else {
+    let Some(sh) = split::shared(runtime) else {
         ui::hint(&format!("{ident} is {} CASM felts, over the {LIMIT} limit, and has no selector dispatcher to split by", art.casm_len));
         return Ok((b, art));
     };
-    let in_cases: usize = cases.iter().map(|(_, w)| w).sum();
-    let base = total.saturating_sub(in_cases.min(total));
     // The typed entry points stay in the main class whatever the split:
     // measure them as the difference to the class without them, and take
     // felts per unit of Yul weight from that class.
@@ -231,7 +229,7 @@ fn build_fitting(file: &Path, opts: &Options) -> Result<(pipeline::Built, hd_cai
         (art.casm_len, 0)
     };
     // Felts per unit of Yul weight, from the unsplit class; aim below the limit.
-    let per = code_len as f64 / total.max(1) as f64;
+    let per = code_len as f64 / sh.total().max(1) as f64;
     let mut capacity = (0.85 * LIMIT as f64 / per) as usize;
     let main_extra = (typed_len as f64 / per).ceil() as usize;
     // Kept in the main class first: [split] main, then common token entry points.
@@ -245,8 +243,8 @@ fn build_fitting(file: &Path, opts: &Options) -> Result<(pipeline::Built, hd_cai
         // The capacity is an estimate: never below what the largest function
         // needs alone, so that it gets its own part and the compiler, not the
         // estimate, decides whether it fits.
-        let largest = cases.iter().map(|(_, w)| *w).max().unwrap_or(0);
-        let Some(parts) = split::assign_with(&cases, base, main_extra, capacity.max(base + largest), &prefer) else {
+        let largest = sh.cases.iter().map(|c| sh.load(&[c.0])).max().unwrap_or(0);
+        let Some(parts) = split::assign_shared(&sh, main_extra, capacity.max(largest), &prefer) else {
             anyhow::bail!("{ident} cannot be split under the class size limit: one external function alone is too large");
         };
         let mut plan = Plan { ctor: true, parts, hashes: Vec::new() };

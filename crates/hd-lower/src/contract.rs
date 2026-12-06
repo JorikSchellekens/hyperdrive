@@ -332,15 +332,6 @@ fn indent(s: &str) -> String {
 /// calls them as a given account, with chosen block context.
 fn harness(contracts: &[Lowered]) -> String {
     let mut classes = String::new();
-    let mut profile = String::new();
-    // Adapters (native links) have no EVM runtime to profile.
-    for (i, c) in contracts.iter().enumerate().filter(|(_, c)| c.source.contains("pub mod runtime {")) {
-        let _ = writeln!(
-            profile,
-            "        if index == {i} {{\n            let _ = crate::{}::runtime::main(ref ctx);\n        }}",
-            c.module
-        );
-    }
     // Registry name and class hash of each precompile class.
     let mut precompiles = String::new();
     for (ident, name, _) in crate::runtime::PRECOMPILE_CLASSES {
@@ -374,13 +365,6 @@ pub mod Harness {{
         let mut out = array![];
 {classes}        out.span()
     }}
-
-    /// Profiling (`hyperdrive bench --profile`): run contract `index`'s
-    /// runtime code on `calldata` in this frame, so the profiler sees it.
-    #[external(v0)]
-    fn profile(ref self: ContractState, index: felt252, calldata: Span<felt252>) {{
-        let mut ctx = crate::rt::ctx::new(crate::rt::bytes::from_felts(calldata), crate::rt::bytes::empty(), false);
-{profile}    }}
 
     #[external(v0)]
     fn registry_class(self: @ContractState) -> Span<felt252> {{
@@ -499,6 +483,8 @@ pub fn slot_trace(on: bool) -> String {
 //! `test`). Each Poseidon slot is emitted with its preimage, so the runner can
 //! compare it with the EVM's keccak256 slot. Never part of a deployed class.
 
+pub const ON: bool = true;
+
 pub fn record(slot: u256, data: @crate::rt::Bytes) {
     let mut d: Array<felt252> = array![slot.high.into(), slot.low.into()];
     d.append_span(crate::rt::bytes::to_felts(data).span());
@@ -509,7 +495,7 @@ pub fn record(slot: u256, data: @crate::rt::Bytes) {
 "#
         .into()
     } else {
-        "//! Slot hash trace: off in this build (see `hyperdrive diff`).\n\n#[inline(always)]\npub fn record(_slot: u256, _data: @crate::rt::Bytes) {}\n".into()
+        "//! Slot hash trace: off in this build (see `hyperdrive diff`).\n\npub const ON: bool = false;\n\n#[inline(always)]\npub fn record(_slot: u256, _data: @crate::rt::Bytes) {}\n".into()
     }
 }
 

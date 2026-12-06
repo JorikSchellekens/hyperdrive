@@ -37,6 +37,15 @@
 //!   that hold at every one of its call sites, after the arguments are
 //!   evaluated (its callers are rewritten first); a recursive function, or
 //!   one with a call site the pass did not reach, starts with none.
+//! - M6 `hd.slot_hash(p, 64)` (crate::slots) at a literal p with facts
+//!   for p and p + 32 becomes `hd.slot_hash_words(a, b)`, and
+//!   `hd.slot_hash(p, 32)` with a fact for p becomes `hd.slot_hash_word(a)`.
+//!   By M1's argument memory[p..p+64] is then the 64 big-endian bytes of
+//!   a and b, whose 16-byte chunks are a.high, a.low, b.high, b.low, so
+//!   rt::ctx::slot_hash_words(a, b) = 2^255 + Poseidon(64, a.high, a.low,
+//!   b.high, b.low) is slot_hash's value (its spec hashes the length and
+//!   the chunks); memory expansion is again a no-op. The hash then needs no
+//!   memory reads, and the stores that fed it may become dead (crate::scratch).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -94,7 +103,7 @@ fn no_mem_write(name: &str) -> bool {
             | "gasprice" | "blobbasefee" | "blobhash" | "selfbalance" | "balance" | "extcodesize" | "log0" | "log1"
             | "log2" | "log3" | "log4" | "return" | "revert" | "stop" | "invalid" | "selfdestruct" | "memoryguard"
             | "datasize" | "dataoffset" | "loadimmutable" | "setimmutable" | "linkersymbol" | "create" | "create2"
-    )
+    ) || matches!(name, crate::slots::SLOT_HASH | crate::slots::SLOT_HASH_WORDS | crate::slots::SLOT_HASH_WORD)
 }
 
 /// What a builtin call writes, from its (already rewritten) arguments.
@@ -171,7 +180,14 @@ pub fn forward_object(o: &Object) -> Object {
         .map(|(f, _)| f.clone())
         .collect();
 
-    let mut fw = Fw { writes: &writes, unique: &unique, entry: &mut entry, assigned: HashSet::new(), scopes: Vec::new() };
+    // Fresh names continue after those of earlier rounds.
+    let printed = hd_yul::print_block(&o.code);
+    let fresh = printed
+        .match_indices(FRESH)
+        .filter_map(|(i, _)| printed[i + FRESH.len()..].split(|c: char| !c.is_ascii_digit()).next()?.parse::<usize>().ok())
+        .max()
+        .map_or(0, |m| m + 1);
+    let mut fw = Fw { writes: &writes, unique: &unique, entry: &mut entry, assigned: HashSet::new(), scopes: Vec::new(), fresh };
     fw.assigned = assigned_vars(&o.code);
     let code = fw.block(&o.code, Facts::default()).0;
 
@@ -238,7 +254,7 @@ fn replace_bodies(b: &Block, done: &HashMap<String, Block>) -> Block {
     Block { stmts, loc: b.loc }
 }
 
-fn collect_functions<'a>(b: &'a Block, out: &mut Vec<&'a FunctionDef>) {
+pub(crate) fn collect_functions<'a>(b: &'a Block, out: &mut Vec<&'a FunctionDef>) {
     for s in &b.stmts {
         match s {
             Stmt::Function(f) => {
@@ -367,7 +383,32 @@ fn expr_writes(e: &Expr, w: &HashMap<String, Writes>, acc: &mut Writes) {
     }
 }
 
+/// Does this block surely end the call frame once entered: a halt at its
+/// top level, and no `break`, `continue` or `leave` anywhere in it that
+/// could leave it first?
+fn surely_halts(b: &Block) -> bool {
+    fn escapes(b: &Block) -> bool {
+        b.stmts.iter().any(|s| match s {
+            Stmt::Break(_) | Stmt::Continue(_) | Stmt::Leave(_) => true,
+            Stmt::Block(b) | Stmt::If { body: b, .. } => escapes(b),
+            Stmt::Switch { cases, default, .. } => cases.iter().any(|c| escapes(&c.body)) || default.as_ref().is_some_and(escapes),
+            Stmt::For { init, post, body, .. } => escapes(init) || escapes(post) || escapes(body),
+            _ => false,
+        })
+    }
+    let halt = b.stmts.iter().any(|s| matches!(s, Stmt::Expr(Expr::Call { name, .. }) if matches!(name.name.as_str(), "return" | "revert" | "stop" | "invalid" | "selfdestruct")));
+    halt && !escapes(b)
+}
+
+/// Writes that a continuation can observe: a branch that surely halts
+/// (`if c { mstore(0, sel) revert(0, 4) }`) ends the frame, so its writes
+/// are never read by code after the call or the loop (M2).
 fn block_writes(b: &Block, w: &HashMap<String, Writes>, acc: &mut Writes) {
+    if surely_halts(b) {
+        // Only the condition-free prefix up to the halt runs; none of it
+        // reaches a continuation.
+        return;
+    }
     for s in &b.stmts {
         match s {
             Stmt::Function(_) | Stmt::Break(_) | Stmt::Continue(_) | Stmt::Leave(_) => {}
@@ -409,7 +450,12 @@ struct Fw<'a> {
     assigned: HashSet<String>,
     /// Variables declared in each open block (M4).
     scopes: Vec<Vec<String>>,
+    /// Next fresh variable number for M7.
+    fresh: usize,
 }
+
+/// M7: the name of the n-th variable this pass introduces.
+const FRESH: &str = "_hd_w";
 
 /// Does executing this statement never fall through to the next one?
 fn diverges(s: &Stmt) -> bool {
@@ -428,7 +474,22 @@ impl Fw<'_> {
         self.scopes.push(Vec::new());
         let mut stmts = Vec::with_capacity(b.stmts.len());
         let mut live = true;
-        for s in &b.stmts {
+        for (si, s) in b.stmts.iter().enumerate() {
+            // M7: `mstore(o, e)` with o a scratch word and e a call becomes
+            // `let t := e  mstore(o, t)` (t fresh): Yul evaluates e before
+            // the literal o, so the order of effects is unchanged, and the
+            // stored word now has a never-reassigned name a fact can hold.
+            if let Stmt::Expr(Expr::Call { name, args, loc }) = s {
+                if name.name == "mstore" && args.len() == 2 && matches!(args[1], Expr::Call { .. }) && lit(&args[0]).is_some_and(|o| o == U256::ZERO || o == U256::from(32)) {
+                    let t = hd_yul::Ident { name: format!("{FRESH}{}", self.fresh), loc: name.loc };
+                    self.fresh += 1;
+                    let let_t = Stmt::Let { vars: vec![t.clone()], value: Some(args[1].clone()), loc: *loc };
+                    stmts.push(self.stmt(&let_t, &mut f));
+                    let store = Stmt::Expr(Expr::Call { name: name.clone(), args: vec![args[0].clone(), Expr::Ident(t)], loc: *loc });
+                    stmts.push(self.stmt(&store, &mut f));
+                    continue;
+                }
+            }
             let s2 = self.stmt(s, &mut f);
             if diverges(&s2) {
                 live = false;
@@ -436,7 +497,7 @@ impl Fw<'_> {
             stmts.push(s2);
             if !live {
                 // Code after a divergent statement is unreachable: keep it as is.
-                for rest in &b.stmts[stmts.len()..] {
+                for rest in &b.stmts[si + 1..] {
                     stmts.push(rest.clone());
                 }
                 break;
@@ -557,6 +618,22 @@ impl Fw<'_> {
             }
             f.kill(w);
             return Expr::Call { name: name.clone(), args: new_args, loc: *loc };
+        }
+        // M6: a slot hash of known words reads no memory.
+        if n == crate::slots::SLOT_HASH && new_args.len() == 2 {
+            if let (Some(p), Some(len)) = (lit(&new_args[0]), lit(&new_args[1])) {
+                let word = |o: Option<U256>| o.and_then(|o| f.0.get(&o).cloned());
+                let call = |n: &str, args: Vec<Expr>| Expr::Call { name: hd_yul::Ident { name: n.into(), loc: name.loc }, args, loc: *loc };
+                if len == U256::from(64) {
+                    if let (Some(a), Some(b)) = (word(Some(p)), word(p.checked_add(U256::from(32)))) {
+                        return call(crate::slots::SLOT_HASH_WORDS, vec![a, b]);
+                    }
+                } else if len == U256::from(32) {
+                    if let Some(a) = word(Some(p)) {
+                        return call(crate::slots::SLOT_HASH_WORD, vec![a]);
+                    }
+                }
+            }
         }
         if n == "mload" && new_args.len() == 1 {
             if let Some(o) = lit(&new_args[0]) {

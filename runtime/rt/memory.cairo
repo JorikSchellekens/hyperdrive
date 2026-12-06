@@ -118,6 +118,9 @@ pub fn store_byte(ref m: Memory, off: u32, v: u8) {
 /// source alignment; zero once it starts past the end of src), then single
 /// bytes for the tail. Relies on the Bytes invariant (zeros past `len`) for
 /// windows that straddle the end of src.
+/// Never inlined: one copy instead of one per constant argument (Cairo
+/// specializes non-inlined callees on constants).
+#[inline(never)]
 pub fn copy_from_bytes(ref m: Memory, dst: u32, src: @Bytes, src_off: u32, len: u32) {
     expand(ref m, dst, len);
     let mut head = (16 - dst % 16) % 16;
@@ -169,15 +172,79 @@ fn chunk_at(ref m: Memory, off: u32) -> u128 {
     bytes::join(get(ref m, k) % t, s, get(ref m, k + 1) / t)
 }
 
+// ---- keccak256 digest cache ----------------------------------------------
+//
+// The per-frame keccak256 cache lives in the chunk dictionary too, so a
+// frame squashes one dictionary and `Ctx` stays three felts. Memory chunk
+// keys are off / 16 < 2^27 (offsets are below 2^31, see `off32`). A cache
+// key k (a Poseidon felt) owns the keys c, c + 1, c + 2 with
+// c = 2^32 + 4 * (k mod 2^200): a marker 1, the digest's high and low
+// halves. They never meet a chunk key, and two cache keys share them only
+// if they agree mod 2^200, a Poseidon collision on 200 bits between
+// reachable inputs (A-STORAGE-HASH). So the cache is the map of KeccakProof
+// (`cacheStep`) keyed by k mod 2^200, and memory reads are unaffected.
+
+const CACHE_BASE: felt252 = 0x100000000;
+const TWO_128: felt252 = 0x100000000000000000000000000000000;
+/// 2^72 - 1: the high half of k mod 2^200.
+const MASK72: u128 = 0xffffffffffffffffff;
+
+fn cache_at(k: felt252) -> felt252 {
+    let w: u256 = k.into();
+    let t: felt252 = (w.high & MASK72).into() * TWO_128 + w.low.into();
+    CACHE_BASE + 4 * t
+}
+
+/// The digest cached under key k, if any.
+pub fn cache_get(ref m: Memory, k: felt252) -> Option<u256> {
+    let c = cache_at(k);
+    if m.chunks.get(c) == 0 {
+        return None;
+    }
+    Some(u256 { high: m.chunks.get(c + 1), low: m.chunks.get(c + 2) })
+}
+
+/// Cache digest d under key k.
+pub fn cache_put(ref m: Memory, k: felt252, d: u256) {
+    let c = cache_at(k);
+    m.chunks.insert(c, 1);
+    m.chunks.insert(c + 1, d.high);
+    m.chunks.insert(c + 2, d.low);
+}
+
+/// memory[off..off + 32] as its two 16-byte chunks, for a chunk-aligned
+/// `off` (off % 16 == 0): what `read(m, off, 32)` holds, without the array.
+pub fn chunks2(ref m: Memory, off: u32) -> (u128, u128) {
+    expand(ref m, off, 32);
+    let k = off / 16;
+    (get(ref m, k), get(ref m, k + 1))
+}
+
+/// memory[off..off + 64] as its four 16-byte chunks, for a chunk-aligned
+/// `off`: what `read(m, off, 64)` holds, without the array.
+pub fn chunks4(ref m: Memory, off: u32) -> (u128, u128, u128, u128) {
+    expand(ref m, off, 64);
+    let k = off / 16;
+    (get(ref m, k), get(ref m, k + 1), get(ref m, k + 2), get(ref m, k + 3))
+}
+
 /// The bytes [off, off + len) as an immutable value: chunk j is the
 /// 16-byte window at off + 16j, the last one cut to its first len % 16
 /// bytes (the Bytes invariant: zeros past len).
+/// Never inlined: one copy instead of one per constant argument (Cairo
+/// specializes non-inlined callees on constants).
+#[inline(never)]
 pub fn read(ref m: Memory, off: u32, len: u32) -> Bytes {
     expand(ref m, off, len);
-    let mut chunks: Array<u128> = array![];
-    let mut i = 0;
     let mut k = off / 16;
     let r = off % 16;
+    // One aligned word (return data and event data of a single value): the
+    // loop below would produce exactly these two chunks.
+    if r == 0 && len == 32 {
+        return Bytes { chunks: array![get(ref m, k), get(ref m, k + 1)].span(), len };
+    }
+    let mut chunks: Array<u128> = array![];
+    let mut i = 0;
     if r == 0 {
         while i + 16 <= len {
             chunks.append(get(ref m, k));

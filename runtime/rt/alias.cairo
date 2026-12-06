@@ -148,7 +148,14 @@ pub fn self_alias() -> u256 {
 /// Alias of any Starknet address.
 #[inline(never)]
 pub fn alias_of(a: felt252) -> u256 {
-    if a == get_contract_address().into() {
+    alias_of_at(a, get_contract_address().into())
+}
+
+/// `alias_of(a)` given this contract's Starknet address `me` (callers that
+/// already hold the execution info save a syscall).
+#[inline(never)]
+pub fn alias_of_at(a: felt252, me: felt252) -> u256 {
+    if a == me {
         return self_alias();
     }
     let reg = registry();

@@ -3,8 +3,8 @@
 //! and halting.
 
 use core::keccak::cairo_keccak;
-use core::nullable::{FromNullableResult, match_nullable};
-use core::dict::Felt252Dict;
+use core::hash::HashStateTrait;
+use core::poseidon::PoseidonTrait;
 use super::bytes::{self, Bytes};
 use super::memory::{self, Memory, off32};
 #[feature("bounded-int-utils")]
@@ -28,12 +28,6 @@ pub struct Ctx {
     /// seventeen, and copying it in and out of each call dominated code
     /// size. Read with `ctx.f.field`; write with the setters below.
     pub f: Box<Frame>,
-    /// Digests of this frame's earlier keccak256 calls, keyed by
-    /// `keccak_key` of their input. keccak256 is a pure function, so a hit
-    /// returns what the syscall would; Solidity hashes the same mapping key
-    /// several times in one function (read, then write), and each Keccak
-    /// syscall costs ~175k L2 gas of Starknet OS work.
-    kc: Felt252Dict<Nullable<u256>>,
 }
 
 #[derive(Copy, Drop)]
@@ -60,11 +54,17 @@ pub struct Frame {
     /// code runs, which owns the immutables (on the EVM they are part of
     /// that code). 0 otherwise.
     pub code_owner: felt252,
+    /// caller()'s alias once this frame has looked it up, else NO_CALLER
+    /// (see rt::env::caller).
+    pub caller: u256,
 }
 
+/// `Frame::caller` before the first lookup: not a 160-bit alias.
+pub const NO_CALLER: u256 = u256 { high: 0x100000000, low: 0 };
+
 pub fn new(calldata: Bytes, code: Bytes, is_static: bool) -> Ctx {
-    let f = Frame { calldata, returndata: bytes::empty(), code, is_static, value: 0, child: 0, child_len: 0, code_owner: 0 };
-    Ctx { mem: memory::new(), f: BoxTrait::new(f), kc: Default::default() }
+    let f = Frame { calldata, returndata: bytes::empty(), code, is_static, value: 0, child: 0, child_len: 0, code_owner: 0, caller: NO_CALLER };
+    Ctx { mem: memory::new(), f: BoxTrait::new(f) }
 }
 
 pub fn set_returndata(ref ctx: Ctx, data: Bytes) {
@@ -84,6 +84,20 @@ pub fn set_value(ref ctx: Ctx, value: u256) {
     let mut f = ctx.f.unbox();
     f.value = value;
     ctx.f = BoxTrait::new(f);
+}
+
+pub fn set_caller(ref ctx: Ctx, caller: u256) {
+    let mut f = ctx.f.unbox();
+    f.caller = caller;
+    ctx.f = BoxTrait::new(f);
+}
+
+/// Before a call or create runs other code: that code may change what
+/// the registry answers for this frame's caller, so look it up again.
+pub fn forget_caller(ref ctx: Ctx) {
+    if ctx.f.caller != NO_CALLER {
+        set_caller(ref ctx, NO_CALLER);
+    }
 }
 
 pub fn set_code_owner(ref ctx: Ctx, code_owner: felt252) {
@@ -116,6 +130,19 @@ pub fn mload(ref ctx: Ctx, p: u256) -> u256 {
 /// mstore(p, v): memory[p..p+32] := v
 pub fn mstore(ref ctx: Ctx, p: u256, v: u256) {
     memory::store(ref ctx.mem, off32(p), v)
+}
+
+/// mload(p) and mstore(p, v) as one shared function, for computed offsets
+/// (the lowering picks these when p is not a literal; inlining `mload` and
+/// `mstore` pays off only when p is a constant that folds).
+#[inline(never)]
+pub fn mload_at(ref ctx: Ctx, p: u256) -> u256 {
+    mload(ref ctx, p)
+}
+
+#[inline(never)]
+pub fn mstore_at(ref ctx: Ctx, p: u256, v: u256) {
+    mstore(ref ctx, p, v)
 }
 
 /// mstore8(p, v): memory[p] := v & 0xff
@@ -164,6 +191,9 @@ pub fn returndatasize(ref ctx: Ctx) -> u256 {
 
 /// returndatacopy(t, f, s): like calldatacopy, but reading past the end of
 /// returndata is an exceptional halt (as `invalid()`).
+/// Never inlined: one copy instead of one per constant argument (Cairo
+/// specializes non-inlined callees on constants).
+#[inline(never)]
 pub fn returndatacopy(ref ctx: Ctx, t: u256, f: u256, s: u256) {
     let end = super::word::add(f, s);
     if end < f || end > ctx.f.returndata.len.into() {
@@ -178,6 +208,9 @@ pub fn codesize(ref ctx: Ctx) -> u256 {
     ctx.f.code.len.into()
 }
 
+/// Never inlined: one copy instead of one per constant argument (Cairo
+/// specializes non-inlined callees on constants).
+#[inline(never)]
 pub fn codecopy(ref ctx: Ctx, t: u256, f: u256, s: u256) {
     let len = off32(s);
     if len == 0 { return; }
@@ -201,15 +234,22 @@ fn clamp(f: u256, len: u32) -> u32 {
 
 // ---- keccak -----------------------------------------------------------
 
-/// keccak256(p, n) = keccak256(memory[p..p+n]) as a big-endian word
+/// keccak256(p, n) = keccak256(memory[p..p+n]) as a big-endian word.
+///
+/// Digests of this frame's earlier keccak256 calls are cached, keyed by
+/// `keccak_key` of their input (in the memory dictionary, rt::memory's
+/// cache section). keccak256 is a pure function, so a hit returns what the
+/// syscall would; Solidity hashes the same mapping key several times in
+/// one function (read, then write), and each Keccak syscall costs ~175k L2
+/// gas of Starknet OS work.
 pub fn keccak256(ref ctx: Ctx, p: u256, n: u256) -> u256 {
     let data = memory::read(ref ctx.mem, off32(p), off32(n));
     let key = keccak_key(@data);
-    match match_nullable(ctx.kc.get(key)) {
-        FromNullableResult::NotNull(d) => d.unbox(),
-        FromNullableResult::Null => {
+    match memory::cache_get(ref ctx.mem, key) {
+        Some(d) => d,
+        None => {
             let d = keccak_bytes(@data);
-            ctx.kc.insert(key, NullableTrait::new(d));
+            memory::cache_put(ref ctx.mem, key, d);
             d
         },
     }
@@ -232,25 +272,69 @@ const SLOT_TAG: u128 = 0x80000000000000000000000000000000;
 /// 2^255 meets it only if Poseidon hits a range of 2^64 values fixed in
 /// advance. `crate::slot_trace::record` is empty except in `diff`/`test`
 /// builds, where it reports the preimage to the runner.
+///
+/// solc's mapping slots hash 64 bytes (key, slot) or 32 (array data) at
+/// the scratch offset 0: for chunk-aligned 32 or 64 bytes the chunks are
+/// read straight from memory and hashed with the unrolled Poseidon of
+/// rt::env (the same value as keccak_key of memory::read's Bytes).
+#[inline(never)]
 pub fn slot_hash(ref ctx: Ctx, p: u256, n: u256) -> u256 {
-    let data = memory::read(ref ctx.mem, off32(p), off32(n));
-    let h: u256 = keccak_key(@data).into();
+    let off = off32(p);
+    let len = off32(n);
+    let h: u256 = if len == 64 && off % 16 == 0 {
+        let (c0, c1, c2, c3) = memory::chunks4(ref ctx.mem, off);
+        super::env::poseidon5(64, c0.into(), c1.into(), c2.into(), c3.into()).into()
+    } else if len == 32 && off % 16 == 0 {
+        let (c0, c1) = memory::chunks2(ref ctx.mem, off);
+        super::env::poseidon3(32, c0.into(), c1.into()).into()
+    } else {
+        keccak_key(@memory::read(ref ctx.mem, off, len)).into()
+    };
     let slot = u256 { high: h.high + SLOT_TAG, low: h.low };
-    crate::slot_trace::record(slot, @data);
+    if crate::slot_trace::ON {
+        crate::slot_trace::record(slot, @memory::read(ref ctx.mem, off, len));
+    }
     slot
 }
 
-/// Cache key of a keccak input: Poseidon over its length and chunks.
+/// slot_hash(p, 64) where memory[p..p+64] holds the words a and b
+/// (hd-lower memfwd, M6): its 16-byte chunks are a.high, a.low, b.high,
+/// b.low, so this is 2^255 + poseidon(64, a.high, a.low, b.high, b.low),
+/// slot_hash's value, computed without reading memory.
+#[inline(never)]
+pub fn slot_hash_words(a: u256, b: u256) -> u256 {
+    let h: u256 = super::env::poseidon5(64, a.high.into(), a.low.into(), b.high.into(), b.low.into()).into();
+    let slot = u256 { high: h.high + SLOT_TAG, low: h.low };
+    if crate::slot_trace::ON {
+        crate::slot_trace::record(slot, @Bytes { chunks: array![a.high, a.low, b.high, b.low].span(), len: 64 });
+    }
+    slot
+}
+
+/// slot_hash(p, 32) where memory[p..p+32] holds the word a:
+/// 2^255 + poseidon(32, a.high, a.low).
+#[inline(never)]
+pub fn slot_hash_word(a: u256) -> u256 {
+    let h: u256 = super::env::poseidon3(32, a.high.into(), a.low.into()).into();
+    let slot = u256 { high: h.high + SLOT_TAG, low: h.low };
+    if crate::slot_trace::ON {
+        crate::slot_trace::record(slot, @Bytes { chunks: array![a.high, a.low].span(), len: 32 });
+    }
+    slot
+}
+
+/// Cache key of a keccak input: Poseidon over its length and chunks
+/// (poseidon_hash_span([len, c_1, .., c_k]), absorbed one felt at a time).
 /// `memory::read` masks the tail chunk, so equal (len, chunks) means equal
 /// bytes; distinct inputs share a key only on a Poseidon collision
 /// (assumption A-STORAGE-HASH).
 fn keccak_key(b: @Bytes) -> felt252 {
-    let mut s: Array<felt252> = array![b.len.into()];
+    let mut st = PoseidonTrait::new().update(b.len.into());
     let mut cs = b.chunks;
     while let Some(c) = cs.pop_front() {
-        s.append((*c).into());
+        st = st.update((*c).into());
     }
-    core::poseidon::poseidon_hash_span(s.span())
+    st.finalize()
 }
 
 /// keccak256 of the bytes of `b`, as a big-endian word.

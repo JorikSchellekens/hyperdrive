@@ -547,7 +547,8 @@ impl<'a> Lowerer<'a> {
     fn call_arity(&self, name: &Ident, nargs: usize) -> Result<(usize, usize)> {
         let (a, r) = match self.arity.get(&name.name) {
             Some(&ar) => ar,
-            None if name.name == crate::slots::SLOT_HASH => (2, 1),
+            None if name.name == crate::slots::SLOT_HASH || name.name == crate::slots::SLOT_HASH_WORDS => (2, 1),
+            None if name.name == crate::slots::SLOT_HASH_WORD => (1, 1),
             None => hd_yul::builtins::arity(&name.name)
                 .ok_or_else(|| anyhow::anyhow!("unknown function `{}`", name.name))?,
         };
@@ -654,6 +655,11 @@ impl<'a> Lowerer<'a> {
                 self.line(&format!("let _ = {};", a(0)));
                 String::new()
             }
+            // At a literal offset the inlined runtime function folds to a
+            // couple of dictionary accesses; at a computed one the shared,
+            // never-inlined copy (`*_at`, same function) is smaller.
+            "mload" if !matches!(&args[0], Expr::Lit(_)) => ctxf("mload_at", 1),
+            "mstore" if !matches!(&args[0], Expr::Lit(_)) => ctxf("mstore_at", 2),
             "mload" | "calldataload" => ctxf(n, 1),
             "mstore" | "mstore8" => ctxf(n, 2),
             "msize" | "calldatasize" | "returndatasize" | "codesize" => ctxf(n, 0),
@@ -663,6 +669,9 @@ impl<'a> Lowerer<'a> {
             "keccak256" => ctxf(n, 2),
             // Introduced by the slot hashing pass (crate::slots), not by solc.
             crate::slots::SLOT_HASH => ctxf("slot_hash", 2),
+            // Introduced by memory forwarding (crate::memfwd, M6).
+            crate::slots::SLOT_HASH_WORDS => format!("rt::ctx::slot_hash_words({}, {})", a(0), a(1)),
+            crate::slots::SLOT_HASH_WORD => format!("rt::ctx::slot_hash_word({})", a(0)),
             "memoryguard" => format!("rt::ctx::memoryguard({})", a(0)),
             "sload" | "tload" => env(n, 1),
             "sstore" | "tstore" => format!("rt::env::{n}(ref ctx, {}, {})", a(0), a(1)),
@@ -674,7 +683,9 @@ impl<'a> Lowerer<'a> {
             "extcodesize" | "balance" => env(n, 1),
             "selfbalance" => env(n, 0),
             "callvalue" => ctxf(n, 0),
-            "caller" | "address" | "origin" | "timestamp" | "number" | "chainid" | "coinbase" | "gas" => {
+            // The frame remembers its caller's alias (rt::env::caller).
+            "caller" => "rt::env::caller(ref ctx)".into(),
+            "address" | "origin" | "timestamp" | "number" | "chainid" | "coinbase" | "gas" => {
                 env(n, 0)
             }
             "gaslimit" | "basefee" | "gasprice" | "blobbasefee" => "rt::env::zero()".into(),

@@ -222,31 +222,49 @@ impl Chain {
         Ok(out[1])
     }
 
-    /// Steps of contract `index`'s runtime code on `calldata`, by Sierra
-    /// function (inlined callees count toward their caller), largest first.
-    /// Runs in the harness frame on a copy of the state: storage and the
-    /// caller are the harness's, so this profiles a first, cold call.
-    pub fn profile(&mut self, index: usize, calldata: &[u8]) -> Result<Vec<(String, usize)>> {
+    /// Steps of a call to `to` (an instance of class number `class`) as
+    /// `caller` would make it next (with `value`, through
+    /// `__evm_call_value`), by Sierra function, largest first. Runs the
+    /// entry point as the top frame on a copy of the current state, so it
+    /// takes the path the real call takes; steps of other contracts it
+    /// calls (the registry, split parts) are not included.
+    pub fn profile_call(&mut self, class: usize, caller: Felt252, to: Felt252, calldata: &[u8], value: [u8; 32]) -> Result<Vec<(String, usize)>> {
         if self.profiler.is_none() {
             let (meta, info) = self.compiled_info.clone();
             let r = SierraCasmRunner::new(self.program.clone(), Some(meta), info, Some(ProfilingInfoCollectionConfig::default()))
                 .map_err(|e| anyhow!("preparing the profiling runner: {e}"))?;
             self.profiler = Some(r);
         }
-        let func = self.function("profile")?;
+        let paid = value != [0u8; 32];
+        let class_hash = *self.classes.get(class).context("no such class")?;
+        let entry = if paid { "__evm_call_value" } else { "__evm_call" };
+        let id = self
+            .compiled_info
+            .1
+            .get(&class_hash)
+            .and_then(|c| c.externals.get(&selector(entry)))
+            .with_context(|| format!("class has no `{entry}`"))?
+            .clone();
+        let func = self.program.funcs.iter().find(|f| f.id == id).cloned().context("entry point missing from program")?;
+        let enter = self.function("enter")?;
+        let a = vec![caller, to, self.timestamp.into(), self.number.into(), Felt252::from(self.tx + 1)];
+        let entered = self
+            .runner
+            .run_function_with_starknet_context(&enter, vec![Arg::Array(a.into_iter().map(Arg::Value).collect())], Some(GAS), self.state.clone())
+            .map_err(|e| anyhow!("Cairo VM error: {e}"))?
+            .starknet_state;
         let enc = encode_bytes(calldata);
-        let mut a = vec![Felt252::from(index as u64), Felt252::from(enc.len() as u64)];
-        a.extend(enc);
+        let mut args = vec![Felt252::from(enc.len() as u64)];
+        args.extend(enc);
+        if paid {
+            let (lo, hi) = split_word(value);
+            args.extend([lo, hi]);
+        }
         let res = self
             .profiler
             .as_ref()
             .unwrap()
-            .run_function_with_starknet_context(
-                &func,
-                vec![Arg::Array(a.into_iter().map(Arg::Value).collect())],
-                Some(GAS),
-                self.state.clone(),
-            )
+            .run_function_with_starknet_context(&func, vec![Arg::Array(args.into_iter().map(Arg::Value).collect())], Some(GAS), entered)
             .map_err(|e| anyhow!("Cairo VM error: {e}"))?;
         let info = res.profiling_info.context("profiler returned no data")?;
         let mut entries: Vec<(usize, String)> =

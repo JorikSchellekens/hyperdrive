@@ -169,9 +169,9 @@ def loopU (c : Nat → Nat) (len s t : Nat) (i k prev : Nat) (acc : List Nat) : 
   else (i, acc)
 termination_by len - i
 
-/-- `memory::read(m, off, len)`: the chunks of the resulting `Bytes`; a
-partial last chunk keeps its first len - i bytes. -/
-def read (c : Nat → Nat) (off len : Nat) : List Nat :=
+/-- `memory::read(m, off, len)` past its fast path: the chunks of the
+resulting `Bytes`; a partial last chunk keeps its first len - i bytes. -/
+def readLoop (c : Nat → Nat) (off len : Nat) : List Nat :=
   let k := off / 16
   let r := off % 16
   let p := if r = 0 then loopA c len 0 k [] else
@@ -183,7 +183,24 @@ def read (c : Nat → Nat) (off len : Nat) : List Nat :=
     p.2 ++ [chunkAt c (off + p.1) / drop * drop]
   else p.2
 
+/-- `memory::read(m, off, len)`: one aligned word is its two chunks, read
+directly; anything else goes through the loops. -/
+def read (c : Nat → Nat) (off len : Nat) : List Nat :=
+  if off % 16 = 0 ∧ len = 32 then [c (off / 16), c (off / 16 + 1)] else readLoop c off len
+
 end Rt
+
+/-- The fast path of `memory::read` returns what the loops would. -/
+theorem read_fast (c : Nat → Nat) (off len : Nat) : Rt.read c off len = Rt.readLoop c off len := by
+  unfold Rt.read
+  split
+  · rename_i h
+    obtain ⟨h0, rfl⟩ := h
+    unfold Rt.readLoop
+    simp only [h0, ↓reduceIte]
+    rw [Rt.loopA, Rt.loopA, Rt.loopA]
+    simp
+  · rfl
 
 /-! ## pow2_128 -/
 
@@ -739,7 +756,8 @@ theorem read_spec (c : Nat → Nat) (off len : Nat) :
       exact loopA_spec c off len h0 0 _ [] rfl (by omega) (by omega) rfl (fun j h => by simp at h)
     · rename_i h0
       exact loopU_spec c off len h0 0 _ _ [] rfl (by omega) (by omega) rfl rfl (fun j h => by simp at h)
-  unfold Rt.read
+  rw [read_fast]
+  unfold Rt.readLoop
   dsimp only
   generalize (if off % 16 = 0 then Rt.loopA c len 0 (off / 16) [] else
       Rt.loopU c len (Rt.pow2_128 (8 * (off % 16))) (Rt.pow2_128 (8 * (16 - off % 16))) 0 (off / 16) (c (off / 16)) []) = p at inv

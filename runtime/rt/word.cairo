@@ -112,6 +112,7 @@ pub fn not(x: u256) -> u256 { u256 { low: MAX128 - x.low, high: MAX128 - x.high 
 pub fn lt(x: u256, y: u256) -> u256 { b(x < y) }
 pub fn gt(x: u256, y: u256) -> u256 { b(x > y) }
 /// slt: signed less-than, two's complement
+#[inline(never)]
 pub fn slt(x: u256, y: u256) -> u256 {
     let (nx, ny) = (is_neg(x), is_neg(y));
     if nx != ny { b(nx) } else { b(x < y) }
@@ -135,6 +136,9 @@ pub fn byte(i: u256, x: u256) -> u256 {
 /// On the 128-bit halves: for 0 < s < 128, high = (x.high mod 2^(128-s)) * 2^s
 /// + x.low / 2^(128-s) and low = (x.low mod 2^(128-s)) * 2^s; for s >= 128,
 /// high = (x.low mod 2^(256-s)) * 2^(s-128) and low = 0.
+/// Never inlined: one copy instead of one per constant argument (Cairo
+/// specializes non-inlined callees on constants).
+#[inline(never)]
 pub fn shl(s: u256, x: u256) -> u256 {
     if s >= 256 { return 0; }
     let s: u32 = s.low.try_into().unwrap();
@@ -153,7 +157,12 @@ pub fn shl(s: u256, x: u256) -> u256 {
 /// On the 128-bit halves: for 0 < s < 128, low = x.low / 2^s + (x.high mod
 /// 2^s) * 2^(128-s) and high = x.high / 2^s; for s >= 128, low = x.high /
 /// 2^(s-128) and high = 0.
+/// Never inlined: one copy instead of one per constant argument (Cairo
+/// specializes non-inlined callees on constants).
+#[inline(never)]
 pub fn shr(s: u256, x: u256) -> u256 {
+    // solc's dispatcher selector, shr(224, calldataload(0)): the top 4 bytes.
+    if s == 224 { return u256 { low: x.high / 0x1000000000000000000000000, high: 0 }; }
     if s >= 256 { return 0; }
     let s: u32 = s.low.try_into().unwrap();
     if s == 0 { return x; }

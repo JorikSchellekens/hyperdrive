@@ -521,6 +521,14 @@ impl Engine<'_> {
         let evm_from = self.names.get(&sender)?;
         self.stats.calls += 1;
 
+        // Profiled first, on the state the call starts from, so it takes the call's path.
+        let profile = if self.bench && self.profile > 0 {
+            let mut p = self.chain.profile_call(idx, Felt::from(who), sn_addr, &call.calldata, value.to_be_bytes())?;
+            p.truncate(self.profile);
+            p
+        } else {
+            Vec::new()
+        };
         let r = self.chain.call(Felt::from(who), sn_addr, &call.calldata, value.to_be_bytes())?;
         self.stats.cairo_steps += r.steps;
         self.stats.mod_ops += r.mod_ops;
@@ -560,13 +568,6 @@ impl Engine<'_> {
             _ => Block::new(false, true, head),
         };
         if self.bench {
-            let profile = if self.profile > 0 {
-                let mut p = self.chain.profile(idx, &call.calldata)?;
-                p.truncate(self.profile);
-                p
-            } else {
-                Vec::new()
-            };
             self.stats.costs.push(CallCost {
                 profile,
                 label: label.clone(),

@@ -53,6 +53,7 @@ fn registry_call(sel: felt252, args: Span<felt252>) -> Span<felt252> {
 }
 
 fn deploy(ref ctx: Ctx, v: u256, p: u256, n: u256, salt: Option<u256>) -> u256 {
+    ctx::forget_caller(ref ctx);
     ctx::require_not_static(ref ctx);
     let name = ctx.f.child;
     assert(name != 0, 'hd: create of unknown object');

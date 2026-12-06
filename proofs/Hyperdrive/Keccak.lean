@@ -270,9 +270,11 @@ theorem digest_eq (R : Nat → Nat) (hR : ∀ x, R x < 256 ^ 16)
   · rw [split_high _ _ _ (hR _) (by omega), hRd _ _ (by omega), split_low _ _ _ (by omega)]
     congr 1; omega
 
-/-! The per-frame digest cache (`Ctx.kc`). `keccak256` looks up the key
-`keccak_key` (Poseidon of the input's length and chunks, the function H
-below) and on a miss computes the digest (K) and records it. The cache is
+/-! The per-frame digest cache (rt::memory `cache_get`/`cache_put`, kept in
+the memory dictionary at keys no memory chunk uses). `keccak256` looks up
+the key `keccak_key` mod 2^200 (Poseidon of the input's length and chunks,
+truncated: the function H below) and on a miss computes the digest (K)
+and records it. The cache is
 sound when every entry was recorded for some input with that key. Given H
 injective on inputs (Poseidon collision resistance, A-STORAGE-HASH), a
 lookup returns exactly the digest of the current input, and the cache

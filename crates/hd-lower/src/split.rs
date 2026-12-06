@@ -234,6 +234,136 @@ pub fn cases(runtime: &Object) -> Option<(Vec<(U256, usize)>, usize)> {
     Some((out, total))
 }
 
+/// The dispatcher for packing by shared code: each case's own weight and
+/// the user functions it reaches, every function's weight, the weight of
+/// the code outside the cases (top level and what it reaches, which every
+/// class carries) and the functions in it. None without a single selector
+/// switch.
+pub struct Shared {
+    pub cases: Vec<(U256, usize, BTreeSet<String>)>,
+    pub fn_weight: HashMap<String, usize>,
+    pub base: usize,
+    pub base_fns: BTreeSet<String>,
+}
+
+impl Shared {
+    /// Weight of a class holding `sel`'s cases: the base, the cases' own
+    /// code and the union of the functions they reach beyond the base's.
+    pub fn load(&self, sel: &[U256]) -> usize {
+        let mut fns = BTreeSet::new();
+        let mut w = self.base;
+        for (s, own, f) in &self.cases {
+            if sel.contains(s) {
+                w += own;
+                fns.extend(f.iter().filter(|n| !self.base_fns.contains(*n)).cloned());
+            }
+        }
+        w + fns.iter().map(|n| self.fn_weight.get(n).copied().unwrap_or(0)).sum::<usize>()
+    }
+
+    /// Weight of the whole runtime object, every function counted once.
+    pub fn total(&self) -> usize {
+        let all: Vec<U256> = self.cases.iter().map(|c| c.0).collect();
+        self.load(&all)
+    }
+}
+
+fn reach(calls: BTreeSet<String>, fns: &HashMap<String, FunctionDef>) -> BTreeSet<String> {
+    let mut done = BTreeSet::new();
+    let mut todo: Vec<String> = calls.into_iter().collect();
+    while let Some(n) = todo.pop() {
+        if let Some(f) = fns.get(&n) {
+            if done.insert(n.clone()) {
+                let mut c = BTreeSet::new();
+                weight_block(&f.body, &mut c);
+                todo.extend(c);
+            }
+        }
+    }
+    done
+}
+
+pub fn shared(runtime: &Object) -> Option<Shared> {
+    if count_dispatch(&runtime.code) != 1 {
+        return None;
+    }
+    let mut fns = HashMap::new();
+    functions(&runtime.code, &mut fns);
+    let fn_weight = fns.iter().map(|(n, f)| (n.clone(), weight_block(&f.body, &mut BTreeSet::new()))).collect();
+    let mut cases = Vec::new();
+    let mut code = runtime.code.clone();
+    blocks_mut(&mut code, &mut |s| {
+        if let Stmt::Switch { expr, cases: cs, .. } = s
+            && is_dispatch(expr)
+        {
+            for c in cs.iter_mut() {
+                let mut calls = BTreeSet::new();
+                let own = weight_block(&c.body, &mut calls);
+                cases.push((c.value.value, own, reach(calls, &fns)));
+                // What is left is the code outside the cases.
+                c.body = Block { stmts: Vec::new(), loc: c.body.loc };
+            }
+        }
+    });
+    let mut calls = BTreeSet::new();
+    let top = weight_block(&code, &mut calls);
+    let base_fns = reach(calls, &fns);
+    let base = top + base_fns.iter().map(|n| fn_weight_of(&fns, n)).sum::<usize>();
+    Some(Shared { cases, fn_weight, base, base_fns })
+}
+
+fn fn_weight_of(fns: &HashMap<String, FunctionDef>, n: &str) -> usize {
+    fns.get(n).map(|f| weight_block(&f.body, &mut BTreeSet::new())).unwrap_or(0)
+}
+
+/// `assign` with loads that count shared functions once per class
+/// (`Shared::load`): the main class keeps the preferred cases, then those
+/// adding least; the rest go to the part where they add least (most shared
+/// code), heaviest first, or to a new part. `main_extra` is charged to the
+/// main class only (the typed ABI entry points).
+pub fn assign_shared(sh: &Shared, main_extra: usize, capacity: usize, prefer: &[U256]) -> Option<Vec<Vec<U256>>> {
+    let alone = |s: U256| sh.load(&[s]);
+    let mut order: Vec<U256> = sh.cases.iter().map(|c| c.0).collect();
+    order.sort_by_key(|s| (!prefer.contains(s), alone(*s), *s));
+    let mut main: Vec<U256> = Vec::new();
+    let mut rest = Vec::new();
+    for s in order {
+        let mut with = main.clone();
+        with.push(s);
+        if sh.load(&with) + main_extra <= capacity {
+            main = with;
+        } else {
+            rest.push(s);
+        }
+    }
+    rest.sort_by_key(|s| (std::cmp::Reverse(alone(*s)), *s));
+    let mut parts: Vec<Vec<U256>> = Vec::new();
+    for s in rest {
+        if alone(s) > capacity {
+            return None;
+        }
+        let best = parts
+            .iter()
+            .enumerate()
+            .filter_map(|(i, p)| {
+                let mut with = p.clone();
+                with.push(s);
+                let l = sh.load(&with);
+                (l <= capacity).then(|| (l - sh.load(p), i))
+            })
+            .min();
+        match best {
+            Some((_, i)) => parts[i].push(s),
+            None => parts.push(vec![s]),
+        }
+    }
+    for p in &mut parts {
+        p.sort();
+    }
+    parts.sort();
+    Some(parts)
+}
+
 fn invalid(loc: hd_yul::Loc) -> Block {
     Block { stmts: vec![Stmt::Expr(Expr::Call { name: Ident { name: "invalid".into(), loc }, args: vec![], loc })], loc }
 }

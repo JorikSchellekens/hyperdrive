@@ -58,6 +58,12 @@ use hd_yul::{Block, Expr, FunctionDef, Loc, Object, Stmt};
 
 /// The builtin the pass introduces (lowered to `rt::ctx::slot_hash`).
 pub const SLOT_HASH: &str = "hd.slot_hash";
+/// `hd.slot_hash(p, 64)` with memory[p..p+64] known to be the words a, b
+/// (crate::memfwd, M6): `hd.slot_hash_words(a, b)`, lowered to
+/// `rt::ctx::slot_hash_words`.
+pub const SLOT_HASH_WORDS: &str = "hd.slot_hash_words";
+/// `hd.slot_hash(p, 32)` with memory[p..p+32] known to be the word a.
+pub const SLOT_HASH_WORD: &str = "hd.slot_hash_word";
 
 /// How a contract computes the storage slots of mappings and arrays.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

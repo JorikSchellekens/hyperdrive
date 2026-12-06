@@ -23,6 +23,7 @@ use super::memory::{self, off32};
 #[inline(never)]
 pub fn call(ref ctx: Ctx, g: u256, a: u256, v: u256, i: u256, isz: u256, o: u256, osz: u256) -> u256 {
     let _ = g;
+    ctx::forget_caller(ref ctx);
     if v != 0 {
         // Value in a static frame is an exceptional halt of this frame.
         ctx::require_not_static(ref ctx);
@@ -41,6 +42,7 @@ pub fn call(ref ctx: Ctx, g: u256, a: u256, v: u256, i: u256, isz: u256, o: u256
 #[inline(never)]
 pub fn staticcall(ref ctx: Ctx, g: u256, a: u256, i: u256, isz: u256, o: u256, osz: u256) -> u256 {
     let _ = g;
+    ctx::forget_caller(ref ctx);
     invoke(ref ctx, a, 0, i, isz, o, osz, true)
 }
 
@@ -162,6 +164,7 @@ const NS_DELEGATE: felt252 = 'hd.delegate';
 #[inline(never)]
 pub fn delegatecall(ref ctx: Ctx, g: u256, a: u256, i: u256, isz: u256, o: u256, osz: u256) -> u256 {
     let _ = g;
+    ctx::forget_caller(ref ctx);
     expand(ref ctx, i, isz, o, osz);
     let input = ctx::read(ref ctx, i, isz);
     let target = a & 0xffffffffffffffffffffffffffffffffffffffff;

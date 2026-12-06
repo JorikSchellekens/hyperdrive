@@ -6,7 +6,9 @@
 //! whose name contains `filter`, printing the steps each takes (the call
 //! overhead included), its builtin instances and their L2 gas at Starknet
 //! v0.14.5 prices (see crates/hyperdrive/src/cost.rs). Write each bench to
-//! consume its results (e.g. return them) so they are not optimised away.
+//! consume its results (e.g. return or assert on them) so they are not
+//! optimised away, and mark it `#[test]` if nothing else reaches it (the
+//! program keeps only what tests and contracts reach).
 //! `PROFILE=N` also lists each bench's N most expensive functions by steps.
 use cairo_lang_runner::{ProfilingInfoCollectionConfig, SierraCasmRunner, StarknetState};
 

@@ -81,6 +81,9 @@ Toolchain is self-contained: `hyperdrive` embeds the Cairo compiler
   length and chunks (KeccakProof.cache_eq; A-STORAGE-HASH covers the key).
   Solidity hashes a mapping key again for each access (an ERC20 transfer
   runs 5 keccaks on 3 inputs), and each Keccak syscall costs ~175k L2 gas.
+  The cache shares the memory dictionary (key k mod 2^200 owns dictionary
+  keys 2^32 + 4(k mod 2^200) + {0, 1, 2}, above every memory chunk key),
+  so `Ctx` is three felts and a frame squashes one dictionary.
 
 ### Halts: values for success, panics for failure
 
@@ -101,7 +104,7 @@ unchanged. Measured on examples/Token.sol: 92,626 -> 87,739 CASM felts.
 ### Passes before the lowering
 
 Yul -> Yul passes (hd-lower `passes.rs`) run on each object before it is
-lowered; `HD_NO_OPT=fold,memfwd` (or `all`) switches them off to measure
+lowered; `HD_NO_OPT=fold,memfwd,scratch` (or `all`) switches them off to measure
 them. Each is separate from the lowering and justified on its own:
 
 - Constant folding (`fold.rs`): a pure builtin applied to literals becomes
@@ -131,6 +134,61 @@ Runtime (`rt::bytes::join`, `window`, `chunk_at`): joining two parts of
 `*` and `+` with overflow checks: `MemoryProof.chunkAt_lt` shows the
 window is below 2^128, so the felt result never wraps and the final
 `try_into` never fails.
+
+- Slot hashes of known words (`memfwd.rs`, M6 and M7): after the slot
+  hashing pass, `hd.slot_hash(p, 64)` with facts for p and p + 32 becomes
+  `hd.slot_hash_words(a, b)` (likewise `hd.slot_hash(p, 32)` ->
+  `hd.slot_hash_word(a)`): memory[p..p+64] is then the big-endian bytes
+  of a and b, whose 16-byte chunks are a.high, a.low, b.high, b.low, so
+  `rt::ctx::slot_hash_words` computes slot_hash's spec value without
+  reading memory (the `diff` runner checks every slot hash against the
+  spec). So that the stored word has a name a fact can hold, `mstore(o, e)`
+  with o in {0, 32} and e a call becomes `let t := e  mstore(o, t)` (Yul
+  evaluates e before the literal o, so the order of effects is the same).
+  Function write summaries leave out blocks that surely halt (a halt at
+  their top level and no `break`/`continue`/`leave` inside), whose writes
+  no continuation can see.
+- Dead scratch stores (`scratch.rs`): a backward liveness analysis of the
+  64 scratch bytes (gen/kill per byte; reads of every memory-reading
+  builtin, non-literal ranges and unknown builtins read all; halts end the
+  frame; function summaries gen | (live & thru), exact for gen/kill,
+  least fixed points over the call graph; loops to a fixed point) removes
+  `mstore(p, v)` at a literal p <= 32 whose bytes are all dead (keeping
+  `pop(v)` when v is a call). A dead store changes no later memory read;
+  its only other effect, expansion, is void because the pass requires the
+  object to start with `mstore(64, ..)`, after which msize >= 96.
+  Measured on Token transfer: slot hashing of known words and dead
+  scratch stores together, 4,035 -> 3,592 steps.
+
+Runtime, same values computed more cheaply: Poseidon of 2, 3 and 5 felts
+unrolled into Hades permutations (`rt::env::poseidon2/3/5`, the sponge of
+`poseidon_hash_span` without the array and per-pair gas withdrawal; checked
+equal in a runtime bench), used for storage addresses and slot hashes of
+aligned 32/64-byte inputs; `memory::read` of one aligned word reads its two
+chunks directly (MemoryProof `read_fast`); `caller()` reads the execution
+info once (it held two syscalls) and the frame remembers its caller's alias
+until its next call or create, the only points where other code can run
+and change the registry's answer, so repeated `msg.sender` costs one
+registry call and returns what a fresh lookup would (the runtime's own
+calls in between, to the registry, the value token's `balance_of` and the
+precompile classes, never call back into a contract).
+
+Code size, same functions called differently: Cairo inlines small runtime
+functions at every call site and specializes non-inlined ones on constant
+arguments (one copy per constant). `slot_hash*`, `caller`,
+`word::shl/shr/slt`, `memory::read/copy_from_bytes` and
+`codecopy/returndatacopy` are `#[inline(never)]` (one copy each; `shr`
+has a branch for solc's selector shift by 224), and
+the lowering calls `mload_at`/`mstore_at` (never inlined, the same function)
+when the offset is not a literal, keeping the inlined `mload`/`mstore`
+where a constant offset folds to two dictionary accesses. The choice
+depends only on the syntax of the argument, so the lowering stays 1:1.
+The keccak digest cache moved into the memory dictionary (keys above every
+memory chunk key; KeccakProof's cache model keyed by the key mod 2^200).
+`bytes::load_word` stays specialized: its per-offset copies are faster
+for calldata decoding (measured: a never-inlined copy cost Token transfer
+84 steps). Unsplit HyperNFT with the typed ABI (003abfb): 89,557 CASM
+felts (measured on 003abfb) -> see M10 status.
 
 Range analysis proper (felt252 variables for provably small values) was
 not built: on Token transfer the u256 word operations are a small part of
@@ -230,6 +288,12 @@ fit in one class. Three measures, each separate from the lowering:
   Common token functions and `[split] main = ["sig(...)"]` stay in the main
   class. The plan is `out/<Contract>/split.json`; `run`, `test` and `bench`
   reuse it. Cost: one LibraryCall per call to a part (measure with `bench`).
+  Packing counts shared code once per class (`split::shared`,
+  `assign_shared`): a class's estimated size is the code outside the
+  dispatcher, its cases' own code and the union of the user functions they
+  reach, and each case goes to the part where it adds least. Summing each
+  case's whole closure instead counted the helpers cases share once per
+  case: Governor (ozwide Gov.sol) went from 9 classes to 5.
 
 ## 4. Environment model
 
@@ -739,6 +803,16 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       felts (fits without splitting). Not done: felt252 range
       specialization proper, and solc's scratch words as locals (forwarding
       removes the reads but keeps the writes).
+      Status 2026-12-06 (later): slot hashes of known words, dead scratch
+      stores, unrolled Poseidon, a per-frame caller cache, the keccak cache
+      in the memory dictionary, shared-closure split packing and fewer
+      inlined runtime copies (§3). Measured with `hyperdrive bench`
+      (target scenario: examples/Token.scenario calls), L2 gas: Token
+      transfer 1,551k -> 1,198k (7,046 -> 3,792 steps), approve 1,139k ->
+      734k, transferFrom 2,161k -> 1,373k, balanceOf 418k -> 323k. Unsplit
+      CASM felts with the typed ABI: Token 69,336, HyperToken 74,120,
+      HyperNFT 81,411 (one class; 89,557 before). Governor (OZ Gov.sol)
+      builds in 4 classes (9 before).
       (e) precompile L2 gas. Done 2026-12-06 (try: `hyperdrive bench
       examples/Bls.scenario examples/Pairing.scenario`): bls12-381 with
       Scott's endomorphism subgroup checks, GLS (G2) and 4-bit windows

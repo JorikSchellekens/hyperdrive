@@ -1,7 +1,7 @@
 //! Builtins that read or change the Starknet environment.
 //! Each maps one EVM concept onto Starknet; see `hyperdrive explain`.
 
-use core::poseidon::poseidon_hash_span;
+use core::poseidon::{hades_permutation, poseidon_hash_span};
 use starknet::storage_access::{
     StorageBaseAddress, storage_address_from_base, storage_address_from_base_and_offset,
     storage_base_address_from_felt252,
@@ -18,11 +18,45 @@ use super::ctx::{self, Ctx};
 /// hyperdrive's. The slot owns offsets 0 and 1 of the base.
 fn slot_base(ns: felt252, slot: u256) -> StorageBaseAddress {
     let h = if ns == 0 {
-        poseidon_hash_span(array![slot.high.into(), slot.low.into()].span())
+        poseidon2(slot.high.into(), slot.low.into())
     } else {
-        poseidon_hash_span(array![ns, slot.high.into(), slot.low.into()].span())
+        poseidon3(ns, slot.high.into(), slot.low.into())
     };
     storage_base_address_from_felt252(h)
+}
+
+// ---- fixed-length Poseidon ------------------------------------------------
+//
+// `poseidon_hash_span` of 2, 3 and 5 felts, unrolled: the same sponge
+// (absorb pairs into s0, s1 with a Hades permutation; finalize by adding 1
+// to s0 after an even count, to s1 after an odd one, then permute), without
+// building an array or withdrawing gas per pair. Equal results for equal
+// inputs by construction; checked against poseidon_hash_span in
+// crates/hd-cairo/tests.
+
+/// poseidon_hash_span([a, b])
+#[inline]
+pub fn poseidon2(a: felt252, b: felt252) -> felt252 {
+    let (s0, s1, s2) = hades_permutation(a, b, 0);
+    let (r, _, _) = hades_permutation(s0 + 1, s1, s2);
+    r
+}
+
+/// poseidon_hash_span([a, b, c])
+#[inline]
+pub fn poseidon3(a: felt252, b: felt252, c: felt252) -> felt252 {
+    let (s0, s1, s2) = hades_permutation(a, b, 0);
+    let (r, _, _) = hades_permutation(s0 + c, s1 + 1, s2);
+    r
+}
+
+/// poseidon_hash_span([a, b, c, d, e])
+#[inline]
+pub fn poseidon5(a: felt252, b: felt252, c: felt252, d: felt252, e: felt252) -> felt252 {
+    let (s0, s1, s2) = hades_permutation(a, b, 0);
+    let (s0, s1, s2) = hades_permutation(s0 + c, s1 + d, s2);
+    let (r, _, _) = hades_permutation(s0 + e, s1 + 1, s2);
+    r
 }
 
 /// 2^128 as a felt.
@@ -167,10 +201,32 @@ pub fn own_immutable(name: felt252) -> u256 {
 // ---- call context (HD0101, HD0102, HD0103, HD0110) ----------------------
 
 /// caller(): the caller's 160-bit alias.
+///
+/// A frame's caller is fixed, and the registry's answer for it can only
+/// change when other code runs: the frame remembers the alias it looked up
+/// until its next call or create (ctx::forget_caller), so repeated
+/// `msg.sender` costs one registry call, and every lookup returns what a
+/// fresh one would. (Code the runtime itself calls in between, the registry,
+/// the value token's balance_of and the precompile classes, never calls
+/// back into a contract.)
 #[inline(never)]
-pub fn caller() -> u256 {
+pub fn caller(ref ctx: Ctx) -> u256 {
+    let c = ctx.f.caller;
+    if c != ctx::NO_CALLER {
+        return c;
+    }
+    let a = caller_lookup();
+    ctx::set_caller(ref ctx, a);
+    a
+}
+
+#[inline(never)]
+fn caller_lookup() -> u256 {
+    // One execution-info syscall for both addresses alias_of compares.
+    let info = get_execution_info();
     // Through the Universal Deployer, the deploying account (rt::alias::deployer).
-    super::alias::alias_of(super::alias::deployer(get_execution_info().caller_address.into()))
+    let from = super::alias::deployer(info.caller_address.into());
+    super::alias::alias_of_at(from, info.contract_address.into())
 }
 
 /// address(): this contract's 160-bit alias (its EVM CREATE address).
@@ -182,7 +238,8 @@ pub fn address() -> u256 {
 /// origin(): the alias of the transaction's account contract.
 #[inline(never)]
 pub fn origin() -> u256 {
-    super::alias::alias_of(get_execution_info().tx_info.account_contract_address.into())
+    let info = get_execution_info();
+    super::alias::alias_of_at(info.tx_info.account_contract_address.into(), info.contract_address.into())
 }
 
 /// balance(a) / selfbalance(): 0. Native value is not routed yet (HD0111),

@@ -8,6 +8,7 @@ pub mod lower;
 pub mod memfwd;
 pub mod passes;
 pub mod runtime;
+pub mod scratch;
 pub mod slots;
 pub mod split;
 pub mod typed;
