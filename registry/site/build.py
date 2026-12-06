@@ -18,6 +18,7 @@ import json
 import re
 import shutil
 import sys
+import tomllib
 from datetime import datetime
 from pathlib import Path
 
@@ -138,6 +139,31 @@ def load_diagnostics():
     return codes
 
 
+def load_logos():
+    """registry/logos.toml: per slug, the logo id and its source (see tools/fetch_logos.py)."""
+    path = REPO / "registry" / "logos.toml"
+    if not path.exists():
+        return {}, {}, {}
+    conf = tomllib.loads(path.read_text())
+    logos = {}
+    for lid, meta in (conf.get("logo") or {}).items():
+        files = [HERE / "static" / "logos" / f"{lid}-{size}.webp" for size in (96, 192)]
+        if all(f.exists() for f in files):
+            v = hashlib.sha256(b"".join(f.read_bytes() for f in files)).hexdigest()[:8]
+            logos[lid] = dict(meta, id=lid, v=v)
+    slugs = {s: logos[lid] for s, lid in (conf.get("contracts") or {}).items() if lid in logos}
+    return logos, slugs, conf.get("projects") or {}
+
+
+def monogram(label):
+    m = re.search(r"[A-Za-z0-9]", label or "")
+    return m.group(0).upper() if m else "?"
+
+
+TRADEMARK = ("Names and logos are trademarks of their owners and are shown only to identify the original "
+             "Ethereum contract.")
+
+
 def load(data):
     index = json.loads((data / "index.json").read_text())
     contracts = {}
@@ -159,10 +185,27 @@ class Site:
         self.index, self.contracts, self.diags = index, contracts, diags
         self.out, self.base, self.sample, self.dev_signer = out, base_url.rstrip("/"), sample, dev_signer
         self.pages = []
+        self.logos, self.slug_logo, self.projects = load_logos()
         css = (HERE / "static" / "style.css").read_bytes()
         js = (HERE / "static" / "site.js").read_bytes()
         xjs = b"".join(p.read_bytes() for p in sorted((HERE / "static" / "x").glob("*.js")))
         self.v = hashlib.sha256(css + js + xjs).hexdigest()[:10]
+
+    def logo_src(self, slug, size=96):
+        lg = self.slug_logo.get(slug)
+        return f'/logos/{lg["id"]}-{size}.webp?v={lg["v"]}' if lg else None
+
+    def logo(self, slug, label, cls=""):
+        """The project's logo on a neutral tile, or a monogram when there is none."""
+        src = self.logo_src(slug, 192 if cls == "lg" else 96)
+        if src:
+            return (f'<span class="logo {cls}"><img src="{src}" alt="" width="96" height="96" '
+                    f'loading="lazy" decoding="async"></span>')
+        return f'<span class="logo mono {cls}" aria-hidden="true">{e(monogram(label))}</span>'
+
+    def project(self, slug, protocol):
+        """Who the trademark disclaimer names: the logo's owner, else the protocol."""
+        return self.projects.get(slug) or (self.slug_logo.get(slug) or {}).get("project") or protocol or "the original project"
 
     def network(self, key):
         """A network for the browser: index.json `networks[key]` over the defaults."""
@@ -251,7 +294,8 @@ class Site:
 {body}
 </main>
 <footer class="site"><div class="wrap">
-<div>Same code as on Ethereum, every difference listed.<br>Data generated {e(gen)} by {ver_html}. No cookies, no tracking.</div>
+<div>Same code as on Ethereum, every difference listed.<br>Data generated {e(gen)} by {ver_html}. No cookies, no tracking.
+<p class="tm">hyperdrive is not affiliated with or endorsed by the projects whose contracts are listed here. Names and logos are trademarks of their owners and are shown only to identify the original Ethereum contracts. <a href="/how-it-works/#trademarks">Logo sources</a>.</p></div>
 <nav aria-label="Footer"><a href="/contracts/">Contracts</a><a href="/how-it-works/">How it works</a><a href="/developers/">Developers</a><a href="{GITHUB}">GitHub</a><a href="{DOCS}/guide.md">Guide</a></nav>
 </div></footer>
 </body>
@@ -286,7 +330,8 @@ class Site:
                                (s.get("ethereum") or {}).get("address") or "", sn.get("address") or "", sn.get("alias") or ""]).lower()
             trs.append(
                 f'<tr data-search="{e(search)}" data-kind="{e(s.get("kind", ""))}" data-status="{e(s.get("status", ""))}">'
-                f'<td class="cname"><a href="/contracts/{e(s["slug"])}/">{e(s["name"])}</a><span class="proto">{e(s.get("protocol", ""))}</span></td>'
+                f'<td class="cname"><div class="cn">{self.logo(s["slug"], s.get("protocol") or s.get("name"))}<div>'
+                f'<a href="/contracts/{e(s["slug"])}/">{e(s["name"])}</a><span class="proto">{e(s.get("protocol", ""))}</span></div></div></td>'
                 f'<td data-label="Kind" class="inl"><span class="kind">{e(s.get("kind", ""))}</span></td>'
                 f'<td data-label="Status" class="inl">{badge(s.get("status", ""))}</td>'
                 f'<td data-label="Ethereum">{addr((s.get("ethereum") or {}).get("address"), "Ethereum address")}</td>'
@@ -437,8 +482,9 @@ class Site:
         header = f"""
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/contracts/">Contracts</a> / {e(d.get("protocol") or "")}</nav>
 <p class="kicker">{e(d.get("protocol") or "")}</p>
-<div class="chead"><h1>{e(d.get("name") or slug)}</h1>{badge(status)}<span class="kind">{e(d.get("kind") or "")}</span></div>
+<div class="chead">{self.logo(slug, d.get("protocol") or d.get("name"), "lg")}<h1>{e(d.get("name") or slug)}</h1>{badge(status)}<span class="kind">{e(d.get("kind") or "")}</span></div>
 {f'<p class="cdesc">{inline(cap(d["description"]))}</p>' if d.get("description") else ""}
+<p class="tm">hyperdrive is not affiliated with or endorsed by {e(self.project(slug, d.get("protocol")))}. {TRADEMARK}</p>
 {fail}
 <div class="chains">
 <div class="chain"><div class="label">{ICON["eth"]}{e(eth_name)}</div>{full_addr(eth.get("address"), "Ethereum address")}<div class="links">{" ".join(eth_links)}</div>{proxy}</div>
@@ -466,9 +512,50 @@ class Site:
             body_main = report
         body = f"""<div class="wrap">{header}
 {body_main}
+{self.siblings(slug, d)}
 </div>"""
         desc = f'{d.get("protocol") or ""} {d.get("name") or slug} on Starknet: status {status}. ' + (d.get("description") or "")
         self.page(f"/contracts/{slug}/", f'{d.get("name") or slug} ({d.get("protocol") or ""})', desc.strip(), body, "/contracts/", scripts)
+
+    def siblings(self, slug, d):
+        """Other contracts of the same project (logo owner, else protocol)."""
+        me = self.project(slug, d.get("protocol"))
+        rows = [s for s in self.index["contracts"]
+                if s["slug"] != slug and self.project(s["slug"], s.get("protocol")) == me]
+        if not rows:
+            return ""
+        chips = "".join(
+            f'<a class="sib" href="/contracts/{e(s["slug"])}/">{self.logo(s["slug"], s.get("protocol") or s.get("name"))}'
+            f'<span>{e(s["name"])}</span>{badge(s.get("status", ""))}</a>' for s in rows)
+        return f'<section class="siblings" aria-labelledby="sib-h"><h2 id="sib-h">More from {e(me)}</h2><div class="sibs">{chips}</div></section>'
+
+    def trademarks(self):
+        """How it works: which logos are shown, whose they are and where they came from."""
+        by = {}
+        for s in self.index["contracts"]:
+            lg = self.slug_logo.get(s["slug"])
+            if lg:
+                by.setdefault(lg["id"], []).append(s)
+        rows = []
+        for lid, ss in sorted(by.items(), key=lambda kv: ((self.logos[kv[0]].get("project") or "").lower(), kv[0])):
+            lg = self.logos[lid]
+            src = lg.get("source") or ""
+            host = re.sub(r"^https?://([^/]+).*$", r"\1", src)
+            used = ", ".join(f'<a href="/contracts/{e(s["slug"])}/">{e(s["name"])}</a>' for s in ss)
+            rows.append(f'<tr><td data-label="Logo">{self.logo(ss[0]["slug"], lg.get("project"))}</td>'
+                        f'<td data-label="Owner">{e(lg.get("project") or "")}</td><td data-label="Shown for">{used}</td>'
+                        f'<td data-label="Source"><a href="{e(src)}">{e(host)}</a><small class="faint">{e(lg.get("attribution") or "")}, '
+                        f'retrieved {e(lg.get("retrieved") or "")}</small></td></tr>')
+        none = [s for s in self.index["contracts"] if not self.slug_logo.get(s["slug"])]
+        mono = (f'<p class="muted" style="margin-top:12px;font-size:14px">No logo is shown for {", ".join(e(s["name"]) for s in none)}: '
+                'they get a letter instead.</p>') if none else ""
+        table = (f'<div class="table rtable tmtable"><table><thead><tr><th scope="col">Logo</th><th scope="col">Owner</th>'
+                 f'<th scope="col">Shown for</th><th scope="col">Source</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>') if rows else ""
+        return f"""<section class="block" id="trademarks">
+<h2>Trademarks</h2>
+<p class="muted" style="margin-top:8px;max-width:680px">hyperdrive is not affiliated with or endorsed by any project listed in this registry. Project names and logos are trademarks of their owners. They are shown only to identify the original Ethereum contract that each Starknet build comes from. The images are copied from public icon sets, resized and served from this site; <code>registry/logos.toml</code> records each source. To have a logo removed or changed, <a href="{GITHUB}/issues">open an issue</a>.</p>
+{table}{mono}
+</section>"""
 
     def explorer(self, slug, d, sn, net_id, report):
         """Tabs of a deployed contract: Overview (live state and the report), Read, Write, Events."""
@@ -749,6 +836,7 @@ class Site:
 <a class="btn" href="{DOCS}/diagnostics.md">On GitHub</a></div>
 {diag}
 </section>
+{self.trademarks()}
 </div>"""
         self.page("/how-it-works/", "How it works",
                   "What is proved in Lean, tested against revm, assumed and trusted when hyperdrive compiles an Ethereum contract to Starknet.",
@@ -805,6 +893,10 @@ class Site:
         # The explorer bundle (registry/site/js, `npm run bundle`). The dev
         # signer only with --dev-signer: it must never reach production.
         shutil.copytree(HERE / "static" / "x", self.out / "x")
+        (self.out / "logos").mkdir()
+        for lg in self.logos.values():
+            for size in (96, 192):
+                shutil.copy2(HERE / "static" / "logos" / f'{lg["id"]}-{size}.webp', self.out / "logos")
         if self.dev_signer:
             shutil.copy2(HERE / "static" / "devsigner.js", self.out / "devsigner.js")
         # The header search's index.
@@ -813,7 +905,8 @@ class Site:
             d = self.contracts.get(s["slug"]) or {}
             sn = d.get("starknet") or s.get("starknet") or {}
             rows.append({"s": s["slug"], "n": s.get("name"), "p": s.get("protocol"), "k": s.get("kind"), "st": s.get("status"),
-                         "e": (s.get("ethereum") or {}).get("address"), "sn": sn.get("address"), "a": sn.get("alias")})
+                         "e": (s.get("ethereum") or {}).get("address"), "sn": sn.get("address"), "a": sn.get("alias"),
+                         "l": self.logo_src(s["slug"])})
         (self.out / "search.json").write_text(json.dumps(rows, separators=(",", ":")))
         shutil.copy2(REPO / "assets" / "logo.svg", self.out / "favicon.svg")
         day = (self.index.get("generated_at") or "")[:10]

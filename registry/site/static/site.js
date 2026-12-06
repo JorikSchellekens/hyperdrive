@@ -78,8 +78,11 @@
     if (!q.trim()) { gres.hidden = true; gq.setAttribute("aria-expanded", "false"); return; }
     var hx = hexNorm(q.trim());
     gres.innerHTML = list.length ? list.map(function (m, i) {
+      var mono = ((m.r.p || m.r.n || "").match(/[A-Za-z0-9]/) || ["?"])[0].toUpperCase();
+      var logo = m.r.l ? '<span class="logo"><img src="' + esc(m.r.l) + '" alt="" width="96" height="96" decoding="async"></span>'
+        : '<span class="logo mono" aria-hidden="true">' + esc(mono) + "</span>";
       return '<a role="option" id="gr' + i + '" href="/contracts/' + esc(m.r.s) + '/"' + (i === 0 ? ' aria-selected="true"' : "") + ">" +
-        "<b>" + esc(m.r.n) + "</b><span class=\"badge " + esc(m.r.st) + "\">" + esc(m.r.st) + "</span><small>" + esc(m.why) + "</small></a>";
+        logo + "<b>" + esc(m.r.n) + "</b><span class=\"badge " + esc(m.r.st) + "\">" + esc(m.r.st) + "</span><small>" + esc(m.why) + "</small></a>";
     }).join("") : "<p>" + (hx !== null && hx.length >= 38 ? "No contract in the registry has this address." : "No contracts match.") + "</p>";
     gres.hidden = false;
     gq.setAttribute("aria-expanded", "true");

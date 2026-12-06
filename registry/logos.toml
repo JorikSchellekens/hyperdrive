@@ -1,0 +1,327 @@
+# Project logos shown on the registry site, to identify the original
+# Ethereum contracts. hyperdrive is not affiliated with or endorsed by any
+# of these projects; names and logos are trademarks of their owners.
+#
+# `uv run registry/site/tools/fetch_logos.py` downloads each [logo.<id>]
+# source, checks its sha256, strips metadata and writes
+# registry/site/static/logos/<id>-96.webp and <id>-192.webp (served at
+# /logos/). `--update` records new hashes after a source changes (look at
+# the result before committing it).
+#
+# [logo.<id>]: project (who owns the mark, shown in the disclaimer),
+# source (the image URL), retrieved (date), attribution (one line), sha256
+# (of the downloaded bytes).
+# [projects]: slug -> who the disclaimer names when no logo owner applies.
+# [contracts]: catalog slug -> logo id. A slug that is absent, or maps to
+# "", gets a monogram.
+
+[contracts]
+uniswap-v4-pool-manager = "uniswap"
+uniswap-v4-position-manager = "uniswap"
+uniswap-universal-router-v2 = "uniswap"
+uniswap-universal-router-v1-2 = "uniswap"
+uniswap-permit2 = "uniswap"
+uniswapx-v2-dutch-reactor = "uniswap"
+balancer-v3-vault = "balancer"
+1inch-aggregation-router-v6 = "1inch"
+pendle-router-v4 = "pendle"
+aave-v3-pool = "aave"
+aave-gho = "gho"
+compound-iii-comet-usdc = "compound"
+compound-governor = "compound"
+morpho-blue = "morpho"
+metamorpho-steakhouse-usdc = "morpho"
+sky-usds = "usds"
+sky-susds = "sky"
+sky-token = "sky-token"
+savings-dai = "sdai"
+ethena-usde = "usde"
+ethena-susde = "susde"
+ena = "ena"
+paypal-pyusd = "pyusd"
+eigenlayer-strategy-manager = "eigen"
+eigenlayer-delegation-manager = "eigen"
+eigen = "eigen"
+etherfi-weeth = "weeth"
+etherfi-liquidity-pool = "etherfi"
+ethfi = "ethfi"
+lido-withdrawal-queue = "lido"
+layerzero-endpoint-v2 = "layerzero"
+seaport-1-6 = "opensea"
+ens-eth-registrar-controller = "ens"
+pepe = "pepe"
+ondo = "ondo"
+wld = "wld"
+pudgy-penguins = "pudgy-penguins"
+azuki = "azuki"
+otherdeed = "otherdeed"
+odos-router-v2 = "odos"
+chainlink-ccip-router = "chainlink"
+chainlink-eth-usd-aggregator = "chainlink"
+stargate-pool-usdc = "stargate"
+across-spoke-pool = "across"
+safe-4337-module = "safe"
+frax-sfrxeth = "frax"
+erc4337-entrypoint-v0-7 = ""
+erc4337-entrypoint-v0-6 = ""
+multicall3 = ""
+createx = ""
+
+[logo.uniswap]
+project = "Uniswap Labs"
+source = "https://icons.llamao.fi/icons/protocols/uniswap?w=192"
+retrieved = "2026-12-06"
+attribution = "Uniswap logo; image from DefiLlama protocol icons"
+sha256 = "5026c77671bcd7bfbefb61e102de0a996e92d0e9229715393f316df049c265f4"
+
+[logo.balancer]
+project = "Balancer"
+source = "https://icons.llamao.fi/icons/protocols/balancer?w=192"
+retrieved = "2026-12-06"
+attribution = "Balancer logo; image from DefiLlama protocol icons"
+sha256 = "e364ce866efb5db98d40afed2a456e20d7faafd1d637ee384ed133f11e532f0b"
+
+[logo."1inch"]
+project = "1inch"
+source = "https://icons.llamao.fi/icons/protocols/1inch-network?w=192"
+retrieved = "2026-12-06"
+attribution = "1inch logo; image from DefiLlama protocol icons"
+sha256 = "472272534f5a2b802d21a31f35948aa92c9eaa461a45d5dd2a30e21e2193d75f"
+
+[logo.pendle]
+project = "Pendle"
+source = "https://icons.llamao.fi/icons/protocols/pendle?w=192"
+retrieved = "2026-12-06"
+attribution = "Pendle logo; image from DefiLlama protocol icons"
+sha256 = "55a0ff0e2cb1c441efcfc7042aa5978543da862449e4658dc68f5b7697c28cc4"
+
+[logo.aave]
+project = "Aave"
+source = "https://icons.llamao.fi/icons/protocols/aave?w=192"
+retrieved = "2026-12-06"
+attribution = "Aave logo; image from DefiLlama protocol icons"
+sha256 = "09d54aefc3a51a259221b8d5808b65d3d4e17465ff5cf147b8a1d5c6cfbac24c"
+
+[logo.gho]
+project = "Aave"
+source = "https://raw.githubusercontent.com/trustwallet/assets/5e0468736c822e13dcaa5e9b3461be9f3ef8bbcc/blockchains/ethereum/assets/0x40D16FC0246aD3160Ccc09B8D0D3A2cD28aE6C2f/logo.png"
+retrieved = "2026-12-06"
+attribution = "GHO token logo; image from the Trust Wallet assets repository"
+sha256 = "135aeb8bb2ad9ffcfc11b6012874a7331b52c1a7bba48d4641b2eba553b158b6"
+
+[logo.compound]
+project = "Compound"
+source = "https://icons.llamao.fi/icons/protocols/compound-finance?w=192"
+retrieved = "2026-12-06"
+attribution = "Compound logo; image from DefiLlama protocol icons"
+sha256 = "a8298f329a496af203b559a426e55d7c3eca0a23bab88ff3e0047e5d53c6c20c"
+
+[logo.morpho]
+project = "Morpho"
+source = "https://icons.llamao.fi/icons/protocols/morpho?w=192"
+retrieved = "2026-12-06"
+attribution = "Morpho logo; image from DefiLlama protocol icons"
+sha256 = "92cc852af77df795dc57756e2a3b6b23e61dbd575c7ea132a9ebb3808416d9ef"
+
+[logo.sky]
+project = "Sky"
+source = "https://icons.llamao.fi/icons/protocols/sky?w=192"
+retrieved = "2026-12-06"
+attribution = "Sky logo; image from DefiLlama protocol icons"
+sha256 = "087826a1e16e90888b28d9d1a88e4b67491b7c80cdde33573b0523f335b4f33e"
+
+[logo.usds]
+project = "Sky"
+source = "https://raw.githubusercontent.com/trustwallet/assets/5e0468736c822e13dcaa5e9b3461be9f3ef8bbcc/blockchains/ethereum/assets/0xdC035D45d973E3EC169d2276DDab16f1e407384F/logo.png"
+retrieved = "2026-12-06"
+attribution = "USDS token logo; image from the Trust Wallet assets repository"
+sha256 = "cd90086af7152e125891d080a77f7339a20f052e71fe62997fe4bc560b7711fa"
+
+[logo.sky-token]
+project = "Sky"
+source = "https://raw.githubusercontent.com/trustwallet/assets/5e0468736c822e13dcaa5e9b3461be9f3ef8bbcc/blockchains/ethereum/assets/0x56072C95FAA701256059aa122697B133aDEd9279/logo.png"
+retrieved = "2026-12-06"
+attribution = "SKY token logo; image from the Trust Wallet assets repository"
+sha256 = "0e990efa253e120fb5dd43c805f61062261166012985b138529e9a60a6d958fa"
+
+[logo.sdai]
+project = "Sky (formerly Maker)"
+source = "https://raw.githubusercontent.com/trustwallet/assets/5e0468736c822e13dcaa5e9b3461be9f3ef8bbcc/blockchains/ethereum/assets/0x83F20F44975D03b1b09e64809B757c47f942BEeA/logo.png"
+retrieved = "2026-12-06"
+attribution = "sDAI token logo; image from the Trust Wallet assets repository"
+sha256 = "8fdbbf9846d7c82795e3fb8d224171291d8d756c982ba204bf80186b01e8e32f"
+
+[logo.usde]
+project = "Ethena"
+source = "https://raw.githubusercontent.com/trustwallet/assets/5e0468736c822e13dcaa5e9b3461be9f3ef8bbcc/blockchains/ethereum/assets/0x4c9EDD5852cd905f086C759E8383e09bff1E68B3/logo.png"
+retrieved = "2026-12-06"
+attribution = "USDe token logo; image from the Trust Wallet assets repository"
+sha256 = "623946614bcf2a38bcbe3d756a68c0a25dad2e8ca621be559d5bdea604d4695b"
+
+[logo.susde]
+project = "Ethena"
+source = "https://raw.githubusercontent.com/trustwallet/assets/5e0468736c822e13dcaa5e9b3461be9f3ef8bbcc/blockchains/ethereum/assets/0x9D39A5DE30e57443BfF2A8307A4256c8797A3497/logo.png"
+retrieved = "2026-12-06"
+attribution = "sUSDe token logo; image from the Trust Wallet assets repository"
+sha256 = "ff8af82254c867d5dcdcb0d0ce0676da583f1bb91c41acc9eeefc97c8ce42e0b"
+
+[logo.ena]
+project = "Ethena"
+source = "https://raw.githubusercontent.com/trustwallet/assets/5e0468736c822e13dcaa5e9b3461be9f3ef8bbcc/blockchains/ethereum/assets/0x57e114B691Db790C35207b2e685D4A43181e6061/logo.png"
+retrieved = "2026-12-06"
+attribution = "ENA token logo; image from the Trust Wallet assets repository"
+sha256 = "a9cc344c8547b1b7e680bd6f080764cfdac0a7574b7558d9e8f77c56426fc9fc"
+
+[logo.pyusd]
+project = "PayPal"
+source = "https://raw.githubusercontent.com/trustwallet/assets/5e0468736c822e13dcaa5e9b3461be9f3ef8bbcc/blockchains/ethereum/assets/0x6c3ea9036406852006290770BEdFcAbA0e23A0e8/logo.png"
+retrieved = "2026-12-06"
+attribution = "PYUSD token logo; image from the Trust Wallet assets repository"
+sha256 = "4c7fa20f35d4bbcf84b6938910c1ee9e0d8b959e76f164340324cf02f23e8ee6"
+
+[logo.eigen]
+project = "EigenLayer"
+source = "https://raw.githubusercontent.com/trustwallet/assets/5e0468736c822e13dcaa5e9b3461be9f3ef8bbcc/blockchains/ethereum/assets/0xec53bF9167f50cDEB3Ae105f56099aaaB9061F83/logo.png"
+retrieved = "2026-12-06"
+attribution = "EIGEN token logo; image from the Trust Wallet assets repository"
+sha256 = "c0b6bd38a437016f2dd11ae86aa2675634876efc748d8e39bcbc8e4b0480d966"
+
+[logo.weeth]
+project = "ether.fi"
+source = "https://raw.githubusercontent.com/trustwallet/assets/5e0468736c822e13dcaa5e9b3461be9f3ef8bbcc/blockchains/ethereum/assets/0xCd5fE23C85820F7B72D0926FC9b05b43E359b7ee/logo.png"
+retrieved = "2026-12-06"
+attribution = "weETH token logo; image from the Trust Wallet assets repository"
+sha256 = "b25019d6688a1f811ea7109e2355fb5afd4771ecbef7bb86bb01369845ed9f35"
+
+[logo.etherfi]
+project = "ether.fi"
+source = "https://icons.llamao.fi/icons/protocols/ether.fi?w=192"
+retrieved = "2026-12-06"
+attribution = "ether.fi logo; image from DefiLlama protocol icons"
+sha256 = "7232b6d706a6d7bed5b8e519851c54a7e1fcb655b0a5d7e40fd1ad73597d9532"
+
+[logo.ethfi]
+project = "ether.fi"
+source = "https://raw.githubusercontent.com/trustwallet/assets/5e0468736c822e13dcaa5e9b3461be9f3ef8bbcc/blockchains/ethereum/assets/0xFe0c30065B384F05761f15d0CC899D4F9F9Cc0eB/logo.png"
+retrieved = "2026-12-06"
+attribution = "ETHFI token logo; image from the Trust Wallet assets repository"
+sha256 = "f393db6c0fba540f5d97b0e11e27be03c538a755b1c501cdae6f2deaabc35037"
+
+[logo.lido]
+project = "Lido"
+source = "https://icons.llamao.fi/icons/protocols/lido?w=192"
+retrieved = "2026-12-06"
+attribution = "Lido logo; image from DefiLlama protocol icons"
+sha256 = "3cbb782525d7280ec27381513f8c672ec8a8e0aafa11348ca758273b53b4140f"
+
+[logo.layerzero]
+project = "LayerZero"
+source = "https://icons.llamao.fi/icons/protocols/layerzero?w=192"
+retrieved = "2026-12-06"
+attribution = "LayerZero logo; image from DefiLlama protocol icons"
+sha256 = "6ccf0b8b8ded2a874a57c4e5f14edaca2a1a28d74fbd67f463ea00e120d03121"
+
+[logo.opensea]
+project = "OpenSea"
+source = "https://icons.llamao.fi/icons/protocols/opensea?w=192"
+retrieved = "2026-12-06"
+attribution = "OpenSea logo; image from DefiLlama protocol icons"
+sha256 = "8bbbe66a169f8ea80bbd02770f58908dc8ae97afe5ccd99e6de4fd8995546555"
+
+[logo.ens]
+project = "ENS"
+source = "https://icons.llamao.fi/icons/protocols/ens?w=192"
+retrieved = "2026-12-06"
+attribution = "ENS logo; image from DefiLlama protocol icons"
+sha256 = "a60371e4de63da86adaaacc0b2e9f939b5b907581553548c59465d74becf3949"
+
+[logo.pepe]
+project = "Pepe"
+source = "https://coin-images.coingecko.com/coins/images/29850/large/pepe-token.jpeg?1696528776"
+retrieved = "2026-12-06"
+attribution = "PEPE token logo; image from CoinGecko's data for token 0x6982508145454Ce325dDbE47a25d4ec3d2311933"
+sha256 = "e32b0e01e9266a98b945abea72adc7400432eab58118fdd238f3690a1328f17b"
+
+[logo.ondo]
+project = "Ondo Finance"
+source = "https://raw.githubusercontent.com/trustwallet/assets/5e0468736c822e13dcaa5e9b3461be9f3ef8bbcc/blockchains/ethereum/assets/0xfAbA6f8e4a5E8Ab82F62fe7C39859FA577269BE3/logo.png"
+retrieved = "2026-12-06"
+attribution = "ONDO token logo; image from the Trust Wallet assets repository"
+sha256 = "f8753df79f01af57e32d298a7afedcb4a634f20670550671e8646429d2cc1982"
+
+[logo.wld]
+project = "Worldcoin"
+source = "https://raw.githubusercontent.com/trustwallet/assets/5e0468736c822e13dcaa5e9b3461be9f3ef8bbcc/blockchains/ethereum/assets/0x163f8C2467924be0ae7B5347228CABF260318753/logo.png"
+retrieved = "2026-12-06"
+attribution = "WLD token logo; image from the Trust Wallet assets repository"
+sha256 = "485a906fbf7f3d3ac9e8d5132d430e5ab6b4122e8040bb221910f6dc9fe32c07"
+
+[logo.pudgy-penguins]
+project = "Pudgy Penguins"
+source = "https://coin-images.coingecko.com/nft_contracts/images/38/large/pudgy.jpg?1730778323"
+retrieved = "2026-12-06"
+attribution = "Pudgy Penguins collection image; from CoinGecko's NFT data for contract 0xBd3531dA5CF5857e7CfAA92426877b022e612cf8"
+sha256 = "974d5c90124bbf0a696f497b096f113725e4344bd20c6ac79a146c41c80907b1"
+
+[logo.azuki]
+project = "Azuki"
+source = "https://coin-images.coingecko.com/nft_contracts/images/246/large/azuki-ezgif.com-avif-to-webp-converter.webp?1719456493"
+retrieved = "2026-12-06"
+attribution = "Azuki collection image; from CoinGecko's NFT data for contract 0xED5AF388653567Af2F388E6224dC7C4b3241C544"
+sha256 = "95233742b9e46f06716d3064cefcb0f96b20577cf5c7f0329c9be2ca44b8d155"
+
+[logo.otherdeed]
+project = "Yuga Labs"
+source = "https://coin-images.coingecko.com/nft_contracts/images/366/large/otherdeed-for-otherside.jpg?1707287287"
+retrieved = "2026-12-06"
+attribution = "Otherdeed for Otherside collection image; from CoinGecko's NFT data for contract 0x34d85c9CDeB23FA97cb08333b511ac86E1C4E258"
+sha256 = "81bbb433c5e7656dba556a4591d8925d77b4e09f0b537be2499ae4436825c63a"
+
+[logo.odos]
+project = "Odos"
+source = "https://icons.llamao.fi/icons/protocols/odos?w=192"
+retrieved = "2026-12-06"
+attribution = "Odos logo; image from DefiLlama protocol icons"
+sha256 = "34dc18cb57e83f0fc4cf525d373f54d8941d03c7b8ab5561a9f3d8b552fc90b4"
+
+[logo.chainlink]
+project = "Chainlink"
+source = "https://icons.llamao.fi/icons/protocols/chainlink?w=192"
+retrieved = "2026-12-06"
+attribution = "Chainlink logo; image from DefiLlama protocol icons"
+sha256 = "2323f2bfc1a3eeccdbb0556ce1b8d1d42155802edf0bb6b84698359074e4b1d6"
+
+[logo.stargate]
+project = "Stargate"
+source = "https://icons.llamao.fi/icons/protocols/stargate?w=192"
+retrieved = "2026-12-06"
+attribution = "Stargate logo; image from DefiLlama protocol icons"
+sha256 = "b0aa6292a0e7167c1cb0ca5d91c79ceacb79f367a101e31f0357dd99a54c7edb"
+
+[logo.across]
+project = "Across"
+source = "https://icons.llamao.fi/icons/protocols/across?w=192"
+retrieved = "2026-12-06"
+attribution = "Across logo; image from DefiLlama protocol icons"
+sha256 = "3b0b09be694db63683db1c4539f5cd92a495f3192dc09494ae979ff5a89619fd"
+
+[logo.safe]
+project = "Safe"
+source = "https://icons.llamao.fi/icons/protocols/safe?w=192"
+retrieved = "2026-12-06"
+attribution = "Safe logo; image from DefiLlama protocol icons"
+sha256 = "185a9c8dc4b2920941b2cd661256d73a80fa566a8f32f63623f3b78f6574f562"
+
+[logo.frax]
+project = "Frax"
+source = "https://icons.llamao.fi/icons/protocols/frax?w=192"
+retrieved = "2026-12-06"
+attribution = "Frax logo; image from DefiLlama protocol icons"
+sha256 = "c996f62ba6220f2c98a454757983955815fcca75316b41282705cf58e36aaebe"
+
+# Who the "not affiliated with" line names when there is no logo owner.
+[projects]
+erc4337-entrypoint-v0-7 = "the ERC-4337 authors"
+erc4337-entrypoint-v0-6 = "the ERC-4337 authors"
+multicall3 = "the Multicall3 authors"
+createx = "the CreateX authors"

@@ -100,6 +100,29 @@ footer.site { border-top: 1px solid var(--line); margin-top: 96px; padding: 32px
 footer.site .wrap { display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; }
 footer.site a { color: var(--text-2); }
 footer.site nav { display: flex; gap: 18px; flex-wrap: wrap; }
+footer.site .tm { margin-top: 10px; max-width: 620px; font-size: 12px; }
+
+/* project logos: small, on a neutral tile, never louder than the text */
+.logo { --s: 28px; flex: none; display: inline-grid; place-items: center; width: var(--s); height: var(--s); border-radius: 8px;
+  background: var(--bg-2); border: 1px solid var(--line); overflow: hidden; }
+.logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.logo.mono { color: var(--text-3); font-size: calc(var(--s) * .46); font-weight: 600; letter-spacing: 0; line-height: 1; }
+.logo.lg { --s: 44px; border-radius: 11px; }
+.gres .logo { --s: 26px; border-radius: 7px; }
+:root[data-theme="dark"] .logo { background: #e9e9f3; border-color: transparent; }
+:root[data-theme="dark"] .logo.mono { background: var(--bg-2); border-color: var(--line); }
+:root[data-theme="dark"] .logo img { opacity: .92; }
+.cn { display: flex; align-items: center; gap: 12px; }
+.tm { color: var(--text-3); font-size: 12.5px; margin-top: 10px; max-width: 720px; }
+.siblings { margin-top: 64px; }
+.siblings h2 { font-size: 18px; margin-bottom: 14px; }
+.sibs { display: flex; flex-wrap: wrap; gap: 8px; }
+.sib { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px 6px 6px; border: 1px solid var(--line); border-radius: 10px;
+  color: var(--text); font-size: 14px; background: var(--surface); }
+.sib:hover { border-color: var(--line-2); text-decoration: none; }
+.sib .logo { --s: 24px; border-radius: 6px; }
+.tmtable td small { display: block; font-size: 12px; margin-top: 2px; overflow-wrap: anywhere; }
+.tmtable td { overflow-wrap: anywhere; }
 
 /* hero */
 .hero { position: relative; overflow: hidden; padding: 88px 0 72px; border-bottom: 1px solid var(--line); }
@@ -202,7 +225,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .cname a { color: var(--text); font-weight: 600; }
 .cname .proto { display: block; color: var(--text-3); font-size: 13px; }
 .gas b { font-weight: 550; font-variant-numeric: tabular-nums; }
-.gas small { display: block; color: var(--text-3); font-size: 12px; font-family: var(--mono); }
+.gas small { display: block; color: var(--text-3); font-size: 12px; font-family: var(--mono); overflow-wrap: anywhere; }
 .empty { padding: 40px; text-align: center; color: var(--text-3); }
 
 /* contract page */
@@ -311,11 +334,13 @@ dl.kv dd { overflow-wrap: anywhere; }
 .gsearch input:focus + kbd, .gsearch input:not(:placeholder-shown) + kbd { display: none; }
 .gres { position: absolute; top: calc(100% + 6px); left: 0; right: 0; min-width: 320px; background: var(--surface); border: 1px solid var(--line-2);
   border-radius: 10px; box-shadow: 0 12px 32px rgba(14, 14, 44, .14); padding: 6px; z-index: 30; max-height: 70vh; overflow-y: auto; }
-.gres a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px 10px; border-radius: 7px; color: var(--text); }
+.gres a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px 10px; border-radius: 7px; color: var(--text); }
 .gres a:hover, .gres a[aria-selected="true"] { background: var(--bg-2); text-decoration: none; }
 .gres a b { font-weight: 600; font-size: 14px; }
-.gres a small { grid-column: 1; color: var(--text-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gres a .badge { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
+.gres a .logo { grid-row: 1 / span 2; grid-column: 1; align-self: center; }
+.gres a b { grid-column: 2; }
+.gres a small { grid-column: 2; color: var(--text-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gres a .badge { grid-row: 1 / span 2; grid-column: 3; align-self: center; }
 .gres a mark { background: none; color: var(--link); font-weight: 600; }
 .gres p { padding: 10px; color: var(--text-3); font-size: 13px; }
 .gopen { display: none; }
