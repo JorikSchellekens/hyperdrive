@@ -31,6 +31,27 @@ fn check_blocks_unacknowledged_divergence() {
     assert!(stderr.contains("environment check of Vault failed"), "{stderr}");
 }
 
+/// A revert is reported at the Solidity line that reverted, also when the
+/// Cairo compiler merged its tail with another revert's.
+#[test]
+fn revert_points_at_its_own_line() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+    let out = Command::new(env!("CARGO_BIN_EXE_hyperdrive"))
+        .args(["run", "tests/rt/RevertSite.sol", "bob: mint(1)", "renounce()"])
+        .env("NO_COLOR", "1")
+        .current_dir(root)
+        .output()
+        .expect("running hyperdrive");
+    let all = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    let after = |call: &str| -> String {
+        let mut it = all.lines().skip_while(|l| !l.contains(call));
+        it.next();
+        it.find(|l| l.contains("-->")).unwrap_or_default().to_string()
+    };
+    assert!(after("mint(1)").contains("RevertSite.sol:15:"), "{all}");
+    assert!(after("renounce()").contains("RevertSite.sol:20:"), "{all}");
+}
+
 /// A native Cairo contract behind a link and a generated adapter: the
 /// Wallet pays from its own balance, so the native token sees the Wallet as
 /// caller. Native links have no EVM twin, so this runs without `diff`.

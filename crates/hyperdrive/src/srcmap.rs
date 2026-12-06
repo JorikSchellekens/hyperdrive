@@ -34,7 +34,11 @@ impl<'a> SrcMap<'a> {
 
     /// Is this Cairo line a lowered Yul `revert` or `invalid`?
     fn is_halt(&self, file: &str, line: u32) -> bool {
-        self.line(file, line).is_some_and(|l| l.contains("halt_revert(") || l.contains("Err(Halt::Invalid)"))
+        // The lowering halts with `rt::ctx::revert(..)` and `rt::ctx::invalid()`
+        // (crate::halts in hd-lower); older lowerings returned `Err(..)`.
+        self.line(file, line).is_some_and(|l| {
+            l.contains("rt::ctx::revert(") || l.contains("rt::ctx::invalid()") || l.contains("halt_revert(") || l.contains("Err(Halt::Invalid)")
+        })
     }
 
     /// No function starts between lines `a` and `b` (inclusive of `b`).
