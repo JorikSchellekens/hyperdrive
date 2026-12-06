@@ -201,7 +201,7 @@ class Site:
         if src:
             return (f'<span class="logo {cls}"><img src="{src}" alt="" width="96" height="96" '
                     f'loading="lazy" decoding="async"></span>')
-        return f'<span class="logo mono {cls}" aria-hidden="true">{e(monogram(label))}</span>'
+        return f'<span class="logo mg {cls}" aria-hidden="true">{e(monogram(label))}</span>'
 
     def project(self, slug, protocol):
         """Who the trademark disclaimer names: the logo's owner, else the protocol."""
@@ -230,7 +230,7 @@ class Site:
         return bool(self.network(sn.get("network") or self.index.get("network"))["rpc"])
 
     def nav(self, active):
-        items = [("/contracts/", "Contracts", ""), ("/how-it-works/", "How it works", ""),
+        items = [("/contracts/", "Contracts", ""), ("/how-it-works/", "Trust model", ""),
                  ("/developers/", "Developers", "hide-sm")]
         links = "".join(
             f'<a href="{h}" class="{c}"{" aria-current=page" if active == h else ""}>{t}</a>' for h, t, c in items)
@@ -294,9 +294,9 @@ class Site:
 {body}
 </main>
 <footer class="site"><div class="wrap">
-<div>Same code as on Ethereum, every difference listed.<br>Data generated {e(gen)} by {ver_html}. No cookies, no tracking.
+<div>hyperdrive compiles Solidity to Starknet.<br>Data generated {e(gen)} by {ver_html}. No cookies, no tracking.
 <p class="tm">hyperdrive is not affiliated with or endorsed by the projects whose contracts are listed here. Names and logos are trademarks of their owners and are shown only to identify the original Ethereum contracts. <a href="/how-it-works/#trademarks">Logo sources</a>.</p></div>
-<nav aria-label="Footer"><a href="/contracts/">Contracts</a><a href="/how-it-works/">How it works</a><a href="/developers/">Developers</a><a href="{GITHUB}">GitHub</a><a href="{DOCS}/guide.md">Guide</a></nav>
+<nav aria-label="Footer"><a href="/contracts/">Contracts</a><a href="/how-it-works/">Trust model</a><a href="/developers/">Developers</a><a href="{GITHUB}">GitHub</a><a href="{DOCS}/guide.md">Guide</a></nav>
 </div></footer>
 </body>
 </html>
@@ -311,17 +311,29 @@ class Site:
 
     def flow(self):
         steps = [
-            ("Ethereum bytecode", "Start from the contract deployed on Ethereum, by address."),
-            ("Sourcify source", "Fetch the source that Sourcify matched to that bytecode, with the exact compiler settings."),
-            ("Deterministic build", "hyperdrive compiles that source. The same inputs always give the same Starknet class hashes."),
-            ("Starknet, attested", "The class hashes must equal the deployed ones. The match is recorded in an on-chain registry."),
+            ("Ethereum address", "The contract deployed on Ethereum."),
+            ("Sourcify source", "The source and compiler settings Sourcify matched to that bytecode."),
+            ("hyperdrive build", "Deterministic: the same source, settings, hyperdrive version and hyperdrive.toml give the same class hashes."),
+            ("Class hash check", "The rebuilt class hashes must equal the deployed ones. HdAttestations on Starknet records each match."),
         ]
         lis = "".join(f"<li><h3>{t}</h3><p>{d}</p></li>" for t, d in steps)
         return f'<ol class="flow">{lis}</ol>'
 
+    def ordered(self, rows):
+        """Deployed, verified, builds, failing; within each, contracts with a measured gas headline first."""
+        rank = {k: i for i, k in enumerate(STATUSES)}
+        return sorted(rows, key=lambda s: (rank.get(s.get("status"), len(rank)), s.get("gas_headline") is None))
+
+    def gap(self, s):
+        """One line on why a failing contract is not on Starknet: the catalog notes, else the tool's message."""
+        d = self.contracts.get(s["slug"]) or {}
+        text = d.get("notes") or d.get("failure") or s.get("failure") or ""
+        line = re.split(r"(?<=[.;])\s", text.strip(), maxsplit=1)[0].rstrip(".;")
+        return line if len(line) <= 140 else line[:137].rstrip() + "..."
+
     def catalog_table(self, rows, filters=True):
         trs = []
-        for s in rows:
+        for s in self.ordered(rows):
             g = s.get("gas_headline")
             gas = (f'<b>{num(g.get("l2_gas"))}</b> <span class="faint">L2</span><small>{e(g.get("call") or "")}: {num(g.get("evm_gas"))} EVM</small>'
                    if g else '<span class="nm">not yet measured</span>')
@@ -331,7 +343,9 @@ class Site:
             trs.append(
                 f'<tr data-search="{e(search)}" data-kind="{e(s.get("kind", ""))}" data-status="{e(s.get("status", ""))}">'
                 f'<td class="cname"><div class="cn">{self.logo(s["slug"], s.get("protocol") or s.get("name"))}<div>'
-                f'<a href="/contracts/{e(s["slug"])}/">{e(s["name"])}</a><span class="proto">{e(s.get("protocol", ""))}</span></div></div></td>'
+                f'<a href="/contracts/{e(s["slug"])}/">{e(s["name"])}</a><span class="proto">{e(s.get("protocol", ""))}</span>'
+                + (f'<span class="why">{inline(cap(self.gap(s)))}</span>' if s.get("status") == "failing" and self.gap(s) else "")
+                + '</div></div></td>'
                 f'<td data-label="Kind" class="inl"><span class="kind">{e(s.get("kind", ""))}</span></td>'
                 f'<td data-label="Status" class="inl">{badge(s.get("status", ""))}</td>'
                 f'<td data-label="Ethereum">{addr((s.get("ethereum") or {}).get("address"), "Ethereum address")}</td>'
@@ -347,59 +361,75 @@ class Site:
 
     def home(self):
         cs = self.index["contracts"]
-        counts = {k: sum(1 for c in cs if c.get("status") == k) for k in STATUSES}
         fits = sum(1 for c in cs if c.get("fits"))
+        ready = sum(1 for c in cs if c.get("status") in ("deployed", "verified", "builds")
+                    and not (self.contracts.get(c["slug"]) or {}).get("undeployable"))
         attested = sum(1 for d in self.contracts.values() if d and d.get("attestations"))
         # Deployed means running on the network, attested or not.
         deployed = sum(1 for c in cs if (c.get("starknet") or {}).get("address"))
         net = self.network(self.index.get("network"))["name"]
-        preview = cs[:6]
+        # A counter shows only once it is above zero.
+        stats = [(len(cs), "Ethereum contracts in the registry"), (fits, "build and fit Starknet"),
+                 (ready, "ready to deploy"), (deployed, f"deployed on {net}"), (attested, "attested on chain")]
+        stats_html = "".join(f"<div><b>{n:,}</b><span>{e(label)}</span></div>" for n, label in stats if n > 0)
+        preview = self.ordered(cs)[:6]
+        quick = "\n".join([
+            "git clone https://github.com/JorikSchellekens/hyperdrive",
+            "cd hyperdrive",
+            "cargo install --path crates/hyperdrive",
+            "hyperdrive doctor",
+            "hyperdrive check examples/Token.sol",
+            "hyperdrive test examples",
+            "hyperdrive build examples/Token.sol",
+        ])
+        bench = [("ERC20 <code>transfer</code>", "1.20M", "0.58M", False), ("ERC20 <code>approve</code>", "0.73M", "0.33M", False),
+                 ("ERC20 <code>balanceOf</code>", "0.32M", "0.19M", False), ("ERC721 <code>transferFrom</code>", "1.86M", "1.98M", True)]
+        bench_rows = "".join(
+            f'<tr{" class=win" if w else ""}><td>{c}</td><td class="num">{h}</td><td class="num">{n}</td></tr>' for c, h, n, w in bench)
         body = f"""
 <section class="hero"><div class="wrap">
-<div class="eyebrow"><span class="dot"></span>Registry on {e(net)}</div>
-<h1>Ethereum's contracts on Starknet. <em>The same code</em>, every difference on the record.</h1>
-<p class="lead">hyperdrive compiles unmodified Solidity to Starknet. This registry lists Starknet builds of widely used Ethereum contracts: built from the exact source verified on Ethereum, every difference listed, checked against the EVM, with the core translation proved in Lean.</p>
-<div class="actions"><a class="btn primary" href="/contracts/">Browse contracts</a><a class="btn" href="/how-it-works/">How verification works</a></div>
-<div class="stats" aria-label="Registry status">
-<div><b>{len(cs)}</b><span>contracts</span></div>
-<div><b>{fits}</b><span>build and fit Starknet</span></div>
-<div><b>{deployed}</b><span>deployed</span></div>
-<div><b>{attested}</b><span>attested on chain</span></div>
-</div>
+<div class="eyebrow"><span class="dot"></span>Solidity to Cairo compiler, MIT or Apache-2.0</div>
+<h1>Run unmodified Solidity on Starknet.</h1>
+<p class="lead">Compiles solc Yul to Cairo, auto-splits contracts past the {LIMIT:,}-felt limit, diffs every call against revm, and proves the core lowering in Lean.</p>
+<div class="actions"><a class="btn primary" href="#quickstart">Quick start</a><a class="btn" href="/contracts/">Registry</a><a class="btn" href="{GITHUB}">{ICON["github"]}GitHub</a></div>
+<div class="stats" aria-label="Registry status">{stats_html}</div>
 </div></section>
 
-<section class="block"><div class="wrap">
-<p class="kicker">The promise</p>
-<h2>What "equivalent" means here</h2>
-<div class="grid4">
-<div class="card"><span class="n">01</span><h3>Same code</h3><p>Built from the Solidity source that Sourcify matched to the Ethereum bytecode. Not a port, not a rewrite.</p></div>
-<div class="card"><span class="n">02</span><h3>Every difference listed</h3><p>Each place the contract depends on the EVM is reported at its Solidity line, with a code and a tier.</p></div>
-<div class="card"><span class="n">03</span><h3>Checked against the EVM</h3><p>Calls run on the compiled Cairo and on revm. Returns, reverts, events and storage are compared.</p></div>
-<div class="card"><span class="n">04</span><h3>Proved in Lean</h3><p>The Yul-to-Cairo lowering and the runtime's word arithmetic, memory and storage are machine-checked.</p></div>
+<section class="block"><div class="wrap strip">
+<div id="quickstart"><p class="kicker">CLI</p><h2>Quick start</h2>
+<p class="muted">Rust 1.85 or later. <code>doctor</code> downloads solc and the Cairo corelib to <code>~/.hyperdrive</code>.</p>
+<div class="cmd multi"><pre><code>{e(quick)}</code></pre>{copy_btn(quick, "commands")}</div>
+<p class="faint" style="font-size:13px;margin-top:12px"><code>check</code> lists every EVM dependency by Solidity line; <code>test</code> runs the scenarios on Cairo and revm and compares them; <code>build</code> writes the Sierra and CASM classes. Foundry projects: <code>hyperdrive init</code>, then <code>hyperdrive test</code> runs the <code>*.t.sol</code> tests on the compiled Cairo. <a href="{DOCS}/guide.md">Guide</a>.</p>
+</div>
+<div><p class="kicker">Benchmarks</p><h2>L2 gas per call</h2>
+<p class="muted"><code>hyperdrive bench</code>, Starknet v0.14.5 pricing, excluding account validation. Native: OpenZeppelin Contracts for Cairo 4.0.1.</p>
+<div class="table bench"><table><thead><tr><th scope="col">Call</th><th scope="col" class="num">hyperdrive</th><th scope="col" class="num">Native Cairo</th></tr></thead>
+<tbody>{bench_rows}</tbody></table></div>
+<p class="faint" style="font-size:13px;margin-top:12px">ERC721 <code>transferFrom</code> compiled from Solidity costs less than the native Cairo implementation. <a href="{DOCS}/costs.md">Where the gas goes</a>.</p>
 </div>
 </div></section>
 
 <section class="block"><div class="wrap">
 <p class="kicker">Verification</p>
-<div class="section-head"><div><h2>How a Starknet deployment is tied to Ethereum</h2>
-<p>No trust in the deployer is needed. Anyone can rebuild a listed contract and compare class hashes with one command.</p></div></div>
+<div class="section-head"><div><h2>Reproducible builds</h2>
+<p>Rebuild any listed contract from its Sourcify-verified Ethereum source and check the Starknet class hash locally:</p></div></div>
+{cmd("hyperdrive verify <eth-addr> --starknet <sn-addr> --network sepolia")}
 {self.flow()}
-{cmd("hyperdrive verify <ethereum address> --starknet <starknet address> --network sepolia")}
 </div></section>
 
 <section class="block"><div class="wrap">
-<div class="section-head"><div><p class="kicker">Catalog</p><h2>Contracts</h2><p>Widely used Ethereum contracts and where each one stands on Starknet.</p></div>
+<div class="section-head"><div><p class="kicker">Registry</p><h2>Contracts</h2><p>Starknet builds of {len(cs)} Ethereum contracts on {e(net)}: check findings per Solidity line, differential runs against revm, L2 gas and class sizes for each.</p></div>
 <a class="btn" href="/contracts/">All {len(cs)} contracts</a></div>
 {self.catalog_table(preview, filters=False)}
 </div></section>
 
 <section class="block"><div class="wrap grid2">
-<a class="card" href="/developers/"><h3>Bringing a protocol to Starknet?</h3><p>Check your contracts, run your Foundry tests on Cairo, and deploy, without changing the Solidity.</p><span class="go">For developers</span></a>
-<a class="card" href="/how-it-works/"><h3>Judging a deployment?</h3><p>What is proved, what is tested, what is assumed and what you still trust, in plain language.</p><span class="go">The trust model</span></a>
+<a class="card" href="{DOCS}/guide.md"><h3>For developers</h3><p>Docs and CLI: <code>init</code>, <code>check</code>, <code>test</code>, <code>bench</code>, <code>deploy</code>, <code>verify</code>.</p><span class="go">docs/guide.md</span></a>
+<a class="card" href="{DOCS}/guide.md#what-is-proved-tested-and-trusted"><h3>Security and assumptions</h3><p>What is proved in Lean 4, tested against revm, assumed per build (<code>ASSUMPTIONS.md</code>) and trusted.</p><span class="go">docs/guide.md</span></a>
 </div></section>
 """
-        self.page("/", "hyperdrive registry: Ethereum contracts on Starknet",
-                  "Verified Starknet equivalents of widely used Ethereum contracts: same source, every difference listed, checked against the EVM, proved in Lean.",
+        self.page("/", "hyperdrive: run unmodified Solidity on Starknet",
+                  "hyperdrive compiles solc Yul to Cairo, splits contracts past the 81,920-felt class limit, diffs every call against revm and proves the core lowering in Lean. Registry of Starknet builds of Ethereum contracts.",
                   body, "/")
 
     def catalog(self):
@@ -408,13 +438,13 @@ class Site:
         chips = '<button class="chip" type="button" data-kind="" aria-pressed="true">All</button>' + "".join(
             f'<button class="chip" type="button" data-kind="{e(k)}" aria-pressed="false">{e(k)}</button>' for k in kinds)
         opts = '<option value="">Any status</option>' + "".join(
-            f'<option value="{s}">{s}</option>' for s in STATUSES)
-        legend = " ".join(f'<span style="white-space:nowrap;margin-right:14px">{badge(s)} <span class="faint">{STATUS_TEXT[s]}</span></span>' for s in STATUSES)
+            f'<option value="{s}">{"failing (known gaps)" if s == "failing" else s}</option>' for s in STATUSES)
+        legend = " ".join(f'<span style="display:inline-block;margin-right:14px">{badge(s)} <span class="faint">{STATUS_TEXT[s]}</span></span>' for s in STATUSES)
         body = f"""
 <div class="wrap">
 <section class="block" style="padding-top:56px">
 <h1>Contracts</h1>
-<p class="lead">Every contract in the registry, with its status on Starknet. Open one to see what differs, what was tested and how to reproduce the build.</p>
+<p class="lead">{len(cs)} Ethereum contracts compiled by hyperdrive, sorted by status. Each page lists the check findings, the differential runs against revm, L2 gas and the command that reproduces the build. Failing contracts are at the bottom with the reason.</p>
 <div class="filters" role="search">
 <label class="search"><span class="sr">Search contracts</span>{ICON["search"]}<input id="q" type="search" placeholder="Search name, protocol or address" autocomplete="off"></label>
 <div class="chips" role="group" aria-label="Kind">{chips}</div>
@@ -490,13 +520,13 @@ class Site:
 <div class="chain"><div class="label">{ICON["eth"]}{e(eth_name)}</div>{full_addr(eth.get("address"), "Ethereum address")}<div class="links">{" ".join(eth_links)}</div>{proxy}</div>
 <div class="chain"><div class="label">{ICON["stark"]}{e(net_name)}</div>{full_addr(sn.get("address"), "Starknet address")}<div class="links">{" ".join(sn_links) or ('<span class="faint">No public explorer for this network</span>' if sn.get("address") else '<span class="faint">No explorer links until it is deployed</span>')}</div>{alias}</div>
 </div>
-<div class="callout note"><strong>Same code, not same state.</strong> The Starknet contract runs the same code as the Ethereum one, but it starts empty: balances, positions, owners and settings on Ethereum do not carry over.</div>
+<div class="callout note"><strong>State.</strong> The Starknet deployment starts with empty storage: balances, positions, owners and settings on Ethereum do not carry over.</div>
 """
         secs = []
-        secs.append(("differences", "What is different on Starknet", self.sec_findings(d)))
+        secs.append(("differences", "Check findings", self.sec_findings(d)))
         secs.append(("assumptions", "Assumptions", self.sec_assumptions(d)))
-        secs.append(("tests", "Tested against the EVM", self.sec_tests(d)))
-        secs.append(("cost", "Cost", self.sec_cost(d)))
+        secs.append(("tests", "Differential tests (revm)", self.sec_tests(d)))
+        secs.append(("cost", "L2 gas", self.sec_cost(d)))
         secs.append(("classes", "Classes", self.sec_classes(d)))
         secs.append(("reproduce", "Reproduce", self.sec_reproduce(d, eth)))
         secs.append(("attestations", "Attestations", self.sec_attest(d, voyager)))
@@ -728,7 +758,7 @@ class Site:
 
     def sec_reproduce(self, d, eth):
         r = d.get("reproduce")
-        intro = '<p class="muted">Rebuild from the Sourcify source and compare class hashes with the deployed ones. Nothing here needs trusting the registry.</p>'
+        intro = '<p class="muted">Rebuilds from the Sourcify source with the settings below and compares class hashes with the deployed ones.</p>'
         c = cmd(r) if r else '<p class="muted"><span class="nm">No command recorded yet.</span></p>'
 
         def v(x):
@@ -773,19 +803,19 @@ class Site:
         body = f"""
 <div class="wrap">
 <section class="block narrow" style="padding-top:56px">
-<h1>How it works</h1>
-<p class="lead">A Starknet contract in this registry makes a narrow, checkable claim: it is the Ethereum contract's source, compiled by hyperdrive. Here is what backs that claim, and where it stops.</p>
+<h1>Trust model</h1>
+<p class="lead">A registry entry claims one thing: the Starknet class is the Ethereum contract's Sourcify source compiled by hyperdrive. Below: what is proved in Lean 4, tested against revm, assumed per build and trusted.</p>
 </section>
 
 <section class="block">
-<div class="split" id="verify"><div><h2>Same code</h2><span class="tag badge plain">reproducible</span></div><div class="prose">
+<div class="split" id="verify"><div><h2>Reproducible builds</h2><span class="tag badge plain">reproducible</span></div><div class="prose">
 <p>The source comes from Sourcify, which matched it to the bytecode on Ethereum. hyperdrive compiles it deterministically: the same source, compiler settings, hyperdrive version and <code>hyperdrive.toml</code> always give the same Starknet class hashes. If they equal the hashes deployed on Starknet, the deployment is that source.</p>
 {self.flow()}
 {cmd("hyperdrive verify <ethereum address> --starknet <starknet address> --network sepolia")}
-<p>An attestation registry on Starknet records who checked and what they got. Anyone running <code>verify</code> can add an attestation; you do not need to trust the first attester.</p>
+<p>HdAttestations on Starknet records who rebuilt a contract and which class hashes they got. <code>hyperdrive verify --attest</code> adds an attestation from any account.</p>
 </div></div>
 
-<div class="split" id="proved"><div><h2>Proved</h2><span class="tag badge exact">Lean 4</span></div><div class="prose">
+<div class="split" id="proved"><div><h2>Proved in Lean 4</h2><span class="tag badge exact">Lean 4</span></div><div class="prose">
 <p>Checked by Lean, with no <code>sorry</code> and only standard axioms (<code>hyperdrive prove</code>):</p>
 <ul>
 <li><strong>The lowering.</strong> Every execution of a Yul statement, function or program is matched by its Cairo lowering, for any meaning of the builtins.</li>
@@ -795,12 +825,12 @@ class Site:
 <li><strong>Calls.</strong> Calldata, returndata, revert data and event data cross a Starknet call unchanged; call frames, rollback, CREATE and CREATE2 addresses and nonces behave as on the EVM.</li>
 </ul></div></div>
 
-<div class="split" id="tested"><div><h2>Tested</h2><span class="tag badge mapped">revm</span></div><div class="prose">
-<p>Not proved, but compared call by call with a reference EVM (revm): the remaining runtime builtins (precompiles, value transfers), every example contract and the OpenZeppelin tests. On a contract page, "Tested against the EVM" lists the calls that were run for that contract and whether Cairo and the EVM agreed on return data, reverts, events, storage and balances.</p>
+<div class="split" id="tested"><div><h2>Tested against revm</h2><span class="tag badge mapped">revm</span></div><div class="prose">
+<p>Compared call by call with revm: the runtime builtins outside the proofs (precompiles, value transfers), every example contract and the OpenZeppelin ERC20 and ERC721 scenarios. On a contract page, "Differential tests (revm)" lists the calls run for that contract and whether Cairo and revm agreed on return data, reverts, events, storage and balances.</p>
 </div></div>
 
-<div class="split" id="assumed"><div><h2>Assumed</h2><span class="tag badge divergent">per contract</span></div><div class="prose">
-<p>Each build lists the assumptions it relies on in its certificate, shown on the contract page. The common ones:</p>
+<div class="split" id="assumed"><div><h2>Assumptions</h2><span class="tag badge divergent">per contract</span></div><div class="prose">
+<p>Each build writes the assumptions it relies on to <code>ASSUMPTIONS.md</code>; the contract page shows them. The common ones:</p>
 <ul>
 <li><strong>A-STORAGE-HASH.</strong> hyperdrive's Poseidon hashes have no collisions on the inputs a contract can reach (storage slots and hash caches).</li>
 <li><strong>A-ALIAS.</strong> Contracts are registered with the alias registry, and an unregistered account's low 160 bits are not a registered alias. Two registered addresses never share an alias (that part is proved).</li>
@@ -810,8 +840,8 @@ class Site:
 <li><strong>Mapped findings and acknowledged divergences.</strong> Each mapped behaviour (for example, <code>msg.sender</code> is the caller's 160-bit alias) and each divergence the builder accepted, with their stated reason.</li>
 </ul></div></div>
 
-<div class="split" id="trusted"><div><h2>Trusted</h2><span class="tag badge">not checked here</span></div><div class="prose">
-<p>Some components are trusted rather than proved or tested by hyperdrive:</p>
+<div class="split" id="trusted"><div><h2>Trusted components</h2><span class="tag badge">not checked here</span></div><div class="prose">
+<p>Neither proved nor tested by hyperdrive:</p>
 <ul>
 <li><strong>solc</strong>, which turns Solidity into Yul. hyperdrive starts from solc's Yul, so a solc bug affects both chains alike.</li>
 <li><strong>The Yul parser and the Cairo printer</strong> in hyperdrive, and <strong>the Cairo compiler</strong> and <strong>Sierra-to-CASM compiler</strong>.</li>
@@ -819,9 +849,9 @@ class Site:
 <li><strong>Sourcify</strong>, for the match between the source and the Ethereum bytecode. You can check that match yourself with any Solidity verifier.</li>
 </ul></div></div>
 
-<div class="split" id="state"><div><h2>Same code, not same state</h2></div><div class="prose">
-<p>A Starknet deployment starts with empty storage. Balances, positions, owners and settings on Ethereum do not carry over, and the deployment is not run by the Ethereum protocol's team unless the registry says so. Equivalence here is about behaviour: the same calls on the same state give the same results.</p>
-<p>Starknet also differs in ways no compiler can hide: block times, gas units and account contracts. Those show up as findings, below.</p>
+<div class="split" id="state"><div><h2>State</h2></div><div class="prose">
+<p>A Starknet deployment starts with empty storage. Balances, positions, owners and settings on Ethereum do not carry over, and the deployment is not run by the Ethereum protocol's team unless the registry says so. Equivalence is about behaviour: the same calls on the same state give the same results.</p>
+<p>Block times, gas units and account contracts differ on Starknet; <code>hyperdrive check</code> reports each dependency on them as a finding with a code (below).</p>
 </div></div>
 </section>
 
@@ -838,7 +868,7 @@ class Site:
 </section>
 {self.trademarks()}
 </div>"""
-        self.page("/how-it-works/", "How it works",
+        self.page("/how-it-works/", "Trust model",
                   "What is proved in Lean, tested against revm, assumed and trusted when hyperdrive compiles an Ethereum contract to Starknet.",
                   body, "/how-it-works/")
 
@@ -846,25 +876,25 @@ class Site:
         steps = [
             ("Install", "Rust 1.85 or later. <code>doctor</code> fetches solc and the Cairo corelib once.",
              "git clone https://github.com/JorikSchellekens/hyperdrive && cargo install --path hyperdrive/crates/hyperdrive && hyperdrive doctor"),
-            ("Add hyperdrive to your Foundry project", "Run it in the project root. It adds <code>hyperdrive.toml</code> and keeps <code>foundry.toml</code>, sources, tests and remappings as they are.",
+            ("Init a Foundry project", "In the project root. Adds <code>hyperdrive.toml</code>; <code>foundry.toml</code>, sources, tests and remappings stay as they are.",
              "hyperdrive init"),
-            ("See what changes on Starknet", "Every EVM dependency, with a code and the Solidity line. Acknowledge divergent findings in <code>hyperdrive.toml</code> with a reason; blocked ones need a source change.",
+            ("Check", "Every EVM dependency, with a code and the Solidity line. Acknowledge divergent findings in <code>hyperdrive.toml</code> with a reason; blocked ones need a source change.",
              "hyperdrive check src/MyContract.sol"),
-            ("Run your tests on Cairo", "Your <code>*.t.sol</code> Foundry tests run on the compiled Cairo; scenarios run on Cairo and on the EVM and are compared call by call.",
+            ("Test", "<code>*.t.sol</code> Foundry tests run on the compiled Cairo; scenarios run on Cairo and on revm and are compared call by call.",
              "hyperdrive test"),
-            ("Price it", "Starknet L2 gas per call, class sizes against the limit, and native Cairo baselines.",
+            ("Bench", "L2 gas per call, class sizes against the 81,920-felt limit, and native Cairo baselines.",
              "hyperdrive bench"),
             ("Deploy", "Declare and deploy. <code>--dry-run</code> estimates fees first.",
              "hyperdrive deploy src/MyContract.sol --network sepolia --account myaccount"),
-            ("Get it verified", "Link the deployment to the Ethereum contract so users can check it is the same code. Anyone can rebuild it and compare class hashes with <code>hyperdrive verify</code>, then record the result on chain.",
+            ("Verify", "Rebuild from the Ethereum contract's Sourcify source and compare class hashes with the deployment. <code>--attest</code> records the result in HdAttestations.",
              "hyperdrive verify <ethereum address> --starknet <starknet address> --network sepolia"),
         ]
         lis = "".join(f'<li><h3>{t}</h3><p>{d}</p>{cmd(c)}</li>' for t, d, c in steps)
         body = f"""
 <div class="wrap">
 <section class="block narrow" style="padding-top:56px">
-<h1>Bring your protocol to Starknet</h1>
-<p class="lead">Keep your Solidity and your Foundry tests. hyperdrive compiles the contracts you already have and tells you, line by line, what behaves differently on Starknet.</p>
+<h1>Developers</h1>
+<p class="lead">hyperdrive compiles a Foundry project's Solidity to Starknet classes, reports each EVM dependency at its Solidity line, and runs the project's tests on the compiled Cairo.</p>
 <div class="actions"><a class="btn primary" href="{DOCS}/guide.md">Read the guide</a><a class="btn" href="{GITHUB}">GitHub</a></div>
 </section>
 <section class="block narrow">
@@ -875,11 +905,11 @@ class Site:
 <a class="card" href="{DOCS}/guide.md"><h3>Guide</h3><p>Quickstart, Foundry tests on Cairo, scenarios, and what changes from the EVM.</p><span class="go">docs/guide.md</span></a>
 <a class="card" href="/how-it-works/#codes"><h3>Diagnostics</h3><p>Every code <code>check</code> can report, its tier and what to do about it.</p><span class="go">Diagnostic codes</span></a>
 <a class="card" href="{DOCS}/costs.md"><h3>Costs</h3><p>How L2 gas is measured and where the cost of compiled contracts goes.</p><span class="go">docs/costs.md</span></a>
-<a class="card" href="{GITHUB}/issues"><h3>Get listed</h3><p>Want your protocol in the registry? Open an issue with the Ethereum addresses.</p><span class="go">Open an issue</span></a>
+<a class="card" href="{GITHUB}/issues"><h3>Registry listing</h3><p>Open an issue with the Ethereum addresses to add a contract to the registry.</p><span class="go">Open an issue</span></a>
 </div>
 </section>
 </div>"""
-        self.page("/developers/", "For developers",
+        self.page("/developers/", "Developers",
                   "Compile your Solidity protocol to Starknet with hyperdrive: check, test on Cairo, deploy and verify.", body, "/developers/")
 
     def not_found(self):
