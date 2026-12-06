@@ -250,14 +250,20 @@ fn build_fitting(file: &Path, opts: &Options) -> Result<(pipeline::Built, hd_cai
         .iter()
         .map(|s| alloy_primitives::U256::from_be_slice(&alloy_primitives::keccak256(s.as_bytes())[..4]))
         .collect();
-    for round in 1..=5 {
-        // The capacity is an estimate: never below what the largest function
-        // needs alone, so that it gets its own part and the compiler, not the
-        // estimate, decides whether it fits.
-        let largest = sh.cases.iter().map(|c| sh.load(&[c.0])).max().unwrap_or(0);
-        let Some(parts) = split::assign_shared(&sh, main_extra, capacity.max(largest), &prefer) else {
+    // The main class and the parts have separate capacities, each tightened
+    // only when its own class came out too large; the rounds stop when the
+    // plan no longer changes (compiling it again would give the same sizes).
+    let mut main_capacity = capacity;
+    let mut last: Option<(Vec<Vec<alloy_primitives::U256>>, Vec<(String, usize)>)> = None;
+    for round in 1..=8 {
+        let Some(parts) = split::assign_shared(&sh, main_extra, main_capacity, capacity, &prefer) else {
             anyhow::bail!("{ident} cannot be split under the class size limit: one external function alone is too large");
         };
+        if let Some((prev, sizes)) = &last
+            && *prev == parts
+        {
+            anyhow::bail!("{}", too_large(&ident, &b.unit.contract.abi, prev, sizes));
+        }
         let mut plan = Plan { ctor: true, parts, hashes: Vec::new() };
         std::fs::write(&plan_file, plan.to_json())?;
         let b = lower_quiet(&unit)?;
@@ -289,9 +295,50 @@ fn build_fitting(file: &Path, opts: &Options) -> Result<(pipeline::Built, hd_cai
             return Ok((b, main));
         }
         ui::step("Split", &format!("round {round}: {} (over the limit; packing tighter)", list.join(", ")));
-        capacity = capacity * 3 / 4;
+        // sizes: main, constructor, parts.
+        if sizes[0].1 > LIMIT {
+            main_capacity = main_capacity * 3 / 4;
+        }
+        if sizes[2..].iter().any(|(_, c)| *c > LIMIT) {
+            capacity = capacity * 3 / 4;
+        }
+        last = Some((plan.parts.clone(), sizes));
     }
-    anyhow::bail!("{ident} could not be split under Starknet's class size limit in 5 rounds: an external function with the code it shares may be too large for one class")
+    let (parts, sizes) = last.expect("at least one round");
+    anyhow::bail!("{}", too_large(&ident, &b.unit.contract.abi, &parts, &sizes))
+}
+
+/// Why a split did not fit: each class over the limit, and for a part with
+/// one function, that function.
+fn too_large(ident: &str, abi: &serde_json::Value, parts: &[Vec<alloy_primitives::U256>], sizes: &[(String, usize)]) -> String {
+    let abi: alloy_json_abi::JsonAbi = serde_json::from_value(abi.clone()).unwrap_or_default();
+    let sig = |s: alloy_primitives::U256| {
+        abi.functions()
+            .find(|f| alloy_primitives::U256::from_be_slice(f.selector().as_slice()) == s)
+            .map(|f| f.signature())
+            .unwrap_or_else(|| format!("{s:#010x}"))
+    };
+    let mut why = Vec::new();
+    for (i, (n, c)) in sizes.iter().enumerate() {
+        if *c <= LIMIT {
+            continue;
+        }
+        match i {
+            0 => why.push(format!(
+                "{n} is {c} CASM felts: the code outside the selector dispatcher (fallback, receive, shared helpers) and the typed entry points (`[abi] typed = false` leaves them out)"
+            )),
+            1 => why.push(format!("{n} (the constructor) is {c} CASM felts")),
+            _ => match parts.get(i - 2).map(|p| p.as_slice()) {
+                Some([one]) => why.push(format!("{n} is {c} CASM felts for one external function, {}, with the code it reaches", sig(*one))),
+                Some(p) => why.push(format!("{n} is {c} CASM felts for {} functions", p.len())),
+                None => why.push(format!("{n} is {c} CASM felts")),
+            },
+        }
+    }
+    format!(
+        "{ident} could not be split under Starknet's {LIMIT}-felt class size limit (the split plan stopped changing): {}",
+        why.join("; ")
+    )
 }
 
 pub(crate) fn assumptions_md(b: &pipeline::Built) -> String {

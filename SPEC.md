@@ -294,6 +294,21 @@ fit in one class. Three measures, each separate from the lowering:
   reach, and each case goes to the part where it adds least. Summing each
   case's whole closure instead counted the helpers cases share once per
   case: Governor (ozwide Gov.sol) went from 9 classes to 5.
+  The dispatcher is recognised by value, not spelling (`split::Defs`):
+  the switch expression must equal `shr(224, calldataload(0))` through
+  variables declared once outside functions and never assigned (solc
+  0.8.17 and older write `let _2 := 0 ... calldataload(_2)`), constants
+  folded with the EVM's definitions (fold::eval), one-line functions
+  (`shift_right_224_unsigned`, unoptimized IR), `div(.., 2^224)` and a
+  mask keeping the low 32 bits. Each is an equality of values in every
+  state (calldata does not change within a frame), so the routing
+  argument above is unchanged. The main class and the parts get separate
+  capacity estimates, each tightened only when its own class is over the
+  limit, and the rounds stop when the plan stops changing; `build` then
+  fails naming each class over the limit (for a part with one function,
+  its signature). `build` never succeeds with a class over the limit:
+  without a dispatcher to split by it fails too (`HD_NO_SPLIT`, a
+  measuring switch, is the one exception).
 
 ## 4. Environment model
 

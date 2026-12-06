@@ -463,8 +463,10 @@ fn fn_weight_of(fns: &HashMap<String, FunctionDef>, n: &str) -> usize {
 /// (`Shared::load`): the main class keeps the preferred cases, then those
 /// adding least; the rest go to the part where they add least (most shared
 /// code), heaviest first, or to a new part. `main_extra` is charged to the
-/// main class only (the typed ABI entry points).
-pub fn assign_shared(sh: &Shared, main_extra: usize, capacity: usize, prefer: &[U256]) -> Option<Vec<Vec<U256>>> {
+/// main class only (the typed ABI entry points). The main class holds at
+/// most `main_capacity`, each part at most `capacity`: they are estimates
+/// that `build` tightens separately, for the class that came out too large.
+pub fn assign_shared(sh: &Shared, main_extra: usize, main_capacity: usize, capacity: usize, prefer: &[U256]) -> Option<Vec<Vec<U256>>> {
     let alone = |s: U256| sh.load(&[s]);
     let mut order: Vec<U256> = sh.cases.iter().map(|c| c.0).collect();
     order.sort_by_key(|s| (!prefer.contains(s), alone(*s), *s));
@@ -473,7 +475,7 @@ pub fn assign_shared(sh: &Shared, main_extra: usize, capacity: usize, prefer: &[
     for s in order {
         let mut with = main.clone();
         with.push(s);
-        if sh.load(&with) + main_extra <= capacity {
+        if sh.load(&with) + main_extra <= main_capacity {
             main = with;
         } else {
             rest.push(s);
@@ -482,8 +484,11 @@ pub fn assign_shared(sh: &Shared, main_extra: usize, capacity: usize, prefer: &[
     rest.sort_by_key(|s| (std::cmp::Reverse(alone(*s)), *s));
     let mut parts: Vec<Vec<U256>> = Vec::new();
     for s in rest {
+        // Over the estimate alone: its own part, and the compiler, not the
+        // estimate, decides whether it fits.
         if alone(s) > capacity {
-            return None;
+            parts.push(vec![s]);
+            continue;
         }
         let best = parts
             .iter()
