@@ -92,10 +92,18 @@ pub fn load(path: &Path, opts: &Options) -> Result<Unit> {
     let (config, config_path) = Config::discover(&path)?;
     let name = path.strip_prefix(&root).unwrap_or(&path).to_string_lossy().to_string();
 
-    let include: Vec<PathBuf> = ["lib", "node_modules"].iter().map(|d| root.join(d)).filter(|p| p.is_dir()).collect();
-    let remappings: Vec<String> = std::fs::read_to_string(root.join("remappings.txt"))
-        .map(|t| t.lines().map(str::trim).filter(|l| !l.is_empty()).map(String::from).collect())
-        .unwrap_or_default();
+    let foundry = Foundry::read(&root);
+    let mut include: Vec<PathBuf> = foundry.libs.iter().map(|d| root.join(d)).filter(|p| p.is_dir()).collect();
+    let mut remappings = foundry.remappings(&root);
+    // No forge-std of its own: hyperdrive's minimal one (`hyperdrive test`).
+    if !remappings.iter().any(|r| r.starts_with("forge-std/")) && !include.iter().any(|d| d.join("forge-std").is_dir()) {
+        if let Ok(dir) = crate::cmd::forge::support_dir() {
+            if dir != root {
+                include.push(dir);
+            }
+            remappings.push("forge-std/=hd-forge-std/".into());
+        }
+    }
 
     let solc = solc(opts.solc)?;
     let out = compile_once(&solc, &root, &name, &include, &remappings)?;
@@ -177,4 +185,68 @@ fn compile_once(solc: &hd_solc::Solc, root: &Path, name: &str, include: &[PathBu
 
 fn names(cs: &[hd_solc::Contract]) -> String {
     cs.iter().map(|c| c.name.as_str()).collect::<Vec<_>>().join(", ")
+}
+
+/// What hyperdrive reads from a Foundry project: `foundry.toml`'s
+/// `[profile.default]` (src, test, libs, remappings), `remappings.txt`, and
+/// the remappings forge derives for each library under a libs directory
+/// (`forge-std/=lib/forge-std/src/`).
+#[derive(Debug, Clone)]
+pub struct Foundry {
+    pub src: String,
+    pub test: String,
+    pub libs: Vec<String>,
+    remappings: Vec<String>,
+}
+
+impl Foundry {
+    pub fn read(root: &Path) -> Foundry {
+        let mut f = Foundry { src: "src".into(), test: "test".into(), libs: vec!["lib".into(), "node_modules".into()], remappings: Vec::new() };
+        if let Some(p) = std::fs::read_to_string(root.join("foundry.toml"))
+            .ok()
+            .and_then(|t| t.parse::<toml::Table>().ok())
+            .and_then(|t| t.get("profile")?.get("default")?.as_table().cloned())
+        {
+            let strs = |v: &toml::Value| -> Vec<String> {
+                v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default()
+            };
+            if let Some(s) = p.get("src").and_then(|v| v.as_str()) {
+                f.src = s.trim_end_matches('/').to_string();
+            }
+            if let Some(s) = p.get("test").and_then(|v| v.as_str()) {
+                f.test = s.trim_end_matches('/').to_string();
+            }
+            if let Some(v) = p.get("libs") {
+                f.libs = strs(v);
+            }
+            if let Some(v) = p.get("remappings") {
+                f.remappings = strs(v);
+            }
+        }
+        f.remappings.extend(
+            std::fs::read_to_string(root.join("remappings.txt"))
+                .map(|t| t.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).map(String::from).collect::<Vec<_>>())
+                .unwrap_or_default(),
+        );
+        f
+    }
+
+    /// Explicit remappings first, then one per library that has a `src/`
+    /// directory and no explicit remapping.
+    pub fn remappings(&self, root: &Path) -> Vec<String> {
+        let mut out = self.remappings.clone();
+        for lib in &self.libs {
+            let Ok(entries) = std::fs::read_dir(root.join(lib)) else { continue };
+            let mut names: Vec<String> = entries.flatten().map(|e| e.file_name().to_string_lossy().to_string()).collect();
+            names.sort();
+            for name in names {
+                let prefix = format!("{name}/");
+                let taken = out.iter().any(|r| r.split(':').next_back().unwrap_or(r).starts_with(&prefix));
+                if root.join(lib).join(&name).join("src").is_dir() && !taken {
+                    out.push(format!("{prefix}={lib}/{name}/src/"));
+                }
+            }
+        }
+        out
+    }
 }

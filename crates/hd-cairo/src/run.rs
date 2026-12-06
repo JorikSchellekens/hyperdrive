@@ -127,6 +127,15 @@ pub struct Chain {
 
 const GAS: usize = 4_000_000_000;
 
+/// A saved chain state (`Chain::snapshot`).
+#[derive(Clone)]
+pub struct Snapshot {
+    state: StarknetState,
+    timestamp: u64,
+    number: u64,
+    tx: u64,
+}
+
 /// A big-endian word as the (low, high) halves of a u256.
 fn split_word(w: [u8; 32]) -> (Felt252, Felt252) {
     let hi = u128::from_be_bytes(w[..16].try_into().unwrap());
@@ -634,6 +643,19 @@ impl Chain {
         word[..16].copy_from_slice(&high.to_be_bytes());
         word[16..].copy_from_slice(&low.to_be_bytes());
         Ok(word)
+    }
+
+    /// The whole chain state, to return to later (`restore`): each Foundry
+    /// test runs on the state `setUp` left.
+    pub fn snapshot(&self) -> Snapshot {
+        Snapshot { state: self.state.clone(), timestamp: self.timestamp, number: self.number, tx: self.tx }
+    }
+
+    pub fn restore(&mut self, s: &Snapshot) {
+        self.state = s.state.clone();
+        self.timestamp = s.timestamp;
+        self.number = s.number;
+        self.tx = s.tx;
     }
 
     /// Events emitted by `addr` since the last drain, in order.

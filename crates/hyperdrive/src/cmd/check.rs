@@ -1,13 +1,12 @@
 //! `hyperdrive check`: the environment report.
 
 use std::collections::BTreeMap;
-use std::io::IsTerminal;
 use std::path::Path;
 
 use anyhow::Result;
 use ariadne::{Color, Config as AConfig, IndexType, Label, Report as AReport, ReportKind, sources};
 use hd_check::{Finding, Report, Tier};
-use owo_colors::{OwoColorize, Stream::Stderr};
+use owo_colors::{OwoColorize, Stream::Stderr, Stream::Stdout};
 
 use crate::project::{self, Options, Unit};
 use crate::ui;
@@ -75,7 +74,7 @@ pub(crate) fn diagnostic(unit: &Unit, fs: &[&Finding]) {
         Tier::Divergent => (ReportKind::Warning, Color::Yellow),
         _ => (ReportKind::Custom("note", Color::Cyan), Color::Cyan),
     };
-    let colored = std::io::stderr().is_terminal();
+    let colored = crate::ui::stderr_colors();
     let located: Vec<_> = fs
         .iter()
         .filter_map(|f| f.src().and_then(|s| unit.sources.get(&s.source).map(|(name, _)| (s, name.clone()))))
@@ -214,15 +213,26 @@ fn to_json(unit: &Unit, report: &Report) -> serde_json::Value {
 pub fn explain(code: Option<&str>) -> Result<()> {
     let Some(code) = code else {
         for c in hd_check::codes::ALL {
-            eprintln!("  {}  {:<9}  {}", c.code.cyan(), c.tier.as_str(), c.title);
+            eprintln!("  {}  {:<9}  {}", c.code.if_supports_color(Stderr, |t| t.cyan()), c.tier.as_str(), c.title);
         }
         return Ok(());
     };
     let c = hd_check::codes::lookup(code).ok_or_else(|| anyhow::anyhow!("unknown code `{code}`; run `hyperdrive explain` for the list"))?;
-    println!("{} ({}): {}\n", c.code.bold(), c.tier.as_str(), c.title);
+    println!("{} ({}): {}\n", c.code.if_supports_color(Stdout, |t| t.bold()), c.tier.as_str(), c.title);
     println!("{}\n", textwrap(c.explain, 80));
     if !c.help.is_empty() {
-        println!("{} {}", "what to do:".bold(), c.help);
+        println!("{} {}", "what to do:".if_supports_color(Stdout, |t| t.bold()), c.help);
+    }
+    Ok(())
+}
+
+/// Every diagnostic code as a Markdown reference (the README's diagnostics section).
+pub fn explain_markdown() -> Result<()> {
+    println!("| Code | Tier | Meaning | What to do |");
+    println!("|---|---|---|---|");
+    for c in hd_check::codes::ALL {
+        let cell = |s: &str| s.replace('|', "\\|");
+        println!("| {} | {} | {} | {} |", c.code, c.tier.as_str(), cell(c.title), cell(c.help));
     }
     Ok(())
 }

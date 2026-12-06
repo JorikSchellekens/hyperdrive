@@ -19,6 +19,7 @@ indicatif.workspace = true
 hd-check.workspace = true
 ariadne.workspace = true
 serde_json.workspace = true
+toml.workspace = true
 hd-lower.workspace = true
 hd-cairo.workspace = true
 hd-evm.workspace = true
@@ -28,3 +29,4 @@ alloy-json-abi.workspace = true
 starknet-types-core = "*"
 sha2.workspace = true
 k256 = { version = "0.13", features = ["ecdsa"] }
+clap_complete = "4"

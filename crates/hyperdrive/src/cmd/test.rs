@@ -110,14 +110,52 @@ fn default_jobs() -> usize {
     std::thread::available_parallelism().map(|n| n.get() / 2).unwrap_or(1).clamp(1, 4)
 }
 
-pub fn run(paths: &[PathBuf], solc: &str, jobs: Option<usize>) -> Result<bool> {
-    let files = find(paths)?;
-    if files.is_empty() {
-        bail!("no .scenario files found; write one next to your contract (see `hyperdrive test --help`)");
+/// `hyperdrive test`: scenarios (`*.scenario`, on Cairo and the EVM) and
+/// Foundry tests (`*.t.sol`, on Cairo; see cmd::forge) under `paths`.
+pub fn run_all(paths: &[PathBuf], args: &super::forge::Args, jobs: Option<usize>) -> Result<bool> {
+    let roots = if paths.is_empty() { vec![PathBuf::from(".")] } else { paths.to_vec() };
+    if let Some(missing) = roots.iter().find(|p| !p.exists()) {
+        bail!("cannot open {}: no such file or directory", missing.display());
     }
+    let scenario_roots: Vec<PathBuf> = roots.iter().filter(|p| !super::forge::is_test_file(p)).cloned().collect();
+    let scenarios = if scenario_roots.is_empty() { Vec::new() } else { find(&scenario_roots)? };
+    let forge_files = super::forge::find(&roots)?;
+    if scenarios.is_empty() && forge_files.is_empty() {
+        bail!(
+            "no tests found in {}: write Foundry tests in test/*.t.sol, or a Name.scenario next to Name.sol (see `hyperdrive test --help`)",
+            roots.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join(", ")
+        );
+    }
+    let mut ok = true;
+    let mut doc = serde_json::Map::new();
+    if !scenarios.is_empty() {
+        let (pass, results) = run(&scenarios, args.solc, args.json, jobs)?;
+        ok &= pass;
+        doc.insert("scenarios".into(), serde_json::Value::Array(results));
+    }
+    if !forge_files.is_empty() {
+        let suites = super::forge::run(&forge_files, args)?;
+        if args.json {
+            ok &= suites.iter().all(|s| s.tests.iter().all(|t| t.status != super::forge::Status::Fail));
+        } else {
+            ok &= super::forge::summary(&suites, args.compare);
+        }
+        doc.insert("foundry".into(), super::forge::suites_json(&suites));
+    }
+    if args.json {
+        doc.insert("ok".into(), ok.into());
+        println!("{}", serde_json::to_string_pretty(&serde_json::Value::Object(doc))?);
+    }
+    Ok(ok)
+}
+
+/// Run scenario files on both Yul shapes, `jobs` at a time, printing in
+/// input order. Returns whether all matched, and one JSON record per run.
+pub fn run(files: &[PathBuf], solc: &str, json: bool, jobs: Option<usize>) -> Result<(bool, Vec<serde_json::Value>)> {
     let scenarios = files.iter().map(|f| parse(f)).collect::<Result<Vec<_>>>()?;
     let work: Vec<Job> = (0..scenarios.len()).flat_map(|sc| [false, true].map(|unoptimized| Job { sc, unoptimized })).collect();
-    let jobs = jobs.unwrap_or_else(default_jobs).max(1).min(work.len());
+    let jobs = jobs.unwrap_or_else(default_jobs).max(1).min(work.len().max(1));
+    let mut records = Vec::new();
     ui::set_quiet(true);
     let start = Instant::now();
     let (mut passed, mut failed) = (0, 0);
@@ -153,55 +191,78 @@ pub fn run(paths: &[PathBuf], solc: &str, jobs: Option<usize>) -> Result<bool> {
                 let sc = &scenarios[job.sc];
                 let label = format!("{} ({})", ui::tilde(&sc.path), if job.unoptimized { "unoptimized Yul" } else { "optimized Yul" });
                 let fail = "FAIL".if_supports_color(Stdout, |t| t.red().bold().to_string()).to_string();
+                let mut rec = serde_json::json!({ "scenario": sc.path.display().to_string(), "yul": if job.unoptimized { "unoptimized" } else { "optimized" }, "secs": done.secs });
                 match &done.result {
                     Ok(s) if s.mismatches == 0 => {
                         passed += 1;
-                        println!(
-                            "{} {label}  {}",
-                            "pass".if_supports_color(Stdout, |t| t.green().bold().to_string()),
-                            format!(
-                                "{} calls, {} slots, EVM gas {}, Cairo steps {}{}, {:.1}s",
-                                s.calls,
-                                s.slots,
-                                s.evm_gas,
-                                s.cairo_steps,
-                                s.mod_ops_note(),
-                                done.secs
-                            )
-                            .if_supports_color(Stdout, |t| t.dimmed())
-                        );
+                        rec["status"] = "pass".into();
+                        rec["calls"] = s.calls.into();
+                        rec["slots"] = s.slots.into();
+                        rec["evm_gas"] = s.evm_gas.into();
+                        rec["cairo_steps"] = s.cairo_steps.into();
+                        if !json {
+                            println!(
+                                "{} {label}  {}",
+                                "pass".if_supports_color(Stdout, |t| t.green().bold().to_string()),
+                                format!(
+                                    "{} calls, {} slots, EVM gas {}, Cairo steps {}{}, {:.1}s",
+                                    s.calls,
+                                    s.slots,
+                                    s.evm_gas,
+                                    s.cairo_steps,
+                                    s.mod_ops_note(),
+                                    done.secs
+                                )
+                                .if_supports_color(Stdout, |t| t.dimmed())
+                            );
+                        }
                     }
                     Ok(s) => {
                         failed += 1;
-                        println!("{fail} {label}  {} mismatch(es)", s.mismatches);
+                        rec["status"] = "fail".into();
+                        rec["mismatches"] = s.mismatches.into();
+                        if !json {
+                            println!("{fail} {label}  {} mismatch(es)", s.mismatches);
+                        }
                     }
                     Err(e) => {
                         failed += 1;
-                        // A bad step points at its scenario line.
-                        match e.downcast_ref::<crate::validate::StepError>() {
-                            Some(se) => {
-                                let at = se.index.and_then(|i| line_of(&sc.path, i)).map(|l| format!("{}:{l}", ui::tilde(&sc.path)));
-                                println!("{fail} {label}\n  {}: {:#}", at.unwrap_or_else(|| ui::tilde(&sc.path)), se.error);
-                                println!("    {}", se.step);
+                        rec["status"] = "fail".into();
+                        rec["error"] = format!("{e:#}").into();
+                        if !json {
+                            // A bad step points at its scenario line.
+                            match e.downcast_ref::<crate::validate::StepError>() {
+                                Some(se) => {
+                                    let at = se.index.and_then(|i| line_of(&sc.path, i)).map(|l| format!("{}:{l}", ui::tilde(&sc.path)));
+                                    println!("{fail} {label}\n  {}: {:#}", at.unwrap_or_else(|| ui::tilde(&sc.path)), se.error);
+                                    println!("    {}", se.step);
+                                }
+                                None => println!("{fail} {label}  {e:#}"),
                             }
-                            None => println!("{fail} {label}  {e:#}"),
                         }
                     }
                 }
-                print!("{}", done.log);
+                if json {
+                    eprint!("{}", done.log);
+                } else {
+                    print!("{}", done.log);
+                }
                 shown += 1;
+                records.push(rec);
             }
         }
         Ok(())
     })?;
     ui::set_quiet(false);
-    eprintln!();
-    let summary = format!("{passed} passed, {failed} failed in {:.1}s ({jobs} in parallel)", start.elapsed().as_secs_f64());
-    if failed == 0 {
-        ui::ok(&format!("{summary}: Cairo matches the EVM on every scenario"));
-    } else {
-        ui::error(&summary);
-        ui::hint("rerun one with `hyperdrive diff <file.sol> ...` to see every call");
+    if !json {
+        eprintln!();
+        let summary = format!("{passed} passed, {failed} failed in {:.1}s ({jobs} in parallel)", start.elapsed().as_secs_f64());
+        if failed == 0 {
+            ui::ok(&format!("{summary}: Cairo matches the EVM on every scenario"));
+        } else {
+            ui::error(&summary);
+            ui::hint("rerun one with `hyperdrive diff <file.sol> ...` to see every call");
+        }
     }
-    Ok(failed == 0)
+    Ok((failed == 0, records))
 }

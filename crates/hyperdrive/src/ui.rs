@@ -123,6 +123,16 @@ fn dirs_home() -> Option<String> {
     std::env::var("HOME").ok()
 }
 
+/// Will styled text on stdout show colors? (A terminal, no NO_COLOR, no `--color never`.)
+pub fn stdout_colors() -> bool {
+    "x".if_supports_color(owo_colors::Stream::Stdout, |t| t.red()).to_string() != "x"
+}
+
+/// Will styled text on stderr show colors?
+pub fn stderr_colors() -> bool {
+    "x".if_supports_color(Stderr, |t| t.red()).to_string() != "x"
+}
+
 /// A blank line on stderr, unless quiet.
 pub fn blank() {
     if !QUIET.load(Ordering::Relaxed) {

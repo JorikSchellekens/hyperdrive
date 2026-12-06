@@ -33,3 +33,14 @@ pub const PRECOMPILE_CLASSES: &[(&str, &str, &str)] = &[
     ("HdPrecompiles", "hd.precompiles", "0x01..0x09, 0x100"),
     ("HdPrecompilesBls", "hd.precompiles.bls", "0x0a..0x11"),
 ];
+
+/// Foundry cheatcodes for test contracts (`hyperdrive test` on `*.t.sol`):
+/// added as `forge.cairo` only to projects that run Foundry tests.
+pub const FORGE: &str = include_str!("../../../runtime/forge.cairo");
+
+/// Make a lowered test contract call through the cheatcode layer: its code
+/// imports `forge::shim` (the runtime with `call` and `staticcall`
+/// wrapped) in place of `rt`. The lowering itself is unchanged.
+pub fn use_forge_shim(source: &str) -> String {
+    source.replace("use super::super::rt;", "use super::super::forge::shim as rt;")
+}

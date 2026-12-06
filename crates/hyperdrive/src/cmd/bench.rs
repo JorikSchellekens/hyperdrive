@@ -22,6 +22,16 @@ use crate::cost;
 use crate::project::Options;
 use crate::ui;
 
+/// With `--json`, human-readable lines go to stderr and stdout carries only
+/// the JSON document: this shadows `println!` for the whole module.
+static JSON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+macro_rules! println {
+    ($($t:tt)*) => {
+        if JSON.load(std::sync::atomic::Ordering::Relaxed) { eprintln!($($t)*) } else { std::println!($($t)*) }
+    };
+}
+
 fn row(c: &CallCost) -> (cost::Gas, usize) {
     let g = cost::gas(&c.usage, c.calldata_felts, c.event_keys, c.event_data);
     (g, c.usage.syscalls.get("StorageWrite").copied().unwrap_or(0))
@@ -149,7 +159,8 @@ fn compare(runs: &[Scenario], native: &crate::native::Native) -> Vec<Pair> {
     out
 }
 
-pub fn run(paths: &[PathBuf], solc: &str, csv: Option<&Path>, profile: usize) -> Result<bool> {
+pub fn run(paths: &[PathBuf], solc: &str, csv: Option<&Path>, profile: usize, json: bool) -> Result<bool> {
+    JSON.store(json, std::sync::atomic::Ordering::Relaxed);
     let files = test::find(paths)?;
     let mut runs: Vec<Scenario> = Vec::new();
     let mut native: Vec<CallCost> = Vec::new();
@@ -283,7 +294,8 @@ pub fn run(paths: &[PathBuf], solc: &str, csv: Option<&Path>, profile: usize) ->
         }
     }
 
-    if let Some(p) = csv {
+    let mut records: Vec<serde_json::Value> = Vec::new();
+    {
         let mut table = String::from("scenario,call,ok,evm_gas,cairo_steps,l2_gas,code_gas,os_gas,data_gas,storage_writes,syscalls,kind,native_op,native_l2_gas,l2_ratio,casm_felts,native_casm_felts\n");
         for r in &runs {
             let casm: usize = r.casm.iter().map(|(_, n)| n).sum();
@@ -291,6 +303,12 @@ pub fn run(paths: &[PathBuf], solc: &str, csv: Option<&Path>, profile: usize) ->
                 let (g, writes) = row(c);
                 let sys: Vec<String> = c.usage.syscalls.iter().map(|(k, n)| format!("{k}={n}")).collect();
                 let m = pairs.iter().find(|p| p.stem == r.stem && p.call == c.label);
+                records.push(serde_json::json!({
+                    "scenario": r.stem, "call": c.label, "ok": c.ok, "evm_gas": c.evm_gas, "cairo_steps": c.usage.steps,
+                    "l2_gas": g.total(), "code_gas": g.code, "os_gas": g.os, "data_gas": g.data, "storage_writes": writes,
+                    "syscalls": c.usage.syscalls, "kind": m.map(|p| p.kind), "native_l2_gas": m.map(|p| p.native),
+                    "casm_felts": if casm > 0 { Some(casm) } else { None },
+                }));
                 let _ = writeln!(
                     table,
                     "{},\"{}\",{},{},{},{},{},{},{},{},\"{}\",{},{},{},{},{},{}",
@@ -318,6 +336,10 @@ pub fn run(paths: &[PathBuf], solc: &str, csv: Option<&Path>, profile: usize) ->
             let (g, writes) = row(c);
             let sys: Vec<String> = c.usage.syscalls.iter().map(|(k, n)| format!("{k}={n}")).collect();
             let class = measured.as_ref().and_then(|n| n.class_size(kind)).map(|n| n.to_string()).unwrap_or_default();
+            records.push(serde_json::json!({
+                "scenario": "native", "kind": kind, "call": c.label, "ok": true, "cairo_steps": c.usage.steps, "l2_gas": g.total(),
+                "code_gas": g.code, "os_gas": g.os, "data_gas": g.data, "storage_writes": writes, "syscalls": c.usage.syscalls,
+            }));
             let _ = writeln!(
                 table,
                 "native,\"{}\",true,0,{},{},{},{},{},{},\"{}\",{kind},,,,,{class}",
@@ -331,8 +353,13 @@ pub fn run(paths: &[PathBuf], solc: &str, csv: Option<&Path>, profile: usize) ->
                 sys.join(" ")
             );
         }
-        std::fs::write(p, table)?;
-        ui::ok(&format!("per-call table written to {}", ui::tilde(p)));
+        if let Some(p) = csv {
+            std::fs::write(p, table)?;
+            ui::ok(&format!("per-call table written to {}", ui::tilde(p)));
+        }
+    }
+    if json {
+        std::println!("{}", serde_json::to_string_pretty(&serde_json::json!({ "calls": records, "over_limit": over }))?);
     }
     if !over.is_empty() {
         ui::error(&format!(

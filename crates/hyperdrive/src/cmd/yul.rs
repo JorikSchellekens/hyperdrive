@@ -1,6 +1,5 @@
 //! `hyperdrive yul`: show the Yul that hyperdrive compiles from.
 
-use std::io::IsTerminal;
 use std::path::Path;
 
 use anyhow::Result;
@@ -11,7 +10,7 @@ use crate::project::{self, Options};
 pub fn run(path: &Path, opts: &Options, raw: bool) -> Result<()> {
     let unit = project::load(path, opts)?;
     let text = if raw { unit.yul_text.clone() } else { hd_yul::print_object(&unit.yul) };
-    if std::io::stdout().is_terminal() {
+    if crate::ui::stdout_colors() {
         print!("{}", highlight(&text));
     } else {
         print!("{text}");
