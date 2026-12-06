@@ -882,3 +882,25 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       `hyperdrive deploy examples/Counter.sol --args 5 --account devnet`,
       `hyperdrive invoke examples/Counter.sol "increment()" --account devnet`;
       `cargo test -p hyperdrive --test devnet -- --ignored`)
+- [ ] M12 publish: verified equivalents of Ethereum contracts (agreed
+      2026-12-06).
+      (a) Compile survey: the ~30 most used solc 0.8.x mainnet contracts,
+      sources from Sourcify, `check` and `build` each, failures grouped by
+      cause; the harness and contract list are kept so the survey can rerun.
+      (b) `hyperdrive verify <eth address> <starknet address>`: Sourcify
+      match of the Ethereum bytecode, then a reproducible hyperdrive build
+      whose class hashes must equal the deployed ones (inputs: source, solc
+      version and settings, hyperdrive version, hyperdrive.toml).
+      (c) Attestation registry on Starknet only: (chain, Ethereum address,
+      code hash, class hashes, hyperdrive version, config hash, attester).
+      A backend is the first attester; anyone running `verify` can add one.
+      ZK proofs of the build are a later, stronger attestation kind, after a
+      spike measures their cost.
+      (d) Explorer site on a subdomain of mempoolsurfer.com, for developers
+      bringing a protocol over and for users judging a deployment: clean,
+      simple, beautiful. Per contract: source, both addresses, the `check`
+      report, the certificate's assumptions, differential test results,
+      gas next to the EVM, the reproduce command. Same code, not same
+      state: the Starknet deployment starts empty.
+      Next: find popular new Ethereum contracts automatically and deploy
+      their equivalents on Starknet.
