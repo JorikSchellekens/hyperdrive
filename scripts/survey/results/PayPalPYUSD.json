@@ -30,14 +30,14 @@
   "check": {
     "0.8.28": {
       "exit": 1,
-      "seconds": 5.3,
+      "seconds": 11.3,
       "ok": true,
       "clean": false,
       "exact_ops": 3338,
       "tiers": {
         "divergent": 5,
         "mapped": 57,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "divergent": {
@@ -57,14 +57,14 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 5.1,
+      "seconds": 4.4,
       "ok": true,
       "clean": false,
       "exact_ops": 3337,
       "tiers": {
         "divergent": 5,
         "mapped": 57,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "divergent": {
@@ -95,7 +95,7 @@
     "tiers": {
       "divergent": 5,
       "mapped": 57,
-      "info": 1
+      "info": 2
     },
     "codes": {
       "divergent": {
@@ -119,19 +119,17 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 50.6,
-    "classes": 4,
+    "seconds": 173.5,
+    "classes": 2,
     "casm_felts": {
-      "PYUSD": 77986,
-      "PYUSD_Ctor": 9185,
-      "PYUSD_P1": 50059,
-      "PYUSD_P2": 76053
+      "PYUSD": 80922,
+      "PYUSD_P1": 78402
     },
-    "max_casm_felts": 77986,
+    "max_casm_felts": 80922,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 69.5
+  "total_seconds": 200.8
 }

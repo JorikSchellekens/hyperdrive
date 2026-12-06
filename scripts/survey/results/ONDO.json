@@ -30,14 +30,14 @@
   "check": {
     "0.8.3": {
       "exit": 1,
-      "seconds": 4.8,
+      "seconds": 1.5,
       "ok": true,
       "clean": false,
       "exact_ops": 1400,
       "tiers": {
         "divergent": 6,
         "mapped": 35,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "divergent": {
@@ -72,7 +72,7 @@
     "tiers": {
       "divergent": 6,
       "mapped": 35,
-      "info": 1
+      "info": 2
     },
     "codes": {
       "divergent": {
@@ -93,18 +93,17 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 13.6,
-    "classes": 3,
+    "seconds": 33.1,
+    "classes": 2,
     "casm_felts": {
-      "Ondo": 69994,
-      "Ondo_Ctor": 12982,
-      "Ondo_P1": 60981
+      "Ondo": 67185,
+      "Ondo_P1": 49921
     },
-    "max_casm_felts": 69994,
+    "max_casm_felts": 67185,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 19.9
+  "total_seconds": 36.3
 }

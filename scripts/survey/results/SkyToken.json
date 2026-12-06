@@ -30,14 +30,14 @@
   "check": {
     "0.8.21": {
       "exit": 1,
-      "seconds": 0.7,
+      "seconds": 0.9,
       "ok": true,
       "clean": false,
       "exact_ops": 823,
       "tiers": {
         "divergent": 1,
         "mapped": 25,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "divergent": {
@@ -57,14 +57,14 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 0.2,
+      "seconds": 0.3,
       "ok": true,
       "clean": false,
       "exact_ops": 811,
       "tiers": {
         "divergent": 1,
         "mapped": 25,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "divergent": {
@@ -95,7 +95,7 @@
     "tiers": {
       "divergent": 1,
       "mapped": 25,
-      "info": 1
+      "info": 2
     },
     "codes": {
       "divergent": {
@@ -119,16 +119,16 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 2.1,
+    "seconds": 22.1,
     "classes": 1,
     "casm_felts": {
-      "Sky": 62884
+      "Sky": 56732
     },
-    "max_casm_felts": 62884,
+    "max_casm_felts": 56732,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 3.7
+  "total_seconds": 24.3
 }

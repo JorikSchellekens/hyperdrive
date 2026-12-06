@@ -30,7 +30,7 @@
   "check": {
     "0.8.4": {
       "exit": 1,
-      "seconds": 5.0,
+      "seconds": 3.7,
       "ok": true,
       "clean": false,
       "exact_ops": 2197,
@@ -58,7 +58,7 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 0.9,
+      "seconds": 1.1,
       "ok": true,
       "clean": false,
       "exact_ops": 2304,
@@ -122,18 +122,17 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 10.8,
-    "classes": 3,
+    "seconds": 40.8,
+    "classes": 2,
     "casm_felts": {
-      "Azuki": 70145,
-      "Azuki_Ctor": 21114,
-      "Azuki_P1": 66895
+      "Azuki": 76596,
+      "Azuki_P1": 52218
     },
-    "max_casm_felts": 70145,
+    "max_casm_felts": 76596,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 19.5
+  "total_seconds": 49.7
 }

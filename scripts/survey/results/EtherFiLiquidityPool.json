@@ -30,7 +30,7 @@
   "check": {
     "0.8.27": {
       "exit": 1,
-      "seconds": 5.9,
+      "seconds": 2.4,
       "ok": true,
       "clean": false,
       "exact_ops": 3459,
@@ -61,7 +61,7 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 4.3,
+      "seconds": 1.4,
       "ok": true,
       "clean": false,
       "exact_ops": 3458,
@@ -131,19 +131,18 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 43.9,
-    "classes": 4,
+    "seconds": 96.5,
+    "classes": 3,
     "casm_felts": {
-      "LiquidityPool": 76195,
-      "LiquidityPool_Ctor": 15186,
-      "LiquidityPool_P1": 75348,
-      "LiquidityPool_P2": 58204
+      "LiquidityPool": 80198,
+      "LiquidityPool_P1": 74499,
+      "LiquidityPool_P2": 30021
     },
-    "max_casm_felts": 76195,
+    "max_casm_felts": 80198,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 60.7
+  "total_seconds": 103.4
 }

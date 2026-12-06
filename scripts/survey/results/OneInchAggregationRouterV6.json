@@ -44,7 +44,7 @@
   "check": {
     "0.8.23": {
       "exit": 1,
-      "seconds": 24.8,
+      "seconds": 30.8,
       "ok": true,
       "clean": false,
       "exact_ops": 6427,
@@ -52,7 +52,7 @@
         "blocked": 3,
         "divergent": 1,
         "mapped": 141,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "blocked": {
@@ -98,7 +98,7 @@
     },
     "0.8.38": {
       "exit": 3,
-      "seconds": 0.0,
+      "seconds": 0.5,
       "ok": false,
       "error_kind": "solc-version",
       "error": "ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n  --> contracts/networks/AggregationRouterV6.mainnet.sol:74:1:\n   |\n74 | pragma solidity 0.8.23;\n   | ^^^^^^^^^^^^^^^^^^^^^^^\nerror: solc reported errors"
@@ -116,7 +116,7 @@
     "tiers": {
       "divergent": 1,
       "mapped": 144,
-      "info": 1
+      "info": 2
     },
     "codes": {
       "divergent": {
@@ -145,22 +145,20 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 140.2,
-    "classes": 7,
+    "seconds": 390.5,
+    "classes": 5,
     "casm_felts": {
-      "AggregationRouterV6": 68101,
-      "AggregationRouterV6_Ctor": 26527,
-      "AggregationRouterV6_P1": 81222,
-      "AggregationRouterV6_P2": 72961,
-      "AggregationRouterV6_P3": 76183,
-      "AggregationRouterV6_P4": 74771,
-      "AggregationRouterV6_P5": 75574
+      "AggregationRouterV6": 79945,
+      "AggregationRouterV6_P1": 76516,
+      "AggregationRouterV6_P2": 72342,
+      "AggregationRouterV6_P3": 75816,
+      "AggregationRouterV6_P4": 39832
     },
-    "max_casm_felts": 81222,
+    "max_casm_felts": 79945,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 190.6
+  "total_seconds": 443.8
 }

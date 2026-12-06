@@ -30,13 +30,14 @@
   "check": {
     "0.8.27": {
       "exit": 1,
-      "seconds": 4.6,
+      "seconds": 2.4,
       "ok": true,
       "clean": false,
       "exact_ops": 2478,
       "tiers": {
         "divergent": 4,
-        "mapped": 75
+        "mapped": 75,
+        "info": 1
       },
       "codes": {
         "divergent": {
@@ -60,13 +61,14 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 2.9,
+      "seconds": 1.5,
       "ok": true,
       "clean": false,
       "exact_ops": 2481,
       "tiers": {
         "divergent": 4,
-        "mapped": 75
+        "mapped": 75,
+        "info": 1
       },
       "codes": {
         "divergent": {
@@ -100,7 +102,8 @@
     "clean": true,
     "tiers": {
       "divergent": 4,
-      "mapped": 75
+      "mapped": 75,
+      "info": 1
     },
     "codes": {
       "divergent": {
@@ -128,18 +131,17 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 36.2,
-    "classes": 3,
+    "seconds": 70.4,
+    "classes": 2,
     "casm_felts": {
-      "WeETH": 75267,
-      "WeETH_Ctor": 12148,
-      "WeETH_P1": 64276
+      "WeETH": 77912,
+      "WeETH_P1": 53388
     },
-    "max_casm_felts": 75267,
+    "max_casm_felts": 77912,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 49.9
+  "total_seconds": 77.1
 }

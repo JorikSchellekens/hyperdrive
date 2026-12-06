@@ -30,7 +30,7 @@
   "check": {
     "0.8.12": {
       "exit": 1,
-      "seconds": 0.5,
+      "seconds": 1.8,
       "ok": true,
       "clean": false,
       "exact_ops": 466,
@@ -67,7 +67,7 @@
     },
     "0.8.38": {
       "exit": 3,
-      "seconds": 0.0,
+      "seconds": 0.2,
       "ok": false,
       "error_kind": "solc-version",
       "error": "ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n --> Multicall3.sol:2:1:\n  |\n2 | pragma solidity 0.8.12;\n  | ^^^^^^^^^^^^^^^^^^^^^^^\nerror: solc reported errors"
@@ -121,5 +121,5 @@
   "build": {
     "attempted": false
   },
-  "total_seconds": 1.0
+  "total_seconds": 3.5
 }

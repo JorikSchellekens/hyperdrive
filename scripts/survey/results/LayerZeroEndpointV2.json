@@ -30,7 +30,7 @@
   "check": {
     "0.8.22": {
       "exit": 1,
-      "seconds": 7.1,
+      "seconds": 7.4,
       "ok": true,
       "clean": false,
       "exact_ops": 3561,
@@ -58,7 +58,7 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 1.2,
+      "seconds": 1.7,
       "ok": true,
       "clean": false,
       "exact_ops": 3573,
@@ -122,19 +122,18 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 53.6,
-    "classes": 4,
+    "seconds": 65.3,
+    "classes": 3,
     "casm_felts": {
-      "EndpointV2": 76275,
-      "EndpointV2_Ctor": 23027,
-      "EndpointV2_P1": 73940,
-      "EndpointV2_P2": 62339
+      "EndpointV2": 76429,
+      "EndpointV2_P1": 77474,
+      "EndpointV2_P2": 44105
     },
-    "max_casm_felts": 76275,
+    "max_casm_felts": 77474,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 68.8
+  "total_seconds": 80.1
 }

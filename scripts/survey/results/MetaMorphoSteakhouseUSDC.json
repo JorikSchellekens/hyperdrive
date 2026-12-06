@@ -30,14 +30,14 @@
   "check": {
     "0.8.21": {
       "exit": 1,
-      "seconds": 8.1,
+      "seconds": 13.7,
       "ok": true,
       "clean": false,
       "exact_ops": 4394,
       "tiers": {
         "divergent": 7,
         "mapped": 81,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "divergent": {
@@ -58,7 +58,7 @@
     },
     "0.8.38": {
       "exit": 3,
-      "seconds": 0.0,
+      "seconds": 0.1,
       "ok": false,
       "error_kind": "solc-version",
       "error": "ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n --> src/MetaMorpho.sol:2:1:\n  |\n2 | pragma solidity 0.8.21;\n  | ^^^^^^^^^^^^^^^^^^^^^^^\nerror: solc reported errors"
@@ -76,7 +76,7 @@
     "tiers": {
       "divergent": 7,
       "mapped": 81,
-      "info": 1
+      "info": 2
     },
     "codes": {
       "divergent": {
@@ -101,21 +101,19 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 38.3,
-    "classes": 6,
+    "seconds": 163.3,
+    "classes": 4,
     "casm_felts": {
-      "MetaMorpho": 77532,
-      "MetaMorpho_Ctor": 45024,
-      "MetaMorpho_P1": 69002,
-      "MetaMorpho_P2": 75043,
-      "MetaMorpho_P3": 57446,
-      "MetaMorpho_P4": 69112
+      "MetaMorpho": 74467,
+      "MetaMorpho_P1": 72833,
+      "MetaMorpho_P2": 69007,
+      "MetaMorpho_P3": 72065
     },
-    "max_casm_felts": 77532,
+    "max_casm_felts": 74467,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 55.4
+  "total_seconds": 193.3
 }

@@ -30,7 +30,7 @@
   "check": {
     "0.8.30": {
       "exit": 1,
-      "seconds": 1.3,
+      "seconds": 1.9,
       "ok": true,
       "clean": false,
       "exact_ops": 3661,
@@ -38,7 +38,7 @@
         "blocked": 1,
         "divergent": 1,
         "mapped": 82,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "blocked": {
@@ -71,7 +71,7 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 1.1,
+      "seconds": 2.0,
       "ok": true,
       "clean": false,
       "exact_ops": 3660,
@@ -79,7 +79,7 @@
         "blocked": 1,
         "divergent": 1,
         "mapped": 82,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "blocked": {
@@ -124,7 +124,7 @@
       "blocked": 1,
       "divergent": 1,
       "mapped": 82,
-      "info": 1
+      "info": 2
     },
     "codes": {
       "blocked": {
@@ -161,5 +161,5 @@
   "build": {
     "attempted": false
   },
-  "total_seconds": 4.3
+  "total_seconds": 6.1
 }

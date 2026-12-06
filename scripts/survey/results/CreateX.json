@@ -30,7 +30,7 @@
   "check": {
     "0.8.23": {
       "exit": 1,
-      "seconds": 2.2,
+      "seconds": 3.4,
       "ok": true,
       "clean": false,
       "exact_ops": 1097,
@@ -73,7 +73,7 @@
     },
     "0.8.38": {
       "exit": 3,
-      "seconds": 0.0,
+      "seconds": 0.1,
       "ok": false,
       "error_kind": "solc-version",
       "error": "ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n --> src/CreateX.sol:2:1:\n  |\n2 | pragma solidity 0.8.23;\n  | ^^^^^^^^^^^^^^^^^^^^^^^\nerror: solc reported errors"
@@ -133,5 +133,5 @@
   "build": {
     "attempted": false
   },
-  "total_seconds": 4.1
+  "total_seconds": 6.2
 }

@@ -30,7 +30,7 @@
   "check": {
     "0.8.19": {
       "exit": 1,
-      "seconds": 2.6,
+      "seconds": 2.7,
       "ok": true,
       "clean": false,
       "exact_ops": 1277,
@@ -53,7 +53,7 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 0.4,
+      "seconds": 0.5,
       "ok": true,
       "clean": false,
       "exact_ops": 1290,
@@ -107,16 +107,16 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 5.4,
+    "seconds": 17.9,
     "classes": 1,
     "casm_felts": {
-      "WLD": 71670
+      "WLD": 61253
     },
-    "max_casm_felts": 71670,
+    "max_casm_felts": 61253,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 11.1
+  "total_seconds": 24.0
 }

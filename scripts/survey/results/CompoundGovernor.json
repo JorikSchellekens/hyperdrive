@@ -30,7 +30,7 @@
   "check": {
     "0.8.26": {
       "exit": 1,
-      "seconds": 3.4,
+      "seconds": 7.5,
       "ok": true,
       "clean": false,
       "exact_ops": 3402,
@@ -38,7 +38,7 @@
         "blocked": 1,
         "divergent": 6,
         "mapped": 54,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "blocked": {
@@ -70,7 +70,7 @@
     },
     "0.8.38": {
       "exit": 3,
-      "seconds": 0.0,
+      "seconds": 0.1,
       "ok": false,
       "error_kind": "solc-version",
       "error": "ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n --> contracts/CompoundGovernor.sol:2:1:\n  |\n2 | pragma solidity 0.8.26;\n  | ^^^^^^^^^^^^^^^^^^^^^^^\nerror: solc reported errors"
@@ -88,7 +88,7 @@
     "tiers": {
       "divergent": 6,
       "mapped": 55,
-      "info": 1
+      "info": 2
     },
     "codes": {
       "divergent": {
@@ -115,21 +115,19 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 30.9,
-    "classes": 6,
+    "seconds": 173.2,
+    "classes": 4,
     "casm_felts": {
-      "CompoundGovernor": 79475,
-      "CompoundGovernor_Ctor": 9016,
-      "CompoundGovernor_P1": 76134,
-      "CompoundGovernor_P2": 77382,
-      "CompoundGovernor_P3": 76774,
-      "CompoundGovernor_P4": 50578
+      "CompoundGovernor": 79612,
+      "CompoundGovernor_P1": 76693,
+      "CompoundGovernor_P2": 39620,
+      "CompoundGovernor_P3": 73722
     },
-    "max_casm_felts": 79475,
+    "max_casm_felts": 79612,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 38.7
+  "total_seconds": 186.9
 }

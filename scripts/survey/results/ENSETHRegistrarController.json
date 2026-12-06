@@ -30,7 +30,7 @@
   "check": {
     "0.8.17": {
       "exit": 1,
-      "seconds": 6.9,
+      "seconds": 8.4,
       "ok": true,
       "clean": false,
       "exact_ops": 1262,
@@ -55,7 +55,7 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 1.1,
+      "seconds": 1.4,
       "ok": true,
       "clean": false,
       "exact_ops": 1223,
@@ -113,16 +113,16 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 9.6,
+    "seconds": 18.2,
     "classes": 1,
     "casm_felts": {
-      "ETHRegistrarController": 75704
+      "ETHRegistrarController": 64089
     },
-    "max_casm_felts": 75704,
+    "max_casm_felts": 64089,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 23.8
+  "total_seconds": 35.3
 }

@@ -30,7 +30,7 @@
   "check": {
     "0.8.10": {
       "exit": 1,
-      "seconds": 6.4,
+      "seconds": 25.5,
       "ok": true,
       "clean": false,
       "exact_ops": 3475,
@@ -58,7 +58,7 @@
     },
     "0.8.38": {
       "exit": 3,
-      "seconds": 0.0,
+      "seconds": 0.1,
       "ok": false,
       "error_kind": "solc-version",
       "error": "ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n --> contracts/main/Land.sol:2:1:\n  |\n2 | pragma solidity 0.8.10;\n  | ^^^^^^^^^^^^^^^^^^^^^^^\nerror: solc reported errors"
@@ -101,19 +101,18 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 52.1,
-    "classes": 4,
+    "seconds": 161.7,
+    "classes": 3,
     "casm_felts": {
-      "Land": 75151,
-      "Land_Ctor": 30435,
-      "Land_P1": 71545,
-      "Land_P2": 68144
+      "Land": 74455,
+      "Land_P1": 68647,
+      "Land_P2": 66800
     },
-    "max_casm_felts": 75151,
+    "max_casm_felts": 74455,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 65.1
+  "total_seconds": 216.3
 }

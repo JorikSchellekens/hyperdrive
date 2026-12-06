@@ -30,14 +30,14 @@
   "check": {
     "0.8.30": {
       "exit": 1,
-      "seconds": 2.3,
+      "seconds": 3.7,
       "ok": true,
       "clean": false,
       "exact_ops": 3468,
       "tiers": {
         "divergent": 6,
         "mapped": 60,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "divergent": {
@@ -57,14 +57,14 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 2.0,
+      "seconds": 2.7,
       "ok": true,
       "clean": false,
       "exact_ops": 3466,
       "tiers": {
         "divergent": 6,
         "mapped": 60,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "divergent": {
@@ -95,7 +95,7 @@
     "tiers": {
       "divergent": 6,
       "mapped": 60,
-      "info": 1
+      "info": 2
     },
     "codes": {
       "divergent": {
@@ -119,22 +119,19 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 58.2,
-    "classes": 7,
+    "seconds": 169.5,
+    "classes": 4,
     "casm_felts": {
-      "DelegationManager": 75289,
-      "DelegationManager_Ctor": 15587,
-      "DelegationManager_P1": 80506,
-      "DelegationManager_P2": 75390,
-      "DelegationManager_P3": 37342,
-      "DelegationManager_P4": 80373,
-      "DelegationManager_P5": 79776
+      "DelegationManager": 79114,
+      "DelegationManager_P1": 72405,
+      "DelegationManager_P2": 78495,
+      "DelegationManager_P3": 68626
     },
-    "max_casm_felts": 80506,
+    "max_casm_felts": 79114,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 65.0
+  "total_seconds": 179.3
 }

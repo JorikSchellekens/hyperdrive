@@ -30,14 +30,14 @@
   "check": {
     "0.8.10": {
       "exit": 1,
-      "seconds": 7.6,
+      "seconds": 5.6,
       "ok": true,
       "clean": false,
       "exact_ops": 1620,
       "tiers": {
         "divergent": 1,
         "mapped": 23,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "divergent": {
@@ -54,14 +54,14 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 0.7,
+      "seconds": 0.9,
       "ok": true,
       "clean": false,
       "exact_ops": 1740,
       "tiers": {
         "divergent": 1,
         "mapped": 22,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "divergent": {
@@ -89,7 +89,7 @@
     "tiers": {
       "divergent": 1,
       "mapped": 23,
-      "info": 1
+      "info": 2
     },
     "codes": {
       "divergent": {
@@ -110,18 +110,17 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 24.9,
-    "classes": 3,
+    "seconds": 48.5,
+    "classes": 2,
     "casm_felts": {
-      "GhoToken": 63241,
-      "GhoToken_Ctor": 23431,
-      "GhoToken_P1": 45739
+      "GhoToken": 75639,
+      "GhoToken_Ctor": 20815
     },
-    "max_casm_felts": 63241,
+    "max_casm_felts": 75639,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 37.8
+  "total_seconds": 59.9
 }

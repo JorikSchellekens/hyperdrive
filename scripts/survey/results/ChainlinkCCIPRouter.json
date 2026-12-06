@@ -30,7 +30,7 @@
   "check": {
     "0.8.19": {
       "exit": 1,
-      "seconds": 2.2,
+      "seconds": 4.4,
       "ok": true,
       "clean": false,
       "exact_ops": 1378,
@@ -97,18 +97,16 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 9.0,
-    "classes": 3,
+    "seconds": 20.3,
+    "classes": 1,
     "casm_felts": {
-      "Router": 67207,
-      "Router_Ctor": 11094,
-      "Router_P1": 50864
+      "Router": 73419
     },
-    "max_casm_felts": 67207,
+    "max_casm_felts": 73419,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 13.6
+  "total_seconds": 28.1
 }

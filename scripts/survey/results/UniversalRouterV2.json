@@ -30,7 +30,7 @@
   "check": {
     "0.8.26": {
       "exit": 1,
-      "seconds": 3.7,
+      "seconds": 14.1,
       "ok": true,
       "clean": false,
       "exact_ops": 2815,
@@ -95,22 +95,19 @@
   },
   "build": {
     "attempted": true,
-    "ok": false,
-    "exit": 3,
-    "seconds": 29.5,
-    "error_kind": "class-size",
-    "error": "   Compiling UniversalRouter.sol with solc 0.8.26 (via Yul)\nWarning: SPDX license identifier not provided in source file. Before publishing, consider adding a comment containing \"SPDX-License-Identifier: <SPDX-License>\" to each source file. Use \"SPDX-License-Identifier: UNLICENSED\" for non-open-source code. Please see https://spdx.org for more information.\n--> src/pkgs/v2-core/contracts/interfaces/IUniswapV2Pair.sol\nWarning: Transient storage as defined by EIP-1153 can break the composability of smart contracts: Since transient storage is cleared only at the end of the transaction and not at the end of the outermost call frame to the contract within a transaction, your contract may unintentionally misbehave when invoked multiple times in a complex transaction. To avoid this, be sure to clear all transient storage at the end of any call to your contract. The use of transient storage for reentrancy guards that are cleared at the end of the call is safe.\n  --> src/pkgs/universal-router/contracts/libraries/MaxInputAmount.sol:11:13:\n   |\n11 |             tstore(MAX_AMOUNT_IN_SLOT, maxAmountIn)\n   |             ^^^^^^\n     Checked 2815 exact ops, 87 mapped, 1 acknowledged\n     Lowered 70 Yul functions to 5166 lines of Cairo in work/UniversalRouterV2/out/UniversalRouter/cairo/src/c_universal_router.cairo\n   Splitting round 1: compiling 3 part classes\n       Split round 1: UniversalRouter 68635, UniversalRouter_Ctor 13847, UniversalRouter_P1 88328, UniversalRouter_P2 88932 (over the limit; packing tighter)\nerror: UniversalRouter could not be split under Starknet's 81920-felt class size limit (the split plan stopped changing): UniversalRouter_P1 is 88328 CASM felts for one external function, execute(bytes,bytes[]), with the code it reaches; UniversalRouter_P2 is 88932 CASM felts for one external function, execute(bytes,bytes[],uint256), with the code it reaches",
-    "classification": "build:class-size"
+    "ok": true,
+    "exit": 0,
+    "seconds": 186.6,
+    "classes": 2,
+    "casm_felts": {
+      "UniversalRouter": 65669,
+      "UniversalRouter_P1": 75003
+    },
+    "max_casm_felts": 75003,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
   },
-  "classification": "build:class-size",
-  "build_untyped": {
-    "attempted": true,
-    "ok": false,
-    "exit": 3,
-    "seconds": 15.1,
-    "error_kind": "class-size",
-    "error": "   Compiling UniversalRouter.sol with solc 0.8.26 (via Yul)\nWarning: SPDX license identifier not provided in source file. Before publishing, consider adding a comment containing \"SPDX-License-Identifier: <SPDX-License>\" to each source file. Use \"SPDX-License-Identifier: UNLICENSED\" for non-open-source code. Please see https://spdx.org for more information.\n--> src/pkgs/v2-core/contracts/interfaces/IUniswapV2Pair.sol\nWarning: Transient storage as defined by EIP-1153 can break the composability of smart contracts: Since transient storage is cleared only at the end of the transaction and not at the end of the outermost call frame to the contract within a transaction, your contract may unintentionally misbehave when invoked multiple times in a complex transaction. To avoid this, be sure to clear all transient storage at the end of any call to your contract. The use of transient storage for reentrancy guards that are cleared at the end of the call is safe.\n  --> src/pkgs/universal-router/contracts/libraries/MaxInputAmount.sol:11:13:\n   |\n11 |             tstore(MAX_AMOUNT_IN_SLOT, maxAmountIn)\n   |             ^^^^^^\n     Checked 2815 exact ops, 87 mapped, 1 acknowledged\n     Lowered 70 Yul functions to 5100 lines of Cairo in work/UniversalRouterV2/out/UniversalRouter/cairo/src/c_universal_router.cairo\n   Splitting round 1: compiling 3 part classes\n       Split round 1: UniversalRouter 66522, UniversalRouter_Ctor 13847, UniversalRouter_P1 88328, UniversalRouter_P2 88932 (over the limit; packing tighter)\nerror: UniversalRouter could not be split under Starknet's 81920-felt class size limit (the split plan stopped changing): UniversalRouter_P1 is 88328 CASM felts for one external function, execute(bytes,bytes[]), with the code it reaches; UniversalRouter_P2 is 88932 CASM felts for one external function, execute(bytes,bytes[],uint256), with the code it reaches",
-    "classification": "build:class-size"
-  },
-  "total_seconds": 51.0
+  "classification": "builds",
+  "total_seconds": 208.7
 }

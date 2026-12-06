@@ -30,14 +30,14 @@
   "check": {
     "0.8.17": {
       "exit": 1,
-      "seconds": 3.4,
+      "seconds": 5.6,
       "ok": true,
       "clean": false,
       "exact_ops": 1608,
       "tiers": {
         "divergent": 9,
         "mapped": 69,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "divergent": {
@@ -57,14 +57,14 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 0.5,
+      "seconds": 1.0,
       "ok": true,
       "clean": false,
       "exact_ops": 1589,
       "tiers": {
         "divergent": 9,
         "mapped": 69,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "divergent": {
@@ -95,7 +95,7 @@
     "tiers": {
       "divergent": 9,
       "mapped": 69,
-      "info": 1
+      "info": 2
     },
     "codes": {
       "divergent": {
@@ -119,19 +119,17 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 22.1,
-    "classes": 4,
+    "seconds": 53.0,
+    "classes": 2,
     "casm_felts": {
-      "SavingsDai": 72325,
-      "SavingsDai_Ctor": 22870,
-      "SavingsDai_P1": 63019,
-      "SavingsDai_P2": 19853
+      "SavingsDai": 77055,
+      "SavingsDai_P1": 45986
     },
-    "max_casm_felts": 72325,
+    "max_casm_felts": 77055,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 29.0
+  "total_seconds": 63.6
 }

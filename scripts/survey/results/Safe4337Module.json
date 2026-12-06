@@ -30,7 +30,7 @@
   "check": {
     "0.8.23": {
       "exit": 3,
-      "seconds": 2.4,
+      "seconds": 4.0,
       "ok": false,
       "error_kind": "solc-stack-too-deep",
       "error": "YulException: Cannot swap Variable var_operation with Variable _1: too deep in the stack by 4 slots in [ var_operation RET var_operation var_data_1593_length var_signatures_1608_mpos var_signatures_1608_mpos var_to var_refundReceiver var_gasToken var_gasPrice var_baseGas var_safeTxGas var_value var_data_1593_offset var_refundReceiver var_to var_data_1593_length var_value var_gasToken var_gasPrice var_baseGas var_safeTxGas _1 ]\nNo memoryguard was present. Consider using memory-safe assembly only and annotating it via 'assembly (\"memory-safe\") { ... }'.\nerror: solc reported errors"
@@ -45,5 +45,5 @@
   },
   "own_solc_ok": false,
   "classification": "solc-stack-too-deep",
-  "total_seconds": 2.7
+  "total_seconds": 4.1
 }

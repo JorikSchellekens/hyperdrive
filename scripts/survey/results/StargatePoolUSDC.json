@@ -30,7 +30,7 @@
   "check": {
     "0.8.22": {
       "exit": 0,
-      "seconds": 10.6,
+      "seconds": 19.6,
       "ok": true,
       "clean": true,
       "exact_ops": 2910,
@@ -55,7 +55,7 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 1.7,
+      "seconds": 3.6,
       "ok": true,
       "clean": false,
       "exact_ops": 2892,
@@ -115,19 +115,18 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 24.4,
-    "classes": 4,
+    "seconds": 93.3,
+    "classes": 3,
     "casm_felts": {
-      "StargatePoolUSDC": 70651,
-      "StargatePoolUSDC_Ctor": 26230,
-      "StargatePoolUSDC_P1": 67490,
-      "StargatePoolUSDC_P2": 69974
+      "StargatePoolUSDC": 72837,
+      "StargatePoolUSDC_P1": 51168,
+      "StargatePoolUSDC_P2": 70038
     },
-    "max_casm_felts": 70651,
+    "max_casm_felts": 72837,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 47.6
+  "total_seconds": 133.5
 }

@@ -30,14 +30,14 @@
   "check": {
     "0.8.19": {
       "exit": 1,
-      "seconds": 4.0,
+      "seconds": 7.3,
       "ok": true,
       "clean": false,
       "exact_ops": 2439,
       "tiers": {
         "divergent": 3,
         "mapped": 58,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "divergent": {
@@ -57,7 +57,7 @@
     },
     "0.8.38": {
       "exit": 3,
-      "seconds": 0.0,
+      "seconds": 0.2,
       "ok": false,
       "error_kind": "solc-version",
       "error": "ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n --> src/Morpho.sol:2:1:\n  |\n2 | pragma solidity 0.8.19;\n  | ^^^^^^^^^^^^^^^^^^^^^^^\nerror: solc reported errors"
@@ -75,7 +75,7 @@
     "tiers": {
       "divergent": 3,
       "mapped": 58,
-      "info": 1
+      "info": 2
     },
     "codes": {
       "divergent": {
@@ -99,19 +99,17 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 33.9,
-    "classes": 4,
+    "seconds": 125.6,
+    "classes": 2,
     "casm_felts": {
-      "Morpho": 73629,
-      "Morpho_Ctor": 14263,
-      "Morpho_P1": 70616,
-      "Morpho_P2": 52446
+      "Morpho": 76443,
+      "Morpho_P1": 68612
     },
-    "max_casm_felts": 73629,
+    "max_casm_felts": 76443,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 41.9
+  "total_seconds": 138.5
 }

@@ -2,7 +2,7 @@
   "UniswapV4PoolManager": {
     "solc": "0.8.26",
     "exit": 0,
-    "seconds": 73.8,
+    "seconds": 49.4,
     "calls": [
       "owner()",
       "setProtocolFeeController(bob)",
@@ -10,12 +10,12 @@
       "carol: setProtocolFeeController(carol)",
       "sync(carol)"
     ],
-    "summary": "ok identical behaviour: 5 calls, 2 storage slots compared, 0 mismatch(es). EVM gas 143630, Cairo steps 14135"
+    "summary": "ok identical behaviour: 5 calls, 2 storage slots compared, 0 mismatch(es). EVM gas 143630, Cairo steps 13847"
   },
   "Permit2": {
     "solc": "0.8.17",
     "exit": 0,
-    "seconds": 64.6,
+    "seconds": 37.1,
     "calls": [
       "approve(bob, carol, 1000, 99999999999)",
       "allowance(alice, bob, carol)",
@@ -24,12 +24,12 @@
       "invalidateNonces(bob, carol, 3)",
       "invalidateNonces(bob, carol, 1)"
     ],
-    "summary": "ok identical behaviour: 6 calls, 2 storage slots compared, 0 mismatch(es). EVM gas 196095, Cairo steps 43479"
+    "summary": "ok identical behaviour: 6 calls, 2 storage slots compared, 0 mismatch(es). EVM gas 196095, Cairo steps 40631"
   },
   "MorphoBlue": {
     "solc": "0.8.19",
     "exit": 0,
-    "seconds": 63.2,
+    "seconds": 37.3,
     "calls": [
       "owner()",
       "enableIrm(bob)",
@@ -37,12 +37,12 @@
       "enableLltv(860000000000000000)",
       "carol: setFeeRecipient(dave)"
     ],
-    "summary": "ok identical behaviour: 5 calls, 3 storage slots compared, 0 mismatch(es). EVM gas 167924, Cairo steps 23387"
+    "summary": "ok identical behaviour: 5 calls, 3 storage slots compared, 0 mismatch(es). EVM gas 167924, Cairo steps 23989"
   },
   "SkyUSDS": {
     "solc": "0.8.21",
     "exit": 0,
-    "seconds": 23.9,
+    "seconds": 21.9,
     "calls": [
       "name()",
       "decimals()",
@@ -50,12 +50,12 @@
       "totalSupply()",
       "bob: mint(bob, 5)"
     ],
-    "summary": "ok identical behaviour: 5 calls, 3 storage slots compared, 0 mismatch(es). EVM gas 114515, Cairo steps 15643"
+    "summary": "ok identical behaviour: 5 calls, 3 storage slots compared, 0 mismatch(es). EVM gas 114515, Cairo steps 15671"
   },
   "EthenaUSDe": {
     "solc": "0.8.19",
     "exit": 0,
-    "seconds": 36.3,
+    "seconds": 27.4,
     "calls": [
       "setMinter(bob)",
       "bob: mint(carol, 1000)",
@@ -63,12 +63,12 @@
       "balanceOf(dave)",
       "dave: mint(dave, 1)"
     ],
-    "summary": "ok identical behaviour: 5 calls, 8 storage slots compared, 0 mismatch(es). EVM gas 216994, Cairo steps 20252"
+    "summary": "ok identical behaviour: 5 calls, 8 storage slots compared, 0 mismatch(es). EVM gas 216994, Cairo steps 17895"
   },
   "EthenaSUSDe": {
     "solc": "0.8.19",
     "exit": 0,
-    "seconds": 40.0,
+    "seconds": 61.1,
     "calls": [
       "owner()",
       "asset()",
@@ -79,12 +79,12 @@
       "bob: setCooldownDuration(1)",
       "totalAssets()"
     ],
-    "summary": "ok identical behaviour: 8 calls, 9 storage slots compared, 0 mismatch(es). EVM gas 218955, Cairo steps 116181"
+    "summary": "ok identical behaviour: 8 calls, 9 storage slots compared, 0 mismatch(es). EVM gas 218955, Cairo steps 118282"
   },
   "AaveGHO": {
     "solc": "0.8.10",
     "exit": 0,
-    "seconds": 35.7,
+    "seconds": 26.7,
     "calls": [
       "name()",
       "decimals()",
@@ -92,12 +92,12 @@
       "balanceOf(bob)",
       "hasRole(0x0000000000000000000000000000000000000000000000000000000000000000, alice)"
     ],
-    "summary": "ok identical behaviour: 5 calls, 4 storage slots compared, 0 mismatch(es). EVM gas 118273, Cairo steps 21707"
+    "summary": "ok identical behaviour: 5 calls, 4 storage slots compared, 0 mismatch(es). EVM gas 118273, Cairo steps 20436"
   },
   "PayPalPYUSD": {
     "solc": "0.8.28",
     "exit": 0,
-    "seconds": 112.3,
+    "seconds": 63.7,
     "calls": [
       "name()",
       "paused()",
@@ -105,24 +105,24 @@
       "totalSupply()",
       "bob: transfer(carol, 1)"
     ],
-    "summary": "ok identical behaviour: 5 calls, 4 storage slots compared, 0 mismatch(es). EVM gas 125024, Cairo steps 17199"
+    "summary": "ok identical behaviour: 5 calls, 4 storage slots compared, 0 mismatch(es). EVM gas 125024, Cairo steps 17162"
   },
   "EtherFiWeETH": {
     "solc": "0.8.27",
     "exit": 0,
-    "seconds": 60.6,
+    "seconds": 28.9,
     "calls": [
       "eETH()",
       "liquidityPool()",
       "name()",
       "getRate()"
     ],
-    "summary": "ok identical behaviour: 4 calls, 1 storage slots compared, 0 mismatch(es). EVM gas 89100, Cairo steps 14120"
+    "summary": "ok identical behaviour: 4 calls, 1 storage slots compared, 0 mismatch(es). EVM gas 89100, Cairo steps 14300"
   },
   "EntryPointV07": {
     "solc": "0.8.23",
     "exit": 0,
-    "seconds": 62.3,
+    "seconds": 37.8,
     "calls": [
       "balanceOf(bob)",
       "getNonce(bob, 0)",
@@ -130,12 +130,12 @@
       "getNonce(bob, 5)",
       "bob: withdrawTo(bob, 1)"
     ],
-    "summary": "ok identical behaviour: 5 calls, 4 storage slots compared, 0 mismatch(es). EVM gas 139697, Cairo steps 24478"
+    "summary": "ok identical behaviour: 5 calls, 4 storage slots compared, 0 mismatch(es). EVM gas 139697, Cairo steps 24120"
   },
   "LayerZeroEndpointV2": {
     "solc": "0.8.22",
     "exit": 0,
-    "seconds": 25.5,
+    "seconds": 67.0,
     "calls": [
       "eid()",
       "owner()",
@@ -145,24 +145,24 @@
       "setLzToken(carol)",
       "lzToken()"
     ],
-    "summary": "ok identical behaviour: 7 calls, 7 storage slots compared, 0 mismatch(es). EVM gas 211911, Cairo steps 21391"
+    "summary": "ok identical behaviour: 7 calls, 7 storage slots compared, 0 mismatch(es). EVM gas 211911, Cairo steps 20871"
   },
   "PEPE": {
     "solc": "0.8.38",
     "exit": 0,
-    "seconds": 26.1,
+    "seconds": 33.6,
     "calls": [
       "transfer(bob, 100)",
       "balanceOf(bob)",
       "bob: approve(carol, 5)",
       "carol: transferFrom(bob, dave, 5)"
     ],
-    "summary": "ok identical behaviour: 4 calls, 11 storage slots compared, 0 mismatch(es). EVM gas 160679, Cairo steps 16469"
+    "summary": "ok identical behaviour: 4 calls, 11 storage slots compared, 0 mismatch(es). EVM gas 160679, Cairo steps 16123"
   },
   "EIGEN": {
     "solc": "0.8.27",
     "exit": 0,
-    "seconds": 35.4,
+    "seconds": 41.1,
     "calls": [
       "bEIGEN()",
       "version()",
@@ -170,12 +170,12 @@
       "name()",
       "bob: mint()"
     ],
-    "summary": "ok identical behaviour: 5 calls, 2 storage slots compared, 0 mismatch(es). EVM gas 115034, Cairo steps 20974"
+    "summary": "ok identical behaviour: 5 calls, 2 storage slots compared, 0 mismatch(es). EVM gas 115034, Cairo steps 21009"
   },
   "ENA": {
     "solc": "0.8.20",
     "exit": 0,
-    "seconds": 30.4,
+    "seconds": 34.7,
     "calls": [
       "owner()",
       "balanceOf(bob)",
@@ -185,12 +185,12 @@
       "dave: approve(carol, 7)",
       "allowance(dave, carol)"
     ],
-    "summary": "ok identical behaviour: 7 calls, 10 storage slots compared, 0 mismatch(es). EVM gas 219037, Cairo steps 29841"
+    "summary": "ok identical behaviour: 7 calls, 10 storage slots compared, 0 mismatch(es). EVM gas 219037, Cairo steps 27150"
   },
   "ONDO": {
     "solc": "0.8.3",
     "exit": 0,
-    "seconds": 25.7,
+    "seconds": 29.2,
     "calls": [
       "balanceOf(alice)",
       "transfer(bob, 100)",
@@ -198,12 +198,12 @@
       "bob: transfer(carol, 1)",
       "totalSupply()"
     ],
-    "summary": "ok identical behaviour: 5 calls, 11 storage slots compared, 0 mismatch(es). EVM gas 165259, Cairo steps 39232"
+    "summary": "ok identical behaviour: 5 calls, 11 storage slots compared, 0 mismatch(es). EVM gas 165259, Cairo steps 39221"
   },
   "ETHFI": {
     "solc": "0.8.24",
     "exit": 0,
-    "seconds": 25.1,
+    "seconds": 36.1,
     "calls": [
       "name()",
       "totalSupply()",
@@ -212,12 +212,12 @@
       "bob: approve(carol, 9)",
       "allowance(bob, carol)"
     ],
-    "summary": "ok identical behaviour: 6 calls, 10 storage slots compared, 0 mismatch(es). EVM gas 166046, Cairo steps 26743"
+    "summary": "ok identical behaviour: 6 calls, 10 storage slots compared, 0 mismatch(es). EVM gas 166046, Cairo steps 24913"
   },
   "Azuki": {
     "solc": "0.8.4",
     "exit": 0,
-    "seconds": 28.8,
+    "seconds": 39.4,
     "calls": [
       "devMint(10)",
       "balanceOf(alice)",
@@ -227,12 +227,12 @@
       "bob: devMint(5)",
       "totalSupply()"
     ],
-    "summary": "ok identical behaviour: 7 calls, 14 storage slots compared, 0 mismatch(es). EVM gas 387492, Cairo steps 79706"
+    "summary": "ok identical behaviour: 7 calls, 14 storage slots compared, 0 mismatch(es). EVM gas 387492, Cairo steps 80389"
   },
   "ChainlinkCCIPRouter": {
     "solc": "0.8.19",
     "exit": 0,
-    "seconds": 24.1,
+    "seconds": 31.5,
     "calls": [
       "owner()",
       "getWrappedNative()",
@@ -242,12 +242,12 @@
       "setWrappedNative(dave)",
       "getWrappedNative()"
     ],
-    "summary": "ok identical behaviour: 7 calls, 3 storage slots compared, 0 mismatch(es). EVM gas 168933, Cairo steps 18632"
+    "summary": "ok identical behaviour: 7 calls, 3 storage slots compared, 0 mismatch(es). EVM gas 168933, Cairo steps 16591"
   },
   "EntryPointV06": {
     "solc": "0.8.17",
     "exit": 0,
-    "seconds": 31.0,
+    "seconds": 36.4,
     "calls": [
       "balanceOf(bob)",
       "getNonce(bob, 0)",
@@ -255,12 +255,12 @@
       "getNonce(bob, 5)",
       "bob: withdrawTo(bob, 1)"
     ],
-    "summary": "ok identical behaviour: 5 calls, 4 storage slots compared, 0 mismatch(es). EVM gas 139755, Cairo steps 24576"
+    "summary": "ok identical behaviour: 5 calls, 4 storage slots compared, 0 mismatch(es). EVM gas 139755, Cairo steps 24218"
   },
   "SkyToken": {
     "solc": "0.8.21",
     "exit": 0,
-    "seconds": 14.6,
+    "seconds": 22.2,
     "calls": [
       "wards(alice)",
       "mint(bob, 1000)",
@@ -270,6 +270,6 @@
       "carol: burn(carol, 1)",
       "totalSupply()"
     ],
-    "summary": "ok identical behaviour: 7 calls, 4 storage slots compared, 0 mismatch(es). EVM gas 250909, Cairo steps 30805"
+    "summary": "ok identical behaviour: 7 calls, 4 storage slots compared, 0 mismatch(es). EVM gas 250909, Cairo steps 30192"
   }
 }

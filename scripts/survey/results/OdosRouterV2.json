@@ -30,14 +30,14 @@
   "check": {
     "0.8.8": {
       "exit": 3,
-      "seconds": 5.0,
+      "seconds": 3.9,
       "ok": false,
       "error_kind": "solc-error",
       "error": "YulException: Variable var_executor is 1 slot(s) too deep inside the stack.\nerror: solc reported errors"
     },
     "0.8.38": {
       "exit": 3,
-      "seconds": 0.0,
+      "seconds": 0.1,
       "ok": false,
       "error_kind": "solc-version",
       "error": "ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n --> OdosRouterV2.sol:2:1:\n  |\n2 | pragma solidity 0.8.8;\n  | ^^^^^^^^^^^^^^^^^^^^^^\nerror: solc reported errors"
@@ -45,5 +45,5 @@
   },
   "own_solc_ok": false,
   "classification": "solc-error",
-  "total_seconds": 5.0
+  "total_seconds": 4.0
 }

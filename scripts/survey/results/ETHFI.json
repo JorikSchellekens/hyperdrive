@@ -30,14 +30,14 @@
   "check": {
     "0.8.24": {
       "exit": 1,
-      "seconds": 2.2,
+      "seconds": 2.3,
       "ok": true,
       "clean": false,
       "exact_ops": 1919,
       "tiers": {
         "divergent": 3,
         "mapped": 14,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "divergent": {
@@ -54,14 +54,14 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 0.5,
+      "seconds": 0.8,
       "ok": true,
       "clean": false,
       "exact_ops": 1815,
       "tiers": {
         "divergent": 3,
         "mapped": 14,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "divergent": {
@@ -89,7 +89,7 @@
     "tiers": {
       "divergent": 3,
       "mapped": 14,
-      "info": 1
+      "info": 2
     },
     "codes": {
       "divergent": {
@@ -110,19 +110,17 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 13.4,
-    "classes": 4,
+    "seconds": 52.6,
+    "classes": 2,
     "casm_felts": {
-      "EtherFiGovernanceToken": 54774,
-      "EtherFiGovernanceToken_Ctor": 40179,
-      "EtherFiGovernanceToken_P1": 18006,
-      "EtherFiGovernanceToken_P2": 50532
+      "EtherFiGovernanceToken": 73399,
+      "EtherFiGovernanceToken_Ctor": 34353
     },
-    "max_casm_felts": 54774,
+    "max_casm_felts": 73399,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 18.3
+  "total_seconds": 58.1
 }

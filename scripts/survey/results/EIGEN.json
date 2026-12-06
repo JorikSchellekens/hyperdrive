@@ -30,14 +30,14 @@
   "check": {
     "0.8.27": {
       "exit": 1,
-      "seconds": 1.5,
+      "seconds": 2.0,
       "ok": true,
       "clean": false,
       "exact_ops": 2522,
       "tiers": {
         "divergent": 5,
         "mapped": 32,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "divergent": {
@@ -56,14 +56,14 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 0.8,
+      "seconds": 1.0,
       "ok": true,
       "clean": false,
       "exact_ops": 2525,
       "tiers": {
         "divergent": 5,
         "mapped": 32,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "divergent": {
@@ -93,7 +93,7 @@
     "tiers": {
       "divergent": 5,
       "mapped": 32,
-      "info": 1
+      "info": 2
     },
     "codes": {
       "divergent": {
@@ -116,19 +116,17 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 15.6,
-    "classes": 4,
+    "seconds": 50.0,
+    "classes": 2,
     "casm_felts": {
-      "Eigen": 75067,
-      "Eigen_Ctor": 14239,
-      "Eigen_P1": 61861,
-      "Eigen_P2": 73533
+      "Eigen": 76446,
+      "Eigen_P1": 76177
     },
-    "max_casm_felts": 75067,
+    "max_casm_felts": 76446,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 19.4
+  "total_seconds": 54.9
 }

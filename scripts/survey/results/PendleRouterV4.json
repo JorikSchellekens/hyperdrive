@@ -47,7 +47,7 @@
     },
     "0.8.38": {
       "exit": 0,
-      "seconds": 0.1,
+      "seconds": 0.3,
       "ok": true,
       "clean": true,
       "exact_ops": 93,
@@ -87,16 +87,16 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 2.3,
+    "seconds": 47.4,
     "classes": 1,
     "casm_felts": {
-      "PendleRouterV4": 20822
+      "PendleRouterV4": 20705
     },
-    "max_casm_felts": 20822,
+    "max_casm_felts": 20705,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 3.0
+  "total_seconds": 48.4
 }

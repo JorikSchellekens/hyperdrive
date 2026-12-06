@@ -43,7 +43,7 @@
   "check": {
     "0.8.15": {
       "exit": 1,
-      "seconds": 13.0,
+      "seconds": 13.6,
       "ok": true,
       "clean": false,
       "exact_ops": 3198,
@@ -71,7 +71,7 @@
     },
     "0.8.38": {
       "exit": 3,
-      "seconds": 0.3,
+      "seconds": 0.2,
       "ok": false,
       "error_kind": "solc-version",
       "error": "ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n --> contracts/CometWithExtendedAssetList.sol:2:1:\n  |\n2 | pragma solidity 0.8.15;\n  | ^^^^^^^^^^^^^^^^^^^^^^^\nerror: solc reported errors"
@@ -116,22 +116,20 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 56.3,
-    "classes": 7,
+    "seconds": 207.2,
+    "classes": 5,
     "casm_felts": {
-      "CometWithExtendedAssetList": 73306,
-      "CometWithExtendedAssetList_Ctor": 37086,
-      "CometWithExtendedAssetList_P1": 59635,
-      "CometWithExtendedAssetList_P2": 48358,
-      "CometWithExtendedAssetList_P3": 64974,
-      "CometWithExtendedAssetList_P4": 66219,
-      "CometWithExtendedAssetList_P5": 60468
+      "CometWithExtendedAssetList": 74073,
+      "CometWithExtendedAssetList_P1": 66666,
+      "CometWithExtendedAssetList_P2": 66251,
+      "CometWithExtendedAssetList_P3": 52457,
+      "CometWithExtendedAssetList_P4": 68197
     },
-    "max_casm_felts": 73306,
+    "max_casm_felts": 74073,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 80.4
+  "total_seconds": 230.9
 }

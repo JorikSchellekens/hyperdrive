@@ -30,7 +30,7 @@
   "check": {
     "0.8.26": {
       "exit": 0,
-      "seconds": 3.8,
+      "seconds": 15.5,
       "ok": true,
       "clean": true,
       "exact_ops": 3723,
@@ -54,7 +54,7 @@
     },
     "0.8.38": {
       "exit": 3,
-      "seconds": 0.0,
+      "seconds": 0.1,
       "ok": false,
       "error_kind": "solc-version",
       "error": "ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n --> lib/v4-core/src/PoolManager.sol:2:1:\n  |\n2 | pragma solidity 0.8.26;\n  | ^^^^^^^^^^^^^^^^^^^^^^^\nerror: solc reported errors"
@@ -91,19 +91,18 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 32.8,
-    "classes": 4,
+    "seconds": 186.0,
+    "classes": 3,
     "casm_felts": {
-      "PoolManager": 79610,
-      "PoolManager_Ctor": 9732,
-      "PoolManager_P1": 74217,
-      "PoolManager_P2": 76928
+      "PoolManager": 73539,
+      "PoolManager_P1": 54795,
+      "PoolManager_P2": 69953
     },
-    "max_casm_felts": 79610,
+    "max_casm_felts": 73539,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 39.7
+  "total_seconds": 210.0
 }

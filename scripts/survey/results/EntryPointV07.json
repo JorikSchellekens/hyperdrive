@@ -62,7 +62,7 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 0.8,
+      "seconds": 1.2,
       "ok": true,
       "clean": false,
       "exact_ops": 2385,
@@ -136,19 +136,17 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 30.7,
-    "classes": 4,
+    "seconds": 67.5,
+    "classes": 2,
     "casm_felts": {
-      "EntryPoint": 71433,
-      "EntryPoint_Ctor": 14218,
-      "EntryPoint_P1": 65232,
-      "EntryPoint_P2": 71378
+      "EntryPoint": 67827,
+      "EntryPoint_P1": 58076
     },
-    "max_casm_felts": 71433,
+    "max_casm_felts": 67827,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 41.2
+  "total_seconds": 79.1
 }

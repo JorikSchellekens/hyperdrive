@@ -30,14 +30,14 @@
   "check": {
     "0.8.26": {
       "exit": 1,
-      "seconds": 4.1,
+      "seconds": 16.3,
       "ok": true,
       "clean": false,
       "exact_ops": 3522,
       "tiers": {
         "divergent": 3,
         "mapped": 84,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "divergent": {
@@ -61,7 +61,7 @@
     },
     "0.8.38": {
       "exit": 3,
-      "seconds": 0.0,
+      "seconds": 0.1,
       "ok": false,
       "error_kind": "solc-version",
       "error": "ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n --> src/PositionManager.sol:2:1:\n  |\n2 | pragma solidity 0.8.26;\n  | ^^^^^^^^^^^^^^^^^^^^^^^\nerror: solc reported errors"
@@ -80,7 +80,7 @@
     "tiers": {
       "divergent": 3,
       "mapped": 84,
-      "info": 1
+      "info": 2
     },
     "codes": {
       "divergent": {
@@ -106,22 +106,20 @@
   },
   "build": {
     "attempted": true,
-    "ok": false,
-    "exit": 3,
-    "seconds": 27.4,
-    "error_kind": "class-size",
-    "error": "   Compiling PositionManager.sol with solc 0.8.26 (via Yul)\n     Checked 3522 exact ops, 84 mapped, 3 acknowledged\n     Storage keccak256 for all 43 slot computation(s)\n\u001b[36m[HD0124] note:\u001b[0m slot hashing off: a storage slot hash is used outside storage\n     \u256d\u2500[ src/PositionManager.sol:100:1 ]\n     \u2502\n 100 \u2502 \u256d\u2500\u25b6 contract PositionManager is\n     \u2506 \u2506   \n 563 \u2502 \u251c\u2500\u25b6 }\n     \u2502 \u2502       \n     \u2502 \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500 a slot hash is used in an operation other than a storage slot\n     \u2502     \n     \u2502     Help: keep mapping slots inside storage (do not return, emit, compare or store them) to save a Keccak syscall per mapping access\n     \u2502     \n     \u2502     Note: details: hyperdrive explain HD0124\n\u2500\u2500\u2500\u2500\u2500\u256f\n     Lowered 220 Yul functions to 6714 lines of Cairo in work/UniswapV4PositionManager/out/PositionManager/cairo/src/c_position_manager.cairo\n   Splitting round 1: compiling 4 part classes\n       Split round 1: PositionManager 81461, PositionManager_Ctor 20959, PositionManager_P1 59514, PositionManager_P2 82325, PositionManager_P3 83946 (over the limit; packing tighter)\nerror: PositionManager could not be split under Starknet's 81920-felt class size limit (the split plan stopped changing): PositionManager_P2 is 82325 CASM felts for one external function, modifyLiquiditiesWithoutUnlock(bytes,bytes[]), with the code it reaches; PositionManager_P3 is 83946 CASM felts for one external function, unlockCallback(bytes), with the code it reaches",
-    "classification": "build:class-size"
+    "ok": true,
+    "exit": 0,
+    "seconds": 384.0,
+    "classes": 3,
+    "casm_felts": {
+      "PositionManager": 75964,
+      "PositionManager_P1": 58961,
+      "PositionManager_P2": 72017
+    },
+    "max_casm_felts": 75964,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
   },
-  "classification": "build:class-size",
-  "build_untyped": {
-    "attempted": true,
-    "ok": false,
-    "exit": 3,
-    "seconds": 13.3,
-    "error_kind": "class-size",
-    "error": "   Compiling PositionManager.sol with solc 0.8.26 (via Yul)\n     Checked 3522 exact ops, 84 mapped, 3 acknowledged\n     Storage keccak256 for all 43 slot computation(s)\n\u001b[36m[HD0124] note:\u001b[0m slot hashing off: a storage slot hash is used outside storage\n     \u256d\u2500[ src/PositionManager.sol:100:1 ]\n     \u2502\n 100 \u2502 \u256d\u2500\u25b6 contract PositionManager is\n     \u2506 \u2506   \n 563 \u2502 \u251c\u2500\u25b6 }\n     \u2502 \u2502       \n     \u2502 \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500 a slot hash is used in an operation other than a storage slot\n     \u2502     \n     \u2502     Help: keep mapping slots inside storage (do not return, emit, compare or store them) to save a Keccak syscall per mapping access\n     \u2502     \n     \u2502     Note: details: hyperdrive explain HD0124\n\u2500\u2500\u2500\u2500\u2500\u256f\n     Lowered 220 Yul functions to 6462 lines of Cairo in work/UniswapV4PositionManager/out/PositionManager/cairo/src/c_position_manager.cairo\n   Splitting round 1: compiling 4 part classes\n       Split round 1: PositionManager 81233, PositionManager_Ctor 20959, PositionManager_P1 53105, PositionManager_P2 82325, PositionManager_P3 83946 (over the limit; packing tighter)\nerror: PositionManager could not be split under Starknet's 81920-felt class size limit (the split plan stopped changing): PositionManager_P2 is 82325 CASM felts for one external function, modifyLiquiditiesWithoutUnlock(bytes,bytes[]), with the code it reaches; PositionManager_P3 is 83946 CASM felts for one external function, unlockCallback(bytes), with the code it reaches",
-    "classification": "build:class-size"
-  },
-  "total_seconds": 47.9
+  "classification": "builds",
+  "total_seconds": 409.7
 }

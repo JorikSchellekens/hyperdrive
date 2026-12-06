@@ -30,14 +30,14 @@
   "check": {
     "0.8.20": {
       "exit": 1,
-      "seconds": 8.7,
+      "seconds": 3.3,
       "ok": true,
       "clean": false,
       "exact_ops": 1568,
       "tiers": {
         "divergent": 3,
         "mapped": 15,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "divergent": {
@@ -72,7 +72,7 @@
     "tiers": {
       "divergent": 3,
       "mapped": 15,
-      "info": 1
+      "info": 2
     },
     "codes": {
       "divergent": {
@@ -93,18 +93,16 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 14.2,
-    "classes": 3,
+    "seconds": 18.3,
+    "classes": 1,
     "casm_felts": {
-      "ENA": 47398,
-      "ENA_Ctor": 35566,
-      "ENA_P1": 33756
+      "ENA": 74655
     },
-    "max_casm_felts": 47398,
+    "max_casm_felts": 74655,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 25.5
+  "total_seconds": 24.9
 }

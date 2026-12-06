@@ -30,14 +30,14 @@
   "check": {
     "0.8.16": {
       "exit": 1,
-      "seconds": 5.2,
+      "seconds": 2.9,
       "ok": true,
       "clean": false,
       "exact_ops": 1464,
       "tiers": {
         "divergent": 5,
         "mapped": 34,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "divergent": {
@@ -57,14 +57,14 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 0.3,
+      "seconds": 0.5,
       "ok": true,
       "clean": false,
       "exact_ops": 1431,
       "tiers": {
         "divergent": 5,
         "mapped": 34,
-        "info": 1
+        "info": 2
       },
       "codes": {
         "divergent": {
@@ -95,7 +95,7 @@
     "tiers": {
       "divergent": 5,
       "mapped": 34,
-      "info": 1
+      "info": 2
     },
     "codes": {
       "divergent": {
@@ -119,18 +119,17 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 8.1,
-    "classes": 3,
+    "seconds": 56.8,
+    "classes": 2,
     "casm_felts": {
-      "sfrxETH": 64944,
-      "sfrxETH_Ctor": 27297,
-      "sfrxETH_P1": 49570
+      "sfrxETH": 72593,
+      "sfrxETH_Ctor": 24534
     },
-    "max_casm_felts": 64944,
+    "max_casm_felts": 72593,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 15.5
+  "total_seconds": 63.4
 }

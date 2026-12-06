@@ -44,7 +44,7 @@
   "check": {
     "0.8.26": {
       "exit": 1,
-      "seconds": 3.8,
+      "seconds": 18.7,
       "ok": true,
       "clean": false,
       "exact_ops": 3816,
@@ -74,7 +74,7 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 2.2,
+      "seconds": 8.0,
       "ok": true,
       "clean": false,
       "exact_ops": 3812,
@@ -140,32 +140,22 @@
   },
   "build": {
     "attempted": true,
-    "ok": false,
-    "exit": 3,
-    "seconds": 39.1,
-    "error_kind": "class-size",
-    "error": "   | ^ (Relevant source part starts here and spans across multiple lines).\n     Checked 3816 exact ops, 93 mapped, 1 acknowledged\n     Storage keccak256 for all 45 slot computation(s)\n\u001b[36m[HD0124] note:\u001b[0m slot hashing off: a storage slot hash is used outside storage\n      \u256d\u2500[ contracts/Vault.sol:40:1 ]\n      \u2502\n   40 \u2502 \u256d\u2500\u25b6 contract Vault is IVaultMain, VaultCommon, Proxy {\n      \u2506 \u2506   \n 1599 \u2502 \u251c\u2500\u25b6 }\n      \u2502 \u2502       \n      \u2502 \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500 part of a slot hash is read from memory\n      \u2502     \n      \u2502     Help: keep mapping slots inside storage (do not return, emit, compare or store them) to save a Keccak syscall per mapping access\n      \u2502     \n      \u2502     Note: details: hyperdrive explain HD0124\n\u2500\u2500\u2500\u2500\u2500\u2500\u256f\n     Lowered 251 Yul functions to 8602 lines of Cairo in work/BalancerV3Vault/out/Vault/cairo/src/c_vault.cairo\n   Splitting round 1: compiling 5 part classes\n       Split round 1: Vault 51651, Vault_Ctor 23750, Vault_P1 94777, Vault_P2 81575, Vault_P3 57007, Vault_P4 91002 (over the limit; packing tighter)\nerror: Vault could not be split under Starknet's 81920-felt class size limit (the split plan stopped changing): Vault_P1 is 94777 CASM felts for one external function, removeLiquidity((address,address,uint256,uint256[],uint8,bytes)), with the code it reaches; Vault_P4 is 91002 CASM felts for one external function, addLiquidity((address,address,uint256[],uint256,uint8,bytes)), with the code it reaches",
-    "classification": "build:class-size"
+    "ok": true,
+    "exit": 0,
+    "seconds": 359.3,
+    "classes": 5,
+    "casm_felts": {
+      "Vault": 73408,
+      "Vault_O1": 55438,
+      "Vault_P1": 64573,
+      "Vault_P2": 71524,
+      "Vault_P3": 79933
+    },
+    "max_casm_felts": 79933,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
   },
-  "classification": "build:class-size",
-  "build_untyped": {
-    "attempted": true,
-    "ok": false,
-    "exit": 3,
-    "seconds": 26.3,
-    "error_kind": "class-size",
-    "error": "   | ^ (Relevant source part starts here and spans across multiple lines).\n     Checked 3816 exact ops, 93 mapped, 1 acknowledged\n     Storage keccak256 for all 45 slot computation(s)\n\u001b[36m[HD0124] note:\u001b[0m slot hashing off: a storage slot hash is used outside storage\n      \u256d\u2500[ contracts/Vault.sol:40:1 ]\n      \u2502\n   40 \u2502 \u256d\u2500\u25b6 contract Vault is IVaultMain, VaultCommon, Proxy {\n      \u2506 \u2506   \n 1599 \u2502 \u251c\u2500\u25b6 }\n      \u2502 \u2502       \n      \u2502 \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500 part of a slot hash is read from memory\n      \u2502     \n      \u2502     Help: keep mapping slots inside storage (do not return, emit, compare or store them) to save a Keccak syscall per mapping access\n      \u2502     \n      \u2502     Note: details: hyperdrive explain HD0124\n\u2500\u2500\u2500\u2500\u2500\u2500\u256f\n     Lowered 251 Yul functions to 8512 lines of Cairo in work/BalancerV3Vault/out/Vault/cairo/src/c_vault.cairo\n   Splitting round 1: compiling 5 part classes\n       Split round 1: Vault 49077, Vault_Ctor 23750, Vault_P1 94777, Vault_P2 81575, Vault_P3 57007, Vault_P4 91002 (over the limit; packing tighter)\nerror: Vault could not be split under Starknet's 81920-felt class size limit (the split plan stopped changing): Vault_P1 is 94777 CASM felts for one external function, removeLiquidity((address,address,uint256,uint256[],uint8,bytes)), with the code it reaches; Vault_P4 is 91002 CASM felts for one external function, addLiquidity((address,address,uint256[],uint256,uint8,bytes)), with the code it reaches",
-    "classification": "build:class-size"
-  },
-  "build_alt": {
-    "attempted": true,
-    "ok": false,
-    "exit": 3,
-    "seconds": 48.0,
-    "error_kind": "class-size",
-    "error": "   | ^ (Relevant source part starts here and spans across multiple lines).\n     Checked 3812 exact ops, 93 mapped, 1 acknowledged\n     Storage keccak256 for all 45 slot computation(s)\n\u001b[36m[HD0124] note:\u001b[0m slot hashing off: a storage slot hash is used outside storage\n      \u256d\u2500[ contracts/Vault.sol:40:1 ]\n      \u2502\n   40 \u2502 \u256d\u2500\u25b6 contract Vault is IVaultMain, VaultCommon, Proxy {\n      \u2506 \u2506   \n 1599 \u2502 \u251c\u2500\u25b6 }\n      \u2502 \u2502       \n      \u2502 \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500 part of a slot hash is read from memory\n      \u2502     \n      \u2502     Help: keep mapping slots inside storage (do not return, emit, compare or store them) to save a Keccak syscall per mapping access\n      \u2502     \n      \u2502     Note: details: hyperdrive explain HD0124\n\u2500\u2500\u2500\u2500\u2500\u2500\u256f\n     Lowered 251 Yul functions to 8614 lines of Cairo in work/BalancerV3Vault/out/Vault/cairo/src/c_vault.cairo\n   Splitting round 1: compiling 5 part classes\n       Split round 1: Vault 51634, Vault_Ctor 23750, Vault_P1 94839, Vault_P2 81574, Vault_P3 57007, Vault_P4 91023 (over the limit; packing tighter)\nerror: Vault could not be split under Starknet's 81920-felt class size limit (the split plan stopped changing): Vault_P1 is 94839 CASM felts for one external function, removeLiquidity((address,address,uint256,uint256[],uint8,bytes)), with the code it reaches; Vault_P4 is 91023 CASM felts for one external function, addLiquidity((address,address,uint256[],uint256,uint8,bytes)), with the code it reaches",
-    "classification": "build:class-size",
-    "solc": "0.8.38"
-  },
-  "total_seconds": 123.1
+  "classification": "builds",
+  "total_seconds": 407.8
 }
