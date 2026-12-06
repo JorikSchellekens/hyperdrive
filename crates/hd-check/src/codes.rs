@@ -161,18 +161,21 @@ codes! {
         "logN(p, s, t1..tN) becomes a Starknet event with keys [t1..tN] (each u256 as two felts) \
          and the memory bytes as data. Topic 0 is the Solidity event signature hash, as on Ethereum.";
     EXTCODESIZE = "HD0140", Mapped,
-        "code size check means 'is deployed' on Starknet",
-        "every Starknet account is a contract: code-length checks on users are always true",
-        "extcodesize(a) returns 1 if a class is deployed at the address the alias resolves to, \
-         else 0. solc inserts this check before high-level external calls, where it keeps its \
-         meaning. But `msg.sender.code.length == 0` style 'is this an EOA' checks are always \
-         false for users on Starknet, because accounts are contracts. Review any such check.";
+        "code size check means 'is a hyperdrive contract' on Starknet",
+        "no action needed for solc's check before external calls; review code-length checks on users (HD0143)",
+        "extcodesize(a) returns 1 if a is the alias of a contract registered with the hyperdrive \
+         registry, else 0. Accounts are not registered, so they read as code-less, as EOAs do on \
+         Ethereum. solc inserts this check before high-level external calls (`I(a).f()`), where \
+         it keeps its meaning, also when a is msg.sender.";
     EOA_CHECK = "HD0143", Divergent,
-        "code-length check on a user address: every Starknet account is a contract",
-        "replace `msg.sender.code.length == 0` style checks with an allowlist or an ERC165 check",
-        "On Ethereum, users (EOAs) have no code. On Starknet every account is a contract, so a \
-         check like `msg.sender.code.length > 0` is true for every user. Contracts that use it to \
-         block contracts, or to decide whether to call a receiver hook, change behaviour.";
+        "code-length check on a user address: Starknet smart accounts read as code-less",
+        "acknowledge if callers are users; use an allowlist or an ERC165 check to tell contracts from users",
+        "extcodesize reports code only for hyperdrive contracts, so a Starknet account reads as \
+         an EOA (code length 0), as a user does on Ethereum. Every other Starknet contract (native \
+         contracts, smart-contract wallets) also reads as code-less, while on Ethereum a contract \
+         or smart wallet has code. A check like `msg.sender.code.length == 0` used to block \
+         contracts, or to decide whether to call a receiver hook, treats such callers as EOAs. \
+         solc's own check before a call to msg.sender is HD0140, not this.";
     EXTCODEHASH = "HD0141", Divergent,
         "extcodehash returns a Starknet class hash",
         "acknowledge if you only compare against zero",

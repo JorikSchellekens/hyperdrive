@@ -327,8 +327,9 @@ listed in its certificate.
 - Blocked operations: `extcodecopy`, `block.prevrandao`, `callcode`, runtime
   code introspection (`codecopy` of the runtime, `codesize`) and `verbatim`.
   `check` reports each at its line.
-- Every Starknet account is a contract, so `addr.code.length == 0` is false
-  for users (HD0143).
+- `addr.code.length` is non-zero only for hyperdrive contracts: Starknet
+  accounts read as EOAs, and so do native Starknet contracts and smart
+  wallets, which have code on Ethereum (HD0143).
 - `block.number` follows Starknet's block cadence (HD0151).
 - Cost: compiled contracts cost more than hand-written Cairo. An ERC20
   transfer costs about 4.6 times a native Cairo transfer ([costs](costs.md)).

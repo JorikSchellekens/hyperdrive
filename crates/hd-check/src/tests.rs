@@ -80,6 +80,33 @@ fn precompiles() {
     assert!(r.is_clean(), "{:#?}", r.findings);
 }
 
+/// solc's extcodesize check before `I(msg.sender).f()` (Morpho Blue's
+/// supply callback) is HD0140, not a code-length check on a user (HD0143);
+/// `msg.sender.code.length == 0` in the source still is.
+#[test]
+fn call_guard_on_caller_is_not_an_eoa_check() {
+    let solc = hd_solc::find(hd_solc::DEFAULT_VERSION).unwrap().unwrap();
+    let src = "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.24;\n\
+               interface CB { function onSupply(uint256 a, bytes calldata d) external; }\n\
+               contract M { uint256 public t;\n\
+                 function supply(uint256 a, bytes calldata d) external { t += a; if (d.length > 0) CB(msg.sender).onSupply(a, d); }\n\
+                 function eoa() external view returns (bool) { return msg.sender.code.length == 0; } }";
+    let out = solc.compile(&[("M.sol".to_string(), src.to_string())]).unwrap();
+    assert!(!out.has_errors(), "{:?}", out.errors);
+    let c = out.contracts.iter().find(|c| c.name == "M").unwrap();
+    let r = check(&hd_yul::parse_object(&c.ir_optimized).unwrap(), &Config::default());
+    let lines: Vec<(u32, &str)> = r
+        .findings
+        .iter()
+        .filter(|f| matches!(f.code.code, "HD0140" | "HD0143"))
+        .map(|f| (src[..f.loc.src.unwrap().start as usize].lines().count() as u32, f.code.code))
+        .collect();
+    // Line 5 is the callback, line 6 the code-length check.
+    assert!(lines.contains(&(5, "HD0140")), "{lines:?}");
+    assert!(!lines.contains(&(5, "HD0143")), "{lines:?}");
+    assert!(lines.contains(&(6, "HD0143")), "{lines:?}");
+}
+
 /// create2 is mapped (EVM addresses kept), not blocked.
 #[test]
 fn create2_is_mapped() {

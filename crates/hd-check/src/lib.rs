@@ -230,7 +230,8 @@ impl Cx {
                 let ctx = match cond {
                     Expr::Call { name, args, .. } if name.name == "iszero" && args.len() == 1 => {
                         self.op_exact();
-                        self.expr(&args[0], Ctx { result_forwarded: reverts, ..Ctx::default() });
+                        let call_guard = reverts && is_call_guard(&args[0], rest);
+                        self.expr(&args[0], Ctx { result_forwarded: reverts, call_guard, ..Ctx::default() });
                         self.block(body);
                         return;
                     }
@@ -320,7 +321,10 @@ impl Cx {
             "setimmutable" | "loadimmutable" => self.op_exact(),
             "log0" | "log1" | "log2" | "log3" | "log4" => self.report(LOG, loc),
             "extcodesize" => {
-                if args.first().is_some_and(mentions_user_address) {
+                // solc's check before a high-level call keeps its meaning
+                // even on msg.sender: an account reads as code-less, as an
+                // EOA does, and the call is not made (HD0140).
+                if !ctx.call_guard && args.first().is_some_and(mentions_user_address) {
                     self.report(EOA_CHECK, loc)
                 } else {
                     self.report(EXTCODESIZE, loc)
@@ -406,6 +410,10 @@ struct Ctx {
     /// An operand of `and`: a cleanup mask such as `shl(248, 255)` for
     /// bytes1, not an address preimage byte.
     mask_arg: bool,
+    /// `extcodesize(a)` in `if iszero(extcodesize(a)) { <reverts> }` followed
+    /// by a call to `a` in the same block: solc's check before a high-level
+    /// external call (`I(a).f()`), not a code-length check in the source.
+    call_guard: bool,
 }
 
 /// The first byte of an EVM address preimage as a left-aligned literal
@@ -414,6 +422,42 @@ struct Ctx {
 fn is_prediction_prefix(v: U256) -> bool {
     let top: U256 = U256::from(0xffu64) << 248usize;
     v & !top == U256::ZERO && matches!((v >> 248usize).to::<u64>(), 0xff | 0xd6..=0xd9 | 0x94)
+}
+
+/// `e` is `extcodesize(a)` and a later statement of the block calls `a`
+/// (call, staticcall or delegatecall with the same address expression).
+fn is_call_guard(e: &Expr, rest: &[Stmt]) -> bool {
+    let Expr::Call { name, args, .. } = e else { return false };
+    if name.name != "extcodesize" || args.len() != 1 {
+        return false;
+    }
+    rest.iter().any(|s| stmt_calls(s, &args[0]))
+}
+
+fn stmt_calls(s: &Stmt, target: &Expr) -> bool {
+    match s {
+        Stmt::Let { value: Some(e), .. } | Stmt::Assign { value: e, .. } | Stmt::Expr(e) => expr_calls(e, target),
+        Stmt::If { cond, .. } => expr_calls(cond, target),
+        _ => false,
+    }
+}
+
+fn expr_calls(e: &Expr, target: &Expr) -> bool {
+    let Expr::Call { name, args, .. } = e else { return false };
+    (matches!(name.name.as_str(), "call" | "staticcall" | "delegatecall") && args.get(1).is_some_and(|a| same_expr(a, target)))
+        || args.iter().any(|a| expr_calls(a, target))
+}
+
+/// Structural equality, ignoring locations.
+fn same_expr(a: &Expr, b: &Expr) -> bool {
+    match (a, b) {
+        (Expr::Ident(x), Expr::Ident(y)) => x.name == y.name,
+        (Expr::Lit(x), Expr::Lit(y)) => x.value == y.value && x.kind == y.kind,
+        (Expr::Call { name: n, args: a, .. }, Expr::Call { name: m, args: b, .. }) => {
+            n.name == m.name && a.len() == b.len() && a.iter().zip(b).all(|(x, y)| same_expr(x, y))
+        }
+        _ => false,
+    }
 }
 
 fn mentions_user_address(e: &Expr) -> bool {
