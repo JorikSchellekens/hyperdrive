@@ -174,7 +174,9 @@ def error_kind(r: dict) -> str:
         return "timeout"
     if "panicked" in text:
         return "panic"
-    if "could not be split under Starknet's class size limit" in text:
+    if "has no selector dispatcher" in text:
+        return "class-size-no-dispatcher"
+    if "could not be split under Starknet's class size limit" in text or "class size limit" in text:
         return "class-size"
     if "UnimplementedFeatureError" in text:
         return "solc-ir-unimplemented"

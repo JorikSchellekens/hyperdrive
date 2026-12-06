@@ -220,10 +220,12 @@ fn build_fitting(file: &Path, opts: &Options) -> Result<(pipeline::Built, hd_cai
         ui::hint(&format!("{ident} is {} CASM felts unsplit (HD_NO_SPLIT)", art.casm_len));
         return Ok((b, art));
     }
-    let Some(runtime) = b.unit.yul.runtime() else { return Ok((b, art)) };
-    let Some(sh) = split::shared(runtime) else {
-        ui::hint(&format!("{ident} is {} CASM felts, over the {LIMIT} limit, and has no selector dispatcher to split by", art.casm_len));
-        return Ok((b, art));
+    // Starknet would refuse to declare an oversized class: never succeed with one.
+    let Some(sh) = b.unit.yul.runtime().and_then(split::shared) else {
+        anyhow::bail!(
+            "{ident} is {} CASM felts, over Starknet's {LIMIT}-felt class size limit, and its runtime object has no selector dispatcher (`switch` on `shr(224, calldataload(0))`) to split it by",
+            art.casm_len
+        );
     };
     // The typed entry points stay in the main class whatever the split:
     // measure them as the difference to the class without them, and take

@@ -3,7 +3,10 @@
 //! Starknet refuses classes over 81,920 CASM felts, and a contract's whole
 //! runtime object lowers into one class. When it does not fit, `build`
 //! splits it by function selector. solc's runtime object dispatches with a
-//! single `switch shr(224, calldataload(0))`; each class gets a copy of the
+//! single `switch shr(224, calldataload(0))` (the selector is recognised
+//! by value, not by spelling, see [`Defs::is_selector`]: solc versions
+//! write `let _2 := 0 ... calldataload(_2)`, a selector variable,
+//! `shift_right_224_unsigned(..)` or `div(.., 2^224)`); each class gets a copy of the
 //! runtime object in which the bodies of the cases it does not serve are
 //! replaced by `invalid()`, and the main class's entry points send a call
 //! whose selector belongs to a part class to that class by library call
@@ -77,16 +80,154 @@ impl Plan {
     }
 }
 
-fn is_dispatch(e: &Expr) -> bool {
-    // shr(224, calldataload(0))
-    let Expr::Call { name, args, .. } = e else { return false };
-    if name.name != "shr" || args.len() != 2 {
-        return false;
+/// What the selector recognition may substitute: variables of the object's
+/// code outside functions that are declared exactly once, by a
+/// single-variable `let`, and never assigned (their value at every use is
+/// the one the `let` computed; solc never shadows, and a use outside a
+/// function can only see declarations outside functions), and the object's
+/// one-line functions `function f(p) -> r { r := e }`.
+#[derive(Default)]
+pub struct Defs {
+    vars: HashMap<String, Option<Expr>>,
+    fns: HashMap<String, (String, Expr)>,
+}
+
+type Decls = HashMap<String, (usize, Option<Expr>, bool)>;
+
+fn collect_defs(b: &Block, decl: &mut Decls, assigned: &mut BTreeSet<String>, fns: &mut HashMap<String, (String, Expr)>) {
+    for s in &b.stmts {
+        match s {
+            Stmt::Let { vars, value, .. } => {
+                for v in vars {
+                    let e = decl.entry(v.name.clone()).or_insert((0, None, true));
+                    e.0 += 1;
+                    e.1 = value.clone();
+                    e.2 &= vars.len() == 1;
+                }
+            }
+            // `x := x` (solc emits it, e.g. Morpho Blue with 0.8.19) leaves x unchanged.
+            Stmt::Assign { vars, value: Expr::Ident(i), .. } if vars.len() == 1 && vars[0].name == i.name => {}
+            Stmt::Assign { vars, .. } => assigned.extend(vars.iter().map(|v| v.name.clone())),
+            Stmt::Block(b) | Stmt::If { body: b, .. } => collect_defs(b, decl, assigned, fns),
+            Stmt::Switch { cases, default, .. } => {
+                for c in cases {
+                    collect_defs(&c.body, decl, assigned, fns);
+                }
+                if let Some(d) = default {
+                    collect_defs(d, decl, assigned, fns);
+                }
+            }
+            Stmt::For { init, post, body, .. } => {
+                collect_defs(init, decl, assigned, fns);
+                collect_defs(post, decl, assigned, fns);
+                collect_defs(body, decl, assigned, fns);
+            }
+            Stmt::Function(f) => {
+                if let ([p], [r], [Stmt::Assign { vars, value, .. }]) = (&f.params[..], &f.returns[..], &f.body.stmts[..])
+                    && vars.len() == 1
+                    && vars[0].name == r.name
+                {
+                    fns.insert(f.name.name.clone(), (p.name.clone(), value.clone()));
+                }
+            }
+            _ => {}
+        }
     }
-    let shift = matches!(&args[0], Expr::Lit(l) if l.value == U256::from(224));
-    let load = matches!(&args[1], Expr::Call { name, args, .. }
-        if name.name == "calldataload" && args.len() == 1 && matches!(&args[0], Expr::Lit(l) if l.value.is_zero()));
-    shift && load
+}
+
+impl Defs {
+    pub fn of(code: &Block) -> Defs {
+        let mut decl = Decls::new();
+        let mut assigned = BTreeSet::new();
+        let mut fns = HashMap::new();
+        collect_defs(code, &mut decl, &mut assigned, &mut fns);
+        let vars = decl
+            .into_iter()
+            .filter(|(n, (k, _, single))| *k == 1 && *single && !assigned.contains(n))
+            .map(|(n, (_, v, _))| (n, v))
+            .collect();
+        Defs { vars, fns }
+    }
+
+    /// The expression `e` stands for: a substitutable variable's value
+    /// (a `let` without value is 0), a one-line function applied to its
+    /// argument, or `e` itself.
+    fn resolve(&self, e: &Expr, depth: usize) -> Option<Expr> {
+        if depth > 16 {
+            return None;
+        }
+        match e {
+            Expr::Ident(i) => match self.vars.get(&i.name)? {
+                Some(v) => self.resolve(v, depth + 1),
+                None => Some(Expr::Lit(hd_yul::Literal { value: U256::ZERO, kind: hd_yul::LitKind::Number, text: "0".into(), loc: i.loc })),
+            },
+            Expr::Call { name, args, .. } if args.len() == 1 && self.fns.contains_key(&name.name) => {
+                let (p, body) = &self.fns[&name.name];
+                let arg = self.resolve(&args[0], depth + 1)?;
+                self.resolve(&subst(body, p, &arg), depth + 1)
+            }
+            _ => Some(e.clone()),
+        }
+    }
+
+    /// `e`'s value if it is a compile-time constant: literals, constant
+    /// variables and pure builtins of constants (fold::eval, the EVM's
+    /// definitions).
+    fn konst(&self, e: &Expr, depth: usize) -> Option<U256> {
+        if depth > 16 {
+            return None;
+        }
+        match self.resolve(e, depth)? {
+            Expr::Lit(l) if l.kind != hd_yul::LitKind::LongString => Some(l.value),
+            Expr::Call { name, args, .. } => {
+                let a = args.iter().map(|a| self.konst(a, depth + 1)).collect::<Option<Vec<_>>>()?;
+                crate::fold::eval(&name.name, &a)
+            }
+            _ => None,
+        }
+    }
+
+    /// `e` is `calldataload(z)` with z the constant 0: the first calldata word.
+    fn word0(&self, e: &Expr, depth: usize) -> bool {
+        matches!(self.resolve(e, depth), Some(Expr::Call { name, args, .. })
+            if name.name == "calldataload" && args.len() == 1 && self.konst(&args[0], depth + 1) == Some(U256::ZERO))
+    }
+
+    /// `e` always equals the dispatcher value `shr(224, calldataload(0))`:
+    /// that expression, `div(calldataload(0), 2^224)` (the same word), or
+    /// either masked with `and(.., m)` where m keeps the low 32 bits (the
+    /// value is below 2^32), through substitutable variables, constants and
+    /// one-line functions (shift_right_224_unsigned).
+    pub fn is_selector(&self, e: &Expr) -> bool {
+        self.selector_at(e, 0)
+    }
+
+    fn selector_at(&self, e: &Expr, depth: usize) -> bool {
+        if depth > 16 {
+            return false;
+        }
+        let Some(Expr::Call { name, args, .. }) = self.resolve(e, depth) else { return false };
+        if args.len() != 2 {
+            return false;
+        }
+        let low32 = U256::from(0xffff_ffffu64);
+        let mask = |a: &Expr| self.konst(a, depth + 1).is_some_and(|m| m & low32 == low32);
+        match name.name.as_str() {
+            "shr" => self.konst(&args[0], depth + 1) == Some(U256::from(224)) && self.word0(&args[1], depth + 1),
+            "div" => self.konst(&args[1], depth + 1) == Some(U256::from(1) << 224) && self.word0(&args[0], depth + 1),
+            "and" => (mask(&args[1]) && self.selector_at(&args[0], depth + 1)) || (mask(&args[0]) && self.selector_at(&args[1], depth + 1)),
+            _ => false,
+        }
+    }
+}
+
+/// `e` with the identifier `p` replaced by `v`.
+fn subst(e: &Expr, p: &str, v: &Expr) -> Expr {
+    match e {
+        Expr::Ident(i) if i.name == p => v.clone(),
+        Expr::Call { name, args, loc } => Expr::Call { name: name.clone(), args: args.iter().map(|a| subst(a, p, v)).collect(), loc: *loc },
+        _ => e.clone(),
+    }
 }
 
 /// Visit every block of `b` (not entering function bodies when `fns` is false).
@@ -115,12 +256,12 @@ fn blocks_mut(b: &mut Block, f: &mut dyn FnMut(&mut Stmt)) {
     }
 }
 
-fn count_dispatch(b: &Block) -> usize {
+fn count_dispatch(b: &Block, d: &Defs) -> usize {
     let mut b = b.clone();
     let mut n = 0;
     blocks_mut(&mut b, &mut |s| {
         if let Stmt::Switch { expr, .. } = s
-            && is_dispatch(expr)
+            && d.is_selector(expr)
         {
             n += 1;
         }
@@ -213,7 +354,8 @@ fn closure_weight(b: &Block, fns: &HashMap<String, FunctionDef>) -> usize {
 /// functions), and the weight of the whole runtime object. None if the
 /// runtime object has no single selector switch.
 pub fn cases(runtime: &Object) -> Option<(Vec<(U256, usize)>, usize)> {
-    if count_dispatch(&runtime.code) != 1 {
+    let d = Defs::of(&runtime.code);
+    if count_dispatch(&runtime.code, &d) != 1 {
         return None;
     }
     let mut fns = HashMap::new();
@@ -222,7 +364,7 @@ pub fn cases(runtime: &Object) -> Option<(Vec<(U256, usize)>, usize)> {
     let mut code = runtime.code.clone();
     blocks_mut(&mut code, &mut |s| {
         if let Stmt::Switch { expr, cases, .. } = s
-            && is_dispatch(expr)
+            && d.is_selector(expr)
         {
             for c in cases.iter() {
                 out.push((c.value.value, closure_weight(&c.body, &fns)));
@@ -284,7 +426,8 @@ fn reach(calls: BTreeSet<String>, fns: &HashMap<String, FunctionDef>) -> BTreeSe
 }
 
 pub fn shared(runtime: &Object) -> Option<Shared> {
-    if count_dispatch(&runtime.code) != 1 {
+    let d = Defs::of(&runtime.code);
+    if count_dispatch(&runtime.code, &d) != 1 {
         return None;
     }
     let mut fns = HashMap::new();
@@ -294,7 +437,7 @@ pub fn shared(runtime: &Object) -> Option<Shared> {
     let mut code = runtime.code.clone();
     blocks_mut(&mut code, &mut |s| {
         if let Stmt::Switch { expr, cases: cs, .. } = s
-            && is_dispatch(expr)
+            && d.is_selector(expr)
         {
             for c in cs.iter_mut() {
                 let mut calls = BTreeSet::new();
@@ -371,10 +514,11 @@ fn invalid(loc: hd_yul::Loc) -> Block {
 /// The runtime object with the bodies of dispatcher cases `keep` rejects
 /// replaced by `invalid()` (`None` stands for the default case).
 pub fn prune(runtime: &Object, keep: &dyn Fn(Option<U256>) -> bool) -> Object {
+    let d = Defs::of(&runtime.code);
     let mut o = runtime.clone();
     blocks_mut(&mut o.code, &mut |s| {
         if let Stmt::Switch { expr, cases, default, .. } = s
-            && is_dispatch(expr)
+            && d.is_selector(expr)
         {
             for c in cases.iter_mut() {
                 if !keep(Some(c.value.value)) {
@@ -461,6 +605,53 @@ mod tests {
         assert_eq!(Plan::from_json(&p.to_json()), Some(p));
         let e = Plan::default();
         assert_eq!(Plan::from_json(&e.to_json()), Some(e));
+    }
+
+    fn obj(code: &str) -> Object {
+        hd_yul::parse_object(&format!("object \"t\" {{ code {{ {code} }} }}")).unwrap()
+    }
+
+    fn sels(code: &str) -> Option<Vec<u64>> {
+        cases(&obj(code)).map(|(c, _)| c.into_iter().map(|(s, _)| s.to::<u64>()).collect())
+    }
+
+    #[test]
+    fn dispatcher_shapes() {
+        let body = "case 0x11 { sstore(0, 1) } case 0x22 { sstore(0, 2) } default { revert(0, 0) }";
+        // solc 0.8.38: the literal.
+        assert_eq!(sels(&format!("switch shr(224, calldataload(0)) {body}")), Some(vec![0x11, 0x22]));
+        // Older solc: the zero in a variable (repros/dispatcher-zero-variable).
+        assert_eq!(sels(&format!("let _2 := 0 if iszero(lt(calldatasize(), 4)) {{ switch shr(224, calldataload(_2)) {body} }}")), Some(vec![0x11, 0x22]));
+        // `let _1` without a value is 0; the shift and the selector in variables.
+        assert_eq!(sels(&format!("let _1 let k := 224 let s := shr(k, calldataload(_1)) switch s {body}")), Some(vec![0x11, 0x22]));
+        // Unoptimized IR: a one-line shift function; div and a mask.
+        assert_eq!(
+            sels(&format!("function shift_right_224_unsigned(value) -> newValue {{ newValue := shr(224, value) }} let selector := shift_right_224_unsigned(calldataload(0)) switch selector {body}")),
+            Some(vec![0x11, 0x22])
+        );
+        assert_eq!(sels(&format!("switch and(div(calldataload(0), 0x100000000000000000000000000000000000000000000000000000000), 0xffffffff) {body}")), Some(vec![0x11, 0x22]));
+        // A self-assignment leaves the zero (Morpho Blue, solc 0.8.19).
+        assert_eq!(sels(&format!("let _1 := 0 if 1 {{ _1 := _1 }} switch shr(224, calldataload(_1)) {body}")), Some(vec![0x11, 0x22]));
+        // Not the selector: a reassigned zero, another word, another shift, a narrow mask.
+        assert_eq!(sels(&format!("let z := 0 z := 4 switch shr(224, calldataload(z)) {body}")), None);
+        assert_eq!(sels(&format!("let z := 0 let z := 4 switch shr(224, calldataload(z)) {body}")), None);
+        assert_eq!(sels(&format!("switch shr(224, calldataload(4)) {body}")), None);
+        assert_eq!(sels(&format!("switch shr(225, calldataload(0)) {body}")), None);
+        assert_eq!(sels(&format!("switch and(shr(224, calldataload(0)), 0xffff) {body}")), None);
+        assert_eq!(sels(&format!("switch shr(224, calldataload(calldatasize())) {body}")), None);
+    }
+
+    #[test]
+    fn prune_with_zero_variable() {
+        let o = obj("let _2 := 0 switch shr(224, calldataload(_2)) case 0x11 { sstore(0, 1) } case 0x22 { sstore(0, 2) } default { revert(0, 0) }");
+        let p = prune(&o, &|s| s == Some(U256::from(0x22)));
+        let text = format!("{:?}", p.code);
+        assert!(text.contains("invalid"));
+        assert_eq!(sels("let _2 := 0 switch shr(224, calldataload(_2)) case 0x11 { } case 0x22 { }"), Some(vec![0x11, 0x22]));
+        let Stmt::Switch { cases, default, .. } = &p.code.stmts[1] else { panic!() };
+        assert!(matches!(&cases[0].body.stmts[0], Stmt::Expr(Expr::Call { name, .. }) if name.name == "invalid"));
+        assert!(matches!(&cases[1].body.stmts[0], Stmt::Expr(Expr::Call { name, .. }) if name.name == "sstore"));
+        assert!(matches!(&default.as_ref().unwrap().stmts[0], Stmt::Expr(Expr::Call { name, .. }) if name.name == "invalid"));
     }
 
     #[test]
