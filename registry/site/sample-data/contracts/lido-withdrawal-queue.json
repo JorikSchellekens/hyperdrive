@@ -1,0 +1,40 @@
+{
+  "slug": "lido-withdrawal-queue",
+  "name": "WithdrawalQueueERC721",
+  "protocol": "Lido",
+  "kind": "restaking",
+  "description": "Lido stETH withdrawal queue (unstETH NFTs); the Lido 0.8 part (stETH itself is 0.4.24).",
+  "status": "failing",
+  "failure": "solc 0.8.9's IR code generator crashes on this source (InternalCompilerError: Invalid stack item name: slot).",
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0xE42C659Dc09109566720EA8b2De186c2Be7D94D9",
+    "proxy": "0x889edC2eDab5f40e902b864aD4d7AdE8E412F9B1",
+    "sourcify": "full",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0xE42C659Dc09109566720EA8b2De186c2Be7D94D9",
+    "solc": "0.8.9",
+    "optimizer_runs": 200,
+    "via_ir": false,
+    "compilation_target": "contracts/0.8.9/WithdrawalQueueERC721.sol:WithdrawalQueueERC721"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [],
+    "build_seconds": null
+  },
+  "check": {
+    "tiers": null,
+    "findings": []
+  },
+  "assumptions": [],
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0xE42C659Dc09109566720EA8b2De186c2Be7D94D9",
+  "attestations": []
+}

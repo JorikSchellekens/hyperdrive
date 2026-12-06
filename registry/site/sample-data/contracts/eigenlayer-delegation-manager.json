@@ -1,0 +1,657 @@
+{
+  "slug": "eigenlayer-delegation-manager",
+  "name": "DelegationManager",
+  "protocol": "EigenLayer",
+  "kind": "restaking",
+  "description": "EigenLayer operator delegation and withdrawals.",
+  "status": "failing",
+  "failure": "A class is over Starknet's 81,920 CASM felt limit even after splitting by function selector.",
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0x6a8BEd4062C895130E2d09bA442D3eCEAd5Df6c2",
+    "proxy": "0x39053D51B77DC0d36036Fc1fCc8Cb819df8Ef37A",
+    "sourcify": "full",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0x6a8BEd4062C895130E2d09bA442D3eCEAd5Df6c2",
+    "solc": "0.8.30",
+    "optimizer_runs": 200,
+    "via_ir": false,
+    "compilation_target": "src/contracts/core/DelegationManager.sol:DelegationManager"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [],
+    "build_seconds": 11.4
+  },
+  "check": {
+    "tiers": {
+      "exact": 3468,
+      "mapped": 60,
+      "divergent": 6,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 39,
+        "snippet": "(msg.sender == address(strategyManager) || msg.sender == address(eigenPodManager)),",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 46,
+        "snippet": "require(msg.sender == address(eigenPodManager), OnlyEigenPodManager());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 51,
+        "snippet": "require(msg.sender == address(allocationManager), OnlyAllocationManager());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 93,
+        "snippet": "require(!isDelegated(msg.sender), ActivelyDelegated());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 129,
+        "snippet": "require(!isDelegated(msg.sender), ActivelyDelegated());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 154,
+        "snippet": "if (msg.sender != staker) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 170,
+        "snippet": "withdrawalRoots = undelegate(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 180,
+        "snippet": "address operator = delegatedTo[msg.sender];",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 543,
+        "snippet": "require(msg.sender == withdrawal.withdrawer, WithdrawerNotCaller());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/mixins/PermissionControllerMixin.sol",
+        "line": 55,
+        "snippet": "return permissionController.canCall(account, msg.sender, address(this), msg.sig);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/permissions/Pausable.sol",
+        "line": 66,
+        "snippet": "require(pauserRegistry.isPauser(msg.sender), OnlyPauser());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/permissions/Pausable.sol",
+        "line": 70,
+        "snippet": "require(msg.sender == pauserRegistry.unpauser(), OnlyUnpauser());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/permissions/Pausable.sol",
+        "line": 115,
+        "snippet": "emit Unpaused(msg.sender, newPausedStatus);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/permissions/Pausable.sol",
+        "line": 136,
+        "snippet": "emit Paused(msg.sender, pausedStatus);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/proxy/utils/Initializable.sol",
+        "line": 87,
+        "snippet": "(isTopLevelCall && _initialized < 1) || (!AddressUpgradeable.isContract(address(this)) && _initialized == 1),",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/contracts/mixins/PermissionControllerMixin.sol",
+        "line": 55,
+        "snippet": "return permissionController.canCall(account, msg.sender, address(this), msg.sig);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/contracts/mixins/SignatureUtilsMixin.sol",
+        "line": 44,
+        "snippet": "address(this)",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/proxy/utils/Initializable.sol",
+        "line": 97,
+        "snippet": "emit Initialized(1);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/proxy/utils/Initializable.sol",
+        "line": 149,
+        "snippet": "emit Initialized(type(uint8).max);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 101,
+        "snippet": "emit OperatorRegistered(msg.sender, initDelegationApprover);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 102,
+        "snippet": "emit OperatorMetadataURIUpdated(msg.sender, metadataURI);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 120,
+        "snippet": "emit OperatorMetadataURIUpdated(operator, metadataURI);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 158,
+        "snippet": "emit StakerForceUndelegated(staker, operator);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 313,
+        "snippet": "emit OperatorSharesSlashed(operator, strategy, totalDepositSharesToSlash);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 333,
+        "snippet": "emit DelegationApproverUpdated(operator, newDelegationApprover);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 360,
+        "snippet": "emit StakerDelegated(staker, operator);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 397,
+        "snippet": "emit StakerUndelegated(staker, operator);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 502,
+        "snippet": "emit DepositScalingFactorUpdated(staker, strategies[i], dsf.scalingFactor());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 526,
+        "snippet": "emit SlashingWithdrawalQueued(withdrawalRoot, withdrawal, withdrawableShares);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 569,
+        "snippet": "emit SlashingWithdrawalCompleted(withdrawalRoot);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 651,
+        "snippet": "emit DepositScalingFactorUpdated(staker, strategy, dsf.scalingFactor());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 656,
+        "snippet": "emit OperatorSharesIncreased(operator, staker, strategy, addedShares);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 673,
+        "snippet": "emit OperatorSharesDecreased(operator, staker, strategy, sharesToDecrease);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/permissions/Pausable.sol",
+        "line": 115,
+        "snippet": "emit Unpaused(msg.sender, newPausedStatus);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/permissions/Pausable.sol",
+        "line": 136,
+        "snippet": "emit Paused(msg.sender, pausedStatus);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/utils/AddressUpgradeable.sol",
+        "line": 45,
+        "snippet": "return account.code.length > 0;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 95,
+        "snippet": "allocationManager.setAllocationDelay(msg.sender, allocationDelay);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 315,
+        "snippet": "_getShareManager(strategy)",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 594,
+        "snippet": "shareManager.withdrawSharesAsTokens({",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 515,
+        "snippet": "startBlock: uint32(block.number),",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 552,
+        "snippet": "require(uint32(block.number) > slashableUntil, WithdrawalDelayNotElapsed());",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 779,
+        "snippet": "key: uint32(block.number) - MIN_WITHDRAWAL_DELAY_BLOCKS - 1",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 818,
+        "snippet": "key: uint32(block.number),",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 836,
+        "snippet": "uint256[] memory slashingFactors = slashableUntil < uint32(block.number)",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/contracts/mixins/SignatureUtilsMixin.sol",
+        "line": 80,
+        "snippet": "require(expiry >= block.timestamp, SignatureExpired());",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "src/contracts/mixins/SignatureUtilsMixin.sol",
+        "line": 43,
+        "snippet": "block.chainid,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/utils/cryptography/SignatureCheckerUpgradeable.sol",
+        "line": 43,
+        "snippet": "(bool success, bytes memory result) = signer.staticcall(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 95,
+        "snippet": "allocationManager.setAllocationDelay(msg.sender, allocationDelay);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 235,
+        "snippet": "uint64 maxMagnitude = allocationManager.getMaxMagnitude(operator, strategy);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 262,
+        "snippet": "uint64 maxMagnitude = allocationManager.getMaxMagnitude(operator, beaconChainETHStrategy);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 315,
+        "snippet": "_getShareManager(strategy)",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 366,
+        "snippet": "uint64 stakerBeaconChainSlashing = eigenPodManager.beaconChainSlashingFactor(staker);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 498,
+        "snippet": "uint256 sharesAfter = shareManager.removeDepositShares(staker, strategies[i], depositSharesToWithdraw[i]);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 594,
+        "snippet": "shareManager.withdrawSharesAsTokens({",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 602,
+        "snippet": "(uint256 prevDepositShares, uint256 addedShares) = shareManager.addShares({",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 712,
+        "snippet": "uint64 beaconChainSlashingFactor = eigenPodManager.beaconChainSlashingFactor(staker);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 726,
+        "snippet": "uint64[] memory maxMagnitudes = allocationManager.getMaxMagnitudes(operator, strategies);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 744,
+        "snippet": "uint64[] memory maxMagnitudes = allocationManager.getMaxMagnitudesAtBlock({",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 928,
+        "snippet": "uint64 maxMagnitude = allocationManager.getMaxMagnitude(operator, strategy);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 953,
+        "snippet": "depositShares[i] = shareManager.stakerDepositShares(staker, strategies[i]);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 968,
+        "snippet": "(IStrategy[] memory tokenStrategies, uint256[] memory tokenDeposits) = strategyManager.getDeposits(staker);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/DelegationManager.sol",
+        "line": 971,
+        "snippet": "uint256 podOwnerShares = eigenPodManager.stakerDepositShares(staker, beaconChainETHStrategy);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/mixins/PermissionControllerMixin.sol",
+        "line": 55,
+        "snippet": "return permissionController.canCall(account, msg.sender, address(this), msg.sig);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/permissions/Pausable.sol",
+        "line": 66,
+        "snippet": "require(pauserRegistry.isPauser(msg.sender), OnlyPauser());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/permissions/Pausable.sol",
+        "line": 70,
+        "snippet": "require(msg.sender == pauserRegistry.unpauser(), OnlyUnpauser());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/utils/cryptography/SignatureCheckerUpgradeable.sol",
+        "line": 43,
+        "snippet": "(bool success, bytes memory result) = signer.staticcall(",
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "A-SPLIT",
+      "text": "the contract is split into several classes (split.json). A library call runs the part class with this contract's storage, caller and address, and its revert data reaches the caller unchanged; the part classes declared on the network are the ones whose class hashes are embedded here."
+    }
+  ],
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0x6a8BEd4062C895130E2d09bA442D3eCEAd5Df6c2",
+  "attestations": []
+}

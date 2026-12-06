@@ -1,0 +1,794 @@
+{
+  "slug": "etherfi-weeth",
+  "name": "WeETH",
+  "protocol": "ether.fi",
+  "kind": "restaking",
+  "description": "ether.fi wrapped eETH, a top liquid restaking token.",
+  "status": "builds",
+  "failure": null,
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0xA6Ca0607190d03CF16fe6F2865Cf40c3D160ccf3",
+    "proxy": "0xCd5fE23C85820F7B72D0926FC9b05b43E359b7ee",
+    "sourcify": "partial",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0xA6Ca0607190d03CF16fe6F2865Cf40c3D160ccf3",
+    "solc": "0.8.27",
+    "optimizer_runs": 1500,
+    "via_ir": false,
+    "compilation_target": "src/core/WeETH.sol:WeETH"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [
+      {
+        "name": "WeETH",
+        "class_hash": null,
+        "casm_felts": 75267
+      },
+      {
+        "name": "WeETH_Ctor",
+        "class_hash": null,
+        "casm_felts": 12148
+      },
+      {
+        "name": "WeETH_P1",
+        "class_hash": null,
+        "casm_felts": 64276
+      }
+    ],
+    "build_seconds": 2.1
+  },
+  "check": {
+    "tiers": {
+      "exact": 2478,
+      "mapped": 75,
+      "divergent": 4,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/utils/ContextUpgradeable.sol",
+        "line": 24,
+        "snippet": "return msg.sender;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/core/WeETH.sol",
+        "line": 101,
+        "snippet": "IERC20(address(eETH)).safeTransferFrom(msg.sender, address(this), _eETHAmount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/core/WeETH.sol",
+        "line": 116,
+        "snippet": "try eETH.permit(msg.sender, address(this), _permit.value, _permit.deadline, _permit.v, _permit.r, _permit.s) {} catch {}",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/core/WeETH.sol",
+        "line": 128,
+        "snippet": "_burn(msg.sender, _weETHAmount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/core/WeETH.sol",
+        "line": 201,
+        "snippet": "blacklister.nonBlacklisted(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/governance/utils/RolesLibrary.sol",
+        "line": 31,
+        "snippet": "roleRegistry.onlyUpgradeTimelock(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/governance/utils/RolesLibrary.sol",
+        "line": 40,
+        "snippet": "roleRegistry.onlyOperatingTimelock(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/governance/utils/RolesLibrary.sol",
+        "line": 49,
+        "snippet": "roleRegistry.onlyOperatingMultisig(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/governance/utils/RolesLibrary.sol",
+        "line": 58,
+        "snippet": "roleRegistry.onlySuperGuardian(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/Initializable.sol",
+        "line": 86,
+        "snippet": "(isTopLevelCall && _initialized < 1) || (!AddressUpgradeable.isContract(address(this)) && _initialized == 1),",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/UUPSUpgradeable.sol",
+        "line": 29,
+        "snippet": "address private immutable __self = address(this);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/UUPSUpgradeable.sol",
+        "line": 39,
+        "snippet": "require(address(this) != __self, \"Function must be called through delegatecall\");",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/UUPSUpgradeable.sol",
+        "line": 49,
+        "snippet": "require(address(this) == __self, \"UUPSUpgradeable: must not be called through delegatecall\");",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/utils/cryptography/EIP712Upgradeable.sol",
+        "line": 73,
+        "snippet": "return keccak256(abi.encode(typeHash, nameHash, versionHash, block.chainid, address(this)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/solady/src/utils/ReentrancyGuardTransient.sol",
+        "line": 36,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/solady/src/utils/ReentrancyGuardTransient.sol",
+        "line": 45,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/core/WeETH.sol",
+        "line": 101,
+        "snippet": "IERC20(address(eETH)).safeTransferFrom(msg.sender, address(this), _eETHAmount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/core/WeETH.sol",
+        "line": 116,
+        "snippet": "try eETH.permit(msg.sender, address(this), _permit.value, _permit.deadline, _permit.v, _permit.r, _permit.s) {} catch {}",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/core/WeETH.sol",
+        "line": 232,
+        "snippet": "uint256 proxyShares = eETH.shares(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/utils/AssetRecovery.sol",
+        "line": 90,
+        "snippet": "if (amount > IERC20(token).balanceOf(address(this))) revert InsufficientBalance();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/utils/AssetRecovery.sol",
+        "line": 105,
+        "snippet": "if (IERC721(token).ownerOf(tokenId) != address(this)) revert ContractIsNotOwnerOfERC721Token();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0111",
+        "tier": "mapped",
+        "title": "balance reads the value token balance",
+        "file": "src/utils/AssetRecovery.sol",
+        "line": 74,
+        "snippet": "if (amount > address(this).balance) revert InsufficientBalance();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "lib/solady/src/utils/ReentrancyGuardTransient.sol",
+        "line": 36,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "lib/solady/src/utils/ReentrancyGuardTransient.sol",
+        "line": 68,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0123",
+        "tier": "mapped",
+        "title": "mapping and array slots are hashed with Poseidon instead of keccak256",
+        "file": "src/core/WeETH.sol",
+        "line": 18,
+        "snippet": "contract WeETH is ERC20Upgradeable, UUPSUpgradeable, DeprecatedOZOwnable, PausableUntil, ERC20PermitUpgradeable, IRateProvider, AssetRecovery {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/ERC1967/ERC1967UpgradeUpgradeable.sol",
+        "line": 63,
+        "snippet": "emit Upgraded(newImplementation);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/Initializable.sol",
+        "line": 96,
+        "snippet": "emit Initialized(1);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/Initializable.sol",
+        "line": 148,
+        "snippet": "emit Initialized(type(uint8).max);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/token/ERC20/ERC20Upgradeable.sol",
+        "line": 250,
+        "snippet": "emit Transfer(from, to, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/token/ERC20/ERC20Upgradeable.sol",
+        "line": 274,
+        "snippet": "emit Transfer(address(0), account, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/token/ERC20/ERC20Upgradeable.sol",
+        "line": 303,
+        "snippet": "emit Transfer(account, address(0), amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/token/ERC20/ERC20Upgradeable.sol",
+        "line": 330,
+        "snippet": "emit Approval(owner, spender, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/governance/utils/Pausable.sol",
+        "line": 56,
+        "snippet": "emit Paused(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/governance/utils/Pausable.sol",
+        "line": 67,
+        "snippet": "emit Unpaused(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/governance/utils/PausableUntil.sol",
+        "line": 67,
+        "snippet": "emit UnpausedUntil();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/governance/utils/PausableUntil.sol",
+        "line": 77,
+        "snippet": "emit PauseUntilDurationSet(_pauseUntilDuration);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/governance/utils/PausableUntil.sol",
+        "line": 126,
+        "snippet": "emit PausedUntil($.pausedUntil);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/utils/AssetRecovery.sol",
+        "line": 79,
+        "snippet": "emit ETHRecovered(to, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/utils/AssetRecovery.sol",
+        "line": 94,
+        "snippet": "emit ERC20Recovered(token, to, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/utils/AssetRecovery.sol",
+        "line": 109,
+        "snippet": "emit ERC721Recovered(token, to, tokenId);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/utils/AddressUpgradeable.sol",
+        "line": 41,
+        "snippet": "return account.code.length > 0;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/core/WeETH.sol",
+        "line": 116,
+        "snippet": "try eETH.permit(msg.sender, address(this), _permit.value, _permit.deadline, _permit.v, _permit.r, _permit.s) {} catch {}",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/core/WeETH.sol",
+        "line": 199,
+        "snippet": "blacklister.nonBlacklisted(from);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/core/WeETH.sol",
+        "line": 200,
+        "snippet": "blacklister.nonBlacklisted(to);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/core/WeETH.sol",
+        "line": 201,
+        "snippet": "blacklister.nonBlacklisted(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/governance/utils/RolesLibrary.sol",
+        "line": 31,
+        "snippet": "roleRegistry.onlyUpgradeTimelock(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/governance/utils/RolesLibrary.sol",
+        "line": 40,
+        "snippet": "roleRegistry.onlyOperatingTimelock(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/governance/utils/RolesLibrary.sol",
+        "line": 49,
+        "snippet": "roleRegistry.onlyOperatingMultisig(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/governance/utils/RolesLibrary.sol",
+        "line": 58,
+        "snippet": "roleRegistry.onlySuperGuardian(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/utils/AssetRecovery.sol",
+        "line": 107,
+        "snippet": "IERC721(token).safeTransferFrom(address(this), to, tokenId);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/token/ERC20/extensions/draft-ERC20PermitUpgradeable.sol",
+        "line": 65,
+        "snippet": "require(block.timestamp <= deadline, \"ERC20Permit: expired deadline\");",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/governance/utils/PausableUntil.sol",
+        "line": 98,
+        "snippet": "if (_pausedUntil >= block.timestamp) revert ContractPausedUntil(_pausedUntil);",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/governance/utils/PausableUntil.sol",
+        "line": 106,
+        "snippet": "if (_pausedUntil < block.timestamp) revert ContractNotPausedUntil();",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/governance/utils/PausableUntil.sol",
+        "line": 123,
+        "snippet": "if ($.lastPauseTimestamp[msg.sender] + _pauseUntilDuration + PAUSER_UNTIL_COOLDOWN > block.timestamp) revert PauserCooldownStillActive();",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/utils/cryptography/EIP712Upgradeable.sol",
+        "line": 73,
+        "snippet": "return keccak256(abi.encode(typeHash, nameHash, versionHash, block.chainid, address(this)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "lib/solady/src/utils/ReentrancyGuardTransient.sol",
+        "line": 34,
+        "snippet": "if (block.chainid == 1) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/ERC1967/ERC1967UpgradeUpgradeable.sol",
+        "line": 98,
+        "snippet": "try IERC1822ProxiableUpgradeable(newImplementation).proxiableUUID() returns (bytes32 slot) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/openzeppelin-contracts/contracts/utils/Address.sol",
+        "line": 135,
+        "snippet": "(bool success, bytes memory returndata) = target.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/core/WeETH.sol",
+        "line": 100,
+        "snippet": "uint256 weEthAmount = liquidityPool.sharesForAmount(_eETHAmount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/core/WeETH.sol",
+        "line": 116,
+        "snippet": "try eETH.permit(msg.sender, address(this), _permit.value, _permit.deadline, _permit.v, _permit.r, _permit.s) {} catch {}",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/core/WeETH.sol",
+        "line": 127,
+        "snippet": "uint256 eETHAmount = liquidityPool.amountForShare(_weETHAmount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/core/WeETH.sol",
+        "line": 199,
+        "snippet": "blacklister.nonBlacklisted(from);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/core/WeETH.sol",
+        "line": 200,
+        "snippet": "blacklister.nonBlacklisted(to);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/core/WeETH.sol",
+        "line": 201,
+        "snippet": "blacklister.nonBlacklisted(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/core/WeETH.sol",
+        "line": 232,
+        "snippet": "uint256 proxyShares = eETH.shares(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/core/WeETH.sol",
+        "line": 253,
+        "snippet": "return liquidityPool.sharesForAmount(_eETHAmount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/core/WeETH.sol",
+        "line": 262,
+        "snippet": "return liquidityPool.amountForShare(_weETHAmount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/governance/utils/RolesLibrary.sol",
+        "line": 31,
+        "snippet": "roleRegistry.onlyUpgradeTimelock(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/governance/utils/RolesLibrary.sol",
+        "line": 40,
+        "snippet": "roleRegistry.onlyOperatingTimelock(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/governance/utils/RolesLibrary.sol",
+        "line": 49,
+        "snippet": "roleRegistry.onlyOperatingMultisig(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/governance/utils/RolesLibrary.sol",
+        "line": 58,
+        "snippet": "roleRegistry.onlySuperGuardian(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/utils/AssetRecovery.sol",
+        "line": 76,
+        "snippet": "(bool success, ) = to.call{value: amount}(\"\");",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/utils/AssetRecovery.sol",
+        "line": 90,
+        "snippet": "if (amount > IERC20(token).balanceOf(address(this))) revert InsufficientBalance();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/utils/AssetRecovery.sol",
+        "line": 105,
+        "snippet": "if (IERC721(token).ownerOf(tokenId) != address(this)) revert ContractIsNotOwnerOfERC721Token();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/utils/AssetRecovery.sol",
+        "line": 107,
+        "snippet": "IERC721(token).safeTransferFrom(address(this), to, tokenId);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/ERC1967/ERC1967UpgradeUpgradeable.sol",
+        "line": 98,
+        "snippet": "try IERC1822ProxiableUpgradeable(newImplementation).proxiableUUID() returns (bytes32 slot) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "lib/openzeppelin-contracts/contracts/utils/Address.sol",
+        "line": 135,
+        "snippet": "(bool success, bytes memory returndata) = target.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "src/core/WeETH.sol",
+        "line": 116,
+        "snippet": "try eETH.permit(msg.sender, address(this), _permit.value, _permit.deadline, _permit.v, _permit.r, _permit.s) {} catch {}",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0162",
+        "tier": "mapped",
+        "title": "delegatecall runs the target's class on this contract's storage (library call)",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/ERC1967/ERC1967UpgradeUpgradeable.sol",
+        "line": 202,
+        "snippet": "(bool success, bytes memory returndata) = target.delegatecall(data);",
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-SLOT-HASH",
+      "text": "20 keccak256 storage slot computation(s) use Poseidon (HD0123): neither keccak256 nor rt::ctx::slot_hash collides on reachable slot preimages, no constant slot of the contract lies within 2^64 slots above a hashed slot, and offsets added to a hashed slot stay below 2^64 (solc's layout: array lengths capped at 2^64, bounds-checked indices). Proved under it: SlotsProof.slot_hashing_preserves_storage. Storage holds the EVM's words at renamed slots, so off-chain tools that compute a mapping entry's EVM slot number must use hyperdrive's slot function."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `poseidon` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "A-SPLIT",
+      "text": "the contract is split into several classes (split.json). A library call runs the part class with this contract's storage, caller and address, and its revert data reaches the caller unchanged; the part classes declared on the network are the ones whose class hashes are embedded here."
+    }
+  ],
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0xA6Ca0607190d03CF16fe6F2865Cf40c3D160ccf3",
+  "attestations": []
+}

@@ -1,0 +1,655 @@
+{
+  "slug": "uniswap-v4-pool-manager",
+  "name": "PoolManager",
+  "protocol": "Uniswap v4",
+  "kind": "dex",
+  "description": "Uniswap v4 singleton: every v4 pool and swap goes through it.",
+  "status": "builds",
+  "failure": null,
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0x000000000004444c5dc75cB358380D2e3dE08A90",
+    "proxy": null,
+    "sourcify": "partial",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0x000000000004444c5dc75cB358380D2e3dE08A90",
+    "solc": "0.8.26",
+    "optimizer_runs": 44444444,
+    "via_ir": true,
+    "compilation_target": "lib/v4-core/src/PoolManager.sol:PoolManager"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [
+      {
+        "name": "PoolManager",
+        "class_hash": null,
+        "casm_felts": 79610
+      },
+      {
+        "name": "PoolManager_Ctor",
+        "class_hash": null,
+        "casm_felts": 9732
+      },
+      {
+        "name": "PoolManager_P1",
+        "class_hash": null,
+        "casm_felts": 74217
+      },
+      {
+        "name": "PoolManager_P2",
+        "class_hash": null,
+        "casm_felts": 76928
+      }
+    ],
+    "build_seconds": 3.7
+  },
+  "check": {
+    "tiers": {
+      "exact": 3723,
+      "mapped": 60,
+      "divergent": 0,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/v4-core/lib/solmate/src/auth/Owned.sol",
+        "line": 20,
+        "snippet": "require(msg.sender == owner, \"UNAUTHORIZED\");",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/v4-core/src/ERC6909.sol",
+        "line": 26,
+        "snippet": "balanceOf[msg.sender][id] -= amount;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/v4-core/src/ERC6909.sol",
+        "line": 36,
+        "snippet": "if (msg.sender != sender && !isOperator[sender][msg.sender]) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/v4-core/src/ERC6909.sol",
+        "line": 51,
+        "snippet": "allowance[msg.sender][spender][id] = amount;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/v4-core/src/ERC6909.sol",
+        "line": 59,
+        "snippet": "isOperator[msg.sender][operator] = approved;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/v4-core/src/PoolManager.sol",
+        "line": 110,
+        "snippet": "result = IUnlockCallback(msg.sender).unlockCallback(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/v4-core/src/PoolManager.sol",
+        "line": 242,
+        "snippet": "msg.sender,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/v4-core/src/PoolManager.sol",
+        "line": 293,
+        "snippet": "_accountDelta(currency, -(amount.toInt128()), msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/v4-core/src/PoolManager.sol",
+        "line": 300,
+        "snippet": "return _settle(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/v4-core/src/PoolManager.sol",
+        "line": 310,
+        "snippet": "int256 current = currency.getDelta(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/v4-core/src/PoolManager.sol",
+        "line": 325,
+        "snippet": "_accountDelta(currency, -(amount.toInt128()), msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/v4-core/src/PoolManager.sol",
+        "line": 333,
+        "snippet": "_accountDelta(currency, amount.toInt128(), msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/v4-core/src/PoolManager.sol",
+        "line": 339,
+        "snippet": "if (!key.fee.isDynamicFee() || msg.sender != address(key.hooks)) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/v4-core/src/ProtocolFees.sol",
+        "line": 36,
+        "snippet": "if (msg.sender != protocolFeeController) InvalidCaller.selector.revertWith();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/v4-core/src/ProtocolFees.sol",
+        "line": 48,
+        "snippet": "if (msg.sender != protocolFeeController) InvalidCaller.selector.revertWith();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/v4-core/src/libraries/Hooks.sol",
+        "line": 171,
+        "snippet": "if (msg.sender != address(self)) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/v4-core/src/libraries/Hooks.sol",
+        "line": 216,
+        "snippet": "if (msg.sender == address(self)) return (delta, BalanceDeltaLibrary.ZERO_DELTA);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/v4-core/src/libraries/Hooks.sol",
+        "line": 252,
+        "snippet": "if (msg.sender == address(self)) return (amountToSwap, BeforeSwapDeltaLibrary.ZERO_DELTA, lpFeeOverride);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/v4-core/src/libraries/Hooks.sol",
+        "line": 292,
+        "snippet": "if (msg.sender == address(self)) return (swapDelta, BalanceDeltaLibrary.ZERO_DELTA);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/v4-core/src/NoDelegateCall.sol",
+        "line": 19,
+        "snippet": "original = address(this);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/v4-core/src/NoDelegateCall.sol",
+        "line": 25,
+        "snippet": "if (address(this) != original) DelegateCallNotAllowed.selector.revertWith();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/v4-core/src/types/Currency.sol",
+        "line": 94,
+        "snippet": "return IERC20Minimal(Currency.unwrap(currency)).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "lib/v4-core/src/PoolManager.sol",
+        "line": 353,
+        "snippet": "paid = msg.value;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "lib/v4-core/src/PoolManager.sol",
+        "line": 355,
+        "snippet": "if (msg.value > 0) NonzeroNativeValue.selector.revertWith();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0111",
+        "tier": "mapped",
+        "title": "balance reads the value token balance",
+        "file": "lib/v4-core/src/types/Currency.sol",
+        "line": 92,
+        "snippet": "return address(this).balance;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "lib/v4-core/src/Exttload.sol",
+        "line": 11,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "lib/v4-core/src/Exttload.sol",
+        "line": 19,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "lib/v4-core/src/libraries/CurrencyDelta.sol",
+        "line": 20,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "lib/v4-core/src/libraries/CurrencyDelta.sol",
+        "line": 34,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "lib/v4-core/src/libraries/CurrencyDelta.sol",
+        "line": 38,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "lib/v4-core/src/libraries/CurrencyReserves.sol",
+        "line": 16,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "lib/v4-core/src/libraries/CurrencyReserves.sol",
+        "line": 22,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "lib/v4-core/src/libraries/CurrencyReserves.sol",
+        "line": 28,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "lib/v4-core/src/libraries/CurrencyReserves.sol",
+        "line": 35,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "lib/v4-core/src/libraries/Lock.sol",
+        "line": 11,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "lib/v4-core/src/libraries/Lock.sol",
+        "line": 18,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "lib/v4-core/src/libraries/Lock.sol",
+        "line": 24,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "lib/v4-core/src/libraries/NonzeroDeltaCount.sol",
+        "line": 13,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "lib/v4-core/src/libraries/NonzeroDeltaCount.sol",
+        "line": 19,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "lib/v4-core/src/libraries/NonzeroDeltaCount.sol",
+        "line": 29,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/v4-core/lib/solmate/src/auth/Owned.sol",
+        "line": 32,
+        "snippet": "emit OwnershipTransferred(address(0), _owner);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/v4-core/lib/solmate/src/auth/Owned.sol",
+        "line": 42,
+        "snippet": "emit OwnershipTransferred(msg.sender, newOwner);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/v4-core/src/ERC6909.sol",
+        "line": 30,
+        "snippet": "emit Transfer(msg.sender, msg.sender, receiver, id, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/v4-core/src/ERC6909.sol",
+        "line": 45,
+        "snippet": "emit Transfer(msg.sender, sender, receiver, id, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/v4-core/src/ERC6909.sol",
+        "line": 53,
+        "snippet": "emit Approval(msg.sender, spender, id, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/v4-core/src/ERC6909.sol",
+        "line": 61,
+        "snippet": "emit OperatorSet(msg.sender, operator, approved);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/v4-core/src/ERC6909.sol",
+        "line": 82,
+        "snippet": "emit Transfer(msg.sender, address(0), receiver, id, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/v4-core/src/ERC6909.sol",
+        "line": 88,
+        "snippet": "emit Transfer(msg.sender, sender, address(0), id, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/v4-core/src/PoolManager.sol",
+        "line": 139,
+        "snippet": "emit Initialize(id, key.currency0, key.currency1, key.fee, key.tickSpacing, key.hooks, sqrtPriceX96, tick);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/v4-core/src/PoolManager.sol",
+        "line": 174,
+        "snippet": "emit ModifyLiquidity(id, msg.sender, params.tickLower, params.tickUpper, params.liquidityDelta, params.salt);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/v4-core/src/PoolManager.sol",
+        "line": 240,
+        "snippet": "emit Swap(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/v4-core/src/PoolManager.sol",
+        "line": 272,
+        "snippet": "emit Donate(poolId, msg.sender, amount0, amount1);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/v4-core/src/ProtocolFees.sol",
+        "line": 31,
+        "snippet": "emit ProtocolFeeControllerUpdated(controller);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/v4-core/src/ProtocolFees.sol",
+        "line": 40,
+        "snippet": "emit ProtocolFeeUpdated(id, newProtocolFee);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/v4-core/src/PoolManager.sol",
+        "line": 110,
+        "snippet": "result = IUnlockCallback(msg.sender).unlockCallback(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/v4-core/src/libraries/Hooks.sol",
+        "line": 132,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/v4-core/src/types/Currency.sol",
+        "line": 46,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/v4-core/src/types/Currency.sol",
+        "line": 55,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/v4-core/src/types/Currency.sol",
+        "line": 94,
+        "snippet": "return IERC20Minimal(Currency.unwrap(currency)).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "lib/v4-core/src/types/Currency.sol",
+        "line": 55,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "A-SPLIT",
+      "text": "the contract is split into several classes (split.json). A library call runs the part class with this contract's storage, caller and address, and its revert data reaches the caller unchanged; the part classes declared on the network are the ones whose class hashes are embedded here."
+    }
+  ],
+  "tests": {
+    "diff_runs": [
+      {
+        "call": "owner()",
+        "match": true,
+        "evm_gas": null,
+        "l2_gas": null
+      },
+      {
+        "call": "setProtocolFeeController(bob)",
+        "match": true,
+        "evm_gas": null,
+        "l2_gas": null
+      },
+      {
+        "call": "protocolFeeController()",
+        "match": true,
+        "evm_gas": null,
+        "l2_gas": null
+      },
+      {
+        "call": "carol: setProtocolFeeController(carol)",
+        "match": true,
+        "evm_gas": null,
+        "l2_gas": null
+      },
+      {
+        "call": "sync(carol)",
+        "match": true,
+        "evm_gas": null,
+        "l2_gas": null
+      }
+    ],
+    "summary": "Cairo against revm (solc 0.8.26): identical behaviour: 5 calls, 2 storage slots compared, 0 mismatch(es)"
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0x000000000004444c5dc75cB358380D2e3dE08A90",
+  "attestations": []
+}

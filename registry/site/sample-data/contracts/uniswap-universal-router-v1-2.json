@@ -1,0 +1,952 @@
+{
+  "slug": "uniswap-universal-router-v1-2",
+  "name": "UniversalRouter v1.2",
+  "protocol": "Uniswap",
+  "kind": "dex",
+  "description": "previous Universal Router, still heavily used by aggregators and wallets.",
+  "status": "failing",
+  "failure": "UniversalRouter is 141835 CASM felts, over the 81920 limit, and has no selector dispatcher to split by.",
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0x3fC91A3afd70395Cd496C647d5a6CC9D4B2b7FAD",
+    "proxy": null,
+    "sourcify": "full",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0x3fC91A3afd70395Cd496C647d5a6CC9D4B2b7FAD",
+    "solc": "0.8.17",
+    "optimizer_runs": 1000000,
+    "via_ir": true,
+    "compilation_target": "contracts/UniversalRouter.sol:UniversalRouter"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [
+      {
+        "name": "UniversalRouter",
+        "class_hash": null,
+        "casm_felts": 141835
+      }
+    ],
+    "build_seconds": 10.0
+  },
+  "check": {
+    "tiers": {
+      "exact": 3007,
+      "mapped": 98,
+      "divergent": 1,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/base/LockAndMsgSender.sol",
+        "line": 13,
+        "snippet": "if (msg.sender != address(this)) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/modules/uniswap/v3/V3SwapRouter.sol",
+        "line": 48,
+        "snippet": "if (computePoolAddress(tokenIn, tokenOut, fee) != msg.sender) revert V3InvalidCaller();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 58,
+        "snippet": "address payer = payerIsUser ? lockedBy : address(this);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 74,
+        "snippet": "address payer = payerIsUser ? lockedBy : address(this);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 145,
+        "snippet": "address payer = payerIsUser ? lockedBy : address(this);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 161,
+        "snippet": "address payer = payerIsUser ? lockedBy : address(this);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 344,
+        "snippet": "(address(this)).call(abi.encodeWithSelector(Dispatcher.execute.selector, _commands, _inputs));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 386,
+        "snippet": "if (success) ERC721(token).safeTransferFrom(address(this), map(recipient), id);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 412,
+        "snippet": "if (success) ERC1155(token).safeTransferFrom(address(this), map(recipient), id, amount, new bytes(0));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/base/LockAndMsgSender.sol",
+        "line": 13,
+        "snippet": "if (msg.sender != address(this)) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/base/LockAndMsgSender.sol",
+        "line": 30,
+        "snippet": "return address(this);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/base/RewardsCollector.sol",
+        "line": 21,
+        "snippet": "uint256 balance = LOOKS_RARE_TOKEN.balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/modules/Payments.sol",
+        "line": 33,
+        "snippet": "value = ERC20(token).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/modules/Payments.sol",
+        "line": 66,
+        "snippet": "uint256 balance = ERC20(token).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/modules/Payments.sol",
+        "line": 83,
+        "snippet": "balance = ERC20(token).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/modules/Payments.sol",
+        "line": 94,
+        "snippet": "ERC721(token).safeTransferFrom(address(this), recipient, id);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/modules/Payments.sol",
+        "line": 103,
+        "snippet": "uint256 balance = ERC1155(token).balanceOf(address(this), id);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/modules/Payments.sol",
+        "line": 119,
+        "snippet": "if (recipient != address(this)) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/modules/Payments.sol",
+        "line": 129,
+        "snippet": "uint256 value = WETH9.balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/modules/Permit2Payments.sol",
+        "line": 43,
+        "snippet": "if (payer == address(this)) pay(token, recipient, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/modules/uniswap/v3/V3SwapRouter.sol",
+        "line": 86,
+        "snippet": "amountIn = ERC20(tokenIn).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/modules/uniswap/v3/V3SwapRouter.sol",
+        "line": 96,
+        "snippet": "hasMultiplePools ? address(this) : recipient, // for intermediate swaps, this contract custodies",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/modules/uniswap/v3/V3SwapRouter.sol",
+        "line": 106,
+        "snippet": "payer = address(this);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0111",
+        "tier": "mapped",
+        "title": "balance reads the value token balance",
+        "file": "contracts/modules/Payments.sol",
+        "line": 62,
+        "snippet": "uint256 balance = address(this).balance;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0111",
+        "tier": "mapped",
+        "title": "balance reads the value token balance",
+        "file": "contracts/modules/Payments.sol",
+        "line": 79,
+        "snippet": "balance = address(this).balance;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0111",
+        "tier": "mapped",
+        "title": "balance reads the value token balance",
+        "file": "contracts/modules/Payments.sol",
+        "line": 113,
+        "snippet": "amount = address(this).balance;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0111",
+        "tier": "mapped",
+        "title": "balance reads the value token balance",
+        "file": "contracts/modules/Payments.sol",
+        "line": 114,
+        "snippet": "} else if (amount > address(this).balance) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/base/RewardsCollector.sol",
+        "line": 23,
+        "snippet": "emit RewardsSent(balance);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 91,
+        "snippet": "PERMIT2.permit(lockedBy, permitBatch, data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 170,
+        "snippet": "PERMIT2.permit(lockedBy, permitSingle, data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 249,
+        "snippet": "if (success) ICryptoPunksMarket(CRYPTOPUNKS).transferPunk(map(recipient), punkId);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 386,
+        "snippet": "if (success) ERC721(token).safeTransferFrom(address(this), map(recipient), id);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 412,
+        "snippet": "if (success) ERC1155(token).safeTransferFrom(address(this), map(recipient), id, amount, new bytes(0));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/modules/Payments.sol",
+        "line": 94,
+        "snippet": "ERC721(token).safeTransferFrom(address(this), recipient, id);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/modules/Payments.sol",
+        "line": 105,
+        "snippet": "ERC1155(token).safeTransferFrom(address(this), recipient, id, balance, bytes(''));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/modules/Payments.sol",
+        "line": 118,
+        "snippet": "WETH9.deposit{value: amount}();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/modules/Payments.sol",
+        "line": 134,
+        "snippet": "WETH9.withdraw(value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/modules/Permit2Payments.sol",
+        "line": 22,
+        "snippet": "PERMIT2.transferFrom(from, to, amount, token);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/modules/Permit2Payments.sol",
+        "line": 34,
+        "snippet": "PERMIT2.transferFrom(batchDetails);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/modules/uniswap/v2/V2SwapRouter.sol",
+        "line": 41,
+        "snippet": "IUniswapV2Pair(pair).swap(amount0Out, amount1Out, nextPair, new bytes(0));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "contracts/UniversalRouter.sol",
+        "line": 13,
+        "snippet": "if (block.timestamp > deadline) revert TransactionDeadlinePassed();",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 91,
+        "snippet": "PERMIT2.permit(lockedBy, permitBatch, data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 170,
+        "snippet": "PERMIT2.permit(lockedBy, permitSingle, data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 203,
+        "snippet": "success = (ERC20(token).balanceOf(owner) >= minBalance);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 223,
+        "snippet": "(success, output) = SEAPORT_V1_5.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 231,
+        "snippet": "(success, output) = LOOKS_RARE_V2.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 235,
+        "snippet": "(success, output) = NFTX_ZAP.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 246,
+        "snippet": "(success, output) = CRYPTOPUNKS.call{value: value}(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 249,
+        "snippet": "if (success) ICryptoPunksMarket(CRYPTOPUNKS).transferPunk(map(recipient), punkId);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 261,
+        "snippet": "success = (ERC721(token).ownerOf(id) == owner);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 275,
+        "snippet": "success = (ERC1155(token).balanceOf(owner, id) >= minBalance);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 296,
+        "snippet": "(success, output) = SUDOSWAP.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 300,
+        "snippet": "(success, output) = NFT20_ZAP.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 321,
+        "snippet": "(success, output) = ELEMENT_MARKET.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 339,
+        "snippet": "(success, output) = SEAPORT_V1_4.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 344,
+        "snippet": "(address(this)).call(abi.encodeWithSelector(Dispatcher.execute.selector, _commands, _inputs));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 385,
+        "snippet": "(success, output) = protocol.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 386,
+        "snippet": "if (success) ERC721(token).safeTransferFrom(address(this), map(recipient), id);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 411,
+        "snippet": "(success, output) = protocol.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 412,
+        "snippet": "if (success) ERC1155(token).safeTransferFrom(address(this), map(recipient), id, amount, new bytes(0));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/base/RewardsCollector.sol",
+        "line": 18,
+        "snippet": "(bool success,) = LOOKS_RARE_REWARDS_DISTRIBUTOR.call(looksRareClaim);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/base/RewardsCollector.sol",
+        "line": 21,
+        "snippet": "uint256 balance = LOOKS_RARE_TOKEN.balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/base/RewardsCollector.sol",
+        "line": 22,
+        "snippet": "LOOKS_RARE_TOKEN.transfer(ROUTER_REWARDS_DISTRIBUTOR, balance);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/modules/Payments.sol",
+        "line": 33,
+        "snippet": "value = ERC20(token).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/modules/Payments.sol",
+        "line": 66,
+        "snippet": "uint256 balance = ERC20(token).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/modules/Payments.sol",
+        "line": 83,
+        "snippet": "balance = ERC20(token).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/modules/Payments.sol",
+        "line": 94,
+        "snippet": "ERC721(token).safeTransferFrom(address(this), recipient, id);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/modules/Payments.sol",
+        "line": 103,
+        "snippet": "uint256 balance = ERC1155(token).balanceOf(address(this), id);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/modules/Payments.sol",
+        "line": 105,
+        "snippet": "ERC1155(token).safeTransferFrom(address(this), recipient, id, balance, bytes(''));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/modules/Payments.sol",
+        "line": 118,
+        "snippet": "WETH9.deposit{value: amount}();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/modules/Payments.sol",
+        "line": 120,
+        "snippet": "WETH9.transfer(recipient, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/modules/Payments.sol",
+        "line": 129,
+        "snippet": "uint256 value = WETH9.balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/modules/Payments.sol",
+        "line": 134,
+        "snippet": "WETH9.withdraw(value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/modules/Permit2Payments.sol",
+        "line": 22,
+        "snippet": "PERMIT2.transferFrom(from, to, amount, token);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/modules/Permit2Payments.sol",
+        "line": 34,
+        "snippet": "PERMIT2.transferFrom(batchDetails);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/modules/uniswap/v2/UniswapV2Library.sol",
+        "line": 81,
+        "snippet": "(uint256 reserve0, uint256 reserve1,) = IUniswapV2Pair(pair).getReserves();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/modules/uniswap/v2/V2SwapRouter.sol",
+        "line": 28,
+        "snippet": "(uint256 reserve0, uint256 reserve1,) = IUniswapV2Pair(pair).getReserves();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/modules/uniswap/v2/V2SwapRouter.sol",
+        "line": 31,
+        "snippet": "uint256 amountInput = ERC20(input).balanceOf(pair) - reserveInput;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/modules/uniswap/v2/V2SwapRouter.sol",
+        "line": 41,
+        "snippet": "IUniswapV2Pair(pair).swap(amount0Out, amount1Out, nextPair, new bytes(0));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/modules/uniswap/v2/V2SwapRouter.sol",
+        "line": 69,
+        "snippet": "uint256 balanceBefore = tokenOut.balanceOf(recipient);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/modules/uniswap/v2/V2SwapRouter.sol",
+        "line": 73,
+        "snippet": "uint256 amountOut = tokenOut.balanceOf(recipient) - balanceBefore;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/modules/uniswap/v3/V3SwapRouter.sol",
+        "line": 86,
+        "snippet": "amountIn = ERC20(tokenIn).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/modules/uniswap/v3/V3SwapRouter.sol",
+        "line": 151,
+        "snippet": "(amount0Delta, amount1Delta) = IUniswapV3Pool(computePoolAddress(tokenIn, tokenOut, fee)).swap(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/solmate/src/utils/SafeTransferLib.sol",
+        "line": 19,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/solmate/src/utils/SafeTransferLib.sol",
+        "line": 73,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/solmate/src/utils/SafeTransferLib.sol",
+        "line": 105,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 223,
+        "snippet": "(success, output) = SEAPORT_V1_5.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 231,
+        "snippet": "(success, output) = LOOKS_RARE_V2.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 235,
+        "snippet": "(success, output) = NFTX_ZAP.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 246,
+        "snippet": "(success, output) = CRYPTOPUNKS.call{value: value}(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 296,
+        "snippet": "(success, output) = SUDOSWAP.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 300,
+        "snippet": "(success, output) = NFT20_ZAP.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 321,
+        "snippet": "(success, output) = ELEMENT_MARKET.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 339,
+        "snippet": "(success, output) = SEAPORT_V1_4.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 344,
+        "snippet": "(address(this)).call(abi.encodeWithSelector(Dispatcher.execute.selector, _commands, _inputs));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 385,
+        "snippet": "(success, output) = protocol.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "contracts/base/Dispatcher.sol",
+        "line": 411,
+        "snippet": "(success, output) = protocol.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "lib/solmate/src/utils/SafeTransferLib.sol",
+        "line": 73,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "lib/solmate/src/utils/SafeTransferLib.sol",
+        "line": 105,
+        "snippet": "assembly {",
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    }
+  ],
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0x3fC91A3afd70395Cd496C647d5a6CC9D4B2b7FAD",
+  "attestations": []
+}

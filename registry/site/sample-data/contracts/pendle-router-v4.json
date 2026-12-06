@@ -1,0 +1,74 @@
+{
+  "slug": "pendle-router-v4",
+  "name": "PendleRouterV4",
+  "protocol": "Pendle",
+  "kind": "dex",
+  "description": "Pendle yield trading router (selector-routing proxy to facets).",
+  "status": "builds",
+  "failure": null,
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0x888888888889758F76e7103c6CbF23ABbF58F946",
+    "proxy": null,
+    "sourcify": "full",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0x888888888889758F76e7103c6CbF23ABbF58F946",
+    "solc": "0.8.24",
+    "optimizer_runs": 1000000,
+    "via_ir": true,
+    "compilation_target": "contracts/pendle/contracts/router/PendleRouterV4.sol:PendleRouterV4"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [
+      {
+        "name": "PendleRouterV4",
+        "class_hash": null,
+        "casm_felts": 20822
+      }
+    ],
+    "build_seconds": 0.3
+  },
+  "check": {
+    "tiers": {
+      "exact": 88,
+      "mapped": 1,
+      "divergent": 0,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0162",
+        "tier": "mapped",
+        "title": "delegatecall runs the target's class on this contract's storage (library call)",
+        "file": "@openzeppelin/contracts/proxy/Proxy.sol",
+        "line": 23,
+        "snippet": "assembly {",
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    }
+  ],
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0x888888888889758F76e7103c6CbF23ABbF58F946",
+  "attestations": []
+}

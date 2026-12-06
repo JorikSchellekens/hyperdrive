@@ -1,0 +1,237 @@
+{
+  "slug": "ethfi",
+  "name": "EtherFiGovernanceToken",
+  "protocol": "ether.fi",
+  "kind": "token",
+  "description": "ether.fi governance token.",
+  "status": "builds",
+  "failure": null,
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0xFe0c30065B384F05761f15d0CC899D4F9F9Cc0eB",
+    "proxy": null,
+    "sourcify": "full",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0xFe0c30065B384F05761f15d0CC899D4F9F9Cc0eB",
+    "solc": "0.8.24",
+    "optimizer_runs": 200,
+    "via_ir": false,
+    "compilation_target": "src/EtherFiGovernanceToken.sol:EtherFiGovernanceToken"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [
+      {
+        "name": "EtherFiGovernanceToken",
+        "class_hash": null,
+        "casm_felts": 54774
+      },
+      {
+        "name": "EtherFiGovernanceToken_Ctor",
+        "class_hash": null,
+        "casm_felts": 40179
+      },
+      {
+        "name": "EtherFiGovernanceToken_P1",
+        "class_hash": null,
+        "casm_felts": 18006
+      },
+      {
+        "name": "EtherFiGovernanceToken_P2",
+        "class_hash": null,
+        "casm_felts": 50532
+      }
+    ],
+    "build_seconds": 11.6
+  },
+  "check": {
+    "tiers": {
+      "exact": 1919,
+      "mapped": 14,
+      "divergent": 3,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/openzeppelin-contracts/contracts/utils/Context.sol",
+        "line": 18,
+        "snippet": "return msg.sender;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol",
+        "line": 74,
+        "snippet": "_cachedThis = address(this);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol",
+        "line": 81,
+        "snippet": "if (address(this) == _cachedThis && block.chainid == _cachedChainId) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol",
+        "line": 89,
+        "snippet": "return keccak256(abi.encode(TYPE_HASH, _hashedName, _hashedVersion, block.chainid, address(this)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol",
+        "line": 133,
+        "snippet": "address(this),",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts/contracts/governance/utils/Votes.sol",
+        "line": 172,
+        "snippet": "emit DelegateChanged(account, oldDelegate, delegatee);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts/contracts/governance/utils/Votes.sol",
+        "line": 201,
+        "snippet": "emit DelegateVotesChanged(from, oldValue, newValue);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts/contracts/governance/utils/Votes.sol",
+        "line": 209,
+        "snippet": "emit DelegateVotesChanged(to, oldValue, newValue);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts/contracts/token/ERC20/ERC20.sol",
+        "line": 215,
+        "snippet": "emit Transfer(from, to, value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts/contracts/token/ERC20/ERC20.sol",
+        "line": 293,
+        "snippet": "emit Approval(owner, spender, value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "lib/openzeppelin-contracts/contracts/governance/utils/Votes.sol",
+        "line": 150,
+        "snippet": "if (block.timestamp > expiry) {",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "lib/openzeppelin-contracts/contracts/token/ERC20/extensions/ERC20Permit.sol",
+        "line": 53,
+        "snippet": "if (block.timestamp > deadline) {",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "lib/openzeppelin-contracts/contracts/utils/types/Time.sol",
+        "line": 34,
+        "snippet": "return SafeCast.toUint48(block.number);",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol",
+        "line": 72,
+        "snippet": "_cachedChainId = block.chainid;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol",
+        "line": 81,
+        "snippet": "if (address(this) == _cachedThis && block.chainid == _cachedChainId) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol",
+        "line": 89,
+        "snippet": "return keccak256(abi.encode(TYPE_HASH, _hashedName, _hashedVersion, block.chainid, address(this)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol",
+        "line": 132,
+        "snippet": "block.chainid,",
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "A-SPLIT",
+      "text": "the contract is split into several classes (split.json). A library call runs the part class with this contract's storage, caller and address, and its revert data reaches the caller unchanged; the part classes declared on the network are the ones whose class hashes are embedded here."
+    }
+  ],
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0xFe0c30065B384F05761f15d0CC899D4F9F9Cc0eB",
+  "attestations": []
+}

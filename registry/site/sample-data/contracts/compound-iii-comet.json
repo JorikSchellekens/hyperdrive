@@ -1,0 +1,576 @@
+{
+  "slug": "compound-iii-comet",
+  "name": "CometWithExtendedAssetList",
+  "protocol": "Compound III",
+  "kind": "lending",
+  "description": "Compound III cUSDCv3 implementation.",
+  "status": "builds",
+  "failure": null,
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0x0B07565A8ef48170e15918b251EbD95109B23255",
+    "proxy": "0xc3d688B66703497DAA19211EEdff47f25384cdc3",
+    "sourcify": "full",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0x0B07565A8ef48170e15918b251EbD95109B23255",
+    "solc": "0.8.15",
+    "optimizer_runs": 1,
+    "via_ir": true,
+    "compilation_target": "contracts/CometWithExtendedAssetList.sol:CometWithExtendedAssetList"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [
+      {
+        "name": "CometWithExtendedAssetList",
+        "class_hash": null,
+        "casm_felts": 73306
+      },
+      {
+        "name": "CometWithExtendedAssetList_Ctor",
+        "class_hash": null,
+        "casm_felts": 37086
+      },
+      {
+        "name": "CometWithExtendedAssetList_P1",
+        "class_hash": null,
+        "casm_felts": 59635
+      },
+      {
+        "name": "CometWithExtendedAssetList_P2",
+        "class_hash": null,
+        "casm_felts": 48358
+      },
+      {
+        "name": "CometWithExtendedAssetList_P3",
+        "class_hash": null,
+        "casm_felts": 64974
+      },
+      {
+        "name": "CometWithExtendedAssetList_P4",
+        "class_hash": null,
+        "casm_felts": 66219
+      },
+      {
+        "name": "CometWithExtendedAssetList_P5",
+        "class_hash": null,
+        "casm_felts": 60468
+      }
+    ],
+    "build_seconds": 9.5
+  },
+  "check": {
+    "tiers": {
+      "exact": 3198,
+      "mapped": 49,
+      "divergent": 4,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 503,
+        "snippet": "if (msg.sender != governor && msg.sender != pauseGuardian) revert Unauthorized();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 709,
+        "snippet": "return supplyInternal(msg.sender, msg.sender, msg.sender, asset, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 719,
+        "snippet": "return supplyInternal(msg.sender, msg.sender, dst, asset, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 730,
+        "snippet": "return supplyInternal(msg.sender, from, dst, asset, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 807,
+        "snippet": "transferInternal(msg.sender, msg.sender, dst, baseToken, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 819,
+        "snippet": "transferInternal(msg.sender, src, dst, baseToken, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 830,
+        "snippet": "return transferInternal(msg.sender, msg.sender, dst, asset, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 841,
+        "snippet": "return transferInternal(msg.sender, src, dst, asset, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 931,
+        "snippet": "return withdrawInternal(msg.sender, msg.sender, msg.sender, asset, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 941,
+        "snippet": "return withdrawInternal(msg.sender, msg.sender, to, asset, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 952,
+        "snippet": "return withdrawInternal(msg.sender, src, to, asset, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 1129,
+        "snippet": "baseAmount = doTransferIn(baseToken, msg.sender, baseAmount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 1169,
+        "snippet": "if (msg.sender != governor) revert Unauthorized();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 1190,
+        "snippet": "if (msg.sender != governor) revert Unauthorized();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 356,
+        "snippet": "return IERC20NonStandard(asset).balanceOf(address(this)) - totalsCollateral[asset].totalSupplyAsset;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 364,
+        "snippet": "uint balance = IERC20NonStandard(baseToken).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 660,
+        "snippet": "uint256 preTransferBalance = IERC20NonStandard(asset).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 513,
+        "snippet": "emit PauseAction(supplyPaused, transferPaused, withdrawPaused, absorbPaused, buyPaused);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 771,
+        "snippet": "emit Supply(from, dst, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 774,
+        "snippet": "emit Transfer(address(0), dst, presentValueSupply(baseSupplyIndex, supplyAmount));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 797,
+        "snippet": "emit SupplyCollateral(from, dst, asset, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 895,
+        "snippet": "emit Transfer(src, address(0), presentValueSupply(baseSupplyIndex, withdrawAmount));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 899,
+        "snippet": "emit Transfer(address(0), dst, presentValueSupply(baseSupplyIndex, supplyAmount));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 922,
+        "snippet": "emit TransferCollateral(src, dst, asset, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 998,
+        "snippet": "emit Withdraw(src, to, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 1001,
+        "snippet": "emit Transfer(src, address(0), presentValueSupply(baseSupplyIndex, withdrawAmount));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 1023,
+        "snippet": "emit WithdrawCollateral(src, to, asset, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 1079,
+        "snippet": "emit AbsorbCollateral(absorber, account, asset, seizeAmount, value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 1107,
+        "snippet": "emit AbsorbDebt(absorber, account, basePaidOut, valueOfBasePaidOut);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 1110,
+        "snippet": "emit Transfer(address(0), account, presentValueSupply(baseSupplyIndex, unsigned104(newPrincipal)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 1140,
+        "snippet": "emit BuyCollateral(msg.sender, asset, baseAmount, collateralAmount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 1176,
+        "snippet": "emit WithdrawReserves(to, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 661,
+        "snippet": "IERC20NonStandard(asset).transferFrom(from, address(this), amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 685,
+        "snippet": "IERC20NonStandard(asset).transfer(to, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 1192,
+        "snippet": "IERC20NonStandard(asset).approve(manager, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0150",
+        "tier": "divergent",
+        "title": "gasleft() uses Starknet gas units",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 1034,
+        "snippet": "uint startGas = gasleft();",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0150",
+        "tier": "divergent",
+        "title": "gasleft() uses Starknet gas units",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 1040,
+        "snippet": "uint gasUsed = startGas - gasleft();",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 247,
+        "snippet": "if (block.timestamp >= 2**40) revert TimestampTooLarge();",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0154",
+        "tier": "divergent",
+        "title": "fee and coinbase values have no Starknet equivalent",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 1049,
+        "snippet": "points.approxSpend += safe128(gasUsed * block.basefee);",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 117,
+        "snippet": "uint8 decimals_ = IERC20NonStandard(config.baseToken).decimals();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 122,
+        "snippet": "if (IPriceFeed(config.baseTokenPriceFeed).decimals() != PRICE_FEED_DECIMALS) revert BadDecimals();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 162,
+        "snippet": "assetList = IAssetListFactory(IAssetListFactoryHolder(extensionDelegate).assetListFactory()).createAssetList(config.assetConfigs);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 162,
+        "snippet": "assetList = IAssetListFactory(IAssetListFactoryHolder(extensionDelegate).assetListFactory()).createAssetList(config.assetConfigs);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 226,
+        "snippet": "return IAssetList(assetList).getAssetInfo(i);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 345,
+        "snippet": "(, int price, , , ) = IPriceFeed(priceFeed).latestRoundData();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 356,
+        "snippet": "return IERC20NonStandard(asset).balanceOf(address(this)) - totalsCollateral[asset].totalSupplyAsset;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 364,
+        "snippet": "uint balance = IERC20NonStandard(baseToken).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 660,
+        "snippet": "uint256 preTransferBalance = IERC20NonStandard(asset).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 661,
+        "snippet": "IERC20NonStandard(asset).transferFrom(from, address(this), amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 677,
+        "snippet": "return IERC20NonStandard(asset).balanceOf(address(this)) - preTransferBalance;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 685,
+        "snippet": "IERC20NonStandard(asset).transfer(to, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 1192,
+        "snippet": "IERC20NonStandard(asset).approve(manager, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0162",
+        "tier": "mapped",
+        "title": "delegatecall runs the target's class on this contract's storage (library call)",
+        "file": "contracts/CometWithExtendedAssetList.sol",
+        "line": 1244,
+        "snippet": "assembly {",
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "A-SPLIT",
+      "text": "the contract is split into several classes (split.json). A library call runs the part class with this contract's storage, caller and address, and its revert data reaches the caller unchanged; the part classes declared on the network are the ones whose class hashes are embedded here."
+    }
+  ],
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0x0B07565A8ef48170e15918b251EbD95109B23255",
+  "attestations": []
+}

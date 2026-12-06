@@ -1,0 +1,417 @@
+{
+  "slug": "eigen",
+  "name": "Eigen",
+  "protocol": "EigenLayer",
+  "kind": "token",
+  "description": "EigenLayer token implementation.",
+  "status": "builds",
+  "failure": null,
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0x2C4A81e257381F87F5A5C4bd525116466D972E50",
+    "proxy": "0xec53bF9167f50cDEB3Ae105f56099aaaB9061F83",
+    "sourcify": "full",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0x2C4A81e257381F87F5A5C4bd525116466D972E50",
+    "solc": "0.8.27",
+    "optimizer_runs": 200,
+    "via_ir": false,
+    "compilation_target": "src/contracts/token/Eigen.sol:Eigen"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [
+      {
+        "name": "Eigen",
+        "class_hash": null,
+        "casm_felts": 75067
+      },
+      {
+        "name": "Eigen_Ctor",
+        "class_hash": null,
+        "casm_felts": 14239
+      },
+      {
+        "name": "Eigen_P1",
+        "class_hash": null,
+        "casm_felts": 61861
+      },
+      {
+        "name": "Eigen_P2",
+        "class_hash": null,
+        "casm_felts": 73533
+      }
+    ],
+    "build_seconds": 2.0
+  },
+  "check": {
+    "tiers": {
+      "exact": 2522,
+      "mapped": 32,
+      "divergent": 5,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/utils/ContextUpgradeable.sol",
+        "line": 24,
+        "snippet": "return msg.sender;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/token/Eigen.sol",
+        "line": 121,
+        "snippet": "require(mintingAllowance[msg.sender] > 0, \"Eigen.mint: msg.sender has no minting allowance\");",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/token/Eigen.sol",
+        "line": 135,
+        "snippet": "require(bEIGEN.transferFrom(msg.sender, address(this), amount), \"Eigen.wrap: bEIGEN transfer failed\");",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/token/Eigen.sol",
+        "line": 146,
+        "snippet": "_burn(msg.sender, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/token/Eigen.sol",
+        "line": 157,
+        "snippet": "_transfer(msg.sender, receivers[i], amounts[i]);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/proxy/utils/Initializable.sol",
+        "line": 87,
+        "snippet": "(isTopLevelCall && _initialized < 1) || (!AddressUpgradeable.isContract(address(this)) && _initialized == 1),",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/utils/cryptography/EIP712Upgradeable.sol",
+        "line": 80,
+        "snippet": "return keccak256(abi.encode(_TYPE_HASH, _EIP712NameHash(), _EIP712VersionHash(), block.chainid, address(this)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/utils/cryptography/EIP712Upgradeable.sol",
+        "line": 131,
+        "snippet": "address(this),",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/contracts/token/Eigen.sol",
+        "line": 135,
+        "snippet": "require(bEIGEN.transferFrom(msg.sender, address(this), amount), \"Eigen.wrap: bEIGEN transfer failed\");",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/access/OwnableUpgradeable.sol",
+        "line": 86,
+        "snippet": "emit OwnershipTransferred(oldOwner, newOwner);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/proxy/utils/Initializable.sol",
+        "line": 97,
+        "snippet": "emit Initialized(1);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/proxy/utils/Initializable.sol",
+        "line": 149,
+        "snippet": "emit Initialized(type(uint8).max);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/token/ERC20/ERC20Upgradeable.sol",
+        "line": 242,
+        "snippet": "emit Transfer(from, to, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/token/ERC20/ERC20Upgradeable.sol",
+        "line": 266,
+        "snippet": "emit Transfer(address(0), account, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/token/ERC20/ERC20Upgradeable.sol",
+        "line": 295,
+        "snippet": "emit Transfer(account, address(0), amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/token/ERC20/ERC20Upgradeable.sol",
+        "line": 318,
+        "snippet": "emit Approval(owner, spender, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/token/ERC20/extensions/ERC20VotesUpgradeable.sol",
+        "line": 239,
+        "snippet": "emit DelegateChanged(delegator, currentDelegate, delegatee);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/token/ERC20/extensions/ERC20VotesUpgradeable.sol",
+        "line": 248,
+        "snippet": "emit DelegateVotesChanged(src, oldWeight, newWeight);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/token/ERC20/extensions/ERC20VotesUpgradeable.sol",
+        "line": 253,
+        "snippet": "emit DelegateVotesChanged(dst, oldWeight, newWeight);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/token/Eigen.sol",
+        "line": 78,
+        "snippet": "emit SetAllowedFrom(minters[i], true);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/token/Eigen.sol",
+        "line": 92,
+        "snippet": "emit SetAllowedFrom(from, isAllowedFrom);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/token/Eigen.sol",
+        "line": 102,
+        "snippet": "emit SetAllowedTo(to, isAllowedTo);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/token/Eigen.sol",
+        "line": 114,
+        "snippet": "emit TransferRestrictionsDisabled();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/token/Eigen.sol",
+        "line": 126,
+        "snippet": "emit Mint(msg.sender, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/token/Eigen.sol",
+        "line": 137,
+        "snippet": "emit TokenWrapped(msg.sender, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/token/Eigen.sol",
+        "line": 148,
+        "snippet": "emit TokenUnwrapped(msg.sender, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/utils/AddressUpgradeable.sol",
+        "line": 45,
+        "snippet": "return account.code.length > 0;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/token/ERC20/extensions/ERC20PermitUpgradeable.sol",
+        "line": 65,
+        "snippet": "require(block.timestamp <= deadline, \"ERC20Permit: expired deadline\");",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/token/ERC20/extensions/ERC20VotesUpgradeable.sol",
+        "line": 181,
+        "snippet": "require(block.timestamp <= expiry, \"ERC20Votes: signature expired\");",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/contracts/token/Eigen.sol",
+        "line": 122,
+        "snippet": "require(block.timestamp > mintAllowedAfter[msg.sender], \"Eigen.mint: msg.sender is not allowed to mint yet\");",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/contracts/token/Eigen.sol",
+        "line": 169,
+        "snippet": "if (block.timestamp <= transferRestrictionsDisabledAfter) {",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/contracts/token/Eigen.sol",
+        "line": 193,
+        "snippet": "return SafeCastUpgradeable.toUint48(block.timestamp);",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/utils/cryptography/EIP712Upgradeable.sol",
+        "line": 80,
+        "snippet": "return keccak256(abi.encode(_TYPE_HASH, _EIP712NameHash(), _EIP712VersionHash(), block.chainid, address(this)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/utils/cryptography/EIP712Upgradeable.sol",
+        "line": 130,
+        "snippet": "block.chainid,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/token/Eigen.sol",
+        "line": 135,
+        "snippet": "require(bEIGEN.transferFrom(msg.sender, address(this), amount), \"Eigen.wrap: bEIGEN transfer failed\");",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/token/Eigen.sol",
+        "line": 147,
+        "snippet": "require(bEIGEN.transfer(msg.sender, amount), \"Eigen.unwrap: bEIGEN transfer failed\");",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/token/Eigen.sol",
+        "line": 185,
+        "snippet": "return bEIGEN.totalSupply();",
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "A-SPLIT",
+      "text": "the contract is split into several classes (split.json). A library call runs the part class with this contract's storage, caller and address, and its revert data reaches the caller unchanged; the part classes declared on the network are the ones whose class hashes are embedded here."
+    }
+  ],
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0x2C4A81e257381F87F5A5C4bd525116466D972E50",
+  "attestations": []
+}

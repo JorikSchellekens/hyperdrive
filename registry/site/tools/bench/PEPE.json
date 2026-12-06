@@ -1,0 +1,472 @@
+{
+  "calls": [
+    {
+      "cairo_steps": 4353,
+      "call": "transfer(bob, 100)",
+      "casm_felts": 62360,
+      "code_gas": 493369,
+      "data_gas": 112640,
+      "evm_gas": 60113,
+      "kind": null,
+      "l2_gas": 1141309,
+      "native_l2_gas": null,
+      "ok": true,
+      "os_gas": 535300,
+      "scenario": "PepeToken",
+      "storage_writes": 2,
+      "syscalls": {
+        "CallContract": 2,
+        "EmitEvent": 1,
+        "GetExecutionInfo": 1,
+        "StorageRead": 9,
+        "StorageWrite": 2
+      },
+      "typed_l2_gas": 1382547
+    },
+    {
+      "cairo_steps": 1947,
+      "call": "balanceOf(bob)",
+      "casm_felts": 62360,
+      "code_gas": 212367,
+      "data_gas": 25600,
+      "evm_gas": 23886,
+      "kind": null,
+      "l2_gas": 353397,
+      "native_l2_gas": null,
+      "ok": true,
+      "os_gas": 115430,
+      "scenario": "PepeToken",
+      "storage_writes": 0,
+      "syscalls": {
+        "CallContract": 1,
+        "StorageRead": 1
+      },
+      "typed_l2_gas": 583495
+    },
+    {
+      "cairo_steps": 3113,
+      "call": "approve(carol, 5)",
+      "casm_felts": 62360,
+      "code_gas": 344874,
+      "data_gas": 112640,
+      "evm_gas": 45742,
+      "kind": null,
+      "l2_gas": 788424,
+      "native_l2_gas": null,
+      "ok": true,
+      "os_gas": 330910,
+      "scenario": "PepeToken",
+      "storage_writes": 1,
+      "syscalls": {
+        "CallContract": 2,
+        "EmitEvent": 1,
+        "GetExecutionInfo": 1,
+        "StorageRead": 3,
+        "StorageWrite": 1
+      },
+      "typed_l2_gas": 1029662
+    },
+    {
+      "cairo_steps": 4917,
+      "call": "transferFrom(bob, dave, 5)",
+      "casm_felts": 62360,
+      "code_gas": 554660,
+      "data_gas": 46080,
+      "evm_gas": 30938,
+      "kind": null,
+      "l2_gas": 788380,
+      "native_l2_gas": null,
+      "ok": false,
+      "os_gas": 187640,
+      "scenario": "PepeToken",
+      "storage_writes": 0,
+      "syscalls": {
+        "CallContract": 1,
+        "StorageRead": 4
+      },
+      "typed_l2_gas": 1228686
+    },
+    {
+      "cairo_steps": 361,
+      "call": "native HdValue balance_of",
+      "code_gas": 42390,
+      "data_gas": 5120,
+      "kind": "",
+      "l2_gas": 187010,
+      "ok": true,
+      "os_gas": 139500,
+      "scenario": "native",
+      "storage_writes": 0,
+      "syscalls": {
+        "CallContract": 1,
+        "StorageRead": 2
+      }
+    },
+    {
+      "cairo_steps": 542,
+      "call": "native HdValue transfer (no event)",
+      "code_gas": 73830,
+      "data_gas": 15360,
+      "kind": "",
+      "l2_gas": 527950,
+      "ok": true,
+      "os_gas": 438760,
+      "scenario": "native",
+      "storage_writes": 4,
+      "syscalls": {
+        "CallContract": 1,
+        "GetExecutionInfo": 1,
+        "StorageRead": 4,
+        "StorageWrite": 4
+      }
+    },
+    {
+      "cairo_steps": 368,
+      "call": "native ERC20 balance_of",
+      "code_gas": 43300,
+      "data_gas": 5120,
+      "kind": "ERC20",
+      "l2_gas": 187920,
+      "ok": true,
+      "os_gas": 139500,
+      "scenario": "native",
+      "storage_writes": 0,
+      "syscalls": {
+        "CallContract": 1,
+        "StorageRead": 2
+      }
+    },
+    {
+      "cairo_steps": 596,
+      "call": "native ERC20 transfer",
+      "code_gas": 79440,
+      "data_gas": 56320,
+      "kind": "ERC20",
+      "l2_gas": 579290,
+      "ok": true,
+      "os_gas": 443530,
+      "scenario": "native",
+      "storage_writes": 4,
+      "syscalls": {
+        "CallContract": 1,
+        "EmitEvent": 1,
+        "GetExecutionInfo": 1,
+        "StorageRead": 4,
+        "StorageWrite": 4
+      }
+    },
+    {
+      "cairo_steps": 395,
+      "call": "native ERC20 approve",
+      "code_gas": 49910,
+      "data_gas": 56320,
+      "kind": "ERC20",
+      "l2_gas": 333540,
+      "ok": true,
+      "os_gas": 227310,
+      "scenario": "native",
+      "storage_writes": 2,
+      "syscalls": {
+        "CallContract": 1,
+        "EmitEvent": 1,
+        "GetExecutionInfo": 1,
+        "StorageWrite": 2
+      }
+    },
+    {
+      "cairo_steps": 797,
+      "call": "native ERC20 transfer_from",
+      "code_gas": 116790,
+      "data_gas": 102400,
+      "kind": "ERC20",
+      "l2_gas": 835570,
+      "ok": true,
+      "os_gas": 616380,
+      "scenario": "native",
+      "storage_writes": 6,
+      "syscalls": {
+        "CallContract": 1,
+        "EmitEvent": 2,
+        "GetExecutionInfo": 1,
+        "StorageRead": 6,
+        "StorageWrite": 6
+      }
+    },
+    {
+      "cairo_steps": 1754,
+      "call": "native ERC721 mint",
+      "code_gas": 290781,
+      "data_gas": 102400,
+      "kind": "ERC721",
+      "l2_gas": 2044511,
+      "ok": true,
+      "os_gas": 1651330,
+      "scenario": "native",
+      "storage_writes": 17,
+      "syscalls": {
+        "CallContract": 3,
+        "EmitEvent": 2,
+        "GetExecutionInfo": 1,
+        "StorageRead": 14,
+        "StorageWrite": 17
+      }
+    },
+    {
+      "cairo_steps": 431,
+      "call": "native ERC721 approve",
+      "code_gas": 61890,
+      "data_gas": 66560,
+      "kind": "ERC721",
+      "l2_gas": 319860,
+      "ok": true,
+      "os_gas": 191410,
+      "scenario": "native",
+      "storage_writes": 1,
+      "syscalls": {
+        "CallContract": 1,
+        "EmitEvent": 1,
+        "GetExecutionInfo": 1,
+        "StorageRead": 1,
+        "StorageWrite": 1
+      }
+    },
+    {
+      "cairo_steps": 1404,
+      "call": "native ERC721 transfer_from",
+      "code_gas": 310660,
+      "data_gas": 71680,
+      "kind": "ERC721",
+      "l2_gas": 1978360,
+      "ok": true,
+      "os_gas": 1596020,
+      "scenario": "native",
+      "storage_writes": 18,
+      "syscalls": {
+        "CallContract": 1,
+        "EmitEvent": 1,
+        "GetExecutionInfo": 1,
+        "StorageRead": 17,
+        "StorageWrite": 18
+      }
+    },
+    {
+      "cairo_steps": 1407,
+      "call": "native ERC721 safe_transfer_from",
+      "code_gas": 269760,
+      "data_gas": 76800,
+      "kind": "ERC721",
+      "l2_gas": 1837280,
+      "ok": true,
+      "os_gas": 1490720,
+      "scenario": "native",
+      "storage_writes": 14,
+      "syscalls": {
+        "CallContract": 3,
+        "EmitEvent": 1,
+        "GetExecutionInfo": 1,
+        "StorageRead": 15,
+        "StorageWrite": 14
+      }
+    },
+    {
+      "cairo_steps": 340,
+      "call": "native ERC721 owner_of",
+      "code_gas": 44410,
+      "data_gas": 10240,
+      "kind": "ERC721",
+      "l2_gas": 170080,
+      "ok": true,
+      "os_gas": 115430,
+      "scenario": "native",
+      "storage_writes": 0,
+      "syscalls": {
+        "CallContract": 1,
+        "StorageRead": 1
+      }
+    },
+    {
+      "cairo_steps": 369,
+      "call": "native ERC721 balance_of",
+      "code_gas": 43400,
+      "data_gas": 5120,
+      "kind": "ERC721",
+      "l2_gas": 188020,
+      "ok": true,
+      "os_gas": 139500,
+      "scenario": "native",
+      "storage_writes": 0,
+      "syscalls": {
+        "CallContract": 1,
+        "StorageRead": 2
+      }
+    },
+    {
+      "cairo_steps": 1931,
+      "call": "native ERC4626 deposit",
+      "code_gas": 253656,
+      "data_gas": 107520,
+      "kind": "ERC4626",
+      "l2_gas": 1684116,
+      "ok": true,
+      "os_gas": 1322940,
+      "scenario": "native",
+      "storage_writes": 10,
+      "syscalls": {
+        "CallContract": 3,
+        "EmitEvent": 4,
+        "GetExecutionInfo": 4,
+        "StorageRead": 16,
+        "StorageWrite": 10
+      }
+    },
+    {
+      "cairo_steps": 2457,
+      "call": "native ERC4626 withdraw",
+      "code_gas": 307372,
+      "data_gas": 122880,
+      "kind": "ERC4626",
+      "l2_gas": 1840192,
+      "ok": true,
+      "os_gas": 1409940,
+      "scenario": "native",
+      "storage_writes": 8,
+      "syscalls": {
+        "CallContract": 4,
+        "EmitEvent": 3,
+        "GetExecutionInfo": 4,
+        "StorageRead": 21,
+        "StorageWrite": 8
+      }
+    },
+    {
+      "cairo_steps": 1835,
+      "call": "native ERC4626 redeem",
+      "code_gas": 231626,
+      "data_gas": 122880,
+      "kind": "ERC4626",
+      "l2_gas": 1541496,
+      "ok": true,
+      "os_gas": 1186990,
+      "scenario": "native",
+      "storage_writes": 8,
+      "syscalls": {
+        "CallContract": 3,
+        "EmitEvent": 3,
+        "GetExecutionInfo": 3,
+        "StorageRead": 16,
+        "StorageWrite": 8
+      }
+    },
+    {
+      "cairo_steps": 1069,
+      "call": "native ERC1155 safe_transfer_from",
+      "code_gas": 168640,
+      "data_gas": 97280,
+      "kind": "ERC1155",
+      "l2_gas": 951550,
+      "ok": true,
+      "os_gas": 685630,
+      "scenario": "native",
+      "storage_writes": 4,
+      "syscalls": {
+        "CallContract": 3,
+        "EmitEvent": 1,
+        "GetExecutionInfo": 2,
+        "StorageRead": 6,
+        "StorageWrite": 4
+      }
+    },
+    {
+      "cairo_steps": 389,
+      "call": "native ERC1155 balance_of",
+      "code_gas": 53640,
+      "data_gas": 15360,
+      "kind": "ERC1155",
+      "l2_gas": 208500,
+      "ok": true,
+      "os_gas": 139500,
+      "scenario": "native",
+      "storage_writes": 0,
+      "syscalls": {
+        "CallContract": 1,
+        "StorageRead": 2
+      }
+    },
+    {
+      "cairo_steps": 381,
+      "call": "native ERC1155 set_approval_for_all",
+      "code_gas": 48230,
+      "data_gas": 46080,
+      "kind": "ERC1155",
+      "l2_gas": 261650,
+      "ok": true,
+      "os_gas": 167340,
+      "scenario": "native",
+      "storage_writes": 1,
+      "syscalls": {
+        "CallContract": 1,
+        "EmitEvent": 1,
+        "GetExecutionInfo": 1,
+        "StorageWrite": 1
+      }
+    },
+    {
+      "cairo_steps": 1169,
+      "call": "native ERC1155 safe_batch_transfer_from",
+      "code_gas": 187230,
+      "data_gas": 107520,
+      "kind": "ERC1155",
+      "l2_gas": 1004450,
+      "ok": true,
+      "os_gas": 709700,
+      "scenario": "native",
+      "storage_writes": 4,
+      "syscalls": {
+        "CallContract": 3,
+        "EmitEvent": 1,
+        "GetExecutionInfo": 2,
+        "StorageRead": 7,
+        "StorageWrite": 4
+      }
+    },
+    {
+      "cairo_steps": 1651,
+      "call": "native Governor propose",
+      "code_gas": 222390,
+      "data_gas": 117760,
+      "kind": "Governor",
+      "l2_gas": 849790,
+      "ok": true,
+      "os_gas": 509640,
+      "scenario": "native",
+      "storage_writes": 2,
+      "syscalls": {
+        "CallContract": 2,
+        "EmitEvent": 1,
+        "GetExecutionInfo": 3,
+        "StorageRead": 7,
+        "StorageWrite": 2
+      }
+    },
+    {
+      "cairo_steps": 3265,
+      "call": "native Governor cast_vote",
+      "code_gas": 430998,
+      "data_gas": 66560,
+      "kind": "Governor",
+      "l2_gas": 1482678,
+      "ok": true,
+      "os_gas": 985120,
+      "scenario": "native",
+      "storage_writes": 3,
+      "syscalls": {
+        "CallContract": 3,
+        "EmitEvent": 1,
+        "GetExecutionInfo": 4,
+        "StorageRead": 20,
+        "StorageWrite": 3
+      }
+    }
+  ],
+  "over_limit": []
+}

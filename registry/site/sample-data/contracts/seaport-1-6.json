@@ -1,0 +1,739 @@
+{
+  "slug": "seaport-1-6",
+  "name": "Seaport",
+  "protocol": "OpenSea Seaport",
+  "kind": "nft-market",
+  "description": "Seaport 1.6, OpenSea's order book settlement.",
+  "status": "failing",
+  "failure": "The lowering stops: `blockhash` is not supported by the lowering yet; see `hyperdrive check`",
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0x0000000000000068F116a894984e2DB1123eB395",
+    "proxy": null,
+    "sourcify": "partial",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0x0000000000000068F116a894984e2DB1123eB395",
+    "solc": "0.8.24",
+    "optimizer_runs": 9999999,
+    "via_ir": true,
+    "compilation_target": "src/Seaport.sol:Seaport"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [],
+    "build_seconds": 10.6
+  },
+  "check": {
+    "tiers": {
+      "exact": 4085,
+      "mapped": 67,
+      "divergent": 10,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/BasicOrderFulfiller.sol",
+        "line": 313,
+        "snippet": "msg.sender,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/BasicOrderFulfiller.sol",
+        "line": 332,
+        "snippet": "msg.sender,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/BasicOrderFulfiller.sol",
+        "line": 348,
+        "snippet": "msg.sender,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/BasicOrderFulfiller.sol",
+        "line": 369,
+        "snippet": "msg.sender,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/BasicOrderFulfiller.sol",
+        "line": 979,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/BasicOrderFulfiller.sol",
+        "line": 1172,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/BasicOrderFulfiller.sol",
+        "line": 1249,
+        "snippet": "_performERC721Transfer(token, from, msg.sender, identifier);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/BasicOrderFulfiller.sol",
+        "line": 1258,
+        "snippet": "msg.sender,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/BasicOrderFulfiller.sol",
+        "line": 1346,
+        "snippet": "payable(msg.sender),",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/BasicOrderFulfiller.sol",
+        "line": 1387,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/BasicOrderFulfiller.sol",
+        "line": 1397,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/Consideration.sol",
+        "line": 188,
+        "snippet": "msg.sender",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/Consideration.sol",
+        "line": 361,
+        "snippet": "msg.sender,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/Consideration.sol",
+        "line": 553,
+        "snippet": "msg.sender",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/ConsiderationEncoder.sol",
+        "line": 169,
+        "snippet": "dstHead.write(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/ConsiderationEncoder.sol",
+        "line": 412,
+        "snippet": "dstHead.offset(ZoneParameters_fulfiller_offset).write(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/CounterManager.sol",
+        "line": 43,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/FulfillmentApplier.sol",
+        "line": 274,
+        "snippet": "msg.sender,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/LowLevelHelpers.sol",
+        "line": 103,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/OrderCombiner.sol",
+        "line": 996,
+        "snippet": "payable(msg.sender),",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/OrderCombiner.sol",
+        "line": 1228,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/OrderFulfiller.sol",
+        "line": 481,
+        "snippet": "msg.sender,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/OrderValidator.sol",
+        "line": 736,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/Verifiers.sol",
+        "line": 97,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/lib/ZoneInteraction.sol",
+        "line": 387,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/lib/ConsiderationBase.sol",
+        "line": 128,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "src/lib/BasicOrderFulfiller.sol",
+        "line": 193,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "src/lib/BasicOrderFulfiller.sol",
+        "line": 1276,
+        "snippet": "uint256 nativeTokensRemaining = msg.value;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "src/lib/ReentrancyGuard.sol",
+        "line": 337,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0111",
+        "tier": "mapped",
+        "title": "balance reads the value token balance",
+        "file": "src/lib/OrderCombiner.sol",
+        "line": 832,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0111",
+        "tier": "mapped",
+        "title": "balance reads the value token balance",
+        "file": "src/lib/OrderCombiner.sol",
+        "line": 989,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0111",
+        "tier": "mapped",
+        "title": "balance reads the value token balance",
+        "file": "src/lib/OrderFulfiller.sol",
+        "line": 468,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0111",
+        "tier": "mapped",
+        "title": "balance reads the value token balance",
+        "file": "src/lib/OrderFulfiller.sol",
+        "line": 492,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "src/lib/ReentrancyGuard.sol",
+        "line": 136,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "src/lib/ReentrancyGuard.sol",
+        "line": 234,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "src/lib/ReentrancyGuard.sol",
+        "line": 279,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "src/lib/ReentrancyGuard.sol",
+        "line": 337,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/lib/BasicOrderFulfiller.sol",
+        "line": 979,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/lib/CounterManager.sol",
+        "line": 67,
+        "snippet": "emit CounterIncremented(newCounter, msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/lib/OrderCombiner.sol",
+        "line": 1039,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/lib/OrderFulfiller.sol",
+        "line": 536,
+        "snippet": "emit OrderFulfilled(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/lib/OrderValidator.sol",
+        "line": 767,
+        "snippet": "emit OrderCancelled(orderHash, offerer, zone);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/lib/OrderValidator.sol",
+        "line": 863,
+        "snippet": "emit OrderValidated(orderHash, orderParameters);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/lib/SignatureVerification.sol",
+        "line": 72,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/lib/TokenTransferrer.sol",
+        "line": 120,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/lib/TokenTransferrer.sol",
+        "line": 350,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/lib/TokenTransferrer.sol",
+        "line": 490,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0150",
+        "tier": "divergent",
+        "title": "gasleft() uses Starknet gas units",
+        "file": "src/lib/LowLevelHelpers.sol",
+        "line": 37,
+        "snippet": "assembly {",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0150",
+        "tier": "divergent",
+        "title": "gasleft() uses Starknet gas units",
+        "file": "src/lib/ReentrancyGuard.sol",
+        "line": 449,
+        "snippet": "(ok, ) = tloadTestContract.staticcall{ gas: gasleft() / 10 }(\"\");",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0150",
+        "tier": "divergent",
+        "title": "gasleft() uses Starknet gas units",
+        "file": "src/lib/TokenTransferrer.sol",
+        "line": 120,
+        "snippet": "assembly {",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0150",
+        "tier": "divergent",
+        "title": "gasleft() uses Starknet gas units",
+        "file": "src/lib/TokenTransferrer.sol",
+        "line": 350,
+        "snippet": "assembly {",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0150",
+        "tier": "divergent",
+        "title": "gasleft() uses Starknet gas units",
+        "file": "src/lib/TokenTransferrer.sol",
+        "line": 490,
+        "snippet": "assembly {",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/lib/AmountDeriver.sol",
+        "line": 62,
+        "snippet": "elapsed = block.timestamp - startTime;",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/lib/BasicOrderFulfiller.sol",
+        "line": 451,
+        "snippet": "assembly {",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/lib/CounterManager.sol",
+        "line": 43,
+        "snippet": "assembly {",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/lib/Verifiers.sol",
+        "line": 64,
+        "snippet": "assembly {",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "src/lib/ConsiderationBase.sol",
+        "line": 101,
+        "snippet": "_CHAIN_ID = block.chainid;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "src/lib/ConsiderationBase.sol",
+        "line": 128,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "src/lib/GettersAndDerivers.sol",
+        "line": 327,
+        "snippet": "block.chainid == _CHAIN_ID",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0153",
+        "tier": "divergent",
+        "title": "blockhash uses Starknet block hashes, unavailable for the last 10 blocks",
+        "file": "src/lib/CounterManager.sol",
+        "line": 43,
+        "snippet": "assembly {",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/lib/ConsiderationBase.sol",
+        "line": 109,
+        "snippet": "_CONDUIT_CONTROLLER.getConduitCodeHashes()",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/lib/Executor.sol",
+        "line": 158,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/lib/Executor.sol",
+        "line": 459,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/lib/OrderValidator.sol",
+        "line": 633,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/lib/ReentrancyGuard.sol",
+        "line": 449,
+        "snippet": "(ok, ) = tloadTestContract.staticcall{ gas: gasleft() / 10 }(\"\");",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/lib/SignatureVerification.sol",
+        "line": 72,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/lib/TokenTransferrer.sol",
+        "line": 120,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/lib/TokenTransferrer.sol",
+        "line": 350,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/lib/TokenTransferrer.sol",
+        "line": 490,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/lib/ZoneInteraction.sol",
+        "line": 418,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/lib/ZoneInteraction.sol",
+        "line": 489,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "src/lib/OrderValidator.sol",
+        "line": 633,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "src/lib/ReentrancyGuard.sol",
+        "line": 449,
+        "snippet": "(ok, ) = tloadTestContract.staticcall{ gas: gasleft() / 10 }(\"\");",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "src/lib/SignatureVerification.sol",
+        "line": 72,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "src/lib/TokenTransferrer.sol",
+        "line": 120,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "src/lib/ZoneInteraction.sol",
+        "line": 489,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0163",
+        "tier": "mapped",
+        "title": "`new Contract` deploys the child's class declared in the alias registry",
+        "file": "src/lib/ReentrancyGuard.sol",
+        "line": 425,
+        "snippet": "assembly {",
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [],
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0x0000000000000068F116a894984e2DB1123eB395",
+  "attestations": []
+}

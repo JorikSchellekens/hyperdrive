@@ -1,0 +1,829 @@
+{
+  "slug": "uniswap-v4-position-manager",
+  "name": "PositionManager",
+  "protocol": "Uniswap v4",
+  "kind": "dex",
+  "description": "Uniswap v4 liquidity positions (ERC721).",
+  "status": "failing",
+  "failure": "A class is over Starknet's 81,920 CASM felt limit even after splitting by function selector.",
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0xbD216513d74C8cf14cf4747E6AaA6420FF64ee9e",
+    "proxy": null,
+    "sourcify": "partial",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0xbD216513d74C8cf14cf4747E6AaA6420FF64ee9e",
+    "solc": "0.8.26",
+    "optimizer_runs": 30000,
+    "via_ir": true,
+    "compilation_target": "src/PositionManager.sol:PositionManager"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [],
+    "build_seconds": 8.6
+  },
+  "check": {
+    "tiers": {
+      "exact": 3522,
+      "mapped": 84,
+      "divergent": 3,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/v4-core/lib/solmate/src/tokens/ERC721.sol",
+        "line": 92,
+        "snippet": "msg.sender == from || isApprovedForAll[from][msg.sender] || msg.sender == getApproved[id],",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/base/ERC721Permit_v4.sol",
+        "line": 66,
+        "snippet": "_approveForAll(msg.sender, operator, approved);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/base/ERC721Permit_v4.sol",
+        "line": 84,
+        "snippet": "if (msg.sender != owner && !isApprovedForAll[owner][msg.sender]) revert Unauthorized();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/base/NativeWrapper.sol",
+        "line": 32,
+        "snippet": "if (msg.sender != address(WETH9) && msg.sender != address(poolManager)) revert InvalidEthSender();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/base/Notifier.sol",
+        "line": 44,
+        "snippet": "onlyIfApproved(msg.sender, tokenId)",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/base/Notifier.sol",
+        "line": 67,
+        "snippet": "onlyIfApproved(msg.sender, tokenId)",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/base/ReentrancyLock.sol",
+        "line": 12,
+        "snippet": "Locker.set(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/base/SafeCallback.sol",
+        "line": 18,
+        "snippet": "if (msg.sender != address(poolManager)) revert NotPoolManager();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/base/UnorderedNonce.sol",
+        "line": 26,
+        "snippet": "_useUnorderedNonce(msg.sender, nonce);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/v4-core/src/types/Currency.sol",
+        "line": 94,
+        "snippet": "return IERC20Minimal(Currency.unwrap(currency)).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/PositionManager.sol",
+        "line": 170,
+        "snippet": "return IPositionDescriptor(tokenDescriptor).tokenURI(this, tokenId);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/PositionManager.sol",
+        "line": 459,
+        "snippet": "int256 currencyDelta = poolManager.currencyDelta(address(this), currency);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/PositionManager.sol",
+        "line": 518,
+        "snippet": "if (payer == address(this)) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/PositionManager.sol",
+        "line": 560,
+        "snippet": "bytes32 positionId = Position.calculatePositionKey(address(this), tickLower, tickUpper, bytes32(tokenId));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/base/BaseActionsRouter.sol",
+        "line": 64,
+        "snippet": "return address(this);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/base/BaseActionsRouter.sol",
+        "line": 72,
+        "snippet": "return payerIsUser ? msgSender() : address(this);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/base/DeltaResolver.sol",
+        "line": 61,
+        "snippet": "int256 _amount = poolManager.currencyDelta(address(this), currency);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/base/DeltaResolver.sol",
+        "line": 72,
+        "snippet": "int256 _amount = poolManager.currencyDelta(address(this), currency);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/base/DeltaResolver.sol",
+        "line": 109,
+        "snippet": "uint256 balance = inputCurrency.balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/base/EIP712_v4.sol",
+        "line": 36,
+        "snippet": "return keccak256(abi.encode(_TYPE_HASH, _HASHED_NAME, block.chainid, address(this)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/base/Multicall_v4.sol",
+        "line": 13,
+        "snippet": "(bool success, bytes memory result) = address(this).delegatecall(data[i]);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0111",
+        "tier": "mapped",
+        "title": "balance reads the value token balance",
+        "file": "lib/v4-core/src/types/Currency.sol",
+        "line": 92,
+        "snippet": "return address(this).balance;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0111",
+        "tier": "mapped",
+        "title": "balance reads the value token balance",
+        "file": "lib/v4-core/src/types/Currency.sol",
+        "line": 100,
+        "snippet": "return owner.balance;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "src/libraries/Locker.sol",
+        "line": 11,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "src/libraries/Locker.sol",
+        "line": 17,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/v4-core/lib/solmate/src/tokens/ERC721.sol",
+        "line": 108,
+        "snippet": "emit Transfer(from, to, id);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/v4-core/lib/solmate/src/tokens/ERC721.sol",
+        "line": 169,
+        "snippet": "emit Transfer(address(0), to, id);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/v4-core/lib/solmate/src/tokens/ERC721.sol",
+        "line": 186,
+        "snippet": "emit Transfer(owner, address(0), id);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/base/ERC721Permit_v4.sol",
+        "line": 71,
+        "snippet": "emit ApprovalForAll(owner, operator, approved);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/base/ERC721Permit_v4.sol",
+        "line": 91,
+        "snippet": "emit Approval(owner, spender, id);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/base/Notifier.sol",
+        "line": 59,
+        "snippet": "emit Subscription(tokenId, newSubscriber);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/base/Notifier.sol",
+        "line": 88,
+        "snippet": "emit Unsubscription(tokenId, address(_subscriber));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "lib/permit2/src/libraries/SignatureVerification.sol",
+        "line": 26,
+        "snippet": "if (claimedSigner.code.length == 0) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "lib/v4-core/lib/solmate/src/tokens/ERC721.sol",
+        "line": 119,
+        "snippet": "to.code.length == 0 ||",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "lib/v4-core/lib/solmate/src/tokens/ERC721.sol",
+        "line": 135,
+        "snippet": "to.code.length == 0 ||",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/PositionManager.sol",
+        "line": 480,
+        "snippet": "poolManager.clear(currency, delta);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/PositionManager.sol",
+        "line": 522,
+        "snippet": "permit2.transferFrom(payer, address(poolManager), uint160(amount), Currency.unwrap(currency));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/base/DeltaResolver.sol",
+        "line": 29,
+        "snippet": "poolManager.take(currency, recipient, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/base/DeltaResolver.sol",
+        "line": 41,
+        "snippet": "poolManager.sync(currency);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/base/NativeWrapper.sol",
+        "line": 23,
+        "snippet": "if (amount > 0) WETH9.deposit{value: amount}();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/base/NativeWrapper.sol",
+        "line": 28,
+        "snippet": "if (amount > 0) WETH9.withdraw(amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/base/Notifier.sol",
+        "line": 80,
+        "snippet": "if (address(_subscriber).code.length > 0) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/base/Notifier.sol",
+        "line": 85,
+        "snippet": "try _subscriber.notifyUnsubscribe{gas: unsubscribeGasLimit}(tokenId) {} catch {}",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/base/Notifier.sol",
+        "line": 127,
+        "snippet": "if (target.code.length == 0) NoCodeSubscriber.selector.revertWith();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/base/Permit2Forwarder.sol",
+        "line": 23,
+        "snippet": "try permit2.permit(owner, permitSingle, signature) {}",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/base/Permit2Forwarder.sol",
+        "line": 36,
+        "snippet": "try permit2.permit(owner, _permitBatch, signature) {}",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0150",
+        "tier": "divergent",
+        "title": "gasleft() uses Starknet gas units",
+        "file": "src/base/Notifier.sol",
+        "line": 84,
+        "snippet": "if (gasleft() < unsubscribeGasLimit) GasLimitTooLow.selector.revertWith();",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/PositionManager.sol",
+        "line": 149,
+        "snippet": "if (block.timestamp > deadline) revert DeadlinePassed(deadline);",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/base/ERC721Permit_v4.sol",
+        "line": 22,
+        "snippet": "if (block.timestamp > deadline) revert SignatureDeadlineExpired();",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "src/base/EIP712_v4.sol",
+        "line": 24,
+        "snippet": "_CACHED_CHAIN_ID = block.chainid;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "src/base/EIP712_v4.sol",
+        "line": 31,
+        "snippet": "return block.chainid == _CACHED_CHAIN_ID ? _CACHED_DOMAIN_SEPARATOR : _buildDomainSeparator();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/permit2/src/libraries/SignatureVerification.sol",
+        "line": 43,
+        "snippet": "bytes4 magicValue = IERC1271(claimedSigner).isValidSignature(hash, signature);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/v4-core/lib/solmate/src/tokens/ERC721.sol",
+        "line": 120,
+        "snippet": "ERC721TokenReceiver(to).onERC721Received(msg.sender, from, id, \"\") ==",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/v4-core/lib/solmate/src/tokens/ERC721.sol",
+        "line": 136,
+        "snippet": "ERC721TokenReceiver(to).onERC721Received(msg.sender, from, id, data) ==",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/v4-core/src/libraries/StateLibrary.sol",
+        "line": 48,
+        "snippet": "bytes32 data = manager.extsload(stateSlot);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/v4-core/src/libraries/StateLibrary.sol",
+        "line": 282,
+        "snippet": "liquidity = uint128(uint256(manager.extsload(slot)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/v4-core/src/libraries/TransientStateLibrary.sol",
+        "line": 42,
+        "snippet": "return int256(uint256(manager.exttload(key)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/v4-core/src/libraries/TransientStateLibrary.sol",
+        "line": 47,
+        "snippet": "return manager.exttload(Lock.IS_UNLOCKED_SLOT) != 0x0;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/v4-core/src/types/Currency.sol",
+        "line": 46,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/v4-core/src/types/Currency.sol",
+        "line": 55,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/v4-core/src/types/Currency.sol",
+        "line": 94,
+        "snippet": "return IERC20Minimal(Currency.unwrap(currency)).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/v4-core/src/types/Currency.sol",
+        "line": 102,
+        "snippet": "return IERC20Minimal(Currency.unwrap(currency)).balanceOf(owner);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/PositionManager.sol",
+        "line": 170,
+        "snippet": "return IPositionDescriptor(tokenDescriptor).tokenURI(this, tokenId);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/PositionManager.sol",
+        "line": 426,
+        "snippet": "(liquidityDelta, feesAccrued) = poolManager.modifyLiquidity(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/PositionManager.sol",
+        "line": 480,
+        "snippet": "poolManager.clear(currency, delta);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/PositionManager.sol",
+        "line": 500,
+        "snippet": "(liquidityDelta, feesAccrued) = poolManager.modifyLiquidity(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/PositionManager.sol",
+        "line": 522,
+        "snippet": "permit2.transferFrom(payer, address(poolManager), uint160(amount), Currency.unwrap(currency));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/base/BaseActionsRouter.sol",
+        "line": 25,
+        "snippet": "poolManager.unlock(unlockData);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/base/DeltaResolver.sol",
+        "line": 29,
+        "snippet": "poolManager.take(currency, recipient, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/base/DeltaResolver.sol",
+        "line": 41,
+        "snippet": "poolManager.sync(currency);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/base/DeltaResolver.sol",
+        "line": 43,
+        "snippet": "poolManager.settle{value: amount}();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/base/DeltaResolver.sol",
+        "line": 46,
+        "snippet": "poolManager.settle();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/base/NativeWrapper.sol",
+        "line": 23,
+        "snippet": "if (amount > 0) WETH9.deposit{value: amount}();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/base/NativeWrapper.sol",
+        "line": 28,
+        "snippet": "if (amount > 0) WETH9.withdraw(amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/base/Notifier.sol",
+        "line": 85,
+        "snippet": "try _subscriber.notifyUnsubscribe{gas: unsubscribeGasLimit}(tokenId) {} catch {}",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/base/Notifier.sol",
+        "line": 128,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/base/Permit2Forwarder.sol",
+        "line": 23,
+        "snippet": "try permit2.permit(owner, permitSingle, signature) {}",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/base/Permit2Forwarder.sol",
+        "line": 36,
+        "snippet": "try permit2.permit(owner, _permitBatch, signature) {}",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/base/PoolInitializer_v4.sol",
+        "line": 14,
+        "snippet": "try poolManager.initialize(key, sqrtPriceX96) returns (int24 tick) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "lib/v4-core/src/types/Currency.sol",
+        "line": 46,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "lib/v4-core/src/types/Currency.sol",
+        "line": 55,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "src/base/Notifier.sol",
+        "line": 85,
+        "snippet": "try _subscriber.notifyUnsubscribe{gas: unsubscribeGasLimit}(tokenId) {} catch {}",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "src/base/Notifier.sol",
+        "line": 128,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "src/base/Permit2Forwarder.sol",
+        "line": 23,
+        "snippet": "try permit2.permit(owner, permitSingle, signature) {}",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "src/base/Permit2Forwarder.sol",
+        "line": 36,
+        "snippet": "try permit2.permit(owner, _permitBatch, signature) {}",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "src/base/PoolInitializer_v4.sol",
+        "line": 14,
+        "snippet": "try poolManager.initialize(key, sqrtPriceX96) returns (int24 tick) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0162",
+        "tier": "mapped",
+        "title": "delegatecall runs the target's class on this contract's storage (library call)",
+        "file": "src/base/Multicall_v4.sol",
+        "line": 13,
+        "snippet": "(bool success, bytes memory result) = address(this).delegatecall(data[i]);",
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [],
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0xbD216513d74C8cf14cf4747E6AaA6420FF64ee9e",
+  "attestations": []
+}

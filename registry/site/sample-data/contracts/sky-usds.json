@@ -1,0 +1,416 @@
+{
+  "slug": "sky-usds",
+  "name": "Usds",
+  "protocol": "Sky",
+  "kind": "stablecoin",
+  "description": "Sky (Maker) USDS stablecoin implementation.",
+  "status": "builds",
+  "failure": null,
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0x1923DfeE706A8E78157416C29cBCCFDe7cdF4102",
+    "proxy": "0xdC035D45d973E3EC169d2276DDab16f1e407384F",
+    "sourcify": "partial",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0x1923DfeE706A8E78157416C29cBCCFDe7cdF4102",
+    "solc": "0.8.21",
+    "optimizer_runs": 200,
+    "via_ir": false,
+    "compilation_target": "src/Usds.sol:Usds"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [
+      {
+        "name": "Usds",
+        "class_hash": null,
+        "casm_felts": 69207
+      }
+    ],
+    "build_seconds": 1.1
+  },
+  "check": {
+    "tiers": {
+      "exact": 990,
+      "mapped": 38,
+      "divergent": 1,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/Usds.sol",
+        "line": 56,
+        "snippet": "require(wards[msg.sender] == 1, \"Usds/not-authorized\");",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/Usds.sol",
+        "line": 69,
+        "snippet": "wards[msg.sender] = 1;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/Usds.sol",
+        "line": 109,
+        "snippet": "uint256 balance = balanceOf[msg.sender];",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/Usds.sol",
+        "line": 127,
+        "snippet": "if (from != msg.sender) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/Usds.sol",
+        "line": 149,
+        "snippet": "allowance[msg.sender][spender] = value;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/Usds.sol",
+        "line": 171,
+        "snippet": "if (from != msg.sender) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/Initializable.sol",
+        "line": 118,
+        "snippet": "bool construction = initialized == 1 && address(this).code.length == 0;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/UUPSUpgradeable.sol",
+        "line": 22,
+        "snippet": "address private immutable __self = address(this);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/UUPSUpgradeable.sol",
+        "line": 104,
+        "snippet": "address(this) == __self || // Must be called through delegatecall",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/UUPSUpgradeable.sol",
+        "line": 116,
+        "snippet": "if (address(this) != __self) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/Usds.sol",
+        "line": 86,
+        "snippet": "address(this)",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/Usds.sol",
+        "line": 108,
+        "snippet": "require(to != address(0) && to != address(this), \"Usds/invalid-address\");",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/Usds.sol",
+        "line": 123,
+        "snippet": "require(to != address(0) && to != address(this), \"Usds/invalid-address\");",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/Usds.sol",
+        "line": 158,
+        "snippet": "require(to != address(0) && to != address(this), \"Usds/invalid-address\");",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/proxy/ERC1967/ERC1967Utils.sol",
+        "line": 189,
+        "snippet": "if (msg.value > 0) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/Initializable.sol",
+        "line": 130,
+        "snippet": "emit Initialized(1);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/Initializable.sol",
+        "line": 201,
+        "snippet": "emit Initialized(type(uint64).max);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/proxy/ERC1967/ERC1967Utils.sol",
+        "line": 85,
+        "snippet": "emit Upgraded(newImplementation);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Usds.sol",
+        "line": 70,
+        "snippet": "emit Rely(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Usds.sol",
+        "line": 98,
+        "snippet": "emit Rely(usr);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Usds.sol",
+        "line": 103,
+        "snippet": "emit Deny(usr);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Usds.sol",
+        "line": 117,
+        "snippet": "emit Transfer(msg.sender, to, value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Usds.sol",
+        "line": 143,
+        "snippet": "emit Transfer(from, to, value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Usds.sol",
+        "line": 151,
+        "snippet": "emit Approval(msg.sender, spender, value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Usds.sol",
+        "line": 164,
+        "snippet": "emit Transfer(address(0), to, value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Usds.sol",
+        "line": 187,
+        "snippet": "emit Transfer(from, address(0), value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Usds.sol",
+        "line": 250,
+        "snippet": "emit Approval(owner, spender, value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/Initializable.sol",
+        "line": 118,
+        "snippet": "bool construction = initialized == 1 && address(this).code.length == 0;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/proxy/ERC1967/ERC1967Utils.sol",
+        "line": 70,
+        "snippet": "if (newImplementation.code.length == 0) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/utils/Address.sol",
+        "line": 124,
+        "snippet": "if (returndata.length == 0 && target.code.length == 0) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/Usds.sol",
+        "line": 210,
+        "snippet": "if (signer.code.length > 0) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/Usds.sol",
+        "line": 227,
+        "snippet": "require(block.timestamp <= deadline, \"Usds/permit-expired\");",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "src/Usds.sol",
+        "line": 92,
+        "snippet": "return _calculateDomainSeparator(block.chainid);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "src/Usds.sol",
+        "line": 236,
+        "snippet": "_calculateDomainSeparator(block.chainid),",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/UUPSUpgradeable.sol",
+        "line": 143,
+        "snippet": "try IERC1822Proxiable(newImplementation).proxiableUUID() returns (bytes32 slot) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/Usds.sol",
+        "line": 211,
+        "snippet": "(bool success, bytes memory result) = signer.staticcall(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/UUPSUpgradeable.sol",
+        "line": 143,
+        "snippet": "try IERC1822Proxiable(newImplementation).proxiableUUID() returns (bytes32 slot) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "src/Usds.sol",
+        "line": 211,
+        "snippet": "(bool success, bytes memory result) = signer.staticcall(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0162",
+        "tier": "mapped",
+        "title": "delegatecall runs the target's class on this contract's storage (library call)",
+        "file": "lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/utils/Address.sol",
+        "line": 105,
+        "snippet": "(bool success, bytes memory returndata) = target.delegatecall(data);",
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    }
+  ],
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0x1923DfeE706A8E78157416C29cBCCFDe7cdF4102",
+  "attestations": []
+}

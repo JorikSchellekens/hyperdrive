@@ -1,0 +1,308 @@
+{
+  "slug": "ens-eth-registrar-controller",
+  "name": "ETHRegistrarController",
+  "protocol": "ENS",
+  "kind": "infra",
+  "description": "ENS .eth name registration.",
+  "status": "builds",
+  "failure": null,
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0x253553366Da8546fC250F225fe3d25d0C782303b",
+    "proxy": null,
+    "sourcify": "full",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0x253553366Da8546fC250F225fe3d25d0C782303b",
+    "solc": "0.8.17",
+    "optimizer_runs": 1300,
+    "via_ir": false,
+    "compilation_target": "contracts/ethregistrar/ETHRegistrarController.sol:ETHRegistrarController"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [
+      {
+        "name": "ETHRegistrarController",
+        "class_hash": null,
+        "casm_felts": 75704
+      }
+    ],
+    "build_seconds": 6.8
+  },
+  "check": {
+    "tiers": {
+      "exact": 1262,
+      "mapped": 24,
+      "divergent": 3,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "@openzeppelin/contracts/utils/Context.sol",
+        "line": 18,
+        "snippet": "return msg.sender;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/ethregistrar/ETHRegistrarController.sol",
+        "line": 78,
+        "snippet": ") ReverseClaimer(_ens, msg.sender) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/ethregistrar/ETHRegistrarController.sol",
+        "line": 191,
+        "snippet": "_setReverseRecord(name, resolver, msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/ethregistrar/ETHRegistrarController.sol",
+        "line": 204,
+        "snippet": "payable(msg.sender).transfer(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/ethregistrar/ETHRegistrarController.sol",
+        "line": 223,
+        "snippet": "payable(msg.sender).transfer(msg.value - price.base);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/ethregistrar/ETHRegistrarController.sol",
+        "line": 159,
+        "snippet": "if (msg.value < price.base + price.premium) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/ethregistrar/ETHRegistrarController.sol",
+        "line": 217,
+        "snippet": "if (msg.value < price.base) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0111",
+        "tier": "mapped",
+        "title": "balance reads the value token balance",
+        "file": "contracts/ethregistrar/ETHRegistrarController.sol",
+        "line": 230,
+        "snippet": "payable(owner()).transfer(address(this).balance);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "@openzeppelin/contracts/access/Ownable.sol",
+        "line": 81,
+        "snippet": "emit OwnershipTransferred(oldOwner, newOwner);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/ethregistrar/ETHRegistrarController.sol",
+        "line": 194,
+        "snippet": "emit NameRegistered(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/ethregistrar/ETHRegistrarController.sol",
+        "line": 226,
+        "snippet": "emit NameRenewed(name, labelhash, msg.value, expires);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "contracts/ethregistrar/ETHRegistrarController.sol",
+        "line": 83,
+        "snippet": "if (_maxCommitmentAge > block.timestamp) {",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "contracts/ethregistrar/ETHRegistrarController.sol",
+        "line": 142,
+        "snippet": "if (commitments[commitment] + maxCommitmentAge >= block.timestamp) {",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "contracts/ethregistrar/ETHRegistrarController.sol",
+        "line": 249,
+        "snippet": "if (commitments[commitment] + minCommitmentAge > block.timestamp) {",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/ethregistrar/ETHRegistrarController.sol",
+        "line": 100,
+        "snippet": "price = prices.price(name, base.nameExpires(uint256(label)), duration);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/ethregistrar/ETHRegistrarController.sol",
+        "line": 100,
+        "snippet": "price = prices.price(name, base.nameExpires(uint256(label)), duration);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/ethregistrar/ETHRegistrarController.sol",
+        "line": 109,
+        "snippet": "return valid(name) && base.available(uint256(label));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/ethregistrar/ETHRegistrarController.sol",
+        "line": 178,
+        "snippet": "uint256 expires = nameWrapper.registerAndWrapETH2LD(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/ethregistrar/ETHRegistrarController.sol",
+        "line": 204,
+        "snippet": "payable(msg.sender).transfer(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/ethregistrar/ETHRegistrarController.sol",
+        "line": 220,
+        "snippet": "uint256 expires = nameWrapper.renew(tokenId, duration);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/ethregistrar/ETHRegistrarController.sol",
+        "line": 223,
+        "snippet": "payable(msg.sender).transfer(msg.value - price.base);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/ethregistrar/ETHRegistrarController.sol",
+        "line": 230,
+        "snippet": "payable(owner()).transfer(address(this).balance);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/ethregistrar/ETHRegistrarController.sol",
+        "line": 276,
+        "snippet": "resolver.multicallWithNodeCheck(nodehash, data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/ethregistrar/ETHRegistrarController.sol",
+        "line": 284,
+        "snippet": "reverseRegistrar.setNameForAddr(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/reverseRegistrar/ReverseClaimer.sol",
+        "line": 13,
+        "snippet": "ens.owner(ADDR_REVERSE_NODE)",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/reverseRegistrar/ReverseClaimer.sol",
+        "line": 15,
+        "snippet": "reverseRegistrar.claim(claimant);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/utils/ERC20Recoverable.sol",
+        "line": 24,
+        "snippet": "IERC20(_token).transfer(_to, _amount);",
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    }
+  ],
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0x253553366Da8546fC250F225fe3d25d0C782303b",
+  "attestations": []
+}

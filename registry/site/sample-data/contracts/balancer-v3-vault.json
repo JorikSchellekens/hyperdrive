@@ -1,0 +1,892 @@
+{
+  "slug": "balancer-v3-vault",
+  "name": "Vault",
+  "protocol": "Balancer v3",
+  "kind": "dex",
+  "description": "Balancer v3 singleton vault.",
+  "status": "failing",
+  "failure": "A class is over Starknet's 81,920 CASM felt limit even after splitting by function selector.",
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0xbA1333333333a1BA1108E8412f11850A5C319bA9",
+    "proxy": null,
+    "sourcify": "full",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0xbA1333333333a1BA1108E8412f11850A5C319bA9",
+    "solc": "0.8.26",
+    "optimizer_runs": 500,
+    "via_ir": true,
+    "compilation_target": "contracts/Vault.sol:Vault"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [],
+    "build_seconds": 12.1
+  },
+  "check": {
+    "tiers": {
+      "exact": 3816,
+      "mapped": 93,
+      "divergent": 1,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/Vault.sol",
+        "line": 134,
+        "snippet": "return (msg.sender).functionCall(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/Vault.sol",
+        "line": 278,
+        "snippet": "msg.sender,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/Vault.sol",
+        "line": 317,
+        "snippet": "router: msg.sender,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/Vault.sol",
+        "line": 543,
+        "snippet": "msg.sender,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/Vault.sol",
+        "line": 582,
+        "snippet": "msg.sender,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/Vault.sol",
+        "line": 683,
+        "snippet": "msg.sender,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/Vault.sol",
+        "line": 816,
+        "snippet": "msg.sender,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/Vault.sol",
+        "line": 852,
+        "snippet": "msg.sender,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/Vault.sol",
+        "line": 949,
+        "snippet": "msg.sender,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/Vault.sol",
+        "line": 1026,
+        "snippet": "_spendAllowance(address(params.pool), params.from, msg.sender, bptAmountIn);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/Vault.sol",
+        "line": 1123,
+        "snippet": "_transfer(msg.sender, owner, to, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/Vault.sol",
+        "line": 1129,
+        "snippet": "_spendAllowance(msg.sender, from, spender, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/Vault.sol",
+        "line": 61,
+        "snippet": "if (address(vaultExtension.vault()) != address(this)) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/Vault.sol",
+        "line": 140,
+        "snippet": "uint256 currentReserves = token.balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/Vault.sol",
+        "line": 1270,
+        "snippet": "vaultWrappedDeltaHint = wrappedToken.deposit(vaultUnderlyingDeltaHint, address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/Vault.sol",
+        "line": 1292,
+        "snippet": "vaultUnderlyingDeltaHint = wrappedToken.mint(vaultWrappedDeltaHint, address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/Vault.sol",
+        "line": 1389,
+        "snippet": "vaultUnderlyingDeltaHint = wrappedToken.redeem(vaultWrappedDeltaHint, address(this), address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/Vault.sol",
+        "line": 1401,
+        "snippet": "vaultWrappedDeltaHint = wrappedToken.withdraw(vaultUnderlyingDeltaHint, address(this), address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/Vault.sol",
+        "line": 1500,
+        "snippet": "uint256 underlyingBalancesAfter = underlyingToken.balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0103",
+        "tier": "mapped",
+        "title": "tx.origin is the alias of the transaction's account contract",
+        "file": "@balancer-labs/v3-solidity-utils/contracts/helpers/EVMCallModeHelpers.sol",
+        "line": 19,
+        "snippet": "return tx.origin == address(0);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/Vault.sol",
+        "line": 1593,
+        "snippet": "if (msg.value > 0) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "@balancer-labs/v3-solidity-utils/contracts/openzeppelin/StorageSlotExtension.sol",
+        "line": 81,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "@balancer-labs/v3-solidity-utils/contracts/openzeppelin/StorageSlotExtension.sol",
+        "line": 89,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "@balancer-labs/v3-solidity-utils/contracts/openzeppelin/StorageSlotExtension.sol",
+        "line": 113,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/Vault.sol",
+        "line": 491,
+        "snippet": "emit Swap(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/Vault.sol",
+        "line": 766,
+        "snippet": "emit LiquidityAdded(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/Vault.sol",
+        "line": 1038,
+        "snippet": "emit LiquidityRemoved(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/Vault.sol",
+        "line": 1162,
+        "snippet": "emit Unwrap(params.wrappedToken, amountInRaw, amountOutRaw, bufferBalances);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/Vault.sol",
+        "line": 1171,
+        "snippet": "emit Wrap(params.wrappedToken, amountInRaw, amountOutRaw, bufferBalances);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/token/ERC20MultiToken.sol",
+        "line": 98,
+        "snippet": "emit Transfer(pool, address(0), to, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/token/ERC20MultiToken.sol",
+        "line": 149,
+        "snippet": "emit Transfer(pool, from, address(0), amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/token/ERC20MultiToken.sol",
+        "line": 173,
+        "snippet": "emit Transfer(pool, from, to, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/token/ERC20MultiToken.sol",
+        "line": 198,
+        "snippet": "emit Approval(pool, owner, spender, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol",
+        "line": 116,
+        "snippet": "return success && (returndata.length == 0 || abi.decode(returndata, (bool))) && address(token).code.length > 0;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "@openzeppelin/contracts/utils/Address.sol",
+        "line": 124,
+        "snippet": "if (returndata.length == 0 && target.code.length == 0) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/token/ERC20MultiToken.sol",
+        "line": 101,
+        "snippet": "BalancerPoolToken(pool).emitTransfer(address(0), to, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/token/ERC20MultiToken.sol",
+        "line": 144,
+        "snippet": "try BalancerPoolToken(pool).emitTransfer(from, address(0), amount) {} catch {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/token/ERC20MultiToken.sol",
+        "line": 176,
+        "snippet": "BalancerPoolToken(pool).emitTransfer(from, to, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/token/ERC20MultiToken.sol",
+        "line": 193,
+        "snippet": "try BalancerPoolToken(pool).emitApproval(owner, spender, amount) {} catch {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "contracts/VaultCommon.sol",
+        "line": 151,
+        "snippet": "return block.timestamp <= _vaultBufferPeriodEndTime && _vaultStateBits.isVaultPaused();",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "@balancer-labs/v3-solidity-utils/contracts/helpers/BufferHelpers.sol",
+        "line": 40,
+        "snippet": "wrappedBalanceAsUnderlying = wrappedToken.previewMint(bufferBalance.getBalanceDerived()).toInt256();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "@balancer-labs/v3-solidity-utils/contracts/helpers/BufferHelpers.sol",
+        "line": 73,
+        "snippet": "underlyingBalanceAsWrapped = wrappedToken.previewWithdraw(bufferBalance.getBalanceRaw()).toInt256();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol",
+        "line": 115,
+        "snippet": "(bool success, bytes memory returndata) = address(token).call(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "@openzeppelin/contracts/utils/Address.sol",
+        "line": 87,
+        "snippet": "(bool success, bytes memory returndata) = target.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/BasePoolMath.sol",
+        "line": 158,
+        "snippet": "uint256 currentInvariant = pool.computeInvariant(currentBalances, Rounding.ROUND_UP);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/BasePoolMath.sol",
+        "line": 160,
+        "snippet": "uint256 invariantRatio = pool.computeInvariant(newBalances, Rounding.ROUND_DOWN).divDown(currentInvariant);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/BasePoolMath.sol",
+        "line": 191,
+        "snippet": "uint256 invariantWithFeesApplied = pool.computeInvariant(newBalances, Rounding.ROUND_DOWN);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/BasePoolMath.sol",
+        "line": 241,
+        "snippet": "uint256 newBalance = pool.computeBalance(currentBalances, tokenInIndex, invariantRatio);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/BasePoolMath.sol",
+        "line": 304,
+        "snippet": "uint256 currentInvariant = pool.computeInvariant(currentBalances, Rounding.ROUND_UP);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/BasePoolMath.sol",
+        "line": 310,
+        "snippet": "uint256 invariantRatio = pool.computeInvariant(newBalances, Rounding.ROUND_UP).divUp(currentInvariant);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/BasePoolMath.sol",
+        "line": 326,
+        "snippet": "uint256 invariantWithFeesApplied = pool.computeInvariant(newBalances, Rounding.ROUND_DOWN);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/BasePoolMath.sol",
+        "line": 377,
+        "snippet": "uint256 newBalance = pool.computeBalance(currentBalances, tokenOutIndex, invariantRatio);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/BasePoolMath.sol",
+        "line": 407,
+        "snippet": "uint256 maxInvariantRatio = pool.getMaximumInvariantRatio();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/BasePoolMath.sol",
+        "line": 420,
+        "snippet": "uint256 minInvariantRatio = pool.getMinimumInvariantRatio();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/Vault.sol",
+        "line": 61,
+        "snippet": "if (address(vaultExtension.vault()) != address(this)) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/Vault.sol",
+        "line": 65,
+        "snippet": "if (address(protocolFeeController.vault()) != address(this)) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/Vault.sol",
+        "line": 72,
+        "snippet": "_vaultPauseWindowEndTime = IVaultAdmin(address(vaultExtension)).getPauseWindowEndTime();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/Vault.sol",
+        "line": 73,
+        "snippet": "_vaultBufferPeriodDuration = IVaultAdmin(address(vaultExtension)).getBufferPeriodDuration();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/Vault.sol",
+        "line": 74,
+        "snippet": "_vaultBufferPeriodEndTime = IVaultAdmin(address(vaultExtension)).getBufferPeriodEndTime();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/Vault.sol",
+        "line": 76,
+        "snippet": "_MINIMUM_TRADE_AMOUNT = IVaultAdmin(address(vaultExtension)).getMinimumTradeAmount();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/Vault.sol",
+        "line": 77,
+        "snippet": "_MINIMUM_WRAP_AMOUNT = IVaultAdmin(address(vaultExtension)).getMinimumWrapAmount();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/Vault.sol",
+        "line": 140,
+        "snippet": "uint256 currentReserves = token.balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/Vault.sol",
+        "line": 394,
+        "snippet": "amountCalculatedScaled18 = IBasePool(vaultSwapParams.pool).onSwap(poolSwapParams);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/Vault.sol",
+        "line": 681,
+        "snippet": "(amountsInScaled18, bptAmountOut, swapFeeAmounts, returnData) = IPoolLiquidity(params.pool)",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/Vault.sol",
+        "line": 947,
+        "snippet": "(bptAmountIn, amountsOutScaled18, swapFeeAmounts, returnData) = IPoolLiquidity(params.pool)",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/Vault.sol",
+        "line": 1149,
+        "snippet": "IERC20 underlyingToken = IERC20(params.wrappedToken.asset());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/Vault.sol",
+        "line": 1217,
+        "snippet": "(amountInUnderlying, amountOutWrapped) = (amountGiven, wrappedToken.previewDeposit(amountGiven - 1) - 1);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/Vault.sol",
+        "line": 1223,
+        "snippet": "(amountInUnderlying, amountOutWrapped) = (wrappedToken.previewMint(amountGiven + 1) + 1, amountGiven);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/Vault.sol",
+        "line": 1270,
+        "snippet": "vaultWrappedDeltaHint = wrappedToken.deposit(vaultUnderlyingDeltaHint, address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/Vault.sol",
+        "line": 1285,
+        "snippet": "vaultUnderlyingDeltaHint = wrappedToken.previewMint(vaultWrappedDeltaHint);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/Vault.sol",
+        "line": 1292,
+        "snippet": "vaultUnderlyingDeltaHint = wrappedToken.mint(vaultWrappedDeltaHint, address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/Vault.sol",
+        "line": 1338,
+        "snippet": "(amountInWrapped, amountOutUnderlying) = (amountGiven, wrappedToken.previewRedeem(amountGiven - 1) - 1);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/Vault.sol",
+        "line": 1344,
+        "snippet": "(amountInWrapped, amountOutUnderlying) = (wrappedToken.previewWithdraw(amountGiven + 1) + 1, amountGiven);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/Vault.sol",
+        "line": 1389,
+        "snippet": "vaultUnderlyingDeltaHint = wrappedToken.redeem(vaultWrappedDeltaHint, address(this), address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/Vault.sol",
+        "line": 1401,
+        "snippet": "vaultWrappedDeltaHint = wrappedToken.withdraw(vaultUnderlyingDeltaHint, address(this), address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/Vault.sol",
+        "line": 1500,
+        "snippet": "uint256 underlyingBalancesAfter = underlyingToken.balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/Vault.sol",
+        "line": 1519,
+        "snippet": "uint256 wrappedBalancesAfter = wrappedToken.balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/lib/HooksConfigLib.sol",
+        "line": 181,
+        "snippet": "(bool success, uint256 swapFeePercentage) = hooksContract.onComputeDynamicSwapFeePercentage(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/lib/HooksConfigLib.sol",
+        "line": 207,
+        "snippet": "if (hooksContract.onBeforeSwap(swapParams, pool) == false) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/lib/HooksConfigLib.sol",
+        "line": 243,
+        "snippet": "(bool success, uint256 hookAdjustedAmountCalculatedRaw) = hooksContract.onAfterSwap(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/lib/HooksConfigLib.sol",
+        "line": 296,
+        "snippet": "hooksContract.onBeforeAddLiquidity(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/lib/HooksConfigLib.sol",
+        "line": 335,
+        "snippet": "(bool success, uint256[] memory hookAdjustedAmountsInRaw) = hooksContract.onAfterAddLiquidity(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/lib/HooksConfigLib.sol",
+        "line": 384,
+        "snippet": "hooksContract.onBeforeRemoveLiquidity(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/lib/HooksConfigLib.sol",
+        "line": 423,
+        "snippet": "(bool success, uint256[] memory hookAdjustedAmountsOutRaw) = hooksContract.onAfterRemoveLiquidity(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/lib/PoolDataLib.sol",
+        "line": 158,
+        "snippet": "rate = tokenInfo.rateProvider.getRate();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/token/ERC20MultiToken.sol",
+        "line": 101,
+        "snippet": "BalancerPoolToken(pool).emitTransfer(address(0), to, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/token/ERC20MultiToken.sol",
+        "line": 144,
+        "snippet": "try BalancerPoolToken(pool).emitTransfer(from, address(0), amount) {} catch {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/token/ERC20MultiToken.sol",
+        "line": 176,
+        "snippet": "BalancerPoolToken(pool).emitTransfer(from, to, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/token/ERC20MultiToken.sol",
+        "line": 193,
+        "snippet": "try BalancerPoolToken(pool).emitApproval(owner, spender, amount) {} catch {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol",
+        "line": 115,
+        "snippet": "(bool success, bytes memory returndata) = address(token).call(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "@openzeppelin/contracts/utils/Address.sol",
+        "line": 87,
+        "snippet": "(bool success, bytes memory returndata) = target.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "contracts/token/ERC20MultiToken.sol",
+        "line": 144,
+        "snippet": "try BalancerPoolToken(pool).emitTransfer(from, address(0), amount) {} catch {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "contracts/token/ERC20MultiToken.sol",
+        "line": 193,
+        "snippet": "try BalancerPoolToken(pool).emitApproval(owner, spender, amount) {} catch {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0162",
+        "tier": "mapped",
+        "title": "delegatecall runs the target's class on this contract's storage (library call)",
+        "file": "@openzeppelin/contracts/proxy/Proxy.sol",
+        "line": 23,
+        "snippet": "assembly {",
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [],
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0xbA1333333333a1BA1108E8412f11850A5C319bA9",
+  "attestations": []
+}

@@ -1,0 +1,249 @@
+{
+  "slug": "ethena-usde",
+  "name": "USDe",
+  "protocol": "Ethena",
+  "kind": "stablecoin",
+  "description": "Ethena synthetic dollar.",
+  "status": "failing",
+  "failure": "USDe is 84015 CASM felts, over the 81920 limit, and has no selector dispatcher to split by.",
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3",
+    "proxy": null,
+    "sourcify": "full",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0x4c9EDD5852cd905f086C759E8383e09bff1E68B3",
+    "solc": "0.8.19",
+    "optimizer_runs": 20000,
+    "via_ir": false,
+    "compilation_target": "contracts/USDe.sol:USDe"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [
+      {
+        "name": "USDe",
+        "class_hash": null,
+        "casm_felts": 84015
+      }
+    ],
+    "build_seconds": 2.8
+  },
+  "check": {
+    "tiers": {
+      "exact": 1471,
+      "mapped": 16,
+      "divergent": 1,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/USDe.sol",
+        "line": 28,
+        "snippet": "if (msg.sender != minter) revert OnlyMinter();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/openzeppelin-contracts/contracts/utils/Context.sol",
+        "line": 18,
+        "snippet": "return msg.sender;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol",
+        "line": 82,
+        "snippet": "if (address(this) == _cachedThis && block.chainid == _cachedChainId) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol",
+        "line": 90,
+        "snippet": "return keccak256(abi.encode(_TYPE_HASH, _hashedName, _hashedVersion, block.chainid, address(this)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol",
+        "line": 137,
+        "snippet": "address(this),",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/USDe.sol",
+        "line": 23,
+        "snippet": "emit MinterUpdated(newMinter, minter);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts/contracts/access/Ownable.sol",
+        "line": 81,
+        "snippet": "emit OwnershipTransferred(oldOwner, newOwner);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts/contracts/access/Ownable2Step.sol",
+        "line": 37,
+        "snippet": "emit OwnershipTransferStarted(owner(), newOwner);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts/contracts/token/ERC20/ERC20.sol",
+        "line": 237,
+        "snippet": "emit Transfer(from, to, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts/contracts/token/ERC20/ERC20.sol",
+        "line": 261,
+        "snippet": "emit Transfer(address(0), account, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts/contracts/token/ERC20/ERC20.sol",
+        "line": 290,
+        "snippet": "emit Transfer(account, address(0), amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts/contracts/token/ERC20/ERC20.sol",
+        "line": 313,
+        "snippet": "emit Approval(owner, spender, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "lib/openzeppelin-contracts/contracts/token/ERC20/extensions/ERC20Permit.sol",
+        "line": 58,
+        "snippet": "require(block.timestamp <= deadline, \"ERC20Permit: expired deadline\");",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol",
+        "line": 73,
+        "snippet": "_cachedChainId = block.chainid;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol",
+        "line": 82,
+        "snippet": "if (address(this) == _cachedThis && block.chainid == _cachedChainId) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol",
+        "line": 90,
+        "snippet": "return keccak256(abi.encode(_TYPE_HASH, _hashedName, _hashedVersion, block.chainid, address(this)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol",
+        "line": 136,
+        "snippet": "block.chainid,",
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    }
+  ],
+  "tests": {
+    "diff_runs": [
+      {
+        "call": "setMinter(bob)",
+        "match": true,
+        "evm_gas": null,
+        "l2_gas": null
+      },
+      {
+        "call": "bob: mint(carol, 1000)",
+        "match": true,
+        "evm_gas": null,
+        "l2_gas": null
+      },
+      {
+        "call": "carol: transfer(dave, 400)",
+        "match": true,
+        "evm_gas": null,
+        "l2_gas": null
+      },
+      {
+        "call": "balanceOf(dave)",
+        "match": true,
+        "evm_gas": null,
+        "l2_gas": null
+      },
+      {
+        "call": "dave: mint(dave, 1)",
+        "match": true,
+        "evm_gas": null,
+        "l2_gas": null
+      }
+    ],
+    "summary": "Cairo against revm (solc 0.8.19): identical behaviour: 5 calls, 8 storage slots compared, 0 mismatch(es)"
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0x4c9EDD5852cd905f086C759E8383e09bff1E68B3",
+  "attestations": []
+}

@@ -1,0 +1,724 @@
+{
+  "generated_at": "2026-12-06T16:55:33Z",
+  "hyperdrive": {
+    "version": "0.1.0",
+    "commit": null
+  },
+  "network": "SN_SEPOLIA",
+  "registry_address": null,
+  "contracts": [
+    {
+      "slug": "1inch-aggregation-router-v6",
+      "name": "AggregationRouterV6",
+      "protocol": "1inch",
+      "kind": "dex",
+      "status": "builds",
+      "ethereum": {
+        "address": "0x111111125421cA6dc452d289314280a0f8842A65"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 6427,
+        "mapped": 144,
+        "divergent": 1,
+        "blocked": 0
+      },
+      "fits": true,
+      "gas_headline": null
+    },
+    {
+      "slug": "aave-v3-pool",
+      "name": "PoolInstance",
+      "protocol": "Aave v3",
+      "kind": "lending",
+      "status": "builds",
+      "ethereum": {
+        "address": "0x4295Fe69b3e978Eb511e4558B4407AD871612fCb"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 3315,
+        "mapped": 106,
+        "divergent": 2,
+        "blocked": 0
+      },
+      "fits": true,
+      "gas_headline": null
+    },
+    {
+      "slug": "compound-iii-comet",
+      "name": "CometWithExtendedAssetList",
+      "protocol": "Compound III",
+      "kind": "lending",
+      "status": "builds",
+      "ethereum": {
+        "address": "0x0B07565A8ef48170e15918b251EbD95109B23255"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 3198,
+        "mapped": 49,
+        "divergent": 4,
+        "blocked": 0
+      },
+      "fits": true,
+      "gas_headline": null
+    },
+    {
+      "slug": "eigen",
+      "name": "Eigen",
+      "protocol": "EigenLayer",
+      "kind": "token",
+      "status": "builds",
+      "ethereum": {
+        "address": "0x2C4A81e257381F87F5A5C4bd525116466D972E50"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 2522,
+        "mapped": 32,
+        "divergent": 5,
+        "blocked": 0
+      },
+      "fits": true,
+      "gas_headline": null
+    },
+    {
+      "slug": "eigenlayer-strategy-manager",
+      "name": "StrategyManager",
+      "protocol": "EigenLayer",
+      "kind": "restaking",
+      "status": "builds",
+      "ethereum": {
+        "address": "0xa7536C85898dC424c6BFe8592F983661f830656A"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 2624,
+        "mapped": 46,
+        "divergent": 4,
+        "blocked": 0
+      },
+      "fits": true,
+      "gas_headline": null
+    },
+    {
+      "slug": "ens-eth-registrar-controller",
+      "name": "ETHRegistrarController",
+      "protocol": "ENS",
+      "kind": "infra",
+      "status": "builds",
+      "ethereum": {
+        "address": "0x253553366Da8546fC250F225fe3d25d0C782303b"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 1262,
+        "mapped": 24,
+        "divergent": 3,
+        "blocked": 0
+      },
+      "fits": true,
+      "gas_headline": null
+    },
+    {
+      "slug": "erc4337-entrypoint-v0-7",
+      "name": "EntryPoint",
+      "protocol": "ERC-4337",
+      "kind": "infra",
+      "status": "builds",
+      "ethereum": {
+        "address": "0x0000000071727De22E5E9d8BAf0edAc6f37da032"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 2373,
+        "mapped": 50,
+        "divergent": 17,
+        "blocked": 0
+      },
+      "fits": true,
+      "gas_headline": null
+    },
+    {
+      "slug": "ethfi",
+      "name": "EtherFiGovernanceToken",
+      "protocol": "ether.fi",
+      "kind": "token",
+      "status": "builds",
+      "ethereum": {
+        "address": "0xFe0c30065B384F05761f15d0CC899D4F9F9Cc0eB"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 1919,
+        "mapped": 14,
+        "divergent": 3,
+        "blocked": 0
+      },
+      "fits": true,
+      "gas_headline": null
+    },
+    {
+      "slug": "etherfi-liquidity-pool",
+      "name": "LiquidityPool",
+      "protocol": "ether.fi",
+      "kind": "restaking",
+      "status": "builds",
+      "ethereum": {
+        "address": "0x17A16747D03006c9754548AC0d0afF48783A4a45"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 3459,
+        "mapped": 120,
+        "divergent": 3,
+        "blocked": 0
+      },
+      "fits": true,
+      "gas_headline": null
+    },
+    {
+      "slug": "etherfi-weeth",
+      "name": "WeETH",
+      "protocol": "ether.fi",
+      "kind": "restaking",
+      "status": "builds",
+      "ethereum": {
+        "address": "0xA6Ca0607190d03CF16fe6F2865Cf40c3D160ccf3"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 2478,
+        "mapped": 75,
+        "divergent": 4,
+        "blocked": 0
+      },
+      "fits": true,
+      "gas_headline": null
+    },
+    {
+      "slug": "paypal-pyusd",
+      "name": "PYUSD",
+      "protocol": "PayPal USD",
+      "kind": "stablecoin",
+      "status": "builds",
+      "ethereum": {
+        "address": "0x8C35CaA5FD5bDC64b6B11344aD57594A3676256a"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 3338,
+        "mapped": 57,
+        "divergent": 5,
+        "blocked": 0
+      },
+      "fits": true,
+      "gas_headline": null
+    },
+    {
+      "slug": "pendle-router-v4",
+      "name": "PendleRouterV4",
+      "protocol": "Pendle",
+      "kind": "dex",
+      "status": "builds",
+      "ethereum": {
+        "address": "0x888888888889758F76e7103c6CbF23ABbF58F946"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 88,
+        "mapped": 1,
+        "divergent": 0,
+        "blocked": 0
+      },
+      "fits": true,
+      "gas_headline": null
+    },
+    {
+      "slug": "pepe",
+      "name": "PepeToken",
+      "protocol": "Pepe",
+      "kind": "token",
+      "status": "builds",
+      "ethereum": {
+        "address": "0x6982508145454Ce325dDbE47a25d4ec3d2311933"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 1165,
+        "mapped": 8,
+        "divergent": 0,
+        "blocked": 0
+      },
+      "fits": true,
+      "gas_headline": {
+        "call": "transfer(bob, 100)",
+        "evm_gas": 60113,
+        "l2_gas": 1141309
+      }
+    },
+    {
+      "slug": "sky-susds",
+      "name": "SUsds",
+      "protocol": "Sky",
+      "kind": "stablecoin",
+      "status": "builds",
+      "ethereum": {
+        "address": "0x4e7991e5C547ce825BdEb665EE14a3274f9F61e0"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 1655,
+        "mapped": 59,
+        "divergent": 8,
+        "blocked": 0
+      },
+      "fits": true,
+      "gas_headline": null
+    },
+    {
+      "slug": "sky-usds",
+      "name": "Usds",
+      "protocol": "Sky",
+      "kind": "stablecoin",
+      "status": "builds",
+      "ethereum": {
+        "address": "0x1923DfeE706A8E78157416C29cBCCFDe7cdF4102"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 990,
+        "mapped": 38,
+        "divergent": 1,
+        "blocked": 0
+      },
+      "fits": true,
+      "gas_headline": null
+    },
+    {
+      "slug": "uniswap-v4-pool-manager",
+      "name": "PoolManager",
+      "protocol": "Uniswap v4",
+      "kind": "dex",
+      "status": "builds",
+      "ethereum": {
+        "address": "0x000000000004444c5dc75cB358380D2e3dE08A90"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 3723,
+        "mapped": 60,
+        "divergent": 0,
+        "blocked": 0
+      },
+      "fits": true,
+      "gas_headline": null
+    },
+    {
+      "slug": "wld",
+      "name": "WLD",
+      "protocol": "Worldcoin",
+      "kind": "token",
+      "status": "builds",
+      "ethereum": {
+        "address": "0x163f8C2467924be0ae7B5347228CABF260318753"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 1277,
+        "mapped": 12,
+        "divergent": 2,
+        "blocked": 0
+      },
+      "fits": true,
+      "gas_headline": null
+    },
+    {
+      "slug": "aave-gho",
+      "name": "GhoToken",
+      "protocol": "Aave",
+      "kind": "stablecoin",
+      "status": "failing",
+      "ethereum": {
+        "address": "0x40D16FC0246aD3160Ccc09B8D0D3A2cD28aE6C2f"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 1620,
+        "mapped": 23,
+        "divergent": 1,
+        "blocked": 0
+      },
+      "fits": false,
+      "gas_headline": null
+    },
+    {
+      "slug": "azuki",
+      "name": "Azuki",
+      "protocol": "Azuki",
+      "kind": "nft",
+      "status": "failing",
+      "ethereum": {
+        "address": "0xED5AF388653567Af2F388E6224dC7C4b3241C544"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 2197,
+        "mapped": 62,
+        "divergent": 7,
+        "blocked": 0
+      },
+      "fits": false,
+      "gas_headline": null
+    },
+    {
+      "slug": "balancer-v3-vault",
+      "name": "Vault",
+      "protocol": "Balancer v3",
+      "kind": "dex",
+      "status": "failing",
+      "ethereum": {
+        "address": "0xbA1333333333a1BA1108E8412f11850A5C319bA9"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 3816,
+        "mapped": 93,
+        "divergent": 1,
+        "blocked": 0
+      },
+      "fits": false,
+      "gas_headline": null
+    },
+    {
+      "slug": "eigenlayer-delegation-manager",
+      "name": "DelegationManager",
+      "protocol": "EigenLayer",
+      "kind": "restaking",
+      "status": "failing",
+      "ethereum": {
+        "address": "0x6a8BEd4062C895130E2d09bA442D3eCEAd5Df6c2"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 3468,
+        "mapped": 60,
+        "divergent": 6,
+        "blocked": 0
+      },
+      "fits": false,
+      "gas_headline": null
+    },
+    {
+      "slug": "ena",
+      "name": "ENA",
+      "protocol": "Ethena",
+      "kind": "token",
+      "status": "failing",
+      "ethereum": {
+        "address": "0x57e114B691Db790C35207b2e685D4A43181e6061"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 1568,
+        "mapped": 15,
+        "divergent": 3,
+        "blocked": 0
+      },
+      "fits": false,
+      "gas_headline": null
+    },
+    {
+      "slug": "ethena-susde",
+      "name": "StakedUSDeV2",
+      "protocol": "Ethena",
+      "kind": "stablecoin",
+      "status": "failing",
+      "ethereum": {
+        "address": "0x9D39A5DE30e57443BfF2A8307A4256c8797A3497"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 3321,
+        "mapped": 38,
+        "divergent": 6,
+        "blocked": 0
+      },
+      "fits": false,
+      "gas_headline": null
+    },
+    {
+      "slug": "ethena-usde",
+      "name": "USDe",
+      "protocol": "Ethena",
+      "kind": "stablecoin",
+      "status": "failing",
+      "ethereum": {
+        "address": "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 1471,
+        "mapped": 16,
+        "divergent": 1,
+        "blocked": 0
+      },
+      "fits": false,
+      "gas_headline": null
+    },
+    {
+      "slug": "layerzero-endpoint-v2",
+      "name": "EndpointV2",
+      "protocol": "LayerZero",
+      "kind": "infra",
+      "status": "failing",
+      "ethereum": {
+        "address": "0x1a44076050125825900e736c501f859c50fE728c"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 3561,
+        "mapped": 59,
+        "divergent": 5,
+        "blocked": 0
+      },
+      "fits": false,
+      "gas_headline": null
+    },
+    {
+      "slug": "lido-withdrawal-queue",
+      "name": "WithdrawalQueueERC721",
+      "protocol": "Lido",
+      "kind": "restaking",
+      "status": "failing",
+      "ethereum": {
+        "address": "0xE42C659Dc09109566720EA8b2De186c2Be7D94D9"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": null,
+      "fits": false,
+      "gas_headline": null
+    },
+    {
+      "slug": "morpho-blue",
+      "name": "Morpho",
+      "protocol": "Morpho",
+      "kind": "lending",
+      "status": "failing",
+      "ethereum": {
+        "address": "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 2439,
+        "mapped": 53,
+        "divergent": 8,
+        "blocked": 0
+      },
+      "fits": false,
+      "gas_headline": null
+    },
+    {
+      "slug": "ondo",
+      "name": "Ondo",
+      "protocol": "Ondo",
+      "kind": "token",
+      "status": "failing",
+      "ethereum": {
+        "address": "0xfAbA6f8e4a5E8Ab82F62fe7C39859FA577269BE3"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 1400,
+        "mapped": 35,
+        "divergent": 6,
+        "blocked": 0
+      },
+      "fits": false,
+      "gas_headline": null
+    },
+    {
+      "slug": "seaport-1-6",
+      "name": "Seaport",
+      "protocol": "OpenSea Seaport",
+      "kind": "nft-market",
+      "status": "failing",
+      "ethereum": {
+        "address": "0x0000000000000068F116a894984e2DB1123eB395"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 4085,
+        "mapped": 67,
+        "divergent": 10,
+        "blocked": 0
+      },
+      "fits": false,
+      "gas_headline": null
+    },
+    {
+      "slug": "pudgy-penguins",
+      "name": "PudgyPenguins",
+      "protocol": "Pudgy Penguins",
+      "kind": "nft",
+      "status": "failing",
+      "ethereum": {
+        "address": "0xBd3531dA5CF5857e7CfAA92426877b022e612cf8"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 1828,
+        "mapped": 53,
+        "divergent": 0,
+        "blocked": 0
+      },
+      "fits": false,
+      "gas_headline": null
+    },
+    {
+      "slug": "uniswap-permit2",
+      "name": "Permit2",
+      "protocol": "Uniswap",
+      "kind": "dex",
+      "status": "failing",
+      "ethereum": {
+        "address": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 1483,
+        "mapped": 21,
+        "divergent": 7,
+        "blocked": 0
+      },
+      "fits": false,
+      "gas_headline": null
+    },
+    {
+      "slug": "uniswap-universal-router-v1-2",
+      "name": "UniversalRouter v1.2",
+      "protocol": "Uniswap",
+      "kind": "dex",
+      "status": "failing",
+      "ethereum": {
+        "address": "0x3fC91A3afd70395Cd496C647d5a6CC9D4B2b7FAD"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 3007,
+        "mapped": 98,
+        "divergent": 1,
+        "blocked": 0
+      },
+      "fits": false,
+      "gas_headline": null
+    },
+    {
+      "slug": "uniswap-universal-router-v2",
+      "name": "UniversalRouter v2",
+      "protocol": "Uniswap",
+      "kind": "dex",
+      "status": "failing",
+      "ethereum": {
+        "address": "0x66a9893cc07d91d95644aedd05d03f95e1dba8af"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 2815,
+        "mapped": 87,
+        "divergent": 1,
+        "blocked": 0
+      },
+      "fits": false,
+      "gas_headline": null
+    },
+    {
+      "slug": "uniswap-v4-position-manager",
+      "name": "PositionManager",
+      "protocol": "Uniswap v4",
+      "kind": "dex",
+      "status": "failing",
+      "ethereum": {
+        "address": "0xbD216513d74C8cf14cf4747E6AaA6420FF64ee9e"
+      },
+      "starknet": {
+        "address": null
+      },
+      "tiers": {
+        "exact": 3522,
+        "mapped": 84,
+        "divergent": 3,
+        "blocked": 0
+      },
+      "fits": false,
+      "gas_headline": null
+    }
+  ]
+}

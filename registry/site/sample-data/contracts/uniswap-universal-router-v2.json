@@ -1,0 +1,838 @@
+{
+  "slug": "uniswap-universal-router-v2",
+  "name": "UniversalRouter v2",
+  "protocol": "Uniswap",
+  "kind": "dex",
+  "description": "Uniswap's current swap router (v2/v3/v4 routes); the most called DEX entry point.",
+  "status": "failing",
+  "failure": "A class is over Starknet's 81,920 CASM felt limit even after splitting by function selector.",
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0x66a9893cc07d91d95644aedd05d03f95e1dba8af",
+    "proxy": null,
+    "sourcify": "partial",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0x66a9893cc07d91d95644aedd05d03f95e1dba8af",
+    "solc": "0.8.26",
+    "optimizer_runs": 44444444,
+    "via_ir": true,
+    "compilation_target": "src/pkgs/universal-router/contracts/UniversalRouter.sol:UniversalRouter"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [],
+    "build_seconds": 7.2
+  },
+  "check": {
+    "tiers": {
+      "exact": 2815,
+      "mapped": 87,
+      "divergent": 1,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/pkgs/universal-router/contracts/UniversalRouter.sol",
+        "line": 31,
+        "snippet": "if (msg.sender != address(WETH9) && msg.sender != address(poolManager)) revert InvalidEthSender();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/pkgs/universal-router/contracts/base/Lock.sol",
+        "line": 16,
+        "snippet": "if (msg.sender != address(this)) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/pkgs/universal-router/contracts/modules/uniswap/v3/V3SwapRouter.sol",
+        "line": 43,
+        "snippet": "if (computePoolAddress(tokenIn, tokenOut, fee) != msg.sender) revert V3InvalidCaller();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/pkgs/universal-router/lib/v4-periphery/src/base/SafeCallback.sol",
+        "line": 18,
+        "snippet": "if (msg.sender != address(poolManager)) revert NotPoolManager();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 72,
+        "snippet": "address payer = payerIsUser ? msgSender() : address(this);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 88,
+        "snippet": "address payer = payerIsUser ? msgSender() : address(this);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 170,
+        "snippet": "address payer = payerIsUser ? msgSender() : address(this);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 186,
+        "snippet": "address payer = payerIsUser ? msgSender() : address(this);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 280,
+        "snippet": "(success, output) = (address(this)).call(abi.encodeCall(Dispatcher.execute, (_commands, _inputs)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 295,
+        "snippet": "return address(this);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/pkgs/universal-router/contracts/base/Lock.sol",
+        "line": 16,
+        "snippet": "if (msg.sender != address(this)) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/pkgs/universal-router/contracts/modules/Payments.sol",
+        "line": 30,
+        "snippet": "value = ERC20(token).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/pkgs/universal-router/contracts/modules/Payments.sol",
+        "line": 47,
+        "snippet": "uint256 balance = ERC20(token).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/pkgs/universal-router/contracts/modules/Payments.sol",
+        "line": 64,
+        "snippet": "balance = ERC20(token).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/pkgs/universal-router/contracts/modules/Payments.sol",
+        "line": 81,
+        "snippet": "if (recipient != address(this)) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/pkgs/universal-router/contracts/modules/Payments.sol",
+        "line": 91,
+        "snippet": "uint256 value = WETH9.balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/pkgs/universal-router/contracts/modules/Permit2Payments.sol",
+        "line": 43,
+        "snippet": "if (payer == address(this)) pay(token, recipient, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/pkgs/universal-router/contracts/modules/uniswap/v3/V3SwapRouter.sol",
+        "line": 81,
+        "snippet": "amountIn = ERC20(tokenIn).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/pkgs/universal-router/contracts/modules/uniswap/v3/V3SwapRouter.sol",
+        "line": 91,
+        "snippet": "hasMultiplePools ? address(this) : recipient, // for intermediate swaps, this contract custodies",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/pkgs/universal-router/contracts/modules/uniswap/v3/V3SwapRouter.sol",
+        "line": 101,
+        "snippet": "payer = address(this);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/pkgs/universal-router/lib/v4-periphery/src/base/BaseActionsRouter.sol",
+        "line": 72,
+        "snippet": "return payerIsUser ? msgSender() : address(this);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/pkgs/universal-router/lib/v4-periphery/src/base/DeltaResolver.sol",
+        "line": 61,
+        "snippet": "int256 _amount = poolManager.currencyDelta(address(this), currency);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/pkgs/universal-router/lib/v4-periphery/src/base/DeltaResolver.sol",
+        "line": 72,
+        "snippet": "int256 _amount = poolManager.currencyDelta(address(this), currency);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/pkgs/v4-core/src/types/Currency.sol",
+        "line": 94,
+        "snippet": "return IERC20Minimal(Currency.unwrap(currency)).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0111",
+        "tier": "mapped",
+        "title": "balance reads the value token balance",
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 270,
+        "snippet": "(success, output) = address(V4_POSITION_MANAGER).call{value: address(this).balance}(inputs);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0111",
+        "tier": "mapped",
+        "title": "balance reads the value token balance",
+        "file": "src/pkgs/universal-router/contracts/modules/Payments.sol",
+        "line": 43,
+        "snippet": "uint256 balance = address(this).balance;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0111",
+        "tier": "mapped",
+        "title": "balance reads the value token balance",
+        "file": "src/pkgs/universal-router/contracts/modules/Payments.sol",
+        "line": 60,
+        "snippet": "balance = address(this).balance;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0111",
+        "tier": "mapped",
+        "title": "balance reads the value token balance",
+        "file": "src/pkgs/universal-router/contracts/modules/Payments.sol",
+        "line": 75,
+        "snippet": "amount = address(this).balance;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0111",
+        "tier": "mapped",
+        "title": "balance reads the value token balance",
+        "file": "src/pkgs/universal-router/contracts/modules/Payments.sol",
+        "line": 76,
+        "snippet": "} else if (amount > address(this).balance) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0111",
+        "tier": "mapped",
+        "title": "balance reads the value token balance",
+        "file": "src/pkgs/v4-core/src/types/Currency.sol",
+        "line": 92,
+        "snippet": "return address(this).balance;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "src/pkgs/universal-router/contracts/libraries/Locker.sol",
+        "line": 13,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "src/pkgs/universal-router/contracts/libraries/Locker.sol",
+        "line": 19,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "src/pkgs/universal-router/contracts/libraries/MaxInputAmount.sol",
+        "line": 10,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0121",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash",
+        "file": "src/pkgs/universal-router/contracts/libraries/MaxInputAmount.sol",
+        "line": 16,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/pkgs/universal-router/contracts/modules/Payments.sol",
+        "line": 80,
+        "snippet": "WETH9.deposit{value: amount}();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/pkgs/universal-router/contracts/modules/Payments.sol",
+        "line": 96,
+        "snippet": "WETH9.withdraw(value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/pkgs/universal-router/contracts/modules/Permit2Payments.sol",
+        "line": 21,
+        "snippet": "PERMIT2.transferFrom(from, to, amount, token);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/pkgs/universal-router/contracts/modules/Permit2Payments.sol",
+        "line": 34,
+        "snippet": "PERMIT2.transferFrom(batchDetails);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/pkgs/universal-router/contracts/modules/uniswap/v2/V2SwapRouter.sol",
+        "line": 40,
+        "snippet": "IUniswapV2Pair(pair).swap(amount0Out, amount1Out, nextPair, new bytes(0));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/pkgs/universal-router/lib/v4-periphery/src/base/DeltaResolver.sol",
+        "line": 29,
+        "snippet": "poolManager.take(currency, recipient, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/pkgs/universal-router/lib/v4-periphery/src/base/DeltaResolver.sol",
+        "line": 41,
+        "snippet": "poolManager.sync(currency);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/pkgs/universal-router/contracts/UniversalRouter.sol",
+        "line": 25,
+        "snippet": "if (block.timestamp > deadline) revert TransactionDeadlinePassed();",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 109,
+        "snippet": "(success, output) = address(PERMIT2).call(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 195,
+        "snippet": "(success, output) = address(PERMIT2).call(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 239,
+        "snippet": "success = (ERC20(token).balanceOf(owner) >= minBalance);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 254,
+        "snippet": "(success, output) = address(V3_POSITION_MANAGER).call(inputs);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 257,
+        "snippet": "(success, output) = address(V3_POSITION_MANAGER).call(inputs);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 266,
+        "snippet": "address(poolManager).call(abi.encodeCall(IPoolManager.initialize, (poolKey, sqrtPriceX96)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 270,
+        "snippet": "(success, output) = address(V4_POSITION_MANAGER).call{value: address(this).balance}(inputs);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 280,
+        "snippet": "(success, output) = (address(this)).call(abi.encodeCall(Dispatcher.execute, (_commands, _inputs)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/modules/Payments.sol",
+        "line": 30,
+        "snippet": "value = ERC20(token).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/modules/Payments.sol",
+        "line": 47,
+        "snippet": "uint256 balance = ERC20(token).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/modules/Payments.sol",
+        "line": 64,
+        "snippet": "balance = ERC20(token).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/modules/Payments.sol",
+        "line": 80,
+        "snippet": "WETH9.deposit{value: amount}();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/modules/Payments.sol",
+        "line": 82,
+        "snippet": "WETH9.transfer(recipient, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/modules/Payments.sol",
+        "line": 91,
+        "snippet": "uint256 value = WETH9.balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/modules/Payments.sol",
+        "line": 96,
+        "snippet": "WETH9.withdraw(value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/modules/Permit2Payments.sol",
+        "line": 21,
+        "snippet": "PERMIT2.transferFrom(from, to, amount, token);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/modules/Permit2Payments.sol",
+        "line": 34,
+        "snippet": "PERMIT2.transferFrom(batchDetails);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/modules/V3ToV4Migrator.sol",
+        "line": 28,
+        "snippet": "address owner = V3_POSITION_MANAGER.ownerOf(tokenId);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/modules/V3ToV4Migrator.sol",
+        "line": 29,
+        "snippet": "return caller == owner || V3_POSITION_MANAGER.getApproved(tokenId) == caller",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/modules/V3ToV4Migrator.sol",
+        "line": 30,
+        "snippet": "|| V3_POSITION_MANAGER.isApprovedForAll(owner, caller);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/modules/uniswap/v2/UniswapV2Library.sol",
+        "line": 81,
+        "snippet": "(uint256 reserve0, uint256 reserve1,) = IUniswapV2Pair(pair).getReserves();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/modules/uniswap/v2/V2SwapRouter.sol",
+        "line": 27,
+        "snippet": "(uint256 reserve0, uint256 reserve1,) = IUniswapV2Pair(pair).getReserves();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/modules/uniswap/v2/V2SwapRouter.sol",
+        "line": 30,
+        "snippet": "uint256 amountInput = ERC20(input).balanceOf(pair) - reserveInput;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/modules/uniswap/v2/V2SwapRouter.sol",
+        "line": 40,
+        "snippet": "IUniswapV2Pair(pair).swap(amount0Out, amount1Out, nextPair, new bytes(0));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/modules/uniswap/v2/V2SwapRouter.sol",
+        "line": 68,
+        "snippet": "uint256 balanceBefore = tokenOut.balanceOf(recipient);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/modules/uniswap/v2/V2SwapRouter.sol",
+        "line": 72,
+        "snippet": "uint256 amountOut = tokenOut.balanceOf(recipient) - balanceBefore;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/modules/uniswap/v3/V3SwapRouter.sol",
+        "line": 81,
+        "snippet": "amountIn = ERC20(tokenIn).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/contracts/modules/uniswap/v3/V3SwapRouter.sol",
+        "line": 146,
+        "snippet": "(amount0Delta, amount1Delta) = IUniswapV3Pool(computePoolAddress(tokenIn, tokenOut, fee)).swap(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/lib/solmate/src/utils/SafeTransferLib.sol",
+        "line": 19,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/lib/solmate/src/utils/SafeTransferLib.sol",
+        "line": 73,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/lib/v4-periphery/src/V4Router.sol",
+        "line": 161,
+        "snippet": "BalanceDelta delta = poolManager.swap(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/lib/v4-periphery/src/base/BaseActionsRouter.sol",
+        "line": 25,
+        "snippet": "poolManager.unlock(unlockData);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/lib/v4-periphery/src/base/DeltaResolver.sol",
+        "line": 29,
+        "snippet": "poolManager.take(currency, recipient, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/lib/v4-periphery/src/base/DeltaResolver.sol",
+        "line": 41,
+        "snippet": "poolManager.sync(currency);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/lib/v4-periphery/src/base/DeltaResolver.sol",
+        "line": 43,
+        "snippet": "poolManager.settle{value: amount}();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/universal-router/lib/v4-periphery/src/base/DeltaResolver.sol",
+        "line": 46,
+        "snippet": "poolManager.settle();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/v4-core/src/libraries/TransientStateLibrary.sol",
+        "line": 42,
+        "snippet": "return int256(uint256(manager.exttload(key)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/pkgs/v4-core/src/types/Currency.sol",
+        "line": 94,
+        "snippet": "return IERC20Minimal(Currency.unwrap(currency)).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 109,
+        "snippet": "(success, output) = address(PERMIT2).call(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 195,
+        "snippet": "(success, output) = address(PERMIT2).call(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 254,
+        "snippet": "(success, output) = address(V3_POSITION_MANAGER).call(inputs);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 257,
+        "snippet": "(success, output) = address(V3_POSITION_MANAGER).call(inputs);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 266,
+        "snippet": "address(poolManager).call(abi.encodeCall(IPoolManager.initialize, (poolKey, sqrtPriceX96)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 270,
+        "snippet": "(success, output) = address(V4_POSITION_MANAGER).call{value: address(this).balance}(inputs);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 280,
+        "snippet": "(success, output) = (address(this)).call(abi.encodeCall(Dispatcher.execute, (_commands, _inputs)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "src/pkgs/universal-router/lib/solmate/src/utils/SafeTransferLib.sol",
+        "line": 73,
+        "snippet": "assembly {",
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [],
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0x66a9893cc07d91d95644aedd05d03f95e1dba8af",
+  "attestations": []
+}

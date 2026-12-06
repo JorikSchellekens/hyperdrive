@@ -1,0 +1,682 @@
+{
+  "slug": "sky-susds",
+  "name": "SUsds",
+  "protocol": "Sky",
+  "kind": "stablecoin",
+  "description": "Sky savings USDS (ERC4626) implementation.",
+  "status": "builds",
+  "failure": null,
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0x4e7991e5C547ce825BdEb665EE14a3274f9F61e0",
+    "proxy": "0xa3931d71877C0E7a3148CB7Eb4463524FEc27fbD",
+    "sourcify": "partial",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0x4e7991e5C547ce825BdEb665EE14a3274f9F61e0",
+    "solc": "0.8.21",
+    "optimizer_runs": 200,
+    "via_ir": false,
+    "compilation_target": "src/SUsds.sol:SUsds"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [
+      {
+        "name": "SUsds",
+        "class_hash": null,
+        "casm_felts": 73566
+      },
+      {
+        "name": "SUsds_Ctor",
+        "class_hash": null,
+        "casm_felts": 15775
+      },
+      {
+        "name": "SUsds_P1",
+        "class_hash": null,
+        "casm_felts": 62890
+      }
+    ],
+    "build_seconds": 2.4
+  },
+  "check": {
+    "tiers": {
+      "exact": 1655,
+      "mapped": 59,
+      "divergent": 8,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/SUsds.sol",
+        "line": 104,
+        "snippet": "require(wards[msg.sender] == 1, \"SUsds/not-authorized\");",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/SUsds.sol",
+        "line": 128,
+        "snippet": "wards[msg.sender] = 1;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/SUsds.sol",
+        "line": 235,
+        "snippet": "uint256 balance = balanceOf[msg.sender];",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/SUsds.sol",
+        "line": 253,
+        "snippet": "if (from != msg.sender) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/SUsds.sol",
+        "line": 275,
+        "snippet": "allowance[msg.sender][spender] = value;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/SUsds.sol",
+        "line": 287,
+        "snippet": "usds.transferFrom(msg.sender, address(this), assets);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/SUsds.sol",
+        "line": 302,
+        "snippet": "if (owner != msg.sender) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/Initializable.sol",
+        "line": 118,
+        "snippet": "bool construction = initialized == 1 && address(this).code.length == 0;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/UUPSUpgradeable.sol",
+        "line": 22,
+        "snippet": "address private immutable __self = address(this);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/UUPSUpgradeable.sol",
+        "line": 104,
+        "snippet": "address(this) == __self || // Must be called through delegatecall",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/UUPSUpgradeable.sol",
+        "line": 116,
+        "snippet": "if (address(this) != __self) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/SUsds.sol",
+        "line": 149,
+        "snippet": "address(this)",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/SUsds.sol",
+        "line": 221,
+        "snippet": "vat.suck(address(vow), address(this), diff * RAY);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/SUsds.sol",
+        "line": 234,
+        "snippet": "require(to != address(0) && to != address(this), \"SUsds/invalid-address\");",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/SUsds.sol",
+        "line": 249,
+        "snippet": "require(to != address(0) && to != address(this), \"SUsds/invalid-address\");",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/SUsds.sol",
+        "line": 285,
+        "snippet": "require(receiver != address(0) && receiver != address(this), \"SUsds/invalid-address\");",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/SUsds.sol",
+        "line": 287,
+        "snippet": "usds.transferFrom(msg.sender, address(this), assets);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/proxy/ERC1967/ERC1967Utils.sol",
+        "line": 189,
+        "snippet": "if (msg.value > 0) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/Initializable.sol",
+        "line": 130,
+        "snippet": "emit Initialized(1);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/Initializable.sol",
+        "line": 201,
+        "snippet": "emit Initialized(type(uint64).max);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/proxy/ERC1967/ERC1967Utils.sol",
+        "line": 85,
+        "snippet": "emit Upgraded(newImplementation);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/SUsds.sol",
+        "line": 129,
+        "snippet": "emit Rely(msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/SUsds.sol",
+        "line": 195,
+        "snippet": "emit Rely(usr);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/SUsds.sol",
+        "line": 200,
+        "snippet": "emit Deny(usr);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/SUsds.sol",
+        "line": 209,
+        "snippet": "emit File(what, data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/SUsds.sol",
+        "line": 228,
+        "snippet": "emit Drip(nChi, diff);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/SUsds.sol",
+        "line": 243,
+        "snippet": "emit Transfer(msg.sender, to, value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/SUsds.sol",
+        "line": 269,
+        "snippet": "emit Transfer(from, to, value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/SUsds.sol",
+        "line": 277,
+        "snippet": "emit Approval(msg.sender, spender, value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/SUsds.sol",
+        "line": 294,
+        "snippet": "emit Deposit(msg.sender, receiver, assets, shares);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/SUsds.sol",
+        "line": 295,
+        "snippet": "emit Transfer(address(0), receiver, shares);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/SUsds.sol",
+        "line": 320,
+        "snippet": "emit Transfer(owner, address(0), shares);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/SUsds.sol",
+        "line": 321,
+        "snippet": "emit Withdraw(msg.sender, receiver, owner, assets, shares);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/SUsds.sol",
+        "line": 359,
+        "snippet": "emit Referral(referral, receiver, assets, shares);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/SUsds.sol",
+        "line": 378,
+        "snippet": "emit Referral(referral, receiver, assets, shares);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/SUsds.sol",
+        "line": 469,
+        "snippet": "emit Approval(owner, spender, value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/Initializable.sol",
+        "line": 118,
+        "snippet": "bool construction = initialized == 1 && address(this).code.length == 0;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/proxy/ERC1967/ERC1967Utils.sol",
+        "line": 70,
+        "snippet": "if (newImplementation.code.length == 0) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/utils/Address.sol",
+        "line": 124,
+        "snippet": "if (returndata.length == 0 && target.code.length == 0) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/SUsds.sol",
+        "line": 127,
+        "snippet": "vat.hope(address(usdsJoin));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/SUsds.sol",
+        "line": 221,
+        "snippet": "vat.suck(address(vow), address(this), diff * RAY);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/SUsds.sol",
+        "line": 222,
+        "snippet": "usdsJoin.exit(address(this), diff);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/SUsds.sol",
+        "line": 287,
+        "snippet": "usds.transferFrom(msg.sender, address(this), assets);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/SUsds.sol",
+        "line": 318,
+        "snippet": "usds.transfer(receiver, assets);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/SUsds.sol",
+        "line": 429,
+        "snippet": "if (signer.code.length > 0) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/SUsds.sol",
+        "line": 125,
+        "snippet": "rho = uint64(block.timestamp);",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/SUsds.sol",
+        "line": 206,
+        "snippet": "require(rho == block.timestamp, \"SUsds/chi-not-up-to-date\");",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/SUsds.sol",
+        "line": 217,
+        "snippet": "if (block.timestamp > rho_) {",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/SUsds.sol",
+        "line": 335,
+        "snippet": "uint256 chi_ = (block.timestamp > rho) ? _rpow(ssr, block.timestamp - rho) * chi / RAY : chi;",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/SUsds.sol",
+        "line": 340,
+        "snippet": "uint256 chi_ = (block.timestamp > rho) ? _rpow(ssr, block.timestamp - rho) * chi / RAY : chi;",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/SUsds.sol",
+        "line": 367,
+        "snippet": "uint256 chi_ = (block.timestamp > rho) ? _rpow(ssr, block.timestamp - rho) * chi / RAY : chi;",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/SUsds.sol",
+        "line": 386,
+        "snippet": "uint256 chi_ = (block.timestamp > rho) ? _rpow(ssr, block.timestamp - rho) * chi / RAY : chi;",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/SUsds.sol",
+        "line": 446,
+        "snippet": "require(block.timestamp <= deadline, \"SUsds/permit-expired\");",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "src/SUsds.sol",
+        "line": 155,
+        "snippet": "return _calculateDomainSeparator(block.chainid);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "src/SUsds.sol",
+        "line": 455,
+        "snippet": "_calculateDomainSeparator(block.chainid),",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/UUPSUpgradeable.sol",
+        "line": 143,
+        "snippet": "try IERC1822Proxiable(newImplementation).proxiableUUID() returns (bytes32 slot) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/SUsds.sol",
+        "line": 114,
+        "snippet": "vat = VatLike(UsdsJoinLike(usdsJoin_).vat());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/SUsds.sol",
+        "line": 115,
+        "snippet": "usds = UsdsLike(UsdsJoinLike(usdsJoin_).usds());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/SUsds.sol",
+        "line": 127,
+        "snippet": "vat.hope(address(usdsJoin));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/SUsds.sol",
+        "line": 221,
+        "snippet": "vat.suck(address(vow), address(this), diff * RAY);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/SUsds.sol",
+        "line": 222,
+        "snippet": "usdsJoin.exit(address(this), diff);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/SUsds.sol",
+        "line": 287,
+        "snippet": "usds.transferFrom(msg.sender, address(this), assets);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/SUsds.sol",
+        "line": 318,
+        "snippet": "usds.transfer(receiver, assets);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/SUsds.sol",
+        "line": 430,
+        "snippet": "(bool success, bytes memory result) = signer.staticcall(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/UUPSUpgradeable.sol",
+        "line": 143,
+        "snippet": "try IERC1822Proxiable(newImplementation).proxiableUUID() returns (bytes32 slot) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "src/SUsds.sol",
+        "line": 430,
+        "snippet": "(bool success, bytes memory result) = signer.staticcall(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0162",
+        "tier": "mapped",
+        "title": "delegatecall runs the target's class on this contract's storage (library call)",
+        "file": "lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/utils/Address.sol",
+        "line": 105,
+        "snippet": "(bool success, bytes memory returndata) = target.delegatecall(data);",
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "A-SPLIT",
+      "text": "the contract is split into several classes (split.json). A library call runs the part class with this contract's storage, caller and address, and its revert data reaches the caller unchanged; the part classes declared on the network are the ones whose class hashes are embedded here."
+    }
+  ],
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0x4e7991e5C547ce825BdEb665EE14a3274f9F61e0",
+  "attestations": []
+}

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+<defs>
+<radialGradient id="page" cx="0.42" cy="0.45" r="0.85"><stop offset="0" stop-color="#2E2A9E"/><stop offset="0.55" stop-color="#16136A"/><stop offset="1" stop-color="#090838"/></radialGradient>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#25228C"/><stop offset="0.55" stop-color="#12105E"/><stop offset="1" stop-color="#08083A"/></linearGradient>
+<radialGradient id="glow" cx="0.5703125" cy="0.5" r="0.42"><stop offset="0" stop-color="#FF8A6B" stop-opacity="0.55"/><stop offset="0.45" stop-color="#EC796B" stop-opacity="0.18"/><stop offset="1" stop-color="#EC796B" stop-opacity="0"/></radialGradient>
+<linearGradient id="st" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.6" stop-color="#FFE6DC"/><stop offset="1" stop-color="#FFB49A"/></linearGradient>
+<linearGradient id="bar" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#EC796B" stop-opacity="0"/><stop offset="0.55" stop-color="#F59A82" stop-opacity="0.85"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/><stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="1200" height="630" fill="url(#page)"/>
+<g transform="translate(88 92) scale(0.5)">
+<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#bg)"/>
+<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#glow)"/>
+<rect x="8.75" y="8.75" width="238.5" height="238.5" rx="57.3" fill="none" stroke="url(#rim)" stroke-width="1.5"/>
+<rect x="59.0" y="94.5" width="54" height="7" rx="3.5" fill="url(#bar)"/>
+<rect x="42.0" y="124.0" width="92" height="8" rx="4.0" fill="url(#bar)"/>
+<rect x="59.0" y="154.5" width="54" height="7" rx="3.5" fill="url(#bar)"/>
+<path d="M146,68 C152.72,108.8 165.2,121.28 206,128 C165.2,134.72 152.72,147.2 146,188 C139.28,147.2 126.8,134.72 86,128 C126.8,121.28 139.28,108.8 146,68 Z" fill="url(#st)"/>
+</g>
+<text x="232" y="170" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="44" font-weight="700" fill="#FFFFFF" letter-spacing="-1">hyperdrive <tspan fill="#B9B6F2" font-weight="400">registry</tspan></text>
+<text x="96" y="352" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="66" font-weight="700" fill="#FFFFFF" letter-spacing="-2">Ethereum's contracts on Starknet.</text>
+<text x="96" y="432" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="66" font-weight="700" fill="#FFB49A" letter-spacing="-2">The same code.</text>
+<text x="96" y="530" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="28" fill="#C9C7F5">Every difference listed. Checked against the EVM. Proved in Lean.</text>
+</svg>

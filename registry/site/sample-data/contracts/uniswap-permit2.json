@@ -1,0 +1,317 @@
+{
+  "slug": "uniswap-permit2",
+  "name": "Permit2",
+  "protocol": "Uniswap",
+  "kind": "dex",
+  "description": "signature-based approvals shared by Uniswap, 1inch, CoW and many wallets.",
+  "status": "failing",
+  "failure": "Permit2 is 83880 CASM felts, over the 81920 limit, and has no selector dispatcher to split by.",
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+    "proxy": null,
+    "sourcify": "partial",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0x000000000022D473030F116dDEE9F6B43aC78BA3",
+    "solc": "0.8.17",
+    "optimizer_runs": 1000000,
+    "via_ir": true,
+    "compilation_target": "src/Permit2.sol:Permit2"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [
+      {
+        "name": "Permit2",
+        "class_hash": null,
+        "casm_felts": 83880
+      }
+    ],
+    "build_seconds": 5.1
+  },
+  "check": {
+    "tiers": {
+      "exact": 1483,
+      "mapped": 21,
+      "divergent": 7,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/AllowanceTransfer.sol",
+        "line": 27,
+        "snippet": "PackedAllowance storage allowed = allowance[msg.sender][token][spender];",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/AllowanceTransfer.sol",
+        "line": 77,
+        "snippet": "PackedAllowance storage allowed = allowance[from][token][msg.sender];",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/AllowanceTransfer.sol",
+        "line": 98,
+        "snippet": "address owner = msg.sender;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/AllowanceTransfer.sol",
+        "line": 114,
+        "snippet": "uint48 oldNonce = allowance[msg.sender][token][spender].nonce;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/SignatureTransfer.sol",
+        "line": 131,
+        "snippet": "nonceBitmap[msg.sender][wordPos] |= mask;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/libraries/PermitHash.sol",
+        "line": 62,
+        "snippet": "abi.encode(_PERMIT_TRANSFER_FROM_TYPEHASH, tokenPermissionsHash, msg.sender, permit.nonce, permit.deadline)",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/libraries/PermitHash.sol",
+        "line": 78,
+        "snippet": "msg.sender,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/libraries/PermitHash.sol",
+        "line": 93,
+        "snippet": "return keccak256(abi.encode(typeHash, tokenPermissionsHash, msg.sender, permit.nonce, permit.deadline, witness));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/libraries/PermitHash.sol",
+        "line": 115,
+        "snippet": "msg.sender,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/EIP712.sol",
+        "line": 34,
+        "snippet": "return keccak256(abi.encode(typeHash, nameHash, block.chainid, address(this)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/AllowanceTransfer.sol",
+        "line": 29,
+        "snippet": "emit Approval(msg.sender, token, spender, amount, expiration);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/AllowanceTransfer.sol",
+        "line": 107,
+        "snippet": "emit Lockdown(owner, token, spender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/AllowanceTransfer.sol",
+        "line": 125,
+        "snippet": "emit NonceInvalidation(msg.sender, token, spender, newNonce, oldNonce);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/AllowanceTransfer.sol",
+        "line": 141,
+        "snippet": "emit Permit(owner, token, spender, amount, expiration, nonce);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/SignatureTransfer.sol",
+        "line": 133,
+        "snippet": "emit UnorderedNonceInvalidation(msg.sender, wordPos, mask);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/libraries/SignatureVerification.sol",
+        "line": 26,
+        "snippet": "if (claimedSigner.code.length == 0) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/AllowanceTransfer.sol",
+        "line": 34,
+        "snippet": "if (block.timestamp > permitSingle.sigDeadline) revert SignatureExpired(permitSingle.sigDeadline);",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/AllowanceTransfer.sol",
+        "line": 44,
+        "snippet": "if (block.timestamp > permitBatch.sigDeadline) revert SignatureExpired(permitBatch.sigDeadline);",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/AllowanceTransfer.sol",
+        "line": 79,
+        "snippet": "if (block.timestamp > allowed.expiration) revert AllowanceExpired(allowed.expiration);",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/SignatureTransfer.sol",
+        "line": 60,
+        "snippet": "if (block.timestamp > permit.deadline) revert SignatureExpired(permit.deadline);",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/SignatureTransfer.sol",
+        "line": 108,
+        "snippet": "if (block.timestamp > permit.deadline) revert SignatureExpired(permit.deadline);",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/libraries/Allowance.sol",
+        "line": 24,
+        "snippet": "uint48 storedExpiration = expiration == BLOCK_TIMESTAMP_EXPIRATION ? uint48(block.timestamp) : expiration;",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/libraries/Allowance.sol",
+        "line": 40,
+        "snippet": "allowed.expiration = expiration == 0 ? uint48(block.timestamp) : expiration;",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "src/EIP712.sol",
+        "line": 20,
+        "snippet": "_CACHED_CHAIN_ID = block.chainid;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "src/EIP712.sol",
+        "line": 27,
+        "snippet": "return block.chainid == _CACHED_CHAIN_ID",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/solmate/src/utils/SafeTransferLib.sol",
+        "line": 40,
+        "snippet": "assembly {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/libraries/SignatureVerification.sol",
+        "line": 43,
+        "snippet": "bytes4 magicValue = IERC1271(claimedSigner).isValidSignature(hash, signature);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "lib/solmate/src/utils/SafeTransferLib.sol",
+        "line": 40,
+        "snippet": "assembly {",
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    }
+  ],
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0x000000000022D473030F116dDEE9F6B43aC78BA3",
+  "attestations": []
+}

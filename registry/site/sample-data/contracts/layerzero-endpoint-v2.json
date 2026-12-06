@@ -1,0 +1,641 @@
+{
+  "slug": "layerzero-endpoint-v2",
+  "name": "EndpointV2",
+  "protocol": "LayerZero",
+  "kind": "infra",
+  "description": "LayerZero v2 messaging endpoint (OFT tokens bridge through it).",
+  "status": "failing",
+  "failure": "EndpointV2 is 160492 CASM felts, over the 81920 limit, and has no selector dispatcher to split by.",
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0x1a44076050125825900e736c501f859c50fE728c",
+    "proxy": null,
+    "sourcify": "partial",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0x1a44076050125825900e736c501f859c50fE728c",
+    "solc": "0.8.22",
+    "optimizer_runs": 20000,
+    "via_ir": false,
+    "compilation_target": "contracts/EndpointV2.sol:EndpointV2"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [
+      {
+        "name": "EndpointV2",
+        "class_hash": null,
+        "casm_felts": 160492
+      }
+    ],
+    "build_seconds": 11.4
+  },
+  "check": {
+    "tiers": {
+      "exact": 3561,
+      "mapped": 59,
+      "divergent": 5,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "@openzeppelin/contracts/utils/Context.sol",
+        "line": 18,
+        "snippet": "return msg.sender;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/EndpointV2.sol",
+        "line": 86,
+        "snippet": ") external payable sendContext(_params.dstEid, msg.sender) returns (MessagingReceipt memory) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/EndpointV2.sol",
+        "line": 152,
+        "snippet": "if (!isValidReceiveLibrary(_receiver, _origin.srcEid, msg.sender)) revert Errors.LZ_InvalidReceiveLibrary();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/EndpointV2.sol",
+        "line": 181,
+        "snippet": "ILayerZeroReceiver(_receiver).lzReceive{ value: msg.value }(_origin, _guid, _message, msg.sender, _extraData);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/EndpointV2.sol",
+        "line": 201,
+        "snippet": "emit LzReceiveAlert(_receiver, msg.sender, _origin, _guid, _gas, _value, _message, _extraData, _reason);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/EndpointV2.sol",
+        "line": 328,
+        "snippet": "delegates[msg.sender] = _delegate;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/EndpointV2.sol",
+        "line": 356,
+        "snippet": "if (msg.sender != _oapp && msg.sender != delegates[_oapp]) revert Errors.LZ_Unauthorized();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/MessagingComposer.sol",
+        "line": 25,
+        "snippet": "if (composeQueue[msg.sender][_to][_guid][_index] != NO_MESSAGE_HASH) revert Errors.LZ_ComposeExists();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/MessagingComposer.sol",
+        "line": 57,
+        "snippet": "ILayerZeroComposer(_to).lzCompose{ value: msg.value }(_from, _guid, _message, msg.sender, _extraData);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/MessagingComposer.sol",
+        "line": 78,
+        "snippet": "emit LzComposeAlert(_from, _to, msg.sender, _guid, _index, _gas, _value, _message, _extraData, _reason);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/EndpointV2.sol",
+        "line": 289,
+        "snippet": "supplied = IERC20(lzToken).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/EndpointV2.sol",
+        "line": 181,
+        "snippet": "ILayerZeroReceiver(_receiver).lzReceive{ value: msg.value }(_origin, _guid, _message, msg.sender, _extraData);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/EndpointV2.sol",
+        "line": 301,
+        "snippet": "return msg.value;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/MessagingComposer.sol",
+        "line": 57,
+        "snippet": "ILayerZeroComposer(_to).lzCompose{ value: msg.value }(_from, _guid, _message, msg.sender, _extraData);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "@openzeppelin/contracts/access/Ownable.sol",
+        "line": 81,
+        "snippet": "emit OwnershipTransferred(oldOwner, newOwner);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/EndpointV2.sol",
+        "line": 141,
+        "snippet": "emit PacketSent(encodedPacket, _params.options, _sendLibrary);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/EndpointV2.sol",
+        "line": 160,
+        "snippet": "emit PacketVerified(_origin, _receiver, _payloadHash);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/EndpointV2.sol",
+        "line": 182,
+        "snippet": "emit PacketDelivered(_origin, _receiver);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/EndpointV2.sol",
+        "line": 201,
+        "snippet": "emit LzReceiveAlert(_receiver, msg.sender, _origin, _guid, _gas, _value, _message, _extraData, _reason);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/EndpointV2.sol",
+        "line": 216,
+        "snippet": "emit PacketDelivered(_origin, _oapp);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/EndpointV2.sol",
+        "line": 226,
+        "snippet": "emit LzTokenSet(_lzToken);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/EndpointV2.sol",
+        "line": 329,
+        "snippet": "emit DelegateSet(msg.sender, _delegate);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/MessageLibManager.sol",
+        "line": 150,
+        "snippet": "emit LibraryRegistered(_lib);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/MessageLibManager.sol",
+        "line": 164,
+        "snippet": "emit DefaultSendLibrarySet(_eid, _newLib);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/MessageLibManager.sol",
+        "line": 181,
+        "snippet": "emit DefaultReceiveLibrarySet(_eid, _newLib);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/MessageLibManager.sol",
+        "line": 188,
+        "snippet": "emit DefaultReceiveLibraryTimeoutSet(_eid, oldLib, timeout.expiry);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/MessageLibManager.sol",
+        "line": 192,
+        "snippet": "emit DefaultReceiveLibraryTimeoutSet(_eid, oldLib, 0);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/MessageLibManager.sol",
+        "line": 215,
+        "snippet": "emit DefaultReceiveLibraryTimeoutSet(_eid, _lib, _expiry);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/MessageLibManager.sol",
+        "line": 237,
+        "snippet": "emit SendLibrarySet(_oapp, _eid, _newLib);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/MessageLibManager.sol",
+        "line": 257,
+        "snippet": "emit ReceiveLibrarySet(_oapp, _eid, _newLib);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/MessageLibManager.sol",
+        "line": 268,
+        "snippet": "emit ReceiveLibraryTimeoutSet(_oapp, _eid, oldLib, timeout.expiry);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/MessageLibManager.sol",
+        "line": 271,
+        "snippet": "emit ReceiveLibraryTimeoutSet(_oapp, _eid, oldLib, 0);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/MessageLibManager.sol",
+        "line": 301,
+        "snippet": "emit ReceiveLibraryTimeoutSet(_oapp, _eid, _lib, _expiry);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/MessagingChannel.sol",
+        "line": 87,
+        "snippet": "emit InboundNonceSkipped(_srcEid, _sender, _oapp, _nonce);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/MessagingChannel.sol",
+        "line": 104,
+        "snippet": "emit PacketNilified(_srcEid, _sender, _oapp, _nonce, _payloadHash);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/MessagingChannel.sol",
+        "line": 120,
+        "snippet": "emit PacketBurnt(_srcEid, _sender, _oapp, _nonce, _payloadHash);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/MessagingComposer.sol",
+        "line": 27,
+        "snippet": "emit ComposeSent(msg.sender, _to, _guid, _index, _message);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/MessagingComposer.sol",
+        "line": 58,
+        "snippet": "emit ComposeDelivered(_from, _to, _guid, _index);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/MessagingComposer.sol",
+        "line": 78,
+        "snippet": "emit LzComposeAlert(_from, _to, msg.sender, _guid, _index, _gas, _value, _message, _extraData, _reason);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "@openzeppelin/contracts/utils/Address.sol",
+        "line": 45,
+        "snippet": "return account.code.length > 0;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/EndpointV2.sol",
+        "line": 181,
+        "snippet": "ILayerZeroReceiver(_receiver).lzReceive{ value: msg.value }(_origin, _guid, _message, msg.sender, _extraData);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/MessageLibManager.sol",
+        "line": 310,
+        "snippet": "IMessageLib(_lib).setConfig(_oapp, _params);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/MessagingComposer.sol",
+        "line": 57,
+        "snippet": "ILayerZeroComposer(_to).lzCompose{ value: msg.value }(_from, _guid, _message, msg.sender, _extraData);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "contracts/MessageLibManager.sol",
+        "line": 128,
+        "snippet": "if (timeout.lib == _actualReceiveLib && timeout.expiry > block.number) {",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "contracts/MessageLibManager.sol",
+        "line": 187,
+        "snippet": "timeout.expiry = block.number + _gracePeriod;",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "contracts/MessageLibManager.sol",
+        "line": 210,
+        "snippet": "if (_expiry <= block.number) revert Errors.LZ_InvalidExpiry();",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "contracts/MessageLibManager.sol",
+        "line": 266,
+        "snippet": "Timeout memory timeout = Timeout({ lib: oldLib, expiry: block.number + _gracePeriod });",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "contracts/MessageLibManager.sol",
+        "line": 296,
+        "snippet": "if (_expiry <= block.number) revert Errors.LZ_InvalidExpiry();",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "@openzeppelin/contracts/utils/Address.sol",
+        "line": 135,
+        "snippet": "(bool success, bytes memory returndata) = target.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/EndpointV2.sol",
+        "line": 77,
+        "snippet": "return ISendLib(_sendLibrary).quote(packet, _params.options, _params.payInLzToken);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/EndpointV2.sol",
+        "line": 133,
+        "snippet": "(MessagingFee memory fee, bytes memory encodedPacket) = ISendLib(_sendLibrary).send(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/EndpointV2.sol",
+        "line": 181,
+        "snippet": "ILayerZeroReceiver(_receiver).lzReceive{ value: msg.value }(_origin, _guid, _message, msg.sender, _extraData);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/EndpointV2.sol",
+        "line": 289,
+        "snippet": "supplied = IERC20(lzToken).balanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/EndpointV2.sol",
+        "line": 340,
+        "snippet": "ILayerZeroReceiver(_receiver).allowInitializePath(_origin);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/MessageLibManager.sol",
+        "line": 46,
+        "snippet": "if (IMessageLib(_lib).messageLibType() == MessageLibType.Receive) revert Errors.LZ_OnlySendLib();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/MessageLibManager.sol",
+        "line": 53,
+        "snippet": "if (IMessageLib(_lib).messageLibType() == MessageLibType.Send) revert Errors.LZ_OnlyReceiveLib();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/MessageLibManager.sol",
+        "line": 67,
+        "snippet": "if (!IMessageLib(_lib).isSupportedEid(_eid)) revert Errors.LZ_UnsupportedEid();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/MessageLibManager.sol",
+        "line": 142,
+        "snippet": "if (!IERC165(_lib).supportsInterface(type(IMessageLib).interfaceId)) revert Errors.LZ_UnsupportedInterface();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/MessageLibManager.sol",
+        "line": 310,
+        "snippet": "IMessageLib(_lib).setConfig(_oapp, _params);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/MessageLibManager.sol",
+        "line": 320,
+        "snippet": "return IMessageLib(_lib).getConfig(_eid, _oapp, _configType);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/MessagingComposer.sol",
+        "line": 57,
+        "snippet": "ILayerZeroComposer(_to).lzCompose{ value: msg.value }(_from, _guid, _message, msg.sender, _extraData);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/libs/Transfer.sol",
+        "line": 18,
+        "snippet": "(bool success, ) = _to.call{ value: _value }(\"\");",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "@openzeppelin/contracts/utils/Address.sol",
+        "line": 135,
+        "snippet": "(bool success, bytes memory returndata) = target.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0163",
+        "tier": "mapped",
+        "title": "`new Contract` deploys the child's class declared in the alias registry",
+        "file": "contracts/MessageLibManager.sol",
+        "line": 35,
+        "snippet": "blockedLibrary = address(new BlockedMessageLib());",
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    }
+  ],
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0x1a44076050125825900e736c501f859c50fE728c",
+  "attestations": []
+}

@@ -1,0 +1,642 @@
+{
+  "slug": "paypal-pyusd",
+  "name": "PYUSD",
+  "protocol": "PayPal USD",
+  "kind": "stablecoin",
+  "description": "PayPal USD implementation (the proxy itself is solc 0.4.24).",
+  "status": "builds",
+  "failure": null,
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0x8C35CaA5FD5bDC64b6B11344aD57594A3676256a",
+    "proxy": "0x6c3ea9036406852006290770BEdFcAbA0e23A0e8",
+    "sourcify": "full",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0x8C35CaA5FD5bDC64b6B11344aD57594A3676256a",
+    "solc": "0.8.28",
+    "optimizer_runs": 200,
+    "via_ir": false,
+    "compilation_target": "contracts/stablecoins/PYUSD.sol:PYUSD"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [
+      {
+        "name": "PYUSD",
+        "class_hash": null,
+        "casm_felts": 77986
+      },
+      {
+        "name": "PYUSD_Ctor",
+        "class_hash": null,
+        "casm_felts": 9185
+      },
+      {
+        "name": "PYUSD_P1",
+        "class_hash": null,
+        "casm_felts": 50059
+      },
+      {
+        "name": "PYUSD_P2",
+        "class_hash": null,
+        "casm_felts": 76053
+      }
+    ],
+    "build_seconds": 27.9
+  },
+  "check": {
+    "tiers": {
+      "exact": 3338,
+      "mapped": 57,
+      "divergent": 5,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "@openzeppelin/contracts-upgradeable/utils/ContextUpgradeable.sol",
+        "line": 24,
+        "snippet": "return msg.sender;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 140,
+        "snippet": "_transfer(msg.sender, to, value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 161,
+        "snippet": "if (_isAddrFrozen(msg.sender)) revert AddressFrozen();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 180,
+        "snippet": "if (_isAddrFrozen(msg.sender)) revert AddressFrozen();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 199,
+        "snippet": "if (_isAddrFrozen(spender) || _isAddrFrozen(msg.sender)) revert AddressFrozen();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 200,
+        "snippet": "_approve(msg.sender, spender, value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 214,
+        "snippet": "if (_isAddrFrozen(spender) || _isAddrFrozen(msg.sender)) revert AddressFrozen();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 216,
+        "snippet": "allowed[msg.sender][spender] += addedValue;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 231,
+        "snippet": "if (_isAddrFrozen(spender) || _isAddrFrozen(msg.sender)) revert AddressFrozen();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 233,
+        "snippet": "if (subtractedValue > allowed[msg.sender][spender]) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 339,
+        "snippet": "supplyControl.canMintToAddress(mintToAddress, value, msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 354,
+        "snippet": "return increaseSupplyToAddress(value, msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 375,
+        "snippet": "supplyControl.canBurnFromAddress(burnFromAddress, msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 391,
+        "snippet": "return decreaseSupplyFromAddress(value, msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 428,
+        "snippet": "if (value > allowed[from][msg.sender]) revert InsufficientAllowance();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/lib/EIP2612.sol",
+        "line": 117,
+        "snippet": "_nonces[msg.sender] += count;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/lib/EIP3009.sol",
+        "line": 229,
+        "snippet": "if (to != msg.sender) revert CallerMustBePayee();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/lib/EIP3009.sol",
+        "line": 266,
+        "snippet": "if (to != msg.sender) revert CallerMustBePayee();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 78,
+        "snippet": "uint256 _balance = balances[address(this)];",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/lib/EIP712.sol",
+        "line": 27,
+        "snippet": "address(this)",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "@openzeppelin/contracts-upgradeable/access/AccessControlDefaultAdminRulesUpgradeable.sol",
+        "line": 220,
+        "snippet": "emit DefaultAdminTransferScheduled(newAdmin, newSchedule);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "@openzeppelin/contracts-upgradeable/access/AccessControlDefaultAdminRulesUpgradeable.sol",
+        "line": 281,
+        "snippet": "emit DefaultAdminDelayChangeScheduled(newDelay, newSchedule);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "@openzeppelin/contracts-upgradeable/access/AccessControlDefaultAdminRulesUpgradeable.sol",
+        "line": 345,
+        "snippet": "emit DefaultAdminTransferCanceled();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "@openzeppelin/contracts-upgradeable/access/AccessControlDefaultAdminRulesUpgradeable.sol",
+        "line": 363,
+        "snippet": "emit DefaultAdminDelayChangeCanceled();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "@openzeppelin/contracts-upgradeable/access/AccessControlUpgradeable.sol",
+        "line": 237,
+        "snippet": "emit RoleGranted(role, account, _msgSender());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "@openzeppelin/contracts-upgradeable/access/AccessControlUpgradeable.sol",
+        "line": 251,
+        "snippet": "emit RoleRevoked(role, account, _msgSender());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol",
+        "line": 125,
+        "snippet": "emit Initialized(version);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol",
+        "line": 149,
+        "snippet": "emit Initialized(type(uint8).max);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 82,
+        "snippet": "emit Transfer(address(this), owner, _balance);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 93,
+        "snippet": "emit SupplyControlSet(supplyControlAddress);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 217,
+        "snippet": "emit Approval(msg.sender, spender, allowed[msg.sender][spender]);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 238,
+        "snippet": "emit Approval(msg.sender, spender, allowed[msg.sender][spender]);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 259,
+        "snippet": "emit Pause();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 269,
+        "snippet": "emit Unpause();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 283,
+        "snippet": "emit FrozenAddressWiped(addr);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 284,
+        "snippet": "emit SupplyDecreased(addr, balance);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 285,
+        "snippet": "emit Transfer(addr, address(0), balance);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 343,
+        "snippet": "emit SupplyIncreased(mintToAddress, value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 344,
+        "snippet": "emit Transfer(address(0), mintToAddress, value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 380,
+        "snippet": "emit SupplyDecreased(burnFromAddress, value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 381,
+        "snippet": "emit Transfer(burnFromAddress, address(0), value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 438,
+        "snippet": "emit Approval(owner, spender, value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 450,
+        "snippet": "emit Transfer(from, to, value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 515,
+        "snippet": "emit FreezeAddress(addr);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 524,
+        "snippet": "emit UnfreezeAddress(addr);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/lib/EIP2612.sol",
+        "line": 118,
+        "snippet": "emit PermitInvalidated(msg.sender, _nonces[msg.sender]);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/lib/EIP3009.sol",
+        "line": 326,
+        "snippet": "emit AuthorizationAlreadyUsed(authorizer, nonce);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/lib/EIP3009.sol",
+        "line": 339,
+        "snippet": "emit AuthorizationCanceled(authorizer, nonce);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/lib/EIP3009.sol",
+        "line": 368,
+        "snippet": "emit AuthorizationAlreadyUsed(from, nonce);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/lib/EIP3009.sol",
+        "line": 381,
+        "snippet": "emit AuthorizationUsed(from, nonce);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 339,
+        "snippet": "supplyControl.canMintToAddress(mintToAddress, value, msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 375,
+        "snippet": "supplyControl.canBurnFromAddress(burnFromAddress, msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "@openzeppelin/contracts-upgradeable/access/AccessControlDefaultAdminRulesUpgradeable.sol",
+        "line": 218,
+        "snippet": "uint48 newSchedule = SafeCastUpgradeable.toUint48(block.timestamp) + defaultAdminDelay();",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "@openzeppelin/contracts-upgradeable/access/AccessControlDefaultAdminRulesUpgradeable.sol",
+        "line": 279,
+        "snippet": "uint48 newSchedule = SafeCastUpgradeable.toUint48(block.timestamp) + _delayChangeWait(newDelay);",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "@openzeppelin/contracts-upgradeable/access/AccessControlDefaultAdminRulesUpgradeable.sol",
+        "line": 386,
+        "snippet": "return schedule < block.timestamp;",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "contracts/lib/EIP2612.sol",
+        "line": 84,
+        "snippet": "if (deadline < block.timestamp) revert PermitExpired();",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "contracts/lib/EIP3009.sol",
+        "line": 364,
+        "snippet": "if (block.timestamp <= validAfter) revert AuthorizationInvalid();",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "contracts/lib/EIP712.sol",
+        "line": 26,
+        "snippet": "block.chainid,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "@openzeppelin/contracts/utils/cryptography/SignatureChecker.sol",
+        "line": 43,
+        "snippet": "(bool success, bytes memory result) = signer.staticcall(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 339,
+        "snippet": "supplyControl.canMintToAddress(mintToAddress, value, msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/PaxosTokenV2.sol",
+        "line": 375,
+        "snippet": "supplyControl.canBurnFromAddress(burnFromAddress, msg.sender);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "@openzeppelin/contracts/utils/cryptography/SignatureChecker.sol",
+        "line": 43,
+        "snippet": "(bool success, bytes memory result) = signer.staticcall(",
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "A-SPLIT",
+      "text": "the contract is split into several classes (split.json). A library call runs the part class with this contract's storage, caller and address, and its revert data reaches the caller unchanged; the part classes declared on the network are the ones whose class hashes are embedded here."
+    }
+  ],
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0x8C35CaA5FD5bDC64b6B11344aD57594A3676256a",
+  "attestations": []
+}

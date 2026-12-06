@@ -1,0 +1,538 @@
+{
+  "slug": "eigenlayer-strategy-manager",
+  "name": "StrategyManager",
+  "protocol": "EigenLayer",
+  "kind": "restaking",
+  "description": "EigenLayer deposits into strategies.",
+  "status": "builds",
+  "failure": null,
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0xa7536C85898dC424c6BFe8592F983661f830656A",
+    "proxy": "0x858646372CC42E1A627fcE94aa7A7033e7CF075A",
+    "sourcify": "full",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0xa7536C85898dC424c6BFe8592F983661f830656A",
+    "solc": "0.8.30",
+    "optimizer_runs": 200,
+    "via_ir": false,
+    "compilation_target": "src/contracts/core/StrategyManager.sol:StrategyManager"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [
+      {
+        "name": "StrategyManager",
+        "class_hash": null,
+        "casm_felts": 78120
+      },
+      {
+        "name": "StrategyManager_Ctor",
+        "class_hash": null,
+        "casm_felts": 14847
+      },
+      {
+        "name": "StrategyManager_P1",
+        "class_hash": null,
+        "casm_felts": 69767
+      },
+      {
+        "name": "StrategyManager_P2",
+        "class_hash": null,
+        "casm_felts": 29906
+      }
+    ],
+    "build_seconds": 1.8
+  },
+  "check": {
+    "tiers": {
+      "exact": 2624,
+      "mapped": 46,
+      "divergent": 4,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/utils/ContextUpgradeable.sol",
+        "line": 24,
+        "snippet": "return msg.sender;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 37,
+        "snippet": "require(msg.sender == strategyWhitelister, OnlyStrategyWhitelister());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 49,
+        "snippet": "require(msg.sender == address(delegation), OnlyDelegationManager());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 85,
+        "snippet": "depositShares = _depositIntoStrategy(msg.sender, strategy, token, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 311,
+        "snippet": "token.safeTransferFrom(msg.sender, address(strategy), amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/permissions/Pausable.sol",
+        "line": 66,
+        "snippet": "require(pauserRegistry.isPauser(msg.sender), OnlyPauser());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/permissions/Pausable.sol",
+        "line": 70,
+        "snippet": "require(msg.sender == pauserRegistry.unpauser(), OnlyUnpauser());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/contracts/permissions/Pausable.sol",
+        "line": 136,
+        "snippet": "emit Paused(msg.sender, pausedStatus);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/proxy/utils/Initializable.sol",
+        "line": 87,
+        "snippet": "(isTopLevelCall && _initialized < 1) || (!AddressUpgradeable.isContract(address(this)) && _initialized == 1),",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/contracts/mixins/SignatureUtilsMixin.sol",
+        "line": 44,
+        "snippet": "address(this)",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0123",
+        "tier": "mapped",
+        "title": "mapping and array slots are hashed with Poseidon instead of keccak256",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 21,
+        "snippet": "contract StrategyManager is",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/access/OwnableUpgradeable.sol",
+        "line": 86,
+        "snippet": "emit OwnershipTransferred(oldOwner, newOwner);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/proxy/utils/Initializable.sol",
+        "line": 97,
+        "snippet": "emit Initialized(1);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/proxy/utils/Initializable.sol",
+        "line": 149,
+        "snippet": "emit Initialized(type(uint8).max);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 164,
+        "snippet": "emit SlashResolutionBlockSet(operatorSet, slashId, resolutionBlock);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 167,
+        "snippet": "emit BurnOrRedistributableSharesIncreased(operatorSet, slashId, strategy, sharesToBurn);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 217,
+        "snippet": "emit BurnableSharesDecreased(strategy, sharesToBurn);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 242,
+        "snippet": "emit StrategyAddedToDepositWhitelist(strategiesToWhitelist[i]);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 256,
+        "snippet": "emit StrategyRemovedFromDepositWhitelist(strategiesToRemoveFromWhitelist[i]);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 293,
+        "snippet": "emit Deposit(staker, strategy, shares);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 421,
+        "snippet": "emit BurnOrRedistributableSharesDecreased(operatorSet, slashId, strategy, sharesToRemove);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 447,
+        "snippet": "emit StrategyWhitelisterChanged(strategyWhitelister, newStrategyWhitelister);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/permissions/Pausable.sol",
+        "line": 115,
+        "snippet": "emit Unpaused(msg.sender, newPausedStatus);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/contracts/permissions/Pausable.sol",
+        "line": 136,
+        "snippet": "emit Paused(msg.sender, pausedStatus);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/utils/AddressUpgradeable.sol",
+        "line": 45,
+        "snippet": "return account.code.length > 0;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 280,
+        "snippet": "strategy.beforeAddShares(staker, shares);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 320,
+        "snippet": "delegation.increaseDelegatedShares({",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 353,
+        "snippet": "strategy.beforeRemoveShares(staker, depositSharesToRemove);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 162,
+        "snippet": "uint32 resolutionBlock = uint32(block.number) + SLASH_RESOLUTION_DELAY_BLOCKS;",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 176,
+        "snippet": "require(block.number > _slashResolutionBlock[operatorSet.key()][slashId], SlashResolutionDelayNotElapsed());",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 202,
+        "snippet": "require(block.number > _slashResolutionBlock[operatorSet.key()][slashId], SlashResolutionDelayNotElapsed());",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/contracts/mixins/SignatureUtilsMixin.sol",
+        "line": 80,
+        "snippet": "require(expiry >= block.timestamp, SignatureExpired());",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "src/contracts/mixins/SignatureUtilsMixin.sol",
+        "line": 43,
+        "snippet": "block.chainid,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/utils/cryptography/SignatureCheckerUpgradeable.sol",
+        "line": 43,
+        "snippet": "(bool success, bytes memory result) = signer.staticcall(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/openzeppelin-contracts-v4.9.0/contracts/utils/Address.sol",
+        "line": 135,
+        "snippet": "(bool success, bytes memory returndata) = target.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 139,
+        "snippet": "strategy.withdraw(staker, token, shares);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 189,
+        "snippet": "recipient: allocationManager.getRedistributionRecipient(operatorSet)",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 207,
+        "snippet": "recipient: allocationManager.getRedistributionRecipient(operatorSet)",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 222,
+        "snippet": "strategy.withdraw(DEFAULT_BURN_ADDRESS, strategy.underlyingToken(), sharesToBurn);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 222,
+        "snippet": "strategy.withdraw(DEFAULT_BURN_ADDRESS, strategy.underlyingToken(), sharesToBurn);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 280,
+        "snippet": "strategy.beforeAddShares(staker, shares);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 314,
+        "snippet": "shares = strategy.deposit(token, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 320,
+        "snippet": "delegation.increaseDelegatedShares({",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 353,
+        "snippet": "strategy.beforeRemoveShares(staker, depositSharesToRemove);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 413,
+        "snippet": "amountOut = IStrategy(strategy)",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/core/StrategyManager.sol",
+        "line": 416,
+        "snippet": "token: IStrategy(strategy).underlyingToken(),",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/permissions/Pausable.sol",
+        "line": 66,
+        "snippet": "require(pauserRegistry.isPauser(msg.sender), OnlyPauser());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/contracts/permissions/Pausable.sol",
+        "line": 70,
+        "snippet": "require(msg.sender == pauserRegistry.unpauser(), OnlyUnpauser());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "lib/openzeppelin-contracts-upgradeable-v4.9.0/contracts/utils/cryptography/SignatureCheckerUpgradeable.sol",
+        "line": 43,
+        "snippet": "(bool success, bytes memory result) = signer.staticcall(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "lib/openzeppelin-contracts-v4.9.0/contracts/utils/Address.sol",
+        "line": 135,
+        "snippet": "(bool success, bytes memory returndata) = target.call{value: value}(data);",
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-SLOT-HASH",
+      "text": "84 keccak256 storage slot computation(s) use Poseidon (HD0123): neither keccak256 nor rt::ctx::slot_hash collides on reachable slot preimages, no constant slot of the contract lies within 2^64 slots above a hashed slot, and offsets added to a hashed slot stay below 2^64 (solc's layout: array lengths capped at 2^64, bounds-checked indices). Proved under it: SlotsProof.slot_hashing_preserves_storage. Storage holds the EVM's words at renamed slots, so off-chain tools that compute a mapping entry's EVM slot number must use hyperdrive's slot function."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `poseidon` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "A-SPLIT",
+      "text": "the contract is split into several classes (split.json). A library call runs the part class with this contract's storage, caller and address, and its revert data reaches the caller unchanged; the part classes declared on the network are the ones whose class hashes are embedded here."
+    }
+  ],
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0xa7536C85898dC424c6BFe8592F983661f830656A",
+  "attestations": []
+}

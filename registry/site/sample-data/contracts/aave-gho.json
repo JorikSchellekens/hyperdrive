@@ -1,0 +1,285 @@
+{
+  "slug": "aave-gho",
+  "name": "GhoToken",
+  "protocol": "Aave",
+  "kind": "stablecoin",
+  "description": "Aave's GHO stablecoin.",
+  "status": "failing",
+  "failure": "GhoToken is 96008 CASM felts, over the 81920 limit, and has no selector dispatcher to split by.",
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0x40D16FC0246aD3160Ccc09B8D0D3A2cD28aE6C2f",
+    "proxy": null,
+    "sourcify": "partial",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0x40D16FC0246aD3160Ccc09B8D0D3A2cD28aE6C2f",
+    "solc": "0.8.10",
+    "optimizer_runs": 200,
+    "via_ir": false,
+    "compilation_target": "lib/gho-core/src/contracts/gho/GhoToken.sol:GhoToken"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [
+      {
+        "name": "GhoToken",
+        "class_hash": null,
+        "casm_felts": 96008
+      }
+    ],
+    "build_seconds": 2.8
+  },
+  "check": {
+    "tiers": {
+      "exact": 1620,
+      "mapped": 23,
+      "divergent": 1,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/gho-core/src/contracts/gho/ERC20.sol",
+        "line": 64,
+        "snippet": "allowance[msg.sender][spender] = amount;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/gho-core/src/contracts/gho/ERC20.sol",
+        "line": 72,
+        "snippet": "balanceOf[msg.sender] -= amount;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/gho-core/src/contracts/gho/ERC20.sol",
+        "line": 86,
+        "snippet": "uint256 allowed = allowance[from][msg.sender]; // Saves gas for limited approvals.",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/gho-core/src/contracts/gho/GhoToken.sol",
+        "line": 36,
+        "snippet": "Facilitator storage f = _facilitators[msg.sender];",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/gho-core/src/contracts/gho/GhoToken.sol",
+        "line": 52,
+        "snippet": "Facilitator storage f = _facilitators[msg.sender];",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/openzeppelin-contracts/contracts/utils/Context.sol",
+        "line": 18,
+        "snippet": "return msg.sender;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/gho-core/src/contracts/gho/ERC20.sol",
+        "line": 153,
+        "snippet": "address(this)",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/gho-core/src/contracts/gho/ERC20.sol",
+        "line": 66,
+        "snippet": "emit Approval(msg.sender, spender, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/gho-core/src/contracts/gho/ERC20.sol",
+        "line": 80,
+        "snippet": "emit Transfer(msg.sender, to, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/gho-core/src/contracts/gho/ERC20.sol",
+        "line": 98,
+        "snippet": "emit Transfer(from, to, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/gho-core/src/contracts/gho/ERC20.sol",
+        "line": 136,
+        "snippet": "emit Approval(owner, spender, value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/gho-core/src/contracts/gho/ERC20.sol",
+        "line": 171,
+        "snippet": "emit Transfer(address(0), to, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/gho-core/src/contracts/gho/ERC20.sol",
+        "line": 183,
+        "snippet": "emit Transfer(from, address(0), amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/gho-core/src/contracts/gho/GhoToken.sol",
+        "line": 45,
+        "snippet": "emit FacilitatorBucketLevelUpdated(msg.sender, currentBucketLevel, newBucketLevel);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/gho-core/src/contracts/gho/GhoToken.sol",
+        "line": 59,
+        "snippet": "emit FacilitatorBucketLevelUpdated(msg.sender, currentBucketLevel, newBucketLevel);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/gho-core/src/contracts/gho/GhoToken.sol",
+        "line": 77,
+        "snippet": "emit FacilitatorAdded(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/gho-core/src/contracts/gho/GhoToken.sol",
+        "line": 100,
+        "snippet": "emit FacilitatorRemoved(facilitatorAddress);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/gho-core/src/contracts/gho/GhoToken.sol",
+        "line": 113,
+        "snippet": "emit FacilitatorBucketCapacityUpdated(facilitator, oldCapacity, newCapacity);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts/contracts/access/AccessControl.sol",
+        "line": 230,
+        "snippet": "emit RoleGranted(role, account, _msgSender());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts/contracts/access/AccessControl.sol",
+        "line": 244,
+        "snippet": "emit RoleRevoked(role, account, _msgSender());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "lib/gho-core/src/contracts/gho/ERC20.sol",
+        "line": 116,
+        "snippet": "require(deadline >= block.timestamp, 'PERMIT_DEADLINE_EXPIRED');",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "lib/gho-core/src/contracts/gho/ERC20.sol",
+        "line": 55,
+        "snippet": "INITIAL_CHAIN_ID = block.chainid;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "lib/gho-core/src/contracts/gho/ERC20.sol",
+        "line": 140,
+        "snippet": "return block.chainid == INITIAL_CHAIN_ID ? INITIAL_DOMAIN_SEPARATOR : computeDomainSeparator();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "lib/gho-core/src/contracts/gho/ERC20.sol",
+        "line": 152,
+        "snippet": "block.chainid,",
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "A-SPLIT",
+      "text": "the contract is split into several classes (split.json). A library call runs the part class with this contract's storage, caller and address, and its revert data reaches the caller unchanged; the part classes declared on the network are the ones whose class hashes are embedded here."
+    }
+  ],
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0x40D16FC0246aD3160Ccc09B8D0D3A2cD28aE6C2f",
+  "attestations": []
+}

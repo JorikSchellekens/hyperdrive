@@ -1,0 +1,546 @@
+{
+  "slug": "pudgy-penguins",
+  "name": "PudgyPenguins",
+  "protocol": "Pudgy Penguins",
+  "kind": "nft",
+  "description": "top NFT collection (OpenZeppelin ERC721Enumerable).",
+  "status": "failing",
+  "failure": "PudgyPenguins is 100471 CASM felts, over the 81920 limit, and has no selector dispatcher to split by.",
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0xBd3531dA5CF5857e7CfAA92426877b022e612cf8",
+    "proxy": null,
+    "sourcify": "full",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0xBd3531dA5CF5857e7CfAA92426877b022e612cf8",
+    "solc": "0.8.6",
+    "optimizer_runs": 200,
+    "via_ir": false,
+    "compilation_target": "usr/src/app/contracts/PudgyPenguins.sol:PudgyPenguins"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [
+      {
+        "name": "PudgyPenguins",
+        "class_hash": null,
+        "casm_felts": 100471
+      }
+    ],
+    "build_seconds": 3.1
+  },
+  "check": {
+    "tiers": {
+      "exact": 1828,
+      "mapped": 53,
+      "divergent": 0,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `constructor_PudgyPenguins`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `fun_approve`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `fun_approve`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `fun_beforeTokenTransfer_11525`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `fun_beforeTokenTransfer`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `fun_burn`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `fun_burn`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `fun_checkOnERC721Received_11529`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `fun_checkOnERC721Received`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `fun_pause_inner`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `fun_pause_inner`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `fun_safeTransferFrom_923`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `fun_setApprovalForAll`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `fun_setApprovalForAll`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `fun_setApprovalForAll`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `fun_transferFrom`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `modifier_onlyOwner_233`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `modifier_onlyOwner_294`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `modifier_onlyOwner_3619`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `modifier_onlyOwner_3619`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `modifier_onlyOwner_461`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `modifier_onlyOwner_477`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `modifier_onlyOwner`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `modifier_onlyOwner`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "generated code in `modifier_saleIsOpen`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "generated code in `modifier_saleIsOpen`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0111",
+        "tier": "mapped",
+        "title": "balance reads the value token balance",
+        "file": "generated code in `modifier_onlyOwner`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0111",
+        "tier": "mapped",
+        "title": "balance reads the value token balance",
+        "file": "generated code in `modifier_onlyOwner`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "generated code in `fun__approve`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "generated code in `fun_approve_11556`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "generated code in `fun_burn`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "generated code in `fun_mintAnElement`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "generated code in `fun_mintAnElement`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "generated code in `fun_pause_inner`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "generated code in `fun_pause_inner`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "generated code in `fun_setApprovalForAll`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "generated code in `fun_setOwner`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "generated code in `fun_transfer`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "generated code in `modifier_onlyOwner_3619`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "generated code in `modifier_onlyOwner_461`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "generated code in `modifier_onlyOwner_477`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "generated code in `fun_checkOnERC721Received_11529`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "generated code in `fun_checkOnERC721Received_11529`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "generated code in `fun_checkOnERC721Received`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "generated code in `fun_checkOnERC721Received`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "generated code in `fun_checkOnERC721Received_11529`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "generated code in `fun_checkOnERC721Received`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "generated code in `fun_widthdraw`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "generated code in `modifier_onlyOwner`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "generated code in `fun_checkOnERC721Received_11529`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "generated code in `fun_checkOnERC721Received`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0170",
+        "tier": "mapped",
+        "title": "hardcoded address resolved through a link",
+        "file": "generated code in `fun_widthdraw`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      },
+      {
+        "code": "HD0170",
+        "tier": "mapped",
+        "title": "hardcoded address resolved through a link",
+        "file": "generated code in `modifier_onlyOwner`",
+        "line": null,
+        "snippet": null,
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "A-SPLIT",
+      "text": "the contract is split into several classes (split.json). A library call runs the part class with this contract's storage, caller and address, and its revert data reaches the caller unchanged; the part classes declared on the network are the ones whose class hashes are embedded here."
+    }
+  ],
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0xBd3531dA5CF5857e7CfAA92426877b022e612cf8",
+  "attestations": []
+}

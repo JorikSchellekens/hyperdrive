@@ -1,0 +1,461 @@
+{
+  "slug": "ethena-susde",
+  "name": "StakedUSDeV2",
+  "protocol": "Ethena",
+  "kind": "stablecoin",
+  "description": "Ethena staked USDe (ERC4626 with cooldown).",
+  "status": "failing",
+  "failure": "StakedUSDeV2 is 163507 CASM felts, over the 81920 limit, and has no selector dispatcher to split by.",
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0x9D39A5DE30e57443BfF2A8307A4256c8797A3497",
+    "proxy": null,
+    "sourcify": "full",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0x9D39A5DE30e57443BfF2A8307A4256c8797A3497",
+    "solc": "0.8.19",
+    "optimizer_runs": 20000,
+    "via_ir": false,
+    "compilation_target": "contracts/StakedUSDeV2.sol:StakedUSDeV2"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [
+      {
+        "name": "StakedUSDeV2",
+        "class_hash": null,
+        "casm_felts": 163507
+      }
+    ],
+    "build_seconds": 11.7
+  },
+  "check": {
+    "tiers": {
+      "exact": 3321,
+      "mapped": 38,
+      "divergent": 6,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/SingleAdminAccessControl.sol",
+        "line": 26,
+        "snippet": "if (newAdmin == msg.sender) revert InvalidAdminChange();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/SingleAdminAccessControl.sol",
+        "line": 32,
+        "snippet": "if (msg.sender != _pendingDefaultAdmin) revert NotPendingAdmin();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/StakedUSDeV2.sol",
+        "line": 81,
+        "snippet": "UserCooldown storage userCooldown = cooldowns[msg.sender];",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/StakedUSDeV2.sol",
+        "line": 97,
+        "snippet": "if (assets > maxWithdraw(msg.sender)) revert ExcessiveWithdrawAmount();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/StakedUSDeV2.sol",
+        "line": 110,
+        "snippet": "if (shares > maxRedeem(msg.sender)) revert ExcessiveRedeemAmount();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "lib/openzeppelin-contracts/contracts/utils/Context.sol",
+        "line": 18,
+        "snippet": "return msg.sender;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/StakedUSDe.sol",
+        "line": 90,
+        "snippet": "IERC20(asset()).safeTransferFrom(msg.sender, address(this), amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/StakedUSDe.sol",
+        "line": 162,
+        "snippet": "return IERC20(asset()).balanceOf(address(this)) - getUnvestedAmount();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts/contracts/token/ERC20/extensions/ERC4626.sol",
+        "line": 221,
+        "snippet": "SafeERC20.safeTransferFrom(_asset, caller, address(this), assets);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol",
+        "line": 82,
+        "snippet": "if (address(this) == _cachedThis && block.chainid == _cachedChainId) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol",
+        "line": 90,
+        "snippet": "return keccak256(abi.encode(_TYPE_HASH, _hashedName, _hashedVersion, block.chainid, address(this)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol",
+        "line": 137,
+        "snippet": "address(this),",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/SingleAdminAccessControl.sol",
+        "line": 28,
+        "snippet": "emit AdminTransferRequested(_currentDefaultAdmin, newAdmin);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/SingleAdminAccessControl.sol",
+        "line": 74,
+        "snippet": "emit AdminTransferred(_currentDefaultAdmin, account);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/StakedUSDe.sol",
+        "line": 92,
+        "snippet": "emit RewardsReceived(amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/StakedUSDe.sol",
+        "line": 150,
+        "snippet": "emit LockedAmountRedistributed(from, to, amountToDistribute);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/StakedUSDeV2.sol",
+        "line": 129,
+        "snippet": "emit CooldownDurationUpdated(previousDuration, cooldownDuration);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts/contracts/access/AccessControl.sol",
+        "line": 231,
+        "snippet": "emit RoleGranted(role, account, _msgSender());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts/contracts/access/AccessControl.sol",
+        "line": 245,
+        "snippet": "emit RoleRevoked(role, account, _msgSender());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts/contracts/token/ERC20/ERC20.sol",
+        "line": 237,
+        "snippet": "emit Transfer(from, to, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts/contracts/token/ERC20/ERC20.sol",
+        "line": 261,
+        "snippet": "emit Transfer(address(0), account, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts/contracts/token/ERC20/ERC20.sol",
+        "line": 290,
+        "snippet": "emit Transfer(account, address(0), amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts/contracts/token/ERC20/ERC20.sol",
+        "line": 313,
+        "snippet": "emit Approval(owner, spender, amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts/contracts/token/ERC20/extensions/ERC4626.sol",
+        "line": 224,
+        "snippet": "emit Deposit(caller, receiver, assets, shares);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "lib/openzeppelin-contracts/contracts/token/ERC20/extensions/ERC4626.sol",
+        "line": 250,
+        "snippet": "emit Withdraw(caller, receiver, owner, assets, shares);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/StakedUSDeV2.sol",
+        "line": 88,
+        "snippet": "silo.withdraw(receiver, assets);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "lib/openzeppelin-contracts/contracts/utils/Address.sol",
+        "line": 45,
+        "snippet": "return account.code.length > 0;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "contracts/StakedUSDe.sol",
+        "line": 169,
+        "snippet": "uint256 timeSinceLastDistribution = block.timestamp - lastDistributionTimestamp;",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "contracts/StakedUSDe.sol",
+        "line": 243,
+        "snippet": "lastDistributionTimestamp = block.timestamp;",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "contracts/StakedUSDeV2.sol",
+        "line": 84,
+        "snippet": "if (block.timestamp >= userCooldown.cooldownEnd || cooldownDuration == 0) {",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "contracts/StakedUSDeV2.sol",
+        "line": 101,
+        "snippet": "cooldowns[msg.sender].cooldownEnd = uint104(block.timestamp) + cooldownDuration;",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "contracts/StakedUSDeV2.sol",
+        "line": 114,
+        "snippet": "cooldowns[msg.sender].cooldownEnd = uint104(block.timestamp) + cooldownDuration;",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "lib/openzeppelin-contracts/contracts/token/ERC20/extensions/ERC20Permit.sol",
+        "line": 58,
+        "snippet": "require(block.timestamp <= deadline, \"ERC20Permit: expired deadline\");",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol",
+        "line": 73,
+        "snippet": "_cachedChainId = block.chainid;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol",
+        "line": 82,
+        "snippet": "if (address(this) == _cachedThis && block.chainid == _cachedChainId) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol",
+        "line": 90,
+        "snippet": "return keccak256(abi.encode(_TYPE_HASH, _hashedName, _hashedVersion, block.chainid, address(this)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol",
+        "line": 136,
+        "snippet": "block.chainid,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/StakedUSDe.sol",
+        "line": 162,
+        "snippet": "return IERC20(asset()).balanceOf(address(this)) - getUnvestedAmount();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/StakedUSDeV2.sol",
+        "line": 88,
+        "snippet": "silo.withdraw(receiver, assets);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/openzeppelin-contracts/contracts/token/ERC20/extensions/ERC4626.sol",
+        "line": 69,
+        "snippet": "(bool success, bytes memory encodedDecimals) = address(asset_).staticcall(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "lib/openzeppelin-contracts/contracts/utils/Address.sol",
+        "line": 135,
+        "snippet": "(bool success, bytes memory returndata) = target.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "lib/openzeppelin-contracts/contracts/token/ERC20/extensions/ERC4626.sol",
+        "line": 69,
+        "snippet": "(bool success, bytes memory encodedDecimals) = address(asset_).staticcall(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "lib/openzeppelin-contracts/contracts/utils/Address.sol",
+        "line": 135,
+        "snippet": "(bool success, bytes memory returndata) = target.call{value: value}(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0163",
+        "tier": "mapped",
+        "title": "`new Contract` deploys the child's class declared in the alias registry",
+        "file": "contracts/StakedUSDeV2.sol",
+        "line": 45,
+        "snippet": "silo = new USDeSilo(address(this), address(_asset));",
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    }
+  ],
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0x9D39A5DE30e57443BfF2A8307A4256c8797A3497",
+  "attestations": []
+}

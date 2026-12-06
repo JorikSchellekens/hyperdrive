@@ -1,0 +1,1414 @@
+{
+  "slug": "1inch-aggregation-router-v6",
+  "name": "AggregationRouterV6",
+  "protocol": "1inch",
+  "kind": "dex",
+  "description": "1inch's current router, one of the largest DEX aggregators.",
+  "status": "builds",
+  "failure": null,
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0x111111125421cA6dc452d289314280a0f8842A65",
+    "proxy": null,
+    "sourcify": "full",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0x111111125421cA6dc452d289314280a0f8842A65",
+    "solc": "0.8.23",
+    "optimizer_runs": 1600,
+    "via_ir": true,
+    "compilation_target": "contracts/networks/AggregationRouterV6.mainnet.sol:AggregationRouterV6"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [
+      {
+        "name": "AggregationRouterV6",
+        "class_hash": null,
+        "casm_felts": 74970
+      },
+      {
+        "name": "AggregationRouterV6_Ctor",
+        "class_hash": null,
+        "casm_felts": 26527
+      },
+      {
+        "name": "AggregationRouterV6_P1",
+        "class_hash": null,
+        "casm_felts": 62216
+      },
+      {
+        "name": "AggregationRouterV6_P2",
+        "class_hash": null,
+        "casm_felts": 59322
+      },
+      {
+        "name": "AggregationRouterV6_P3",
+        "class_hash": null,
+        "casm_felts": 59783
+      },
+      {
+        "name": "AggregationRouterV6_P4",
+        "class_hash": null,
+        "casm_felts": 61460
+      },
+      {
+        "name": "AggregationRouterV6_P5",
+        "class_hash": null,
+        "casm_felts": 36081
+      },
+      {
+        "name": "AggregationRouterV6_P6",
+        "class_hash": null,
+        "casm_felts": 60530
+      },
+      {
+        "name": "AggregationRouterV6_P7",
+        "class_hash": null,
+        "casm_felts": 69430
+      }
+    ],
+    "build_seconds": 20.0
+  },
+  "check": {
+    "tiers": {
+      "exact": 6427,
+      "mapped": 144,
+      "divergent": 1,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 1307,
+        "snippet": "msg.sender,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 1341,
+        "snippet": "msg.sender,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 1488,
+        "snippet": "uint256 key = uint160(msg.sender) | (uint256(series) << 160);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 2179,
+        "snippet": "return tryPermit(token, msg.sender, address(this), permit);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 2405,
+        "snippet": "if (msg.sender == tx.origin) revert EthDepositRejected();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 3536,
+        "snippet": "return msg.sender;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 3722,
+        "snippet": "uint256 invalidator = _bitInvalidator[msg.sender].massInvalidate(makerTraits.nonceOrEpoch(), 0);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 3725,
+        "snippet": "_remainingInvalidator[msg.sender][orderHash] = RemainingInvalidatorLib.fullyFilled();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 3747,
+        "snippet": "uint256 invalidator = _bitInvalidator[msg.sender].massInvalidate(makerTraits.nonceOrEpoch(), additionalMask);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 3776,
+        "snippet": "return _fillOrder(order, r, vs, amount, takerTraits, msg.sender, msg.data[:0], msg.data[:0]);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 3840,
+        "snippet": "return _fillContractOrder(order, signature, amount, takerTraits, msg.sender, msg.data[:0], msg.data[:0]);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 3924,
+        "snippet": "if (!order.makerTraits.isAllowedSender(msg.sender)) revert PrivateOrder();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4104,
+        "snippet": "target = msg.sender;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4594,
+        "snippet": "return clipperSwapTo(clipperExchange, payable(msg.sender), srcToken, dstToken, inputAmount, outputAmount, goodUntil, r, vs);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4627,
+        "snippet": "srcToken_.safeTransferFromUniversal(msg.sender, address(clipperExchange), inputAmount, srcToken.getFlag(_PERMIT2_FLAG));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4784,
+        "snippet": "srcToken.safeTransferFromUniversal(msg.sender, desc.srcReceiver, desc.amount, desc.flags & _USE_PERMIT2 != 0);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4787,
+        "snippet": "returnAmount = _execute(executor, msg.sender, desc.amount, data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5003,
+        "snippet": "returnAmount = _unoswapTo(msg.sender, msg.sender, token, amount, minReturn, dex);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5017,
+        "snippet": "returnAmount = _unoswapTo(msg.sender, to.get(), token, amount, minReturn, dex);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5032,
+        "snippet": "returnAmount = _unoswapTo(address(this), msg.sender, Address.wrap(uint160(_WETH)), msg.value, minReturn, dex);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5075,
+        "snippet": "returnAmount = _unoswapTo2(msg.sender, msg.sender, token, amount, minReturn, dex, dex2);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5090,
+        "snippet": "returnAmount = _unoswapTo2(msg.sender, to.get(), token, amount, minReturn, dex, dex2);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5106,
+        "snippet": "returnAmount = _unoswapTo2(address(this), msg.sender, Address.wrap(uint160(_WETH)), msg.value, minReturn, dex, dex2);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5153,
+        "snippet": "returnAmount = _unoswapTo3(msg.sender, msg.sender, token, amount, minReturn, dex, dex2, dex3);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5169,
+        "snippet": "returnAmount = _unoswapTo3(msg.sender, to.get(), token, amount, minReturn, dex, dex2, dex3);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5186,
+        "snippet": "returnAmount = _unoswapTo3(address(this), msg.sender, Address.wrap(uint160(_WETH)), msg.value, minReturn, dex, dex2, dex3);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5234,
+        "snippet": "} else if (spender == msg.sender) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5239,
+        "snippet": "if (spender == msg.sender && msg.value == 0) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5608,
+        "snippet": "IERC20(inCoin).safeTransfer(msg.sender, dx);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5627,
+        "snippet": "assembly (\"memory-safe\") {  // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5755,
+        "snippet": "Ownable(msg.sender)",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5766,
+        "snippet": "token.uniTransfer(payable(msg.sender), amount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 1378,
+        "snippet": "(bool success, uint256 res) = _staticcallForUint(address(this), data[previous:current]);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 1392,
+        "snippet": "(bool success, uint256 res) = _staticcallForUint(address(this), data[previous:current]);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 1404,
+        "snippet": "(bool success, uint256 res) = _staticcallForUint(address(this), data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 1412,
+        "snippet": "(bool success, uint256 res) = _staticcallForUint(address(this), data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 1420,
+        "snippet": "(bool success, uint256 res) = _staticcallForUint(address(this), data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 1428,
+        "snippet": "(bool success, uint256 res) = _staticcallForUint(address(this), data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 2179,
+        "snippet": "return tryPermit(token, msg.sender, address(this), permit);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 2382,
+        "snippet": "if (to != address(this)) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 3439,
+        "snippet": "if (address(this) == _cachedThis && block.chainid == _cachedChainId) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 3447,
+        "snippet": "return keccak256(abi.encode(TYPE_HASH, _hashedName, _hashedVersion, block.chainid, address(this)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 3491,
+        "snippet": "address(this),",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 3762,
+        "snippet": "(bool success, uint256 res) = _staticcallForUint(address(this), predicate);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 3819,
+        "snippet": "IERC20(address(bytes20(makerPermit))).tryPermit(maker, address(this), makerPermit[20:]);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4000,
+        "snippet": "address receiver = needUnwrap ? address(this) : target;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4048,
+        "snippet": "address receiver = needUnwrap ? address(this) : order.getReceiver();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4657,
+        "snippet": "assembly (\"memory-safe\") { // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4791,
+        "snippet": "uint256 unspentAmount = srcToken.uniBalanceOf(address(this));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4942,
+        "snippet": "return address(this);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5032,
+        "snippet": "returnAmount = _unoswapTo(address(this), msg.sender, Address.wrap(uint160(_WETH)), msg.value, minReturn, dex);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5048,
+        "snippet": "returnAmount = _unoswapTo(address(this), to.get(), Address.wrap(uint160(_WETH)), msg.value, minReturn, dex);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5053,
+        "snippet": "returnAmount = _unoswap(from, address(this), token, amount, minReturn, dex);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5106,
+        "snippet": "returnAmount = _unoswapTo2(address(this), msg.sender, Address.wrap(uint160(_WETH)), msg.value, minReturn, dex, dex2);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5124,
+        "snippet": "returnAmount = _unoswapTo2(address(this), to.get(), Address.wrap(uint160(_WETH)), msg.value, minReturn, dex, dex2);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5129,
+        "snippet": "address target = dex2.shouldUnwrapWeth() ? address(this) : to;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5186,
+        "snippet": "returnAmount = _unoswapTo3(address(this), msg.sender, Address.wrap(uint160(_WETH)), msg.value, minReturn, dex, dex2, dex3);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5205,
+        "snippet": "returnAmount = _unoswapTo3(address(this), to.get(), Address.wrap(uint160(_WETH)), msg.value, minReturn, dex, dex2, dex3);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5211,
+        "snippet": "address target = dex3.shouldUnwrapWeth() ? address(this) : to;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5232,
+        "snippet": "if (spender == address(this)) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5240,
+        "snippet": "IERC20(token.get()).safeTransferFromUniversal(msg.sender, address(this), amount, dex.usePermit2());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5397,
+        "snippet": "assembly (\"memory-safe\") {  // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5627,
+        "snippet": "assembly (\"memory-safe\") {  // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0103",
+        "tier": "mapped",
+        "title": "tx.origin is the alias of the transaction's account contract",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 2405,
+        "snippet": "if (msg.sender == tx.origin) revert EthDepositRejected();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4026,
+        "snippet": "if (order.takerAsset.get() == address(_WETH) && msg.value > 0) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4027,
+        "snippet": "if (msg.value < takingAmount) revert Errors.InvalidMsgValue();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4045,
+        "snippet": "if (msg.value != 0) revert Errors.InvalidMsgValue();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4624,
+        "snippet": "if (msg.value != inputAmount) revert RouterErrors.InvalidMsgValue();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4626,
+        "snippet": "if (msg.value != 0) revert RouterErrors.InvalidMsgValue();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4778,
+        "snippet": "if (msg.value <= (srcETH ? desc.amount : 0)) revert RouterErrors.InvalidMsgValue();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4780,
+        "snippet": "if (msg.value != (srcETH ? desc.amount : 0)) revert RouterErrors.InvalidMsgValue();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4814,
+        "snippet": "assembly (\"memory-safe\") {  // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5030,
+        "snippet": "IWETH(_WETH).safeDeposit(msg.value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5032,
+        "snippet": "returnAmount = _unoswapTo(address(this), msg.sender, Address.wrap(uint160(_WETH)), msg.value, minReturn, dex);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5046,
+        "snippet": "IWETH(_WETH).safeDeposit(msg.value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5048,
+        "snippet": "returnAmount = _unoswapTo(address(this), to.get(), Address.wrap(uint160(_WETH)), msg.value, minReturn, dex);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5104,
+        "snippet": "IWETH(_WETH).safeDeposit(msg.value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5106,
+        "snippet": "returnAmount = _unoswapTo2(address(this), msg.sender, Address.wrap(uint160(_WETH)), msg.value, minReturn, dex, dex2);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5122,
+        "snippet": "IWETH(_WETH).safeDeposit(msg.value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5124,
+        "snippet": "returnAmount = _unoswapTo2(address(this), to.get(), Address.wrap(uint160(_WETH)), msg.value, minReturn, dex, dex2);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5184,
+        "snippet": "IWETH(_WETH).safeDeposit(msg.value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5186,
+        "snippet": "returnAmount = _unoswapTo3(address(this), msg.sender, Address.wrap(uint160(_WETH)), msg.value, minReturn, dex, dex2, dex3);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5203,
+        "snippet": "IWETH(_WETH).safeDeposit(msg.value);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5205,
+        "snippet": "returnAmount = _unoswapTo3(address(this), to.get(), Address.wrap(uint160(_WETH)), msg.value, minReturn, dex, dex2, dex3);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0110",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5239,
+        "snippet": "if (spender == msg.sender && msg.value == 0) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0111",
+        "tier": "mapped",
+        "title": "balance reads the value token balance",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4299,
+        "snippet": "return account.balance;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0111",
+        "tier": "mapped",
+        "title": "balance reads the value token balance",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4314,
+        "snippet": "if (address(this).balance < amount) revert InsufficientBalance();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0111",
+        "tier": "mapped",
+        "title": "balance reads the value token balance",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5397,
+        "snippet": "assembly (\"memory-safe\") {  // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 1491,
+        "snippet": "emit EpochIncreased(msg.sender, series, newEpoch);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 3649,
+        "snippet": "emit Paused(_msgSender());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 3661,
+        "snippet": "emit Unpaused(_msgSender());",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 3723,
+        "snippet": "emit BitInvalidatorUpdated(msg.sender, makerTraits.nonceOrEpoch() >> 8, invalidator);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 3726,
+        "snippet": "emit OrderCancelled(orderHash);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 3748,
+        "snippet": "emit BitInvalidatorUpdated(msg.sender, makerTraits.nonceOrEpoch() >> 8, invalidator);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4080,
+        "snippet": "emit OrderFilled(orderHash, remainingMakingAmount - makingAmount);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4520,
+        "snippet": "emit OwnershipTransferred(oldOwner, newOwner);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 2006,
+        "snippet": "assembly (\"memory-safe\") { // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 2046,
+        "snippet": "assembly (\"memory-safe\") { // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 2316,
+        "snippet": "assembly (\"memory-safe\") { // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 3992,
+        "snippet": "IPreInteraction(listener).preInteraction(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4020,
+        "snippet": "ITakerInteraction(address(bytes20(interaction))).takerInteraction(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4075,
+        "snippet": "IPostInteraction(listener).postInteraction(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5627,
+        "snippet": "assembly (\"memory-safe\") {  // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 147,
+        "snippet": "return expiration != 0 && expiration < block.timestamp;  // solhint-disable-line not-rely-on-time",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 3430,
+        "snippet": "_cachedChainId = block.chainid;",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 3439,
+        "snippet": "if (address(this) == _cachedThis && block.chainid == _cachedChainId) {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 3447,
+        "snippet": "return keccak256(abi.encode(TYPE_HASH, _hashedName, _hashedVersion, block.chainid, address(this)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 3490,
+        "snippet": "block.chainid,",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 1105,
+        "snippet": "assembly (\"memory-safe\") { // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 1303,
+        "snippet": "return IAmountGetter(address(bytes20(data))).getMakingAmount(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 1337,
+        "snippet": "return IAmountGetter(address(bytes20(data))).getTakingAmount(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 1441,
+        "snippet": "assembly (\"memory-safe\") { // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 2006,
+        "snippet": "assembly (\"memory-safe\") { // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 2046,
+        "snippet": "assembly (\"memory-safe\") { // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 2204,
+        "snippet": "assembly (\"memory-safe\") { // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 2316,
+        "snippet": "assembly (\"memory-safe\") { // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 2343,
+        "snippet": "assembly (\"memory-safe\") { // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 2362,
+        "snippet": "assembly (\"memory-safe\") {  // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 2383,
+        "snippet": "assembly (\"memory-safe\") {  // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 3992,
+        "snippet": "IPreInteraction(listener).preInteraction(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4020,
+        "snippet": "ITakerInteraction(address(bytes20(interaction))).takerInteraction(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4031,
+        "snippet": "(bool success, ) = msg.sender.call{value: msg.value - takingAmount}(\"\");",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4038,
+        "snippet": "(bool success, ) = order.getReceiver().call{value: takingAmount}(\"\");",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4075,
+        "snippet": "IPostInteraction(listener).postInteraction(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4151,
+        "snippet": "assembly (\"memory-safe\") { // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4301,
+        "snippet": "return token.balanceOf(account);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4316,
+        "snippet": "(bool success, ) = to.call{value: amount, gas: _RAW_CALL_GAS_LIMIT}(\"\");",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4633,
+        "snippet": "assembly (\"memory-safe\") { // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4657,
+        "snippet": "assembly (\"memory-safe\") { // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4687,
+        "snippet": "assembly (\"memory-safe\") { // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4814,
+        "snippet": "assembly (\"memory-safe\") {  // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5266,
+        "snippet": "assembly (\"memory-safe\") {  // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5328,
+        "snippet": "assembly (\"memory-safe\") {  // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5397,
+        "snippet": "assembly (\"memory-safe\") {  // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5627,
+        "snippet": "assembly (\"memory-safe\") {  // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 1105,
+        "snippet": "assembly (\"memory-safe\") { // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 1441,
+        "snippet": "assembly (\"memory-safe\") { // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 2204,
+        "snippet": "assembly (\"memory-safe\") { // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 4151,
+        "snippet": "assembly (\"memory-safe\") { // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5397,
+        "snippet": "assembly (\"memory-safe\") {  // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0162",
+        "tier": "mapped",
+        "title": "delegatecall runs the target's class on this contract's storage (library call)",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 2431,
+        "snippet": "assembly (\"memory-safe\") {",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0162",
+        "tier": "mapped",
+        "title": "delegatecall runs the target's class on this contract's storage (library call)",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 3713,
+        "snippet": "(bool success, bytes memory result) = target.delegatecall(data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0170",
+        "tier": "mapped",
+        "title": "hardcoded address resolved through a link",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 2204,
+        "snippet": "assembly (\"memory-safe\") { // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0170",
+        "tier": "mapped",
+        "title": "hardcoded address resolved through a link",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5397,
+        "snippet": "assembly (\"memory-safe\") {  // solhint-disable-line no-inline-assembly",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0170",
+        "tier": "mapped",
+        "title": "hardcoded address resolved through a link",
+        "file": "contracts/networks/AggregationRouterV6.mainnet.sol",
+        "line": 5740,
+        "snippet": "contract AggregationRouterV6 is EIP712(\"1inch Aggregation Router\", \"6\"), Ownable, Pausable,",
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "A-SPLIT",
+      "text": "the contract is split into several classes (split.json). A library call runs the part class with this contract's storage, caller and address, and its revert data reaches the caller unchanged; the part classes declared on the network are the ones whose class hashes are embedded here."
+    }
+  ],
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0x111111125421cA6dc452d289314280a0f8842A65",
+  "attestations": []
+}

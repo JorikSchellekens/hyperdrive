@@ -1,0 +1,645 @@
+{
+  "slug": "morpho-blue",
+  "name": "Morpho",
+  "protocol": "Morpho",
+  "kind": "lending",
+  "description": "Morpho Blue singleton lending protocol.",
+  "status": "failing",
+  "failure": "Morpho is 122955 CASM felts, over the 81920 limit, and has no selector dispatcher to split by.",
+  "ethereum": {
+    "chain_id": 1,
+    "address": "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb",
+    "proxy": null,
+    "sourcify": "full",
+    "source_url": "https://sourcify.dev/server/repo-ui/1/0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb",
+    "solc": "0.8.19",
+    "optimizer_runs": 999999,
+    "via_ir": true,
+    "compilation_target": "src/Morpho.sol:Morpho"
+  },
+  "starknet": {
+    "network": "SN_SEPOLIA",
+    "address": null,
+    "alias": null,
+    "deploy_tx": null,
+    "classes": [
+      {
+        "name": "Morpho",
+        "class_hash": null,
+        "casm_felts": 122955
+      }
+    ],
+    "build_seconds": 3.4
+  },
+  "check": {
+    "tiers": {
+      "exact": 2439,
+      "mapped": 53,
+      "divergent": 8,
+      "blocked": 0
+    },
+    "findings": [
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/Morpho.sol",
+        "line": 88,
+        "snippet": "require(msg.sender == owner, ErrorsLib.NOT_OWNER);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/Morpho.sol",
+        "line": 190,
+        "snippet": "emit EventsLib.Supply(id, msg.sender, onBehalf, assets, shares);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/Morpho.sol",
+        "line": 225,
+        "snippet": "emit EventsLib.Withdraw(id, msg.sender, onBehalf, receiver, assets, shares);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/Morpho.sol",
+        "line": 261,
+        "snippet": "emit EventsLib.Borrow(id, msg.sender, onBehalf, receiver, assets, shares);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/Morpho.sol",
+        "line": 291,
+        "snippet": "emit EventsLib.Repay(id, msg.sender, onBehalf, assets, shares);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/Morpho.sol",
+        "line": 315,
+        "snippet": "emit EventsLib.SupplyCollateral(id, msg.sender, onBehalf, assets);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/Morpho.sol",
+        "line": 339,
+        "snippet": "emit EventsLib.WithdrawCollateral(id, msg.sender, onBehalf, receiver, assets);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/Morpho.sol",
+        "line": 407,
+        "snippet": "id, msg.sender, borrower, repaidAssets, repaidShares, seizedAssets, badDebtAssets, badDebtShares",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/Morpho.sol",
+        "line": 425,
+        "snippet": "emit EventsLib.FlashLoan(msg.sender, token, assets);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/Morpho.sol",
+        "line": 438,
+        "snippet": "require(newIsAuthorized != isAuthorized[msg.sender][authorized], ErrorsLib.ALREADY_SET);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/Morpho.sol",
+        "line": 457,
+        "snippet": "emit EventsLib.IncrementNonce(msg.sender, authorization.authorizer, authorization.nonce);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0101",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias",
+        "file": "src/Morpho.sol",
+        "line": 468,
+        "snippet": "return msg.sender == onBehalf || isAuthorized[onBehalf][msg.sender];",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/Morpho.sol",
+        "line": 78,
+        "snippet": "DOMAIN_SEPARATOR = keccak256(abi.encode(DOMAIN_TYPEHASH, block.chainid, address(this)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/Morpho.sol",
+        "line": 194,
+        "snippet": "IERC20(marketParams.loanToken).safeTransferFrom(msg.sender, address(this), assets);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/Morpho.sol",
+        "line": 295,
+        "snippet": "IERC20(marketParams.loanToken).safeTransferFrom(msg.sender, address(this), assets);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/Morpho.sol",
+        "line": 319,
+        "snippet": "IERC20(marketParams.collateralToken).safeTransferFrom(msg.sender, address(this), assets);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/Morpho.sol",
+        "line": 414,
+        "snippet": "IERC20(marketParams.loanToken).safeTransferFrom(msg.sender, address(this), repaidAssets);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0102",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias",
+        "file": "src/Morpho.sol",
+        "line": 431,
+        "snippet": "IERC20(token).safeTransferFrom(msg.sender, address(this), assets);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Morpho.sol",
+        "line": 81,
+        "snippet": "emit EventsLib.SetOwner(newOwner);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Morpho.sol",
+        "line": 100,
+        "snippet": "emit EventsLib.SetOwner(newOwner);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Morpho.sol",
+        "line": 109,
+        "snippet": "emit EventsLib.EnableIrm(irm);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Morpho.sol",
+        "line": 119,
+        "snippet": "emit EventsLib.EnableLltv(lltv);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Morpho.sol",
+        "line": 135,
+        "snippet": "emit EventsLib.SetFee(id, newFee);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Morpho.sol",
+        "line": 144,
+        "snippet": "emit EventsLib.SetFeeRecipient(newFeeRecipient);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Morpho.sol",
+        "line": 160,
+        "snippet": "emit EventsLib.CreateMarket(id, marketParams);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Morpho.sol",
+        "line": 190,
+        "snippet": "emit EventsLib.Supply(id, msg.sender, onBehalf, assets, shares);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Morpho.sol",
+        "line": 225,
+        "snippet": "emit EventsLib.Withdraw(id, msg.sender, onBehalf, receiver, assets, shares);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Morpho.sol",
+        "line": 261,
+        "snippet": "emit EventsLib.Borrow(id, msg.sender, onBehalf, receiver, assets, shares);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Morpho.sol",
+        "line": 291,
+        "snippet": "emit EventsLib.Repay(id, msg.sender, onBehalf, assets, shares);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Morpho.sol",
+        "line": 315,
+        "snippet": "emit EventsLib.SupplyCollateral(id, msg.sender, onBehalf, assets);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Morpho.sol",
+        "line": 339,
+        "snippet": "emit EventsLib.WithdrawCollateral(id, msg.sender, onBehalf, receiver, assets);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Morpho.sol",
+        "line": 406,
+        "snippet": "emit EventsLib.Liquidate(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Morpho.sol",
+        "line": 425,
+        "snippet": "emit EventsLib.FlashLoan(msg.sender, token, assets);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Morpho.sol",
+        "line": 442,
+        "snippet": "emit EventsLib.SetAuthorization(msg.sender, msg.sender, authorized, newIsAuthorized);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Morpho.sol",
+        "line": 457,
+        "snippet": "emit EventsLib.IncrementNonce(msg.sender, authorization.authorizer, authorization.nonce);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Morpho.sol",
+        "line": 461,
+        "snippet": "emit EventsLib.SetAuthorization(",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0130",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event",
+        "file": "src/Morpho.sol",
+        "line": 504,
+        "snippet": "emit EventsLib.AccrueInterest(id, borrowRate, interest, feeShares);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/libraries/SafeTransferLib.sol",
+        "line": 20,
+        "snippet": "require(address(token).code.length > 0, ErrorsLib.NO_CODE);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0140",
+        "tier": "mapped",
+        "title": "code size check means 'is deployed' on Starknet",
+        "file": "src/libraries/SafeTransferLib.sol",
+        "line": 29,
+        "snippet": "require(address(token).code.length > 0, ErrorsLib.NO_CODE);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0143",
+        "tier": "divergent",
+        "title": "code-length check on a user address: every Starknet account is a contract",
+        "file": "src/Morpho.sol",
+        "line": 192,
+        "snippet": "if (data.length > 0) IMorphoSupplyCallback(msg.sender).onMorphoSupply(assets, data);",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0143",
+        "tier": "divergent",
+        "title": "code-length check on a user address: every Starknet account is a contract",
+        "file": "src/Morpho.sol",
+        "line": 293,
+        "snippet": "if (data.length > 0) IMorphoRepayCallback(msg.sender).onMorphoRepay(assets, data);",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0143",
+        "tier": "divergent",
+        "title": "code-length check on a user address: every Starknet account is a contract",
+        "file": "src/Morpho.sol",
+        "line": 317,
+        "snippet": "if (data.length > 0) IMorphoSupplyCollateralCallback(msg.sender).onMorphoSupplyCollateral(assets, data);",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0143",
+        "tier": "divergent",
+        "title": "code-length check on a user address: every Starknet account is a contract",
+        "file": "src/Morpho.sol",
+        "line": 412,
+        "snippet": "if (data.length > 0) IMorphoLiquidateCallback(msg.sender).onMorphoLiquidate(repaidAssets, data);",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0143",
+        "tier": "divergent",
+        "title": "code-length check on a user address: every Starknet account is a contract",
+        "file": "src/Morpho.sol",
+        "line": 429,
+        "snippet": "IMorphoFlashLoanCallback(msg.sender).onMorphoFlashLoan(assets, data);",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/Morpho.sol",
+        "line": 157,
+        "snippet": "market[id].lastUpdate = uint128(block.timestamp);",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/Morpho.sol",
+        "line": 448,
+        "snippet": "require(block.timestamp <= authorization.deadline, ErrorsLib.SIGNATURE_EXPIRED);",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0151",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence",
+        "file": "src/Morpho.sol",
+        "line": 484,
+        "snippet": "uint256 elapsed = block.timestamp - market[id].lastUpdate;",
+        "acknowledged": "survey: auto-acknowledged to measure the build"
+      },
+      {
+        "code": "HD0152",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id",
+        "file": "src/Morpho.sol",
+        "line": 78,
+        "snippet": "DOMAIN_SEPARATOR = keccak256(abi.encode(DOMAIN_TYPEHASH, block.chainid, address(this)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/Morpho.sol",
+        "line": 163,
+        "snippet": "if (marketParams.irm != address(0)) IIrm(marketParams.irm).borrowRate(marketParams, market[id]);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/Morpho.sol",
+        "line": 192,
+        "snippet": "if (data.length > 0) IMorphoSupplyCallback(msg.sender).onMorphoSupply(assets, data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/Morpho.sol",
+        "line": 293,
+        "snippet": "if (data.length > 0) IMorphoRepayCallback(msg.sender).onMorphoRepay(assets, data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/Morpho.sol",
+        "line": 317,
+        "snippet": "if (data.length > 0) IMorphoSupplyCollateralCallback(msg.sender).onMorphoSupplyCollateral(assets, data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/Morpho.sol",
+        "line": 361,
+        "snippet": "uint256 collateralPrice = IOracle(marketParams.oracle).price();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/Morpho.sol",
+        "line": 412,
+        "snippet": "if (data.length > 0) IMorphoLiquidateCallback(msg.sender).onMorphoLiquidate(repaidAssets, data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/Morpho.sol",
+        "line": 429,
+        "snippet": "IMorphoFlashLoanCallback(msg.sender).onMorphoFlashLoan(assets, data);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/Morpho.sol",
+        "line": 488,
+        "snippet": "uint256 borrowRate = IIrm(marketParams.irm).borrowRate(marketParams, market[id]);",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/Morpho.sol",
+        "line": 518,
+        "snippet": "uint256 collateralPrice = IOracle(marketParams.oracle).price();",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/libraries/SafeTransferLib.sol",
+        "line": 23,
+        "snippet": "address(token).call(abi.encodeCall(IERC20Internal.transfer, (to, value)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0160",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry",
+        "file": "src/libraries/SafeTransferLib.sol",
+        "line": 32,
+        "snippet": "address(token).call(abi.encodeCall(IERC20Internal.transferFrom, (from, to, value)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "src/libraries/SafeTransferLib.sol",
+        "line": 23,
+        "snippet": "address(token).call(abi.encodeCall(IERC20Internal.transfer, (to, value)));",
+        "acknowledged": null
+      },
+      {
+        "code": "HD0161",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)",
+        "file": "src/libraries/SafeTransferLib.sol",
+        "line": 32,
+        "snippet": "address(token).call(abi.encodeCall(IERC20Internal.transferFrom, (from, to, value)));",
+        "acknowledged": null
+      }
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    }
+  ],
+  "tests": {
+    "diff_runs": [
+      {
+        "call": "owner()",
+        "match": true,
+        "evm_gas": null,
+        "l2_gas": null
+      },
+      {
+        "call": "enableIrm(bob)",
+        "match": true,
+        "evm_gas": null,
+        "l2_gas": null
+      },
+      {
+        "call": "isIrmEnabled(bob)",
+        "match": true,
+        "evm_gas": null,
+        "l2_gas": null
+      },
+      {
+        "call": "enableLltv(860000000000000000)",
+        "match": true,
+        "evm_gas": null,
+        "l2_gas": null
+      },
+      {
+        "call": "carol: setFeeRecipient(dave)",
+        "match": true,
+        "evm_gas": null,
+        "l2_gas": null
+      }
+    ],
+    "summary": "Cairo against revm (solc 0.8.19): identical behaviour: 5 calls, 3 storage slots compared, 0 mismatch(es)"
+  },
+  "gas": [],
+  "reproduce": "hyperdrive verify 0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb",
+  "attestations": []
+}
