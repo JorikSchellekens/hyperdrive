@@ -109,7 +109,9 @@ them. Each is separate from the lowering and justified on its own:
 
 - Constant folding (`fold.rs`): a pure builtin applied to literals becomes
   the literal of its EVM value (Lean `PassesProof.fold_call`; `eval` is
-  tested against revm opcode by opcode), never-assigned variables bound to
+  tested against revm opcode by opcode and proved equal to the Yellow
+  Paper, `PipelineProof.eval_spec`; the whole pass is proved,
+  `PipelineProof.fold_correct`), never-assigned variables bound to
   a literal are replaced by it, `iszero(iszero(c))` as a condition is `c`,
   and `if`/`switch` on a literal keep only the branch taken. solc's
   optimized Yul still computes `shl(160, 1)`, `not(31)` and error
@@ -802,6 +804,18 @@ What is proved (proofs/, Lean 4 core, no Mathlib, no `sorry`):
   classes), A-SPLIT-SEL (split.rs's resolution of the dispatcher value
   through variables and one-line functions), A-OUTLINE-RT (runtime
   builtins keep the frame invariants; only keccak256 touches its cache).
+- Passes as whole program transformations (proofs/Hyperdrive/Pipeline/):
+  `PipelineProof.fold_correct` (fold.rs transcribed: F1-F4 on every
+  function and the top-level code; the folded program simulates the
+  original at every call depth, for well-scoped Yul without shadowing and
+  builtins pure on the folded names), `PipelineProof.eval_spec` (fold::eval
+  transcribed equals the Yellow Paper on every word), `ev_cond` (F3),
+  `PipelineProof.cond_correct` (`Lowerer::cond`: native comparisons and
+  `is_zero` compute `c != 0`), `PipelineProof.halts_sound` and
+  `no_success_halt` (halts.rs: a function lowered without `Result` never
+  halts successfully, so dropping `?` changes no run), and
+  `compile_correct` / `simulates_trans` (simulating passes compose with the
+  lowering).
 - `SlotsProof.slot_hashing_preserves_storage`: running the same storage
   operation sequence on slots c + o / keccak(m) + o and on c + o /
   P(m') + o reads the same words, if both hash regions are separated

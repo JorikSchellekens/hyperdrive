@@ -350,6 +350,10 @@ Proved:
   the unsplit contract's outcome, and an outlined function gets and gives
   back the whole frame (assuming the Starknet OS runs a library call in the
   caller's context and returns its result or panic data unchanged).
+- The passes before the lowering, as whole program transformations:
+  constant folding (with its evaluator equal to the Yellow Paper), the
+  condition shortcuts of the lowering, and the analysis that lets
+  functions which cannot halt successfully drop `Result`.
 
 - The typed ABI: the codec (HdAbi) and the static fast path write exactly
   solc's ABI encoding of the arguments and read results back into their

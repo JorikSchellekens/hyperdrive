@@ -63,6 +63,10 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/LibCall.lean", include_str!("../../../../proofs/Hyperdrive/LibCall.lean")),
     ("Hyperdrive/Split.lean", include_str!("../../../../proofs/Hyperdrive/Split.lean")),
     ("Hyperdrive/Outline.lean", include_str!("../../../../proofs/Hyperdrive/Outline.lean")),
+    ("Hyperdrive/Pipeline/Sim.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Sim.lean")),
+    ("Hyperdrive/Pipeline/Fold.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Fold.lean")),
+    ("Hyperdrive/Pipeline/Halts.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Halts.lean")),
+    ("Hyperdrive/Pipeline/Cond.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Cond.lean")),
 ];
 
 /// The theorems the certificate rests on, with a one-line reading.
@@ -279,6 +283,22 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "frames that differ only in sound keccak caches behave the same under the builtins, so the cache need not travel to an outline class",
         "OutlineProof.outline_correct",
         "replacing calls of outlined Yul functions by the stub and a library call to the outline class gives the same results, frame, world and halts, failing halts as panics with the same data (A-OUTLINE-RT, LC-*, A-SPLIT-HASH)",
+        "PipelineProof.eval_spec",
+        "constant folding's evaluator (fold::eval, transcribed) equals the Yellow Paper on every word for each of the 17 builtins it folds",
+        "PipelineProof.fold_correct",
+        "constant folding as a whole pass (F1-F4: pure builtins on literals, never-assigned constants, iszero(iszero(c)) as a condition, literal if/switch) yields a program that simulates the original at every call depth, on well-scoped Yul with pure folded builtins",
+        "PipelineProof.ev_cond",
+        "a folded condition (Folder::cond) is zero exactly when the original is, in the same state, or halts the same way",
+        "PipelineProof.halts_sound",
+        "halts.rs: a call ending in a successful halt is return/stop/selfdestruct or a function of the Result set (any set closed under the analysis' rule)",
+        "PipelineProof.no_success_halt",
+        "a function the halts analysis lowers without Result never ends in a successful halt, so dropping `?` at its call sites changes no execution",
+        "PipelineProof.cond_correct",
+        "Lowerer::cond (lt/gt/eq as native comparisons, iszero as is_zero or a negated comparison) computes exactly `c != 0` of the Yul condition, or its halt",
+        "simulates_trans",
+        "pass simulations compose: if each pass's output simulates its input, the last output simulates the first",
+        "compile_correct",
+        "a program transformed by simulating passes and then lowered matches every run of the original top-level code: same outcome kind and halting reason, related final states",
 ];
 
 /// Axioms a theorem may use: Lean's standard ones. `sorryAx` (an unfinished
