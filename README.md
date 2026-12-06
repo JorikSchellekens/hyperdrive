@@ -1,86 +1,97 @@
-# hyperdrive
+<p align="center">
+  <img src="assets/logo.svg" width="120" alt="hyperdrive logo">
+</p>
 
-Compile Solidity to Starknet through Yul. Every place the contract depends
-on the EVM environment is surfaced and decided explicitly, behaviour is
-checked against the EVM call by call, and the lowering is proved correct
-in Lean.
+<h1 align="center">hyperdrive</h1>
 
-```
-Solidity -> solc (via Yul) -> check -> Cairo -> Sierra/CASM -> Starknet
-                                 \-> revm (differential testing)
-```
+<p align="center">
+  Compile Solidity to Starknet. Checked against the EVM, proved in Lean.
+</p>
+
+<p align="center">
+  <a href="LICENSE-MIT"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-0C0C4F" alt="license"></a>
+  <img src="https://img.shields.io/badge/solc-0.8.38-EC796B" alt="solc">
+  <img src="https://img.shields.io/badge/Cairo-2.22-0C0C4F" alt="Cairo">
+</p>
+
+---
+
+hyperdrive takes an unmodified Solidity contract, compiles it through solc's
+Yul, and produces a Starknet contract class. Every place the contract relies
+on the EVM environment is reported before you build, every call is compared
+against the EVM when you test, and the core of the translation is proved
+correct in Lean.
 
 ## Quick start
 
 ```sh
 cargo install --path crates/hyperdrive
-hyperdrive doctor                      # fetch solc and the Cairo corelib once
-hyperdrive test examples               # every scenario on Cairo and the EVM
+hyperdrive doctor                          # fetches solc and the Cairo corelib once
+
+hyperdrive check examples/Token.sol        # what the contract depends on
+hyperdrive run   examples/Token.sol --args '"Hyper", "HYP", 1000' "transfer(bob, 10)"
+hyperdrive test  examples                  # every scenario on Cairo and on the EVM
+hyperdrive build examples/Token.sol        # deployable classes in examples/out/Token/
 ```
+
+## How it works
+
+```
+Solidity -> solc -> Yul -> check -> Cairo -> Sierra / CASM -> Starknet
+                            |
+                            +-> revm, for differential testing
+```
+
+- **Nothing is silently different.** `hyperdrive check` lists each EVM
+  dependency (addresses, `msg.value`, block data, precompiles, ...) with a
+  diagnostic code and the Solidity line. Differences you accept go in
+  `hyperdrive.toml`; anything unsupported stops the build.
+- **Tested against the real thing.** `hyperdrive diff` and `hyperdrive test`
+  run the same calls on revm and compare return data, reverts, events, every
+  storage slot and every balance.
+- **Proved where it matters.** The Yul-to-Cairo lowering and the runtime's
+  word arithmetic, memory, keccak layout and storage are proved in Lean
+  (`hyperdrive prove`). Each build writes the assumptions it relies on to
+  `ASSUMPTIONS.md`.
+- **Real contracts.** Unmodified OpenZeppelin ERC20, ERC721, ERC1155,
+  ERC4626, Governor and Timelock compile, and OpenZeppelin ERC20 and ERC721
+  scenarios match the EVM call by call
+  (`scripts/fetch-oz.sh && hyperdrive test tests/oz`).
+- **Fits Starknet.** Contracts over the 81,920-felt class limit are split by
+  function selector automatically. Precompiles (ecrecover, bn254 pairing,
+  bls12-381, KZG, P256, ...) live in shared classes declared once per network.
+
+## Performance
+
+Measured with `hyperdrive bench` on Starknet v0.14.5 pricing (L2 gas,
+excluding account validation and fees):
+
+| Call | hyperdrive | Native Cairo |
+|---|---:|---:|
+| ERC20 `transfer` | 2.45M | 0.53M |
+| ERC20 `balanceOf` | 0.75M | 0.19M |
+| Empty call | 0.22M | |
+
+Run `hyperdrive bench examples` to price every call in your own scenarios.
+Ongoing work on cost and class size is tracked in [SPEC.md](SPEC.md) (M10).
 
 ## Commands
 
-| Command | What it does |
+| Command | |
 |---|---|
-| `hyperdrive check Token.sol` | Every environment dependency, with source-mapped diagnostics (`--json` for tools) |
-| `hyperdrive explain HD0170` | What a diagnostic means and how to resolve it |
-| `hyperdrive yul Token.sol` | The Yul hyperdrive compiles |
-| `hyperdrive build Token.sol` | Deployable classes in `out/Token/`, plus `ASSUMPTIONS.md` |
-| `hyperdrive run Counter.sol --args 5 "increment()" "bob: reset()"` | Deploy locally and call |
-| `hyperdrive diff Counter.sol --args 5 "increment()"` | The same on the EVM too, compared call by call |
-| `hyperdrive test` | Run every `*.scenario` against the EVM, on optimized and unoptimized Yul |
-| `hyperdrive prove Token.sol` | Check the Lean proof and write `out/Token/CERTIFICATE.md` |
+| `check` | EVM dependencies, with source-mapped diagnostics |
+| `explain HD0101` | What a diagnostic means and how to resolve it |
+| `build` | Starknet classes, ASSUMPTIONS.md and deployment hints |
+| `run` / `diff` | Call a contract locally; `diff` also runs it on revm |
+| `test` | Run every `*.scenario` on Cairo and the EVM |
+| `bench` | Price calls in L2 gas, check class sizes |
+| `prove` | Check the Lean proof; with a contract, write its certificate |
 
-Steps for `run`, `diff` and scenarios:
+## Contributing
 
-```
-deploy Token("Hyper", "HYP", 1000) as token   # constructor args, instance name
-deploy PriceFeed(5) as feed at FEED           # place at a [links] address
-transfer(bob, 100)                            # call the last deployed instance
-bob: token.approve(alice, 5)                  # sender and instance
-deposit{value: 1 ether}()                     # attach value
-from erin                                     # erin signs with an Ethereum key
-erin signs token.permit(bob, 300, 1800000000) # an EIP-2612 permit, signed by erin
-```
+See [CONTRIBUTING.md](CONTRIBUTING.md). [SPEC.md](SPEC.md) holds the design
+and milestones; [AGENTS.md](AGENTS.md) is the guide for AI coding agents.
 
-Accounts `alice`, `bob`, `carol` and `dave`, and `erin` (who signs with an
-Ethereum key) each start with 100 ether. `diff` compares returns, reverts,
-events, every storage slot and every balance.
+## License
 
-## The environment, decided
-
-| EVM | Starknet with hyperdrive |
-|---|---|
-| 160-bit addresses | Kept. A registry gives every contract its EVM CREATE address as alias; Ethereum-key accounts claim their real address |
-| Hard-coded addresses | `[links]` in `hyperdrive.toml`: deploy a translated contract at the alias, or point it at an existing Starknet contract |
-| `msg.value`, balances | The network's value token (ETH or STRK), moved by approve and pull |
-| `call`, `staticcall` | Calls between hyperdrive contracts, with EVM return and revert data |
-| `delegatecall` | The target's class runs on the caller's storage (library call); proxies work |
-| `new Contract(...)`, `create2` | Deploys the child's declared class at the address CREATE or CREATE2 would give it; init code hashes and predicted addresses match |
-| Native Cairo contracts | A link with `adapter = "IFace"` calls them through a generated adapter |
-| Precompiles | every Osaka precompile with the EVM's results: ecrecover, sha256, ripemd160, identity, modexp, bn254 add, mul and pairing (zk-SNARK verifiers), blake2f, KZG point evaluation, all of bls12-381 (BLS signatures), P256VERIFY (passkeys) |
-| `selfdestruct` | Cancun semantics: the balance goes to the beneficiary; deleting a contract in its creation transaction fails loudly |
-| Block number, ... | Reported; divergent ones need an acknowledgement in `hyperdrive.toml`, blocked ones need a source change |
-
-## Real code
-
-Unmodified OpenZeppelin v5.1.0 ERC20 and ERC721 contracts (permit,
-enumerable, access control, safe transfers) match the EVM call by call:
-
-```sh
-scripts/fetch-oz.sh && hyperdrive test tests/oz
-```
-
-## What is guaranteed
-
-`hyperdrive prove` checks the Lean proof (no `sorry`, standard axioms
-only): every execution of a Yul statement, function or program is matched
-by its Cairo-Core lowering, for any meaning of the builtins, and the
-runtime's 256-bit word arithmetic (signed division, shifts, signextend,
-exp, ...) and its chunked memory (mload, mstore, mstore8 at any offset,
-and the byte copies behind calldatacopy, returndatacopy and mcopy), the
-keccak256 input and output layout, and storage (one felt per EVM word below 2^251,
-under Poseidon collision resistance) equal the Yellow Paper's definitions. The
-certificate lists the environment hypotheses of the contract, what is
-tested rather than proved (the runtime builtins, against revm) and what is
-trusted (solc, the Cairo printer and compiler). Details: [SPEC.md](SPEC.md).
+MIT or Apache-2.0, at your option.

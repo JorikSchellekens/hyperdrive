@@ -1,0 +1,33 @@
+name: Does not compile
+description: hyperdrive rejects a contract, crashes, or produces a class Starknet refuses.
+labels: ["compile"]
+body:
+  - type: textarea
+    id: contract
+    attributes:
+      label: Contract
+      description: The smallest Solidity file that shows the problem, or a link to the project.
+      render: solidity
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The full output of `hyperdrive build` (or the command that failed).
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: hyperdrive check --json
+      description: Lists every EVM dependency hyperdrive found in the contract.
+      render: json
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `hyperdrive --version` and the commit, if built from source.
+    validations:
+      required: true

@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: cargo build -p hyperdrive --locked
+      - name: Toolchain (solc, Cairo corelib)
+        run: ./target/debug/hyperdrive doctor
+      - name: Workspace tests
+        run: cargo test --workspace --locked
+      - name: Scenarios against revm
+        run: ./target/debug/hyperdrive test examples/Counter.scenario examples/Token.scenario examples/Proxy.scenario

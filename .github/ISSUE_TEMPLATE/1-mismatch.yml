@@ -1,0 +1,40 @@
+name: Behaves differently from the EVM
+description: A compiled contract returns, reverts, emits or stores something the EVM would not.
+labels: ["mismatch"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A difference from the EVM that `hyperdrive check` did not report is the most serious kind of bug. Thank you for finding it.
+  - type: textarea
+    id: contract
+    attributes:
+      label: Contract
+      description: The smallest Solidity file that shows the difference.
+      render: solidity
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: The `hyperdrive diff` command or `.scenario` that shows it.
+      placeholder: hyperdrive diff Repro.sol --args 1 "set(5)" "get()"
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The full output of the command above.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `hyperdrive --version` and the commit, if built from source.
+    validations:
+      required: true

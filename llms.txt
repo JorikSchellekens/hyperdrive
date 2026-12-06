@@ -1,0 +1,11 @@
+# hyperdrive
+
+> Compiles Solidity to Starknet contract classes through solc's Yul. Reports every EVM environment dependency, compares every call against revm, and proves the Yul-to-Cairo lowering in Lean.
+
+- [README](README.md): what it does, quick start, measured costs
+- [AGENTS.md](AGENTS.md): commands and rules for coding agents
+- [CONTRIBUTING.md](CONTRIBUTING.md): setup, checks, conventions
+- [SPEC.md](SPEC.md): design decisions, EVM-to-Starknet mapping, milestones
+- [examples/](examples/): Solidity contracts with `.scenario` files
+- [runtime/](runtime/): Cairo runtime library (EVM words, memory, storage, calls)
+- [proofs/](proofs/): Lean proofs

@@ -1,0 +1,24 @@
+name: Cost or class size
+description: A call costs much more L2 gas than expected, or a class does not fit.
+labels: ["performance"]
+body:
+  - type: textarea
+    id: bench
+    attributes:
+      label: hyperdrive bench output
+      description: Run `hyperdrive bench <file>.scenario` and paste the output.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: contract
+    attributes:
+      label: Contract and scenario
+      description: The Solidity file and the `.scenario`, or a link.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: For example the cost of the same contract written in Cairo, if you have it.
