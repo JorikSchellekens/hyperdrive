@@ -76,3 +76,20 @@ reproduced and matched, not deployed), `builds` (compiles, not verified),
   "attestations": [ { "attester": "0x...", "tx": "0x...", "time": "2026-12-06T18:00:00Z", "kind": "rebuild" } ]
 }
 ```
+
+## Additions (2026-12-06, from building the site)
+
+- `index.sample: bool`: the data is a sample (the site shows a banner).
+- `build.solc`: the solc version hyperdrive built with, next to
+  `ethereum.solc` (the deployed one). Verification needs them equal; the
+  site shows both when they differ.
+- Findings: `column` (1-based) and `count` (identical findings at the same
+  code merged; `line` is the first). Mapped findings may be summarised per
+  code to keep pages small.
+- `gas[]` rows: `ok: bool` (false: the call reverted; its cost is not the
+  call's cost).
+- `check.tiers` may be `null` when `check` could not run (see `failure`).
+- `name` is unique across the registry (e.g. "UniversalRouter v2" and
+  "UniversalRouter v1.2"); `slug` stays the URL key.
+- `gas_headline` is chosen by the pipeline (the catalog's `headline` call
+  for the contract, else the first successful measured call).
