@@ -329,10 +329,10 @@ fn classes_json(b: &crate::pipeline::Built) -> Result<(Vec<Value>, Vec<Value>)> 
     if let Some(plan) = std::fs::read_to_string(crate::pipeline::split_path(&b.unit)).ok().and_then(|t| hd_lower::split::Plan::from_json(&t))
         && plan.is_split()
     {
-        if plan.ctor {
-            names.push((format!("{ident}_Ctor"), "constructor"));
+        for n in plan.class_names(&ident) {
+            let kind = if n.ends_with("_Ctor") { "constructor" } else { "part" };
+            names.push((n, kind));
         }
-        names.extend((1..=plan.parts.len()).map(|i| (format!("{ident}_P{i}"), "part")));
     }
     let one = |n: &str| -> Result<Value> {
         let sierra = b.out_dir.join(format!("{n}.contract_class.json"));

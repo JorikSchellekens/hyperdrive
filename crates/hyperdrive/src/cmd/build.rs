@@ -99,11 +99,7 @@ pub fn build(file: &Path, opts: &Options) -> Result<pipeline::Built> {
         && plan.is_split()
     {
         let ident = name.replace('$', "_S");
-        let mut parts = Vec::new();
-        if plan.ctor {
-            parts.push(format!("{ident}_Ctor"));
-        }
-        parts.extend((1..=plan.parts.len()).map(|i| format!("{ident}_P{i}")));
+        let parts = plan.class_names(&ident);
         for (p, h) in parts.iter().zip(&plan.hashes) {
             ui::row("", "part", &format!("{} ({h})", ui::tilde(&b.out_dir.join(format!("{p}.contract_class.json")))));
         }
@@ -264,35 +260,15 @@ fn build_fitting(file: &Path, opts: &Options) -> Result<(pipeline::Built, hd_cai
         {
             anyhow::bail!("{}", too_large(&ident, &b.unit.contract.abi, prev, sizes));
         }
-        let mut plan = Plan { ctor: true, parts, hashes: Vec::new() };
-        std::fs::write(&plan_file, plan.to_json())?;
-        let b = lower_quiet(&unit)?;
-        // Parts do not depend on the hashes: compile them, then the main class with their hashes.
-        let mut names = vec![format!("{ident}_Ctor")];
-        names.extend((1..=plan.parts.len()).map(|i| format!("{ident}_P{i}")));
-        ui::step("Splitting", &format!("round {round}: compiling {} part classes", names.len()));
-        let paths: Vec<String> = names.iter().map(|n| path(&b, n)).collect();
-        let arts = classes(&b.project, &b.corelib, &paths)?;
-        let mut sizes = Vec::new();
-        for (n, a) in names.iter().zip(arts) {
-            // Part classes carry the ABI `[]`, so their hash is the same whatever tool declares them.
-            let mut v: serde_json::Value = serde_json::from_str(&a.sierra_json)?;
-            v["abi"] = serde_json::json!([]);
-            let sierra = serde_json::to_string_pretty(&v)?;
-            let h = hd_cairo::class_hash::sierra_class_hash(&sierra, "[]")?;
-            plan.hashes.push(format!("{h:#x}"));
-            std::fs::write(b.out_dir.join(format!("{n}.contract_class.json")), &sierra)?;
-            std::fs::write(b.out_dir.join(format!("{n}.compiled_contract_class.json")), &a.casm_json)?;
-            sizes.push((n.clone(), a.casm_len));
-        }
-        std::fs::write(&plan_file, plan.to_json())?;
-        let b = lower_quiet(&unit)?;
-        let main = class1(&b.project, &b.corelib, &path(&b, &ident))?;
-        sizes.insert(0, (ident.clone(), main.casm_len));
+        let plan = Plan { ctor: true, parts, ..Plan::default() };
+        ui::step("Splitting", &format!("round {round}: compiling {} part classes", plan.class_names(&ident).len()));
+        let r = compile_plan(&unit, &plan, &ident, &lower_quiet)?;
+        let sizes = r.sizes();
         let list: Vec<String> = sizes.iter().map(|(n, c)| format!("{n} {c}")).collect();
         if sizes.iter().all(|(_, c)| *c <= LIMIT) {
             ui::step("Split", &format!("into {} classes by selector to fit Starknet's {LIMIT}-felt limit: {} CASM felts", sizes.len(), list.join(", ")));
-            return Ok((b, main));
+            let r = compact(&unit, r, &ident, &lower_quiet)?;
+            return Ok((r.built, r.main));
         }
         ui::step("Split", &format!("round {round}: {} (over the limit; packing tighter)", list.join(", ")));
         // sizes: main, constructor, parts.
@@ -306,6 +282,225 @@ fn build_fitting(file: &Path, opts: &Options) -> Result<(pipeline::Built, hd_cai
     }
     let (parts, sizes) = last.expect("at least one round");
     anyhow::bail!("{}", too_large(&ident, &b.unit.contract.abi, &parts, &sizes))
+}
+
+/// A split plan compiled: the main class (with the parts' class hashes),
+/// then each split class in `plan.class_names` order.
+struct Compiled {
+    plan: hd_lower::split::Plan,
+    built: pipeline::Built,
+    main: hd_cairo::compile::ContractArtifacts,
+    parts: Vec<(String, hd_cairo::compile::ContractArtifacts)>,
+}
+
+impl Compiled {
+    fn sizes(&self) -> Vec<(String, usize)> {
+        let mut v = vec![(self.built.lowered.name.replace('$', "_S"), self.main.casm_len)];
+        v.extend(self.parts.iter().map(|(n, a)| (n.clone(), a.casm_len)));
+        v
+    }
+
+    fn total(&self) -> usize {
+        self.sizes().iter().map(|s| s.1).sum()
+    }
+}
+
+/// Lower and compile `plan`: the split classes first (they do not depend on
+/// the hashes), written to `out/` with their class hashes, then the main
+/// class, which embeds those hashes. Writes `split.json`.
+fn compile_plan(
+    unit: &crate::project::Unit,
+    plan: &hd_lower::split::Plan,
+    ident: &str,
+    lower: &dyn Fn(&crate::project::Unit) -> Result<pipeline::Built>,
+) -> Result<Compiled> {
+    let plan_file = pipeline::split_path(unit);
+    let names = plan.class_names(ident);
+    // Hashes in class_names order; "0" until compiled.
+    let mut plan = hd_lower::split::Plan { hashes: vec!["0".to_string(); names.len()], ..plan.clone() };
+    let mut parts: Vec<Option<(String, hd_cairo::compile::ContractArtifacts)>> = (0..names.len()).map(|_| None).collect();
+    // The split classes first, then the main class, which embeds their hashes.
+    let mut phases: Vec<std::ops::Range<usize>> = Vec::new();
+    if !names.is_empty() {
+        phases.push(0..names.len());
+    }
+    let mut removed = false;
+    for range in phases {
+        std::fs::write(&plan_file, plan.to_json())?;
+        let b = lower(unit)?;
+        if !removed {
+            remove_stale_parts(&b.out_dir, ident);
+            removed = true;
+        }
+        let paths: Vec<String> = names[range.clone()].iter().map(|n| format!("hd_out::{}::{n}", b.lowered.module)).collect();
+        let arts = classes(&b.project, &b.corelib, &paths)?;
+        for (i, a) in range.zip(arts) {
+            let n = &names[i];
+            // Split classes carry the ABI `[]`, so their hash is the same whatever tool declares them.
+            let mut v: serde_json::Value = serde_json::from_str(&a.sierra_json)?;
+            v["abi"] = serde_json::json!([]);
+            let sierra = serde_json::to_string_pretty(&v)?;
+            let h = hd_cairo::class_hash::sierra_class_hash(&sierra, "[]")?;
+            plan.hashes[i] = format!("{h:#x}");
+            std::fs::write(b.out_dir.join(format!("{n}.contract_class.json")), &sierra)?;
+            std::fs::write(b.out_dir.join(format!("{n}.compiled_contract_class.json")), &a.casm_json)?;
+            parts[i] = Some((n.clone(), a));
+        }
+    }
+    let parts: Vec<(String, hd_cairo::compile::ContractArtifacts)> = parts.into_iter().map(|p| p.expect("every split class compiled")).collect();
+    std::fs::write(&plan_file, plan.to_json())?;
+    let built = lower(unit)?;
+    let main = class1(&built.project, &built.corelib, &format!("hd_out::{}::{ident}", built.lowered.module))?;
+    Ok(Compiled { plan, built, main, parts })
+}
+
+/// A function's name as two classes of one contract both compile it: the
+/// part modules `runtime_p<k>` hold the same runtime object's functions.
+fn shared_name(f: &str) -> String {
+    match f.find("::runtime_p") {
+        Some(i) => {
+            let rest = &f[i + "::runtime_p".len()..];
+            let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
+            if digits > 0 && rest[digits..].starts_with("::") { format!("{}::runtime{}", &f[..i], &rest[digits..]) } else { f.to_string() }
+        }
+        None => f.to_string(),
+    }
+}
+
+/// Estimated CASM felts of one class holding what classes `a` and `b` hold:
+/// their functions, each counted once at its larger size (both classes
+/// compile the same runtime library and the same Yul functions), except the
+/// dispatchers (`runtime::main`, a different set of cases in each), which add.
+fn merged_estimate(a: &hd_cairo::compile::ContractArtifacts, b: &hd_cairo::compile::ContractArtifacts) -> usize {
+    let mut fns: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    let mut mains = 0;
+    for art in [a, b] {
+        for (f, n) in &art.fn_sizes {
+            let k = shared_name(f);
+            if k.ends_with("::runtime::main") {
+                mains += n;
+            } else {
+                let e = fns.entry(k).or_default();
+                *e = (*e).max(*n);
+            }
+        }
+    }
+    // What lies outside the functions (the entry point table): the larger class's.
+    let head = |x: &hd_cairo::compile::ContractArtifacts| x.casm_len.saturating_sub(x.fn_sizes.iter().map(|f| f.1).sum());
+    fns.values().sum::<usize>() + mains + head(a).max(head(b))
+}
+
+/// One way to have one class fewer.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+enum Merge {
+    /// The constructor class into the main class.
+    CtorToMain,
+    /// The constructor class into part k.
+    CtorToPart(usize),
+    /// Part j's selectors into part i (i < j).
+    Parts(usize, usize),
+    /// Part k's selectors back into the main class.
+    PartToMain(usize),
+}
+
+impl Merge {
+    fn apply(&self, p: &hd_lower::split::Plan) -> hd_lower::split::Plan {
+        let mut q = hd_lower::split::Plan { hashes: Vec::new(), ..p.clone() };
+        // Part k (1-based) is removed: renumber the constructor's host.
+        let remove = |q: &mut hd_lower::split::Plan, k: usize, into: usize| {
+            q.parts.remove(k - 1);
+            if q.ctor_part == k {
+                q.ctor_part = into;
+                if into == 0 {
+                    q.ctor = false;
+                }
+            } else if q.ctor_part > k {
+                q.ctor_part -= 1;
+            }
+        };
+        match *self {
+            Merge::CtorToMain => q.ctor = false,
+            Merge::CtorToPart(k) => q.ctor_part = k,
+            Merge::Parts(i, j) => {
+                let moved = q.parts[j - 1].clone();
+                q.parts[i - 1].extend(moved);
+                q.parts[i - 1].sort();
+                remove(&mut q, j, i);
+            }
+            Merge::PartToMain(k) => remove(&mut q, k, 0),
+        }
+        q
+    }
+}
+
+/// After a split fits: merge classes while the estimate says the merged
+/// class fits, keeping a merge only if compiling it confirms every class
+/// fits. Each merge drops one copy of the runtime library and of the Yul
+/// functions both classes reach, so the total declared CASM goes down; a
+/// merge never moves code between the main class and a part except whole
+/// cases, so the routing argument of the split is unchanged.
+fn compact(
+    unit: &crate::project::Unit,
+    mut cur: Compiled,
+    ident: &str,
+    lower: &dyn Fn(&crate::project::Unit) -> Result<pipeline::Built>,
+) -> Result<Compiled> {
+    // Room the estimate keeps below the limit, and how many merges that
+    // compiled over the limit end the search.
+    const MARGIN: usize = 1_000;
+    const MAX_FAILED: usize = 3;
+    // Measuring only: keep the plan as packed.
+    if std::env::var_os("HD_NO_COMPACT").is_some() {
+        return Ok(cur);
+    }
+    let mut failed: std::collections::HashSet<(hd_lower::split::Plan, Merge)> = Default::default();
+    let mut misses = 0;
+    let start = cur.total();
+    // The files in out/ and split.json are those of the last plan compiled.
+    let mut on_disk_is_cur = true;
+    while misses < MAX_FAILED {
+        let plan = hd_lower::split::Plan { hashes: Vec::new(), ..cur.plan.clone() };
+        let art = |i: usize| &cur.parts[i].1;
+        let mut cands: Vec<(usize, Merge)> = Vec::new();
+        let n = plan.parts.len();
+        let mut consider = |m: Merge, a: &hd_cairo::compile::ContractArtifacts, b: &hd_cairo::compile::ContractArtifacts| {
+            let est = merged_estimate(a, b);
+            if est + MARGIN <= LIMIT && !failed.contains(&(plan.clone(), m.clone())) {
+                cands.push(((a.casm_len + b.casm_len).saturating_sub(est), m));
+            }
+        };
+        if plan.ctor_class() {
+            consider(Merge::CtorToMain, &cur.main, art(0));
+            for k in 1..=n {
+                consider(Merge::CtorToPart(k), art(plan.part_index(k)), art(0));
+            }
+        }
+        for i in 1..=n {
+            for j in i + 1..=n {
+                consider(Merge::Parts(i, j), art(plan.part_index(i)), art(plan.part_index(j)));
+            }
+            consider(Merge::PartToMain(i), &cur.main, art(plan.part_index(i)));
+        }
+        let Some((_, m)) = cands.into_iter().max_by_key(|(saved, m)| (*saved, std::cmp::Reverse(format!("{m:?}")))) else { break };
+        let next = m.apply(&plan);
+        ui::step("Packing", &format!("{} classes -> {}: {m:?}", cur.parts.len() + 1, next.class_names(ident).len() + 1));
+        let r = compile_plan(unit, &next, ident, lower)?;
+        if r.sizes().iter().all(|(_, c)| *c <= LIMIT) && r.total() < cur.total() {
+            cur = r;
+            on_disk_is_cur = true;
+        } else {
+            failed.insert((plan, m));
+            misses += 1;
+            on_disk_is_cur = false;
+        }
+    }
+    // Leave the files and split.json of the plan kept (from the build cache).
+    let kept = if on_disk_is_cur { cur } else { compile_plan(unit, &cur.plan, ident, lower)? };
+    let list: Vec<String> = kept.sizes().iter().map(|(n, c)| format!("{n} {c}")).collect();
+    if kept.total() < start {
+        ui::step("Packed", &format!("into {} classes, {} -> {} CASM felts in all: {}", list.len(), start, kept.total(), list.join(", ")));
+    }
+    Ok(kept)
 }
 
 /// Why a split did not fit: each class over the limit, and for a part with

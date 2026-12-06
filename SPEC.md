@@ -325,6 +325,21 @@ fit in one class. Three measures, each separate from the lowering:
   its signature). `build` never succeeds with a class over the limit:
   without a dispatcher to split by it fails too (`HD_NO_SPLIT`, a
   measuring switch, is the one exception).
+- Compaction (`build.rs` `compact`): after a plan fits, `build` tries
+  merging two classes (the constructor into the main class or into a
+  part, two parts, a part into the main class), estimated from the
+  compiled classes' per-function CASM sizes (`fn_sizes`: a function both
+  classes compile counts once, at its larger size; the dispatchers add),
+  best estimated saving first. Each candidate is compiled; it is kept only
+  if every class still fits and the total is lower, and three rejected
+  candidates end the search. The constructor may then live in a part
+  (`split.json` `ctor_part`: that part also has the `__hd_ctor` entry
+  point). Routing is unchanged in kind: a call still reaches exactly the
+  class whose runtime object has its dispatcher case, by library call
+  (A-SPLIT), so the argument above holds for every merged plan. Each
+  class repeats the runtime library, so fewer classes is fewer declared
+  felts; a call to a selector moved into the main class saves its
+  LibraryCall, one moved out of it pays one.
 
 ## 4. Environment model
 

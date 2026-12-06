@@ -27,28 +27,81 @@ use alloy_primitives::U256;
 use hd_yul::{Block, Expr, FunctionDef, Ident, Object, Stmt};
 
 /// How a contract is split. Stored by `build` as `out/<Contract>/split.json`.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Plan {
-    /// The constructor runs in its own class.
+    /// The constructor runs in another class than the main one: its own
+    /// (`<C>_Ctor`), or part `ctor_part` when that is not 0.
     pub ctor: bool,
+    /// With `ctor`: the part class (1-based) that also holds the
+    /// constructor, or 0 for a class of its own.
+    pub ctor_part: usize,
     /// Selectors served by each part class (the main class serves the rest).
     pub parts: Vec<Vec<U256>>,
-    /// Deployed class hashes (hex): the constructor part (if `ctor`), then
-    /// each part. Empty until the parts are compiled; the local runner uses
-    /// Cairo's test class hashes instead.
+    /// Yul functions of the runtime object run in outline classes (see
+    /// crate::outline): the functions of each outline class.
+    pub outline: Vec<Vec<String>>,
+    /// Deployed class hashes (hex), in `class_names` order. Empty until the
+    /// parts are compiled; the local runner uses Cairo's test class hashes
+    /// instead.
     pub hashes: Vec<String>,
 }
 
 impl Plan {
     pub fn is_split(&self) -> bool {
-        self.ctor || !self.parts.is_empty()
+        self.ctor || !self.parts.is_empty() || !self.outline.is_empty()
+    }
+
+    /// The constructor has a class of its own.
+    pub fn ctor_class(&self) -> bool {
+        self.ctor && self.ctor_part == 0
+    }
+
+    /// Names of the split classes in `hashes` order: `<ident>_Ctor` (if the
+    /// constructor has its own class), `<ident>_P1`, ..., then the outline
+    /// classes `<ident>_O1`, ....
+    pub fn class_names(&self, ident: &str) -> Vec<String> {
+        let mut names = Vec::new();
+        if self.ctor_class() {
+            names.push(format!("{ident}_Ctor"));
+        }
+        names.extend((1..=self.parts.len()).map(|i| format!("{ident}_P{i}")));
+        names.extend((1..=self.outline.len()).map(|i| format!("{ident}_O{i}")));
+        names
+    }
+
+    /// Index in `class_names` of the class running the constructor (with `ctor`).
+    pub fn ctor_index(&self) -> usize {
+        if self.ctor_part == 0 { 0 } else { self.part_index(self.ctor_part) }
+    }
+
+    /// Index in `class_names` of part `k` (1-based).
+    pub fn part_index(&self, k: usize) -> usize {
+        usize::from(self.ctor_class()) + k - 1
+    }
+
+    /// Index in `class_names` of outline class `k` (1-based).
+    pub fn outline_index(&self, k: usize) -> usize {
+        usize::from(self.ctor_class()) + self.parts.len() + k - 1
+    }
+
+    /// The outline class (1-based) running Yul function `f`, if any.
+    pub fn outlined(&self, f: &str) -> Option<usize> {
+        self.outline.iter().position(|o| o.iter().any(|n| n == f)).map(|i| i + 1)
     }
 
     pub fn to_json(&self) -> String {
         let parts: Vec<Vec<String>> = self.parts.iter().map(|p| p.iter().map(|s| format!("{s:#010x}")).collect()).collect();
         let parts = parts.iter().map(|p| format!("[{}]", p.iter().map(|s| format!("\"{s}\"")).collect::<Vec<_>>().join(", ")));
+        let ctor_part = if self.ctor_part != 0 { format!("\n  \"ctor_part\": {},", self.ctor_part) } else { String::new() };
+        let outline = if self.outline.is_empty() {
+            String::new()
+        } else {
+            let o: Vec<String> =
+                self.outline.iter().map(|o| format!("[{}]", o.iter().map(|f| format!("\"{f}\"")).collect::<Vec<_>>().join(", "))).collect();
+            format!("\n  \"outline\": [{}],", o.join(", "))
+        };
         format!(
-            "{{\n  \"ctor\": {},\n  \"parts\": [{}],\n  \"hashes\": [{}]\n}}\n",
+            "{{\n  \"ctor\": {},{ctor_part}\n  \"parts\": [{}],{outline}\n  \"hashes\": [{}]\n}}\n",
             self.ctor,
             parts.collect::<Vec<_>>().join(", "),
             self.hashes.iter().map(|h| format!("\"{h}\"")).collect::<Vec<_>>().join(", ")
@@ -64,19 +117,31 @@ impl Plan {
             Some(rest)
         };
         let ctor = field("ctor")?.trim_start().starts_with("true");
+        let ctor_part = field("ctor_part")
+            .map(|t| t.trim_start().chars().take_while(|c| c.is_ascii_digit()).collect::<String>())
+            .and_then(|t| t.parse().ok())
+            .unwrap_or(0);
         let list = |text: &str| -> Vec<String> {
             text.split('"').skip(1).step_by(2).map(str::to_string).collect()
         };
-        let parts_text = field("parts")?;
-        let parts_text = &parts_text[..parts_text.find("\"hashes\"").unwrap_or(parts_text.len())];
-        let mut parts = Vec::new();
-        for group in parts_text.split('[').skip(2) {
-            let g = &group[..group.find(']')?];
-            parts.push(list(g).iter().filter_map(|h| U256::from_str_radix(h.trim_start_matches("0x"), 16).ok()).collect());
-        }
+        // The groups of a list of lists: `[[..], [..]]`, up to the next field.
+        let groups = |name: &str| -> Option<Vec<Vec<String>>> {
+            let Some(text) = field(name) else { return Some(Vec::new()) };
+            let end = text.find("\n  \"").unwrap_or(text.len());
+            let mut out = Vec::new();
+            for group in text[..end].split('[').skip(2) {
+                out.push(list(&group[..group.find(']')?]));
+            }
+            Some(out)
+        };
+        let parts = groups("parts")?
+            .iter()
+            .map(|g| g.iter().filter_map(|h| U256::from_str_radix(h.trim_start_matches("0x"), 16).ok()).collect())
+            .collect();
+        let outline = groups("outline")?;
         let hashes_text = field("hashes")?;
         let hashes = list(&hashes_text[..hashes_text.find(']')?]);
-        Some(Plan { ctor, parts, hashes })
+        Some(Plan { ctor, ctor_part, parts, outline, hashes })
     }
 }
 
@@ -329,6 +394,25 @@ fn functions(b: &Block, out: &mut HashMap<String, FunctionDef>) {
             _ => {}
         }
     }
+}
+
+/// Weight of `b` (nodes, a size proxy), adding the names it calls to `calls`.
+pub fn weight_of(b: &Block, calls: &mut BTreeSet<String>) -> usize {
+    weight_block(b, calls)
+}
+
+/// Call `f(selector, body)` for each case of the object's dispatcher.
+pub fn visit_cases(code: &Block, d: &Defs, f: &mut dyn FnMut(U256, &Block)) {
+    let mut code = code.clone();
+    blocks_mut(&mut code, &mut |s| {
+        if let Stmt::Switch { expr, cases, .. } = s
+            && d.is_selector(expr)
+        {
+            for c in cases.iter() {
+                f(c.value.value, &c.body);
+            }
+        }
+    });
 }
 
 /// Weight of `b` plus every user function it reaches (each counted once).
@@ -604,10 +688,17 @@ mod tests {
     fn plan_json_roundtrip() {
         let p = Plan {
             ctor: true,
+            ctor_part: 0,
             parts: vec![vec![U256::from(0xa9059cbbu64), U256::from(0x18160dddu64)], vec![U256::from(0x06fdde03u64)]],
+            outline: Vec::new(),
             hashes: vec!["0x1".into(), "0x2".into(), "0x3".into()],
         };
-        assert_eq!(Plan::from_json(&p.to_json()), Some(p));
+        assert_eq!(Plan::from_json(&p.to_json()), Some(p.clone()));
+        let q = Plan { ctor_part: 2, outline: vec![vec!["fun_a".into(), "fun_b".into()]], hashes: vec!["0x2".into(), "0x3".into(), "0x4".into()], ..p };
+        assert_eq!(Plan::from_json(&q.to_json()), Some(q.clone()));
+        assert_eq!(q.class_names("C"), ["C_P1", "C_P2", "C_O1"]);
+        assert_eq!((q.ctor_index(), q.part_index(1), q.outline_index(1)), (1, 0, 2));
+        assert_eq!(q.outlined("fun_b"), Some(1));
         let e = Plan::default();
         assert_eq!(Plan::from_json(&e.to_json()), Some(e));
     }

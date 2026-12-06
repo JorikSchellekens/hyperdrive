@@ -117,11 +117,13 @@ pub fn lower_contract_typed(
     // Only selectors the dispatcher has: a plan from an older build of
     // changed source must not send a call to a class without its case.
     let known: Vec<_> = split::cases(runtime).map(|(c, _)| c.into_iter().map(|(s, _)| s).collect()).unwrap_or_default();
-    let plan = &Plan {
-        ctor: plan.ctor,
-        parts: plan.parts.iter().map(|p| p.iter().copied().filter(|s| known.contains(s)).collect::<Vec<_>>()).filter(|p| !p.is_empty()).collect(),
-        hashes: plan.hashes.clone(),
-    };
+    let parts: Vec<Vec<_>> = plan.parts.iter().map(|p| p.iter().copied().filter(|s| known.contains(s)).collect::<Vec<_>>()).collect();
+    if plan.ctor_part != 0 && parts.iter().any(|p| p.is_empty()) {
+        // Part numbers would shift under the constructor: a plan for other source.
+        anyhow::bail!("the split plan of {name} names a part with no selector of this contract's dispatcher; delete split.json and build again");
+    }
+    let plan = &Plan { parts: parts.into_iter().filter(|p| !p.is_empty()).collect(), ..plan.clone() };
+    anyhow::ensure!(plan.ctor_part <= plan.parts.len(), "the split plan of {name} puts the constructor in a part it does not have");
     let routes = split::routes(plan);
     let main_runtime = if routes.is_empty() { runtime.clone() } else { split::prune(runtime, &|s| s.is_none_or(|s| !routes.contains_key(&s))) };
     let runtime_code = lower_object(&main_runtime).with_context(|| format!("lowering {name}"))?;
@@ -153,7 +155,7 @@ pub fn lower_contract_typed(
     src.push_str(&children);
     src.push_str(&split_classes(&ident, plan));
     let ctor_body = if plan.ctor {
-        "        rt::entry::run_ctor_part(part_class(0), args, value);\n".to_string()
+        format!("        rt::entry::run_ctor_part(part_class({}), args, value);\n", plan.ctor_index())
     } else {
         "        let mut ctx = rt::ctx::new(rt::bytes::empty(), rt::bytes::from_felts(args), false);\n        rt::ctx::set_value(ref ctx, value);\n        rt::entry::finish_constructor(super::creation::main(ref ctx));\n".to_string()
     };
@@ -562,13 +564,7 @@ fn router(ident: &str, plan: &Plan) -> String {
     if !plan.is_split() {
         return String::new();
     }
-    let mut names = Vec::new();
-    if plan.ctor {
-        names.push(format!("{ident}_Ctor"));
-    }
-    for i in 1..=plan.parts.len() {
-        names.push(format!("{ident}_P{i}"));
-    }
+    let names = plan.class_names(ident);
     let mut test = String::new();
     let mut deployed = String::new();
     for (i, n) in names.iter().enumerate() {
@@ -581,11 +577,10 @@ fn router(ident: &str, plan: &Plan) -> String {
         names.join(", ")
     );
     if !plan.parts.is_empty() {
-        let base = usize::from(plan.ctor);
         let mut arms = String::new();
         for (i, p) in plan.parts.iter().enumerate() {
             let cond: Vec<String> = p.iter().map(|s| format!("sel == {s:#x}")).collect();
-            let _ = writeln!(arms, "        if {} {{\n            return part_class({});\n        }}", cond.join(" || "), base + i);
+            let _ = writeln!(arms, "        if {} {{\n            return part_class({});\n        }}", cond.join(" || "), plan.part_index(i + 1));
         }
         let _ = write!(
             out,
@@ -598,7 +593,18 @@ fn router(ident: &str, plan: &Plan) -> String {
 /// The part classes of a split contract: the constructor and each runtime part.
 fn split_classes(ident: &str, plan: &Plan) -> String {
     let mut out = String::new();
-    if plan.ctor {
+    // The constructor's entry point, in its own class or in a part class.
+    let ctor_entry = r#"
+    /// Runs the Solidity constructor (class split): by library call from the
+    /// main class's constructor, once.
+    #[external(v0)]
+    fn __hd_ctor(ref self: ContractState, args: Span<felt252>, value: u256) {
+        let mut ctx = rt::ctx::new(rt::bytes::empty(), rt::bytes::from_felts(args), false);
+        rt::ctx::set_value(ref ctx, value);
+        rt::entry::finish_constructor(super::creation::main(ref ctx));
+    }
+"#;
+    if plan.ctor_class() {
         let _ = write!(
             out,
             r#"/// {ident}'s constructor as its own class (class split). Run once, by
@@ -609,19 +615,13 @@ pub mod {ident}_Ctor {{
 
     #[storage]
     struct Storage {{}}
-
-    #[external(v0)]
-    fn __hd_ctor(ref self: ContractState, args: Span<felt252>, value: u256) {{
-        let mut ctx = rt::ctx::new(rt::bytes::empty(), rt::bytes::from_felts(args), false);
-        rt::ctx::set_value(ref ctx, value);
-        rt::entry::finish_constructor(super::creation::main(ref ctx));
-    }}
-}}
+{ctor_entry}}}
 
 "#
         );
     }
     for i in 1..=plan.parts.len() {
+        let ctor_entry = if plan.ctor && plan.ctor_part == i { ctor_entry } else { "" };
         let _ = write!(
             out,
             r#"/// Part {i} of {ident}'s runtime (class split): run by library call from
@@ -642,7 +642,7 @@ pub mod {ident}_P{i} {{
         rt::ctx::set_code_owner(ref ctx, code_owner);
         rt::entry::finish_call(super::runtime_p{i}::main(ref ctx))
     }}
-}}
+{ctor_entry}}}
 
 "#
         );

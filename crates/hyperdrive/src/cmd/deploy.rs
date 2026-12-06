@@ -397,11 +397,7 @@ fn class_labels(b: &crate::pipeline::Built) -> Result<Vec<(PathBuf, String)>> {
         && plan.is_split()
     {
         let ident = name.replace('$', "_S");
-        let mut parts = Vec::new();
-        if plan.ctor {
-            parts.push(format!("{ident}_Ctor"));
-        }
-        parts.extend((1..=plan.parts.len()).map(|i| format!("{ident}_P{i}")));
+        let parts = plan.class_names(&ident);
         for (p, want) in parts.iter().zip(&plan.hashes) {
             let h = class_hash_of(&out.join(format!("{p}.contract_class.json")))?;
             if hexf(h) != format!("{:#066x}", Felt::from_hex(want)?) {
