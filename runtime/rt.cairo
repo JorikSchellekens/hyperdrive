@@ -23,6 +23,7 @@ pub mod pairing;
 pub mod bls;
 pub mod blake2f;
 pub mod entry;
+pub mod abi;
 
 pub use bytes::Bytes;
 pub use ctx::{Ctx, Halt};

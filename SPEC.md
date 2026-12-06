@@ -385,10 +385,92 @@ Without a value token every balance is 0 and every value transfer fails.
 `diff` and `test` fund each test account with 100 ether on both chains and
 compare every balance at the end.
 
-### Two ABIs
-Each compiled contract exposes `__evm_call(calldata)` (raw EVM ABI, for
-existing tooling via an RPC adapter) and, in a later milestone, typed
-Cairo-ABI entry points.
+### Two ABIs (implemented)
+Each compiled contract exposes `__evm_call(calldata)` (raw EVM ABI as
+`[len, 16-byte chunks]`, used between hyperdrive contracts and by
+`hyperdrive call`/`invoke`) and typed Starknet entry points generated from
+solc's ABI (crates/hd-lower/src/typed.rs, runtime/rt/abi.cairo). The
+codec lives in a shared class, `HdAbi` (runtime/precompiles.cairo),
+declared once per network and registered as `'hd.abi'` like the
+precompile classes. A typed entry point takes and returns raw felts
+(`rt::abi::Rest`) and makes one library call to `HdAbi.typed` with its
+selector, its raw Serde arguments and packed (LEB128) type descriptors of
+its parameter and result tuples. HdAbi ABI-encodes the arguments, runs
+them through the contract's own `__evm_call`/`__evm_staticcall` by
+library call (same frame, so the caller stays the caller; routing to part
+classes as usual) and decodes the return data into Serde felts. The
+contract caches HdAbi's class hash in its hyperdrive storage namespace
+after the first lookup. The class ABI gets the typed signatures
+(`typed::patch_abi`; checked identical to what the Cairo compiler writes
+for typed parameters). Measured cost in the contract's class: about 105
+CASM felts per entry point plus about 500 fixed (see M11). The split
+planner counts the wrappers against the main class only (measured as the
+typed minus untyped main class). The lowering of the Yul itself is
+unchanged, so the proof is unaffected; the codec is glue outside the
+proved core (tested against devnet, not proved).
+
+- Types: `uintN` -> `u8..u128` or `u256` (next Cairo width up), `intN`
+  (N <= 128) -> `i8..i128`, wider ints -> `u256` two's complement, `bool`,
+  `address` -> `ContractAddress` (argument) or `EthAddress` (result),
+  `bytes32` -> `u256`, `bytesN` (N < 32) -> `felt252` (the N bytes as an
+  integer), `bytes`/`string` -> `ByteArray`, `T[]`/`T[k]` -> `Array<T>`,
+  structs -> ABI structs (`<Name>Out` for a result struct with
+  addresses). Functions with other types (external function pointers) are
+  skipped with a build hint; they stay reachable through `__evm_call`.
+- Names: snake_case of the Solidity name (`balanceOf` -> `balance_of`),
+  keyword-safe (`type_`). Overloads append their parameter type tags
+  (`safe_transfer_from_address_address_uint256`). A name that still
+  collides, or starts with `__`, gets `_0x<selector>`.
+- `view`/`pure` functions are `self: @ContractState` and run as a static
+  frame; everything else is external. `payable` value cannot ride a
+  typed call (Starknet has no call value); use `__evm_call_value`.
+- Addresses, alias mapping: an argument `ContractAddress` is mapped to the
+  160-bit alias the contract sees for that address (rt::alias::alias_of:
+  registered contracts' CREATE alias, claimed Ethereum addresses, else the
+  low 160 bits; HD0101). A result is the 160-bit value as `EthAddress`: an
+  account's Starknet address cannot be recovered from its low 160 bits
+  (A-ALIAS), and returning a guess would be wrong for accounts.
+  `HdRegistry.resolve` maps contract and claimed aliases back (HD0160).
+- Events stay in the EVM layout (HD0130), by decision for now: keys are
+  the topics as (high, low) u128 felts, data is `[len, chunks]`. They are
+  not declared in the class ABI (a typed event per Solidity event would
+  need keys[0] = sn_keccak(name), so the runner and `diff` would have to
+  map it back to topic0). `hyperdrive invoke` decodes them with the
+  Solidity ABI.
+- Parameter names come from solc's ABI; unnamed ones (public mapping
+  getters: solc does not name their keys) are `arg0`, `arg1`, ....
+- Constructor calldata, by its first felt (rt::abi::ctor_data):
+  `[-1, registry, len, chunks]` ABI-encoded Solidity args (runner,
+  `hyperdrive deploy`); `[-2, registry]` deferred (`create` from another
+  hyperdrive contract; `__hd_init` runs the constructor); anything else
+  is typed, `[registry, typed args...]` (starknet.js, sncast, UDC). The
+  class ABI's constructor entry is patched to the typed form.
+- The contract's alias deployer: through the Universal Deployer the
+  deploying account is the deployer (the UDC is the caller there, as an
+  EVM creation transaction is sent by its account), both for the alias
+  nonce and for `msg.sender` in the constructor (rt::alias::deployer).
+  The registry admin is the transaction's account for the same reason.
+- `[abi] typed = false` in `hyperdrive.toml` leaves only `__evm_call`.
+  `__hd_sload` (storage reads for `diff`) exists only in test builds.
+
+### Deployment (implemented)
+`hyperdrive deploy <file.sol> --network <name|url> --account ...`
+(crates/hyperdrive/src/cmd/deploy.rs, net.rs, starknet-rust):
+1. Once per network, idempotent, recorded in `~/.hyperdrive/networks.toml`:
+   declare and deploy `HdRegistry` (UDC), set its value token (ETH by
+   default, `--value-token`), declare the shared classes (precompiles and
+   the typed-ABI codec HdAbi) and register them with `registry.declare`. Each step is skipped when the chain
+   already has it.
+2. Declare the split part classes, then the main class (Blake2s compiled
+   class hash, retried with the Poseidon one when the node rejects it).
+3. Deploy through the UDC with `[-1, registry, ABI-encoded args]` and
+   print the Starknet address, the EVM alias, class hashes, explorer
+   links and fees. Recorded in `out/<Name>/deployments.json`.
+`--dry-run` estimates fees without sending. `hyperdrive call` and
+`hyperdrive invoke` take Solidity call syntax, go through `__evm_call`,
+and decode returns, events and revert reasons with the Solidity ABI.
+Tested end to end against starknet-devnet 0.12
+(`cargo test -p hyperdrive --test devnet -- --ignored`).
 
 ## 5. Correctness statement (target)
 
@@ -657,3 +739,20 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       times the fetch, `completions`, `--json`, exit codes, NO_COLOR;
       docs/guide.md, docs/costs.md, docs/diagnostics.md
       (try: `hyperdrive init demo && cd demo && hyperdrive test`)
+- [x] M11 a first-class Starknet citizen: typed Starknet ABI from solc's
+      ABI (views, typed constructor, structs, strings, arrays, overloads),
+      split classes included; one-command deployment with network setup,
+      `call` and `invoke` with decoded results, events and reverts.
+      The codec is the shared class HdAbi (16,266 CASM felts, declared
+      once per network); a contract carries only its wrappers. Measured
+      main class CASM felts, untyped -> typed: Counter 19,153 -> 20,153,
+      Token 77,747 -> 80,455 and HyperToken 78,948 -> 81,438 (both still
+      one class), HyperNFT unsplit 86,543 -> 89,557 (4 classes either
+      way), Governor unsplit 157,992 -> 163,320 (9 classes either way).
+      A typed ERC20 transfer on devnet costs 4,002,880 L2 gas against
+      2,223,360 through `__evm_call` (registry lookup, library calls into
+      HdAbi and back into `__evm_call`, codec)
+      (try: `starknet-devnet --seed 0 &` then
+      `hyperdrive deploy examples/Counter.sol --args 5 --account devnet`,
+      `hyperdrive invoke examples/Counter.sol "increment()" --account devnet`;
+      `cargo test -p hyperdrive --test devnet -- --ignored`)

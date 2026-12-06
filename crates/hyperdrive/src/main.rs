@@ -2,6 +2,7 @@ mod abi;
 mod cmd;
 mod cost;
 mod native;
+mod net;
 mod pipeline;
 mod project;
 mod srcmap;
@@ -227,6 +228,61 @@ Exits with 1 when a class exceeds Starknet's class size limit.")]
         #[command(flatten)]
         sel: Select,
     },
+    /// Deploy to a Starknet network: the registry and precompile classes once
+    /// per network, then the contract's classes and the contract itself.
+    Deploy {
+        file: PathBuf,
+        #[command(flatten)]
+        net: NetArgs,
+        #[command(flatten)]
+        acct: AccountArgs,
+        /// Constructor arguments in Solidity syntax, comma separated. A
+        /// Starknet address where Solidity takes an address is mapped to
+        /// its EVM alias through the registry.
+        #[arg(long, default_value = "")]
+        args: String,
+        /// Print the plan and estimated fees; send nothing.
+        #[arg(long)]
+        dry_run: bool,
+        /// The token msg.value moves, when this creates the network's
+        /// registry: eth, strk, none or an ERC20 address.
+        #[arg(long, default_value = "eth")]
+        value_token: String,
+        /// Deployment salt (default: random).
+        #[arg(long)]
+        salt: Option<String>,
+        #[command(flatten)]
+        sel: Select,
+    },
+    /// Call a deployed contract without a transaction, e.g. `"balanceOf(0x123)"`.
+    Call {
+        file: PathBuf,
+        /// The call in Solidity syntax.
+        call: String,
+        #[command(flatten)]
+        net: NetArgs,
+        /// Contract address (default: its last `deploy` on this network).
+        #[arg(long)]
+        at: Option<String>,
+        #[command(flatten)]
+        sel: Select,
+    },
+    /// Send a transaction to a deployed contract, e.g. `"transfer(0x123, 5)"`
+    /// or `"deposit{value: 1 ether}()"`. Simulates first: a revert costs nothing.
+    Invoke {
+        file: PathBuf,
+        /// The call in Solidity syntax.
+        call: String,
+        #[command(flatten)]
+        net: NetArgs,
+        #[command(flatten)]
+        acct: AccountArgs,
+        /// Contract address (default: its last `deploy` on this network).
+        #[arg(long)]
+        at: Option<String>,
+        #[command(flatten)]
+        sel: Select,
+    },
     /// Explain a diagnostic code (or list all codes).
     #[command(after_help = "Examples:\n  hyperdrive explain\n  hyperdrive explain HD0151")]
     Explain {
@@ -268,6 +324,48 @@ struct Exec {
     /// Default sender: alice, bob, carol, dave, erin or a 0x address.
     #[arg(long, default_value = "alice", value_name = "ACCOUNT")]
     from: String,
+}
+
+/// Which Starknet network.
+#[derive(clap::Args)]
+struct NetArgs {
+    /// `devnet` (127.0.0.1:5050), a name configured in ~/.hyperdrive/networks.toml
+    /// (`sepolia`, `mainnet`, ...), or an RPC URL.
+    #[arg(long, default_value = "devnet")]
+    network: String,
+}
+
+/// The signing account: one of --account, --keystore, --private-key-env.
+#[derive(clap::Args)]
+struct AccountArgs {
+    /// An account of sncast's accounts file, or `devnet` / `devnet:N` for a
+    /// devnet predeployed account.
+    #[arg(long)]
+    account: Option<String>,
+    /// sncast accounts file (default ~/.starknet_accounts/starknet_open_zeppelin_accounts.json).
+    #[arg(long)]
+    accounts_file: Option<PathBuf>,
+    /// Encrypted keystore file; its password is read from STARKNET_KEYSTORE_PASSWORD.
+    #[arg(long)]
+    keystore: Option<PathBuf>,
+    /// Environment variable holding the account's private key.
+    #[arg(long, value_name = "VAR")]
+    private_key_env: Option<String>,
+    /// Account address (with --keystore or --private-key-env).
+    #[arg(long)]
+    address: Option<String>,
+}
+
+impl AccountArgs {
+    fn spec(&self) -> net::AccountSpec<'_> {
+        net::AccountSpec {
+            account: self.account.as_deref(),
+            accounts_file: self.accounts_file.as_deref(),
+            keystore: self.keystore.as_deref(),
+            private_key_env: self.private_key_env.as_deref(),
+            address: self.address.as_deref(),
+        }
+    }
 }
 
 impl Select {
@@ -335,6 +433,27 @@ fn main() {
         Cmd::Completions { shell } => {
             clap_complete::generate(shell, &mut Cli::command(), "hyperdrive", &mut std::io::stdout());
             Ok(true)
+        }
+        Cmd::Deploy { file, net, acct, args, dry_run, value_token, salt, sel } => cmd::deploy::deploy(
+            &file,
+            &sel.options(solc),
+            cmd::deploy::DeployArgs {
+                network: &net.network,
+                account: acct.spec(),
+                args: &args,
+                dry_run,
+                value_token: &value_token,
+                salt: salt.as_deref(),
+            },
+        )
+        .map(|_| true),
+        Cmd::Call { file, call, net, at, sel } => {
+            let a = cmd::deploy::CallArgs { network: &net.network, call: &call, at: at.as_deref(), account: None };
+            cmd::deploy::call(&file, &sel.options(solc), a)
+        }
+        Cmd::Invoke { file, call, net, acct, at, sel } => {
+            let a = cmd::deploy::CallArgs { network: &net.network, call: &call, at: at.as_deref(), account: Some(acct.spec()) };
+            cmd::deploy::call(&file, &sel.options(solc), a)
         }
     };
     timings::report();

@@ -66,7 +66,17 @@ impl Names {
     }
 
     /// Address of a name or a `0x` literal.
+    /// No names at all: addresses are `0x` literals (on a real network).
+    pub fn empty() -> Self {
+        Names { entries: Vec::new() }
+    }
+
     pub fn get(&self, name: &str) -> Result<Address> {
+        // Named first: `deploy` and `invoke` name Starknet addresses by
+        // their literal, mapped to their aliases through the registry.
+        if let Some((_, a)) = self.entries.iter().find(|(n, _)| n == name) {
+            return Ok(*a);
+        }
         if let Some(hex) = name.strip_prefix("0x") {
             let v = U256::from_str_radix(hex, 16).map_err(|_| anyhow!("bad address `{name}`"))?;
             if v.bit_len() > 160 {

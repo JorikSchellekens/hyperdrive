@@ -36,7 +36,7 @@ use crate::rt::memory::{self, off32};
 /// `staticcall` go through the cheatcode layer.
 pub mod shim {
     pub use crate::rt::{
-        Bytes, Ctx, Halt, adapter, alias, blake2f, bls, bn254, bytes, create, ctx, entry, env, memory, pairing,
+        Bytes, Ctx, Halt, abi, adapter, alias, blake2f, bls, bn254, bytes, create, ctx, entry, env, memory, pairing,
         precompile, ripemd, value, word,
     };
 

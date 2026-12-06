@@ -267,9 +267,15 @@ pub fn prune(runtime: &Object, keep: &dyn Fn(Option<U256>) -> bool) -> Object {
 /// first, first fit.
 /// Selectors in `prefer` go to the main class first.
 pub fn assign(cases: &[(U256, usize)], base: usize, capacity: usize, prefer: &[U256]) -> Option<Vec<Vec<U256>>> {
+    assign_with(cases, base, 0, capacity, prefer)
+}
+
+/// `assign`, with `main_extra` weight that only the main class carries
+/// (its typed entry points).
+pub fn assign_with(cases: &[(U256, usize)], base: usize, main_extra: usize, capacity: usize, prefer: &[U256]) -> Option<Vec<Vec<U256>>> {
     let mut sorted: Vec<(U256, usize)> = cases.to_vec();
     sorted.sort_by_key(|(s, w)| (!prefer.contains(s), *w, *s));
-    let mut main = base;
+    let mut main = base + main_extra;
     let mut rest = Vec::new();
     for (s, w) in sorted {
         if main + w <= capacity {

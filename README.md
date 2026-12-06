@@ -30,9 +30,21 @@ hyperdrive doctor                          # fetches solc and the Cairo corelib 
 
 hyperdrive check examples/Token.sol        # what the contract depends on
 hyperdrive run   examples/Token.sol --args '"Hyper", "HYP", 1000' "transfer(bob, 10)"
-hyperdrive test  examples                  # every scenario on Cairo and on the EVM
+hyperdrive test  examples                  # scenarios on Cairo and the EVM, Foundry tests on Cairo
 hyperdrive build examples/Token.sol        # deployable classes in examples/out/Token/
 ```
+
+In a Foundry project, `hyperdrive init` adds a `hyperdrive.toml` and
+`hyperdrive test` runs your existing `*.t.sol` tests against the compiled
+Cairo. Deploying is one command:
+
+```sh
+hyperdrive deploy examples/Token.sol --network devnet --account devnet --args '"Hyper", "HYP", 1000'
+hyperdrive invoke examples/Token.sol "transfer(0x49d3..., 5)" --network devnet --account devnet
+```
+
+Every class has typed entry points (`transfer(to: ContractAddress, amount: u256)`),
+so starknet.js, sncast and explorers can call it from its ABI.
 
 ## How it works
 
@@ -64,13 +76,14 @@ Solidity -> solc -> Yul -> check -> Cairo -> Sierra / CASM -> Starknet
 ## Performance
 
 Measured with `hyperdrive bench` on Starknet v0.14.5 pricing (L2 gas,
-excluding account validation and fees):
+excluding account validation and fees; native is OpenZeppelin Contracts
+for Cairo 4.0.1 on the same runner):
 
 | Call | hyperdrive | Native Cairo |
 |---|---:|---:|
-| ERC20 `transfer` | 2.45M | 0.53M |
-| ERC20 `balanceOf` | 0.75M | 0.19M |
-| Empty call | 0.22M | |
+| ERC20 `transfer` | 1.55M | 0.58M |
+| ERC20 `approve` | 1.14M | 0.33M |
+| ERC20 `balanceOf` | 0.42M | 0.19M |
 
 Run `hyperdrive bench examples` to price every call in your own scenarios.
 Ongoing work on cost and class size is tracked in [SPEC.md](SPEC.md) (M10).
@@ -83,9 +96,14 @@ Ongoing work on cost and class size is tracked in [SPEC.md](SPEC.md) (M10).
 | `explain HD0101` | What a diagnostic means and how to resolve it |
 | `build` | Starknet classes, ASSUMPTIONS.md and deployment hints |
 | `run` / `diff` | Call a contract locally; `diff` also runs it on revm |
-| `test` | Run every `*.scenario` on Cairo and the EVM |
+| `init` | Start a project, or add hyperdrive to a Foundry project |
+| `test` | Scenarios on Cairo and the EVM; Foundry tests on Cairo |
 | `bench` | Price calls in L2 gas, check class sizes |
 | `prove` | Check the Lean proof; with a contract, write its certificate |
+| `deploy` | Declare and deploy to a network; `--dry-run` estimates fees |
+| `call` / `invoke` | Read or send with Solidity call syntax; decodes returns, events, reverts |
+
+The full guide is in [docs/guide.md](docs/guide.md).
 
 ## Contributing
 

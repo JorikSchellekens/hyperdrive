@@ -12,6 +12,11 @@ use crate::project::Options;
 use crate::ui;
 
 pub fn run(file: &Path, opts: &Options) -> Result<()> {
+    build(file, opts).map(|_| ())
+}
+
+/// `hyperdrive build`, returning the compiled contract (for `deploy`).
+pub fn build(file: &Path, opts: &Options) -> Result<pipeline::Built> {
     let t = Instant::now();
     // The infrastructure classes do not depend on the contract: compile
     // (or fetch) them on another thread while the contract compiles.
@@ -41,7 +46,8 @@ pub fn run(file: &Path, opts: &Options) -> Result<()> {
     let name = &b.unit.contract.name;
     let sierra = b.out_dir.join(format!("{name}.contract_class.json"));
     let casm = b.out_dir.join(format!("{name}.compiled_contract_class.json"));
-    std::fs::write(&sierra, &art.sierra_json)?;
+    // The constructor reads its calldata itself (rt::abi::ctor_data): declare its typed form.
+    std::fs::write(&sierra, hd_lower::typed::patch_abi(&art.sierra_json, &b.lowered.ctor_abi)?)?;
     std::fs::write(&casm, &art.casm_json)?;
     // The alias registry class, deployed once per network.
     let reg = &infra[0];
@@ -99,14 +105,29 @@ pub fn run(file: &Path, opts: &Options) -> Result<()> {
     ui::row("proof", "hypotheses", &ui::tilde(&assumptions));
     ui::blank();
     ui::hint(&format!(
-        "once per network: deploy HdRegistry, then declare each precompile class and, as the registry admin, call declare(name, <class hash>) for it: {}",
+        "once per network (`hyperdrive deploy` does this): deploy HdRegistry, then declare each precompile class and, as the registry admin, call declare(name, <class hash>) for it: {}",
         hd_lower::runtime::PRECOMPILE_CLASSES
             .iter()
             .map(|(ident, name, addrs)| format!("{ident} as '{name}' ({addrs})"))
             .collect::<Vec<_>>()
             .join(", ")
     ));
-    ui::hint("constructor calldata: [registry_address, n, len, 16-byte chunks of the ABI-encoded args..., 0] (n = 1 + chunks)");
+    if b.unit.config.abi.typed {
+        let shown: Vec<&str> = b.lowered.entries.iter().take(6).map(|(n, _)| n.as_str()).collect();
+        let more = b.lowered.entries.len().saturating_sub(shown.len());
+        ui::row(
+            "abi",
+            "typed",
+            &format!("{} entry points: {}{}", b.lowered.entries.len(), shown.join(", "), if more > 0 { format!(", +{more} more") } else { String::new() }),
+        );
+        for (sig, why) in &b.lowered.skipped {
+            ui::hint(&format!("{sig} has no typed entry point ({why}); call it through __evm_call"));
+        }
+        ui::hint("constructor calldata: [registry_address, typed arguments...] as in the class ABI");
+    } else {
+        ui::hint("constructor calldata: [registry_address, n, len, 16-byte chunks of the ABI-encoded args..., 0] (n = 1 + chunks)");
+    }
+    ui::hint(&format!("deploy it: hyperdrive deploy {} --network <name or rpc url> --account <name> --args \"...\"", file.display()));
     for (name, l) in &b.unit.config.links {
         if !b.report.findings.iter().any(|f| f.link.as_deref() == Some(name)) {
             continue;
@@ -133,7 +154,7 @@ pub fn run(file: &Path, opts: &Options) -> Result<()> {
         ));
     }
     ui::hint(&format!("try it locally: hyperdrive run {} \"<function>(<args>)\"", file.display()));
-    Ok(())
+    Ok(b)
 }
 
 /// The environment assumptions this build relies on: the hypotheses of the
@@ -197,9 +218,22 @@ fn build_fitting(file: &Path, opts: &Options) -> Result<(pipeline::Built, hd_cai
     };
     let in_cases: usize = cases.iter().map(|(_, w)| w).sum();
     let base = total.saturating_sub(in_cases.min(total));
+    // The typed entry points stay in the main class whatever the split:
+    // measure them as the difference to the class without them, and take
+    // felts per unit of Yul weight from that class.
+    let (code_len, typed_len) = if b.unit.config.abi.typed {
+        let mut raw = unit.clone();
+        raw.config.abi.typed = false;
+        let rb = lower_quiet(&raw)?;
+        let ra = class1(&rb.project, &rb.corelib, &path(&rb, &ident))?;
+        (ra.casm_len, art.casm_len.saturating_sub(ra.casm_len))
+    } else {
+        (art.casm_len, 0)
+    };
     // Felts per unit of Yul weight, from the unsplit class; aim below the limit.
-    let per = art.casm_len as f64 / total.max(1) as f64;
+    let per = code_len as f64 / total.max(1) as f64;
     let mut capacity = (0.85 * LIMIT as f64 / per) as usize;
+    let main_extra = (typed_len as f64 / per).ceil() as usize;
     // Kept in the main class first: [split] main, then common token entry points.
     let mut sigs = b.unit.config.split.main.clone();
     sigs.extend(HOT.iter().map(|s| s.to_string()));
@@ -212,7 +246,7 @@ fn build_fitting(file: &Path, opts: &Options) -> Result<(pipeline::Built, hd_cai
         // needs alone, so that it gets its own part and the compiler, not the
         // estimate, decides whether it fits.
         let largest = cases.iter().map(|(_, w)| *w).max().unwrap_or(0);
-        let Some(parts) = split::assign(&cases, base, capacity.max(base + largest), &prefer) else {
+        let Some(parts) = split::assign_with(&cases, base, main_extra, capacity.max(base + largest), &prefer) else {
             anyhow::bail!("{ident} cannot be split under the class size limit: one external function alone is too large");
         };
         let mut plan = Plan { ctor: true, parts, hashes: Vec::new() };

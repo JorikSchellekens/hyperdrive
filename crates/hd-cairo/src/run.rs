@@ -481,12 +481,12 @@ impl Chain {
             self.number.into(),
             Felt252::from(self.tx),
         ];
-        // Serialized calldata of `constructor(registry: felt252, args: Span<felt252>, deferred: bool)`.
-        a.push(Felt252::from(enc.len() as u64 + 3));
+        // Constructor calldata `[-1, registry, len, chunks...]`: the
+        // ABI-encoded Solidity arguments (rt::abi::ctor_data).
+        a.push(Felt252::from(enc.len() as u64 + 2));
+        a.push(-Felt252::ONE);
         a.push(self.registry);
-        a.push(Felt252::from(enc.len() as u64));
         a.extend(enc);
-        a.push(Felt252::from(0u64));
         let (out, _) = self.harness_call("deploy", &a)?;
         if out.first() == Some(&Felt252::ZERO) {
             let addr = out[1];

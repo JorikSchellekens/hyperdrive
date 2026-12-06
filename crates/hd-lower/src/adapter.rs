@@ -127,7 +127,7 @@ pub mod {name} {{
 }}
 "#
     );
-    Ok(Lowered { name: name.clone(), module: format!("adapter_{}", link.to_lowercase()), source: src })
+    Ok(Lowered { name: name.clone(), module: format!("adapter_{}", link.to_lowercase()), source: src, ctor_abi: Vec::new(), entries: Vec::new(), skipped: Vec::new() })
 }
 
 #[cfg(test)]

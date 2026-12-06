@@ -27,6 +27,30 @@ pub struct Config {
     /// How mapping and array storage slots are computed.
     #[serde(default)]
     pub storage: Storage,
+    /// The class's Starknet ABI.
+    #[serde(default)]
+    pub abi: Abi,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Abi {
+    /// Typed entry points per Solidity function (`transfer(to:
+    /// ContractAddress, amount: u256)`) and a typed constructor, next to
+    /// `__evm_call`. Default true; false keeps only the EVM-style entry
+    /// points (smaller classes).
+    #[serde(default = "yes")]
+    pub typed: bool,
+}
+
+impl Default for Abi {
+    fn default() -> Self {
+        Abi { typed: true }
+    }
+}
+
+fn yes() -> bool {
+    true
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

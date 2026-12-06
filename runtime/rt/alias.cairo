@@ -24,6 +24,22 @@ const SLOT_CREATED_IN: u256 = 4;
 const SLOT_DEFERRED: u256 = 5;
 const LOW160: u256 = 0xffffffffffffffffffffffffffffffffffffffff;
 
+/// Starknet's Universal Deployer Contracts (current and legacy).
+const UDC: felt252 = 0x02ceed65a4bd731034c01113685c831b01c15d7d432f71afb1cf1634b53a2125;
+const UDC_LEGACY: felt252 = 0x041a78e741e5af2fec34b695679bc6891742439f7afb8484ecd7766661ad02bf;
+
+/// The deployer behind `caller`. A contract deployed through the Universal
+/// Deployer is created by the transaction's account, as an EVM creation
+/// transaction is by its sender: its constructor sees that account as
+/// msg.sender, and its alias counts that account's deployments (HD0101).
+/// Any other caller is itself.
+pub fn deployer(caller: felt252) -> felt252 {
+    if caller == UDC || caller == UDC_LEGACY {
+        return starknet::get_execution_info().tx_info.account_contract_address.into();
+    }
+    caller
+}
+
 /// Constructor hook: remember the registry and obtain this contract's alias.
 /// Returns the value the creator sent along (`new C{value: v}`), already
 /// moved to this contract: the constructor's `msg.value`.

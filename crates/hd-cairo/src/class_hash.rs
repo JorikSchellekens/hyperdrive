@@ -66,3 +66,13 @@ mod tests {
         check("erc20", "0x544393d980200d57bb736f17aaed4cd7486ccce81b48a86a94f853e82c3983a");
     }
 }
+
+/// Compiled class hashes of a CASM class JSON: (Blake2s, Poseidon). A
+/// declare transaction commits to one of them; Starknet v0.14.1 moved from
+/// the Poseidon hash to the Blake2s one.
+pub fn compiled_class_hashes(casm_json: &str) -> anyhow::Result<(Felt, Felt)> {
+    let casm: cairo_lang_starknet_classes::casm_contract_class::CasmContractClass = serde_json::from_str(casm_json)?;
+    let b = casm.compiled_class_hash();
+    let p = casm.legacy_compiled_class_hash();
+    Ok((Felt::from_bytes_be(&b.to_bytes_be()), Felt::from_bytes_be(&p.to_bytes_be())))
+}

@@ -10,5 +10,6 @@ pub mod passes;
 pub mod runtime;
 pub mod slots;
 pub mod split;
+pub mod typed;
 
-pub use contract::{Lowered, lower_contract, lower_contract_split, project_files};
+pub use contract::{Lowered, lower_contract, lower_contract_split, lower_contract_typed, project_files};

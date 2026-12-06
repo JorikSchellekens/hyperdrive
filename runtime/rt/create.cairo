@@ -85,7 +85,8 @@ fn deploy(ref ctx: Ctx, v: u256, p: u256, n: u256, salt: Option<u256>) -> u256 {
     // ordinary call: on failure Starknet rolls back its effects (alias
     // registration, storage, claimed value) and returns the revert data.
     let enc = bytes::to_felts(@args);
-    let calldata = array![super::alias::registry(), 1, 0, 1];
+    // `[-2, registry]`: a deferred deployment (rt::abi::ctor_data).
+    let calldata = array![-2, super::alias::registry()];
     let sn_salt = super::alias::next_salt();
     let deployed = match deploy_syscall(class.try_into().unwrap(), sn_salt, calldata.span(), false) {
         Ok((addr, _)) => {

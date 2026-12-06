@@ -36,7 +36,9 @@ pub mod HdRegistry {
 
     #[constructor]
     fn constructor(ref self: ContractState) {
-        let me: felt252 = get_caller_address().into();
+        // The account that sent the deploying transaction: on a network the
+        // caller is the Universal Deployer, which could not administer.
+        let me: felt252 = starknet::get_tx_info().unbox().account_contract_address.into();
         self.admin.write(me);
     }
 

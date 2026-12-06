@@ -169,7 +169,8 @@ pub fn own_immutable(name: felt252) -> u256 {
 /// caller(): the caller's 160-bit alias.
 #[inline(never)]
 pub fn caller() -> u256 {
-    super::alias::alias_of(get_execution_info().caller_address.into())
+    // Through the Universal Deployer, the deploying account (rt::alias::deployer).
+    super::alias::alias_of(super::alias::deployer(get_execution_info().caller_address.into()))
 }
 
 /// address(): this contract's 160-bit alias (its EVM CREATE address).

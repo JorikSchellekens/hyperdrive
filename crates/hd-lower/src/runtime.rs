@@ -19,19 +19,22 @@ pub const FILES: &[(&str, &str)] = &[
     ("rt/adapter.cairo", include_str!("../../../runtime/rt/adapter.cairo")),
     ("rt/create.cairo", include_str!("../../../runtime/rt/create.cairo")),
     ("rt/value.cairo", include_str!("../../../runtime/rt/value.cairo")),
+    ("rt/abi.cairo", include_str!("../../../runtime/rt/abi.cairo")),
     ("registry.cairo", include_str!("../../../runtime/registry.cairo")),
     ("value_token.cairo", include_str!("../../../runtime/value_token.cairo")),
     ("precompiles.cairo", include_str!("../../../runtime/precompiles.cairo")),
 ];
 
-/// The precompile classes of runtime/precompiles.cairo: (contract, registry
-/// name, addresses). Each is declared once per network and registered with
-/// the HdRegistry as `declare(name, class_hash)`; rt::precompile::class_of
-/// routes by address. Split so that every class fits Starknet's class size
-/// limit.
+/// The shared classes of runtime/precompiles.cairo: (contract, registry
+/// name, what it serves). Each is declared once per network and registered
+/// with the HdRegistry as `declare(name, class_hash)`; contracts run them
+/// by library call. The precompiles (rt::precompile::class_of routes by
+/// address) are split so that every class fits Starknet's class size
+/// limit; HdAbi is the typed-ABI codec (rt::abi).
 pub const PRECOMPILE_CLASSES: &[(&str, &str, &str)] = &[
     ("HdPrecompiles", "hd.precompiles", "0x01..0x09, 0x100"),
     ("HdPrecompilesBls", "hd.precompiles.bls", "0x0a..0x11"),
+    ("HdAbi", "hd.abi", "typed ABI codec"),
 ];
 
 /// Foundry cheatcodes for test contracts (`hyperdrive test` on `*.t.sol`):
