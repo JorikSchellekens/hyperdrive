@@ -1,0 +1,114 @@
+{
+  "name": "ChainlinkCCIPRouter",
+  "chain": 1,
+  "address": "0x80226fc0Ee2b096224EeAc085Bb9a8cba1146f7D",
+  "proxy": null,
+  "kind": "bridge",
+  "contract": "Router",
+  "why": "Chainlink CCIP: the cross-chain messaging entry point on Ethereum",
+  "notes": null,
+  "expected_solc": "0.8.19",
+  "fetch": {
+    "ok": true,
+    "match": "match",
+    "sources": 30,
+    "lines": 6611
+  },
+  "deployed": {
+    "solc": "0.8.19+commit.7dd6d404",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 26000
+    },
+    "evmVersion": "paris",
+    "libraries": {},
+    "target": "src/v0.8/ccip/Router.sol:Router"
+  },
+  "proxy_points_here": null,
+  "target": "src/v0.8/ccip/Router.sol:Router",
+  "check": {
+    "0.8.19": {
+      "exit": 1,
+      "seconds": 2.2,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 1378,
+      "tiers": {
+        "divergent": 1,
+        "mapped": 31,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0150": 1
+        },
+        "mapped": {
+          "HD0160": 11,
+          "HD0101": 7,
+          "HD0130": 6,
+          "HD0140": 3,
+          "HD0110": 2,
+          "HD0161": 2
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 3,
+      "seconds": 0.0,
+      "ok": false,
+      "error_kind": "solc-version",
+      "error": "ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n --> src/v0.8/ccip/Router.sol:2:1:\n  |\n2 | pragma solidity 0.8.19;\n  | ^^^^^^^^^^^^^^^^^^^^^^^\nerror: solc reported errors"
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.19",
+  "acknowledged": [
+    "HD0150"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 1,
+      "mapped": 31,
+      "info": 1
+    },
+    "codes": {
+      "divergent": {
+        "HD0150": 1
+      },
+      "mapped": {
+        "HD0160": 11,
+        "HD0101": 7,
+        "HD0130": 6,
+        "HD0140": 3,
+        "HD0110": 2,
+        "HD0161": 2
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 9.0,
+    "classes": 3,
+    "casm_felts": {
+      "Router": 67207,
+      "Router_Ctor": 11094,
+      "Router_P1": 50864
+    },
+    "max_casm_felts": 67207,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
+  },
+  "classification": "builds",
+  "total_seconds": 13.6
+}

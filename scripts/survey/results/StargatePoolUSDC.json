@@ -1,0 +1,133 @@
+{
+  "name": "StargatePoolUSDC",
+  "chain": 1,
+  "address": "0xc026395860Db2d07ee33e05fE50ed7bD583189C7",
+  "proxy": null,
+  "kind": "bridge",
+  "contract": "StargatePoolUSDC",
+  "why": "Stargate v2 USDC pool, the most used LayerZero liquidity bridge",
+  "notes": null,
+  "expected_solc": "0.8.22",
+  "fetch": {
+    "ok": true,
+    "match": "match",
+    "sources": 47,
+    "lines": 6055
+  },
+  "deployed": {
+    "solc": "0.8.22+commit.4fc1097e",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 5000
+    },
+    "evmVersion": "paris",
+    "libraries": {},
+    "target": "src/usdc/StargatePoolUSDC.sol:StargatePoolUSDC"
+  },
+  "proxy_points_here": null,
+  "target": "src/usdc/StargatePoolUSDC.sol:StargatePoolUSDC",
+  "check": {
+    "0.8.22": {
+      "exit": 0,
+      "seconds": 10.6,
+      "ok": true,
+      "clean": true,
+      "exact_ops": 2910,
+      "tiers": {
+        "mapped": 65,
+        "info": 1
+      },
+      "codes": {
+        "mapped": {
+          "HD0130": 20,
+          "HD0160": 18,
+          "HD0101": 13,
+          "HD0140": 6,
+          "HD0110": 2,
+          "HD0102": 2,
+          "HD0161": 2,
+          "HD0111": 1,
+          "HD0163": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 1,
+      "seconds": 1.7,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 2892,
+      "tiers": {
+        "divergent": 1,
+        "mapped": 65,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0150": 1
+        },
+        "mapped": {
+          "HD0130": 20,
+          "HD0160": 18,
+          "HD0101": 13,
+          "HD0140": 6,
+          "HD0110": 2,
+          "HD0102": 2,
+          "HD0161": 2,
+          "HD0111": 1,
+          "HD0163": 1
+        }
+      },
+      "blocked": []
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.22",
+  "acknowledged": [],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "mapped": 65,
+      "info": 1
+    },
+    "codes": {
+      "mapped": {
+        "HD0130": 20,
+        "HD0160": 18,
+        "HD0101": 13,
+        "HD0140": 6,
+        "HD0110": 2,
+        "HD0102": 2,
+        "HD0161": 2,
+        "HD0111": 1,
+        "HD0163": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 24.4,
+    "classes": 4,
+    "casm_felts": {
+      "StargatePoolUSDC": 70651,
+      "StargatePoolUSDC_Ctor": 26230,
+      "StargatePoolUSDC_P1": 67490,
+      "StargatePoolUSDC_P2": 69974
+    },
+    "max_casm_felts": 70651,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
+  },
+  "classification": "builds",
+  "total_seconds": 47.6
+}

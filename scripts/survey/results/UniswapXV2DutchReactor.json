@@ -1,0 +1,155 @@
+{
+  "name": "UniswapXV2DutchReactor",
+  "chain": 1,
+  "address": "0x00000011F84B9aa48e5f8aA8B9897600006289Be",
+  "proxy": null,
+  "kind": "dex",
+  "contract": "V2DutchOrderReactor",
+  "why": "UniswapX: signed Dutch-auction orders filled by solvers; the intent-based side of Uniswap's routing",
+  "notes": null,
+  "expected_solc": "0.8.24",
+  "fetch": {
+    "ok": true,
+    "match": "exact_match",
+    "sources": 27,
+    "lines": 3179
+  },
+  "deployed": {
+    "solc": "0.8.24+commit.e11b9ed9",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 1000000
+    },
+    "evmVersion": "paris",
+    "libraries": {},
+    "target": "src/reactors/V2DutchOrderReactor.sol:V2DutchOrderReactor"
+  },
+  "proxy_points_here": null,
+  "target": "src/reactors/V2DutchOrderReactor.sol:V2DutchOrderReactor",
+  "check": {
+    "0.8.24": {
+      "exit": 1,
+      "seconds": 1.8,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 1718,
+      "tiers": {
+        "divergent": 2,
+        "mapped": 26
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 2
+        },
+        "mapped": {
+          "HD0101": 7,
+          "HD0160": 7,
+          "HD0130": 4,
+          "HD0140": 4,
+          "HD0111": 2,
+          "HD0161": 1,
+          "HD0102": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 1,
+      "seconds": 0.5,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 1721,
+      "tiers": {
+        "divergent": 2,
+        "mapped": 26
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 2
+        },
+        "mapped": {
+          "HD0101": 7,
+          "HD0160": 7,
+          "HD0130": 4,
+          "HD0140": 4,
+          "HD0111": 2,
+          "HD0161": 1,
+          "HD0102": 1
+        }
+      },
+      "blocked": []
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.24",
+  "acknowledged": [
+    "HD0151"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 2,
+      "mapped": 26
+    },
+    "codes": {
+      "divergent": {
+        "HD0151": 2
+      },
+      "mapped": {
+        "HD0101": 7,
+        "HD0160": 7,
+        "HD0130": 4,
+        "HD0140": 4,
+        "HD0111": 2,
+        "HD0161": 1,
+        "HD0102": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": false,
+    "exit": 3,
+    "seconds": 27.9,
+    "error_kind": "class-size",
+    "error": "   Compiling V2DutchOrderReactor.sol with solc 0.8.24 (via Yul)\n     Checked 1718 exact ops, 26 mapped, 2 acknowledged\n     Lowered 101 Yul functions to 3295 lines of Cairo in work/UniswapXV2DutchReactor/out/V2DutchOrderReactor/cairo/src/c_v2_dutch_order_reactor.cairo\n   Splitting round 1: compiling 5 part classes\n       Split round 1: V2DutchOrderReactor 18300, V2DutchOrderReactor_Ctor 9804, V2DutchOrderReactor_P1 82113, V2DutchOrderReactor_P2 79975, V2DutchOrderReactor_P3 83267, V2DutchOrderReactor_P4 78996 (over the limit; packing tighter)\nerror: V2DutchOrderReactor could not be split under Starknet's 81920-felt class size limit (the split plan stopped changing): V2DutchOrderReactor_P1 is 82113 CASM felts for one external function, executeWithCallback((bytes,bytes),bytes), with the code it reaches; V2DutchOrderReactor_P3 is 83267 CASM felts for one external function, executeBatchWithCallback((bytes,bytes)[],bytes), with the code it reaches",
+    "classification": "build:class-size"
+  },
+  "classification": "build:class-size",
+  "build_untyped": {
+    "attempted": true,
+    "ok": false,
+    "exit": 3,
+    "seconds": 20.7,
+    "error_kind": "class-size",
+    "error": "   Compiling V2DutchOrderReactor.sol with solc 0.8.24 (via Yul)\n     Checked 1718 exact ops, 26 mapped, 2 acknowledged\n     Lowered 101 Yul functions to 3223 lines of Cairo in work/UniswapXV2DutchReactor/out/V2DutchOrderReactor/cairo/src/c_v2_dutch_order_reactor.cairo\n   Splitting round 1: compiling 5 part classes\n       Split round 1: V2DutchOrderReactor 16071, V2DutchOrderReactor_Ctor 9804, V2DutchOrderReactor_P1 82113, V2DutchOrderReactor_P2 79975, V2DutchOrderReactor_P3 83267, V2DutchOrderReactor_P4 78996 (over the limit; packing tighter)\nerror: V2DutchOrderReactor could not be split under Starknet's 81920-felt class size limit (the split plan stopped changing): V2DutchOrderReactor_P1 is 82113 CASM felts for one external function, executeWithCallback((bytes,bytes),bytes), with the code it reaches; V2DutchOrderReactor_P3 is 83267 CASM felts for one external function, executeBatchWithCallback((bytes,bytes)[],bytes), with the code it reaches",
+    "classification": "build:class-size"
+  },
+  "build_alt": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 30.3,
+    "classes": 6,
+    "casm_felts": {
+      "V2DutchOrderReactor": 18300,
+      "V2DutchOrderReactor_Ctor": 9804,
+      "V2DutchOrderReactor_P1": 80092,
+      "V2DutchOrderReactor_P2": 77957,
+      "V2DutchOrderReactor_P3": 81264,
+      "V2DutchOrderReactor_P4": 76801
+    },
+    "max_casm_felts": 81264,
+    "fits": true,
+    "hints": [],
+    "classification": "builds",
+    "solc": "0.8.38"
+  },
+  "total_seconds": 83.9
+}

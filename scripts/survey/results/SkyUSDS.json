@@ -30,7 +30,7 @@
   "check": {
     "0.8.21": {
       "exit": 1,
-      "seconds": 1.1,
+      "seconds": 4.2,
       "ok": true,
       "clean": false,
       "exact_ops": 990,
@@ -59,7 +59,7 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 0.3,
+      "seconds": 0.4,
       "ok": true,
       "clean": false,
       "exact_ops": 980,
@@ -125,7 +125,7 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 1.1,
+    "seconds": 5.2,
     "classes": 1,
     "casm_felts": {
       "Usds": 69207
@@ -136,5 +136,5 @@
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 3.4
+  "total_seconds": 11.4
 }

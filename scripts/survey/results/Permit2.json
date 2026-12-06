@@ -30,7 +30,7 @@
   "check": {
     "0.8.17": {
       "exit": 1,
-      "seconds": 5.0,
+      "seconds": 8.1,
       "ok": true,
       "clean": false,
       "exact_ops": 1483,
@@ -99,18 +99,18 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 5.1,
-    "classes": 1,
+    "seconds": 20.4,
+    "classes": 3,
     "casm_felts": {
-      "Permit2": 83880
+      "Permit2": 65380,
+      "Permit2_Ctor": 11062,
+      "Permit2_P1": 52703
     },
-    "max_casm_felts": 83880,
-    "fits": false,
-    "hints": [
-      "hint: Permit2 is 83880 CASM felts, over the 81920 limit, and has no selector dispatcher to split by"
-    ],
-    "classification": "oversize:no-dispatcher"
+    "max_casm_felts": 65380,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
   },
-  "classification": "oversize:no-dispatcher",
-  "total_seconds": 15.1
+  "classification": "builds",
+  "total_seconds": 37.5
 }

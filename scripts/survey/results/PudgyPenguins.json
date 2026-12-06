@@ -30,7 +30,7 @@
   "check": {
     "0.8.6": {
       "exit": 1,
-      "seconds": 2.9,
+      "seconds": 6.1,
       "ok": true,
       "clean": false,
       "exact_ops": 1828,
@@ -70,7 +70,7 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 0.7,
+      "seconds": 0.8,
       "ok": true,
       "clean": false,
       "exact_ops": 1938,
@@ -140,35 +140,18 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 3.1,
-    "classes": 1,
-    "casm_felts": {
-      "PudgyPenguins": 100471
-    },
-    "max_casm_felts": 100471,
-    "fits": false,
-    "hints": [
-      "hint: PudgyPenguins is 100471 CASM felts, over the 81920 limit, and has no selector dispatcher to split by"
-    ],
-    "classification": "oversize:no-dispatcher"
-  },
-  "classification": "oversize:no-dispatcher",
-  "build_alt": {
-    "attempted": true,
-    "ok": true,
-    "exit": 0,
-    "seconds": 10.6,
+    "seconds": 10.7,
     "classes": 3,
     "casm_felts": {
-      "PudgyPenguins": 63828,
-      "PudgyPenguins_Ctor": 26220,
-      "PudgyPenguins_P1": 59357
+      "PudgyPenguins": 63260,
+      "PudgyPenguins_Ctor": 24839,
+      "PudgyPenguins_P1": 55330
     },
-    "max_casm_felts": 63828,
+    "max_casm_felts": 63260,
     "fits": true,
     "hints": [],
-    "classification": "builds",
-    "solc": "0.8.38"
+    "classification": "builds"
   },
-  "total_seconds": 20.3
+  "classification": "builds",
+  "total_seconds": 20.8
 }

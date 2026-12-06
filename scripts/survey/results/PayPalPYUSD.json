@@ -57,7 +57,7 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 3.1,
+      "seconds": 5.1,
       "ok": true,
       "clean": false,
       "exact_ops": 3337,
@@ -119,7 +119,7 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 27.9,
+    "seconds": 50.6,
     "classes": 4,
     "casm_felts": {
       "PYUSD": 77986,
@@ -133,5 +133,5 @@
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 40.9
+  "total_seconds": 69.5
 }

@@ -30,7 +30,7 @@
   "check": {
     "0.8.27": {
       "exit": 1,
-      "seconds": 1.6,
+      "seconds": 4.6,
       "ok": true,
       "clean": false,
       "exact_ops": 2478,
@@ -60,7 +60,7 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 1.0,
+      "seconds": 2.9,
       "ok": true,
       "clean": false,
       "exact_ops": 2481,
@@ -128,7 +128,7 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 2.1,
+    "seconds": 36.2,
     "classes": 3,
     "casm_felts": {
       "WeETH": 75267,
@@ -141,5 +141,5 @@
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 6.2
+  "total_seconds": 49.9
 }

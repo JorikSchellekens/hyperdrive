@@ -1,0 +1,137 @@
+{
+  "name": "SavingsDai",
+  "chain": 1,
+  "address": "0x83F20F44975D03b1b09e64809B757c47f942BEeA",
+  "proxy": null,
+  "kind": "vault",
+  "contract": "SavingsDai",
+  "why": "sDAI, the ERC-4626 wrapper of the DAI savings rate",
+  "notes": null,
+  "expected_solc": "0.8.17",
+  "fetch": {
+    "ok": true,
+    "match": "match",
+    "sources": 1,
+    "lines": 420
+  },
+  "deployed": {
+    "solc": "0.8.17+commit.8df45f5f",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "london",
+    "libraries": {},
+    "target": "SavingsDai.sol:SavingsDai"
+  },
+  "proxy_points_here": null,
+  "target": "SavingsDai.sol:SavingsDai",
+  "check": {
+    "0.8.17": {
+      "exit": 1,
+      "seconds": 3.4,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 1608,
+      "tiers": {
+        "divergent": 9,
+        "mapped": 69,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 9
+        },
+        "mapped": {
+          "HD0160": 39,
+          "HD0130": 8,
+          "HD0101": 7,
+          "HD0140": 6,
+          "HD0102": 5,
+          "HD0152": 3,
+          "HD0161": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 1,
+      "seconds": 0.5,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 1589,
+      "tiers": {
+        "divergent": 9,
+        "mapped": 69,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 9
+        },
+        "mapped": {
+          "HD0160": 39,
+          "HD0130": 8,
+          "HD0101": 7,
+          "HD0140": 6,
+          "HD0102": 5,
+          "HD0152": 3,
+          "HD0161": 1
+        }
+      },
+      "blocked": []
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.17",
+  "acknowledged": [
+    "HD0151"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 9,
+      "mapped": 69,
+      "info": 1
+    },
+    "codes": {
+      "divergent": {
+        "HD0151": 9
+      },
+      "mapped": {
+        "HD0160": 39,
+        "HD0130": 8,
+        "HD0101": 7,
+        "HD0140": 6,
+        "HD0102": 5,
+        "HD0152": 3,
+        "HD0161": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 22.1,
+    "classes": 4,
+    "casm_felts": {
+      "SavingsDai": 72325,
+      "SavingsDai_Ctor": 22870,
+      "SavingsDai_P1": 63019,
+      "SavingsDai_P2": 19853
+    },
+    "max_casm_felts": 72325,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
+  },
+  "classification": "builds",
+  "total_seconds": 29.0
+}

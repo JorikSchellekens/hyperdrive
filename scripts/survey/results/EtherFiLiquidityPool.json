@@ -30,7 +30,7 @@
   "check": {
     "0.8.27": {
       "exit": 1,
-      "seconds": 2.0,
+      "seconds": 5.9,
       "ok": true,
       "clean": false,
       "exact_ops": 3459,
@@ -61,7 +61,7 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 1.1,
+      "seconds": 4.3,
       "ok": true,
       "clean": false,
       "exact_ops": 3458,
@@ -131,7 +131,7 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 2.4,
+    "seconds": 43.9,
     "classes": 4,
     "casm_felts": {
       "LiquidityPool": 76195,
@@ -145,5 +145,5 @@
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 7.6
+  "total_seconds": 60.7
 }

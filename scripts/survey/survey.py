@@ -550,7 +550,7 @@ def cmd_report(args) -> None:
               "| Contract | solc | Calls | Result |", "|---|---|---|---|"]
         for name, s in json.loads(smoke.read_text()).items():
             calls = "; ".join(f"`{c}`" for c in s["calls"])
-            L.append(f"| {name} | {s['solc']} | {calls} | {s['summary']} |")
+            L.append(f"| {name} | {s.get('solc', '')} | {calls} | {s['summary']} |")
         L.append("")
     # Blocking causes ranked by contracts blocked.
     block = collections.defaultdict(list)
@@ -603,13 +603,15 @@ def cmd_report(args) -> None:
 
 
 def cmd_smoke(args) -> None:
-    """`hyperdrive diff` (Cairo against revm) for entries with smoke_calls; needs `run` first."""
+    """`hyperdrive diff` (Cairo against revm) for entries with smoke_calls; needs `run` first.
+    With --only, the other entries' earlier results in smoke.json are kept."""
     hd = args.hyperdrive or str(REPO / "target/release/hyperdrive")
-    out = {}
-    for e in load_list(args.only):
-        if not e.get("smoke_calls"):
-            continue
+    entries = [e for e in load_list(args.only) if e.get("smoke_calls")]
+
+    def one(e):
         r = json.loads((RESULTS / f"{e['name']}.json").read_text())
+        if r.get("classification") != "builds":
+            return e["name"], {"calls": e["smoke_calls"], "summary": f"not run: {r.get('classification')}"}
         root = WORK / e["name"]
         target, contract = r["target"].rsplit(":", 1)
         v = r.get("build_solc") or default_solc()
@@ -618,11 +620,20 @@ def cmd_smoke(args) -> None:
         text = res["stderr"] + "\n" + res["stdout"]
         found = [l.strip() for l in text.splitlines() if re.search(r"identical behaviour|mismatch|^error", l.strip())]
         last = found[-1] if found else tail(text, 3)
-        out[e["name"]] = {"solc": v, "exit": res["exit"], "seconds": res["seconds"], "calls": e["smoke_calls"],
-                          "summary": last}
+        (WORK / e["name"] / "smoke.log").write_text(text)
         print(f"{e['name']}: {last}", flush=True)
+        return e["name"], {"solc": v, "exit": res["exit"], "seconds": res["seconds"], "calls": e["smoke_calls"],
+                           "summary": last}
+
+    path = RESULTS / "smoke.json"
+    out = json.loads(path.read_text()) if args.only and path.exists() else {}
+    with cf.ThreadPoolExecutor(args.jobs) as pool:
+        for name, res in pool.map(one, entries):
+            out[name] = res
+    order = [e["name"] for e in load_list(None)]
+    out = {n: out[n] for n in order if n in out}
     RESULTS.mkdir(parents=True, exist_ok=True)
-    (RESULTS / "smoke.json").write_text(json.dumps(out, indent=2) + "\n")
+    path.write_text(json.dumps(out, indent=2) + "\n")
 
 
 def main() -> None:
@@ -641,6 +652,7 @@ def main() -> None:
     a.add_argument("--build-timeout", type=int, default=1800)
     a = sub.add_parser("smoke", help="hyperdrive diff (Cairo vs revm) for entries with smoke_calls")
     a.add_argument("--only", type=lambda s: s.split(","))
+    a.add_argument("--jobs", type=int, default=2)
     a.add_argument("--hyperdrive")
     a.add_argument("--build-timeout", type=int, default=1800)
     sub.add_parser("report", help="rewrite results/README.md")

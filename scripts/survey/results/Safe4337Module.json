@@ -1,0 +1,49 @@
+{
+  "name": "Safe4337Module",
+  "chain": 1,
+  "address": "0x75cf11467937ce3F2f357CE24ffc3DBF8fD5c226",
+  "proxy": null,
+  "kind": "account-abstraction",
+  "contract": "Safe4337Module",
+  "why": "Safe's ERC-4337 module (Safe 1.4.1 and 1.5.0 themselves are solc 0.7.6, out of scope)",
+  "notes": null,
+  "expected_solc": "0.8.23",
+  "fetch": {
+    "ok": true,
+    "match": "exact_match",
+    "sources": 77,
+    "lines": 8220
+  },
+  "deployed": {
+    "solc": "0.8.23+commit.f704f362",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 10000000
+    },
+    "evmVersion": "paris",
+    "libraries": {},
+    "target": "contracts/Safe4337Module.sol:Safe4337Module"
+  },
+  "proxy_points_here": null,
+  "target": "contracts/Safe4337Module.sol:Safe4337Module",
+  "check": {
+    "0.8.23": {
+      "exit": 3,
+      "seconds": 2.4,
+      "ok": false,
+      "error_kind": "solc-stack-too-deep",
+      "error": "YulException: Cannot swap Variable var_operation with Variable _1: too deep in the stack by 4 slots in [ var_operation RET var_operation var_data_1593_length var_signatures_1608_mpos var_signatures_1608_mpos var_to var_refundReceiver var_gasToken var_gasPrice var_baseGas var_safeTxGas var_value var_data_1593_offset var_refundReceiver var_to var_data_1593_length var_value var_gasToken var_gasPrice var_baseGas var_safeTxGas _1 ]\nNo memoryguard was present. Consider using memory-safe assembly only and annotating it via 'assembly (\"memory-safe\") { ... }'.\nerror: solc reported errors"
+    },
+    "0.8.38": {
+      "exit": 3,
+      "seconds": 0.0,
+      "ok": false,
+      "error_kind": "solc-version",
+      "error": "ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n --> contracts/Safe4337Module.sol:2:1:\n  |\n2 | pragma solidity 0.8.23;\n  | ^^^^^^^^^^^^^^^^^^^^^^^\nerror: solc reported errors"
+    }
+  },
+  "own_solc_ok": false,
+  "classification": "solc-stack-too-deep",
+  "total_seconds": 2.7
+}

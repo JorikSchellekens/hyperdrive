@@ -30,9 +30,9 @@
   "check": {
     "0.8.9": {
       "exit": 3,
-      "seconds": 1.1,
+      "seconds": 3.7,
       "ok": false,
-      "error_kind": "solc-error",
+      "error_kind": "solc-ice",
       "error": "InternalCompilerError: Invalid stack item name: slot\nerror: solc reported errors"
     },
     "0.8.38": {
@@ -44,6 +44,6 @@
     }
   },
   "own_solc_ok": false,
-  "classification": "solc-error",
-  "total_seconds": 1.3
+  "classification": "solc-ice",
+  "total_seconds": 4.6
 }

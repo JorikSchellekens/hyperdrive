@@ -1037,6 +1037,18 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       `calldataload(_x)` with `let _x := 0` (split.rs), 4 have one
       function or the main class over the limit, Seaport needs blockhash
       in the lowering, Lido's solc 0.8.9 crashes in IR codegen.
+      Grown to 50 the same day (16 added: aggregators, bridges, oracles,
+      account abstraction, LSTs, vaults, NFTs, governance, infra; reasons
+      in contracts.toml): 38 build and fit. After the dispatcher is
+      recognised by value, the split's main and part capacities are
+      separate and blockhash lowers, what is left: 6 have one external
+      function over the limit with the code it reaches (Universal Router
+      1.2 and 2 execute, Balancer addLiquidity/removeLiquidity, v4
+      PositionManager unlockCallback, UniswapX executeWithCallback,
+      Seaport; the next step is a split inside a function), 3 use
+      prevrandao or extcodecopy (blocked by design), 3 fail in the
+      deployed solc. `survey.py smoke` runs `hyperdrive diff` on 20 of
+      them: all identical to revm.
       (b) `hyperdrive verify <eth address> <starknet address>`: Sourcify
       match of the Ethereum bytecode, then a reproducible hyperdrive build
       whose class hashes must equal the deployed ones (inputs: source, solc

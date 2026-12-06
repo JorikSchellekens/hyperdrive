@@ -36,7 +36,7 @@
   "check": {
     "0.8.27": {
       "exit": 1,
-      "seconds": 6.2,
+      "seconds": 7.8,
       "ok": true,
       "clean": false,
       "exact_ops": 3315,
@@ -65,7 +65,7 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 3.9,
+      "seconds": 4.3,
       "ok": true,
       "clean": false,
       "exact_ops": 3316,
@@ -131,7 +131,7 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 8.4,
+    "seconds": 33.2,
     "classes": 5,
     "casm_felts": {
       "PoolInstance": 79675,
@@ -146,5 +146,5 @@
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 24.6
+  "total_seconds": 52.4
 }

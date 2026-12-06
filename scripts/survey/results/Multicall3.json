@@ -1,0 +1,125 @@
+{
+  "name": "Multicall3",
+  "chain": 1,
+  "address": "0xcA11bde05977b3631167028862bE2a173976CA11",
+  "proxy": null,
+  "kind": "infra",
+  "contract": "Multicall3",
+  "why": "batched calls used by nearly every wallet, frontend and bot",
+  "notes": null,
+  "expected_solc": "0.8.12",
+  "fetch": {
+    "ok": true,
+    "match": "exact_match",
+    "sources": 1,
+    "lines": 216
+  },
+  "deployed": {
+    "solc": "0.8.12+commit.f00d7308",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 10000000
+    },
+    "evmVersion": "london",
+    "libraries": {},
+    "target": "Multicall3.sol:Multicall3"
+  },
+  "proxy_points_here": null,
+  "target": "Multicall3.sol:Multicall3",
+  "check": {
+    "0.8.12": {
+      "exit": 1,
+      "seconds": 0.5,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 466,
+      "tiers": {
+        "blocked": 1,
+        "divergent": 11,
+        "mapped": 11
+      },
+      "codes": {
+        "blocked": {
+          "HD0155": 1
+        },
+        "divergent": {
+          "HD0151": 5,
+          "HD0153": 3,
+          "HD0154": 3
+        },
+        "mapped": {
+          "HD0160": 4,
+          "HD0161": 4,
+          "HD0110": 1,
+          "HD0111": 1,
+          "HD0152": 1
+        }
+      },
+      "blocked": [
+        {
+          "code": "HD0155",
+          "location": "Multicall3.sol:181:22",
+          "line": "difficulty = block.difficulty;",
+          "detail": null
+        }
+      ]
+    },
+    "0.8.38": {
+      "exit": 3,
+      "seconds": 0.0,
+      "ok": false,
+      "error_kind": "solc-version",
+      "error": "ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n --> Multicall3.sol:2:1:\n  |\n2 | pragma solidity 0.8.12;\n  | ^^^^^^^^^^^^^^^^^^^^^^^\nerror: solc reported errors"
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.12",
+  "acknowledged": [
+    "HD0151",
+    "HD0153",
+    "HD0154"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": false,
+    "tiers": {
+      "blocked": 1,
+      "divergent": 11,
+      "mapped": 11
+    },
+    "codes": {
+      "blocked": {
+        "HD0155": 1
+      },
+      "divergent": {
+        "HD0151": 5,
+        "HD0153": 3,
+        "HD0154": 3
+      },
+      "mapped": {
+        "HD0160": 4,
+        "HD0161": 4,
+        "HD0110": 1,
+        "HD0111": 1,
+        "HD0152": 1
+      }
+    },
+    "blocked": [
+      {
+        "code": "HD0155",
+        "location": "Multicall3.sol:181:22",
+        "line": "difficulty = block.difficulty;",
+        "detail": null
+      }
+    ],
+    "error_kind": null,
+    "error": null
+  },
+  "classification": "blocked:HD0155",
+  "build": {
+    "attempted": false
+  },
+  "total_seconds": 1.0
+}

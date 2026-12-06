@@ -30,7 +30,7 @@
   "check": {
     "0.8.24": {
       "exit": 0,
-      "seconds": 0.1,
+      "seconds": 0.4,
       "ok": true,
       "clean": true,
       "exact_ops": 88,
@@ -47,7 +47,7 @@
     },
     "0.8.38": {
       "exit": 0,
-      "seconds": 0.0,
+      "seconds": 0.1,
       "ok": true,
       "clean": true,
       "exact_ops": 93,
@@ -87,7 +87,7 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 0.3,
+    "seconds": 2.3,
     "classes": 1,
     "casm_felts": {
       "PendleRouterV4": 20822
@@ -98,5 +98,5 @@
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 0.5
+  "total_seconds": 3.0
 }

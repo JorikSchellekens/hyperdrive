@@ -44,7 +44,7 @@
   "check": {
     "0.8.23": {
       "exit": 1,
-      "seconds": 15.8,
+      "seconds": 24.8,
       "ok": true,
       "clean": false,
       "exact_ops": 6427,
@@ -145,24 +145,22 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 20.0,
-    "classes": 9,
+    "seconds": 140.2,
+    "classes": 7,
     "casm_felts": {
-      "AggregationRouterV6": 74970,
+      "AggregationRouterV6": 68101,
       "AggregationRouterV6_Ctor": 26527,
-      "AggregationRouterV6_P1": 62216,
-      "AggregationRouterV6_P2": 59322,
-      "AggregationRouterV6_P3": 59783,
-      "AggregationRouterV6_P4": 61460,
-      "AggregationRouterV6_P5": 36081,
-      "AggregationRouterV6_P6": 60530,
-      "AggregationRouterV6_P7": 69430
+      "AggregationRouterV6_P1": 81222,
+      "AggregationRouterV6_P2": 72961,
+      "AggregationRouterV6_P3": 76183,
+      "AggregationRouterV6_P4": 74771,
+      "AggregationRouterV6_P5": 75574
     },
-    "max_casm_felts": 74970,
+    "max_casm_felts": 81222,
     "fits": true,
     "hints": [],
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 54.3
+  "total_seconds": 190.6
 }

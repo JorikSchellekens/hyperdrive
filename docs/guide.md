@@ -191,6 +191,7 @@ bob: token.approve(alice, 5)                  # sender and instance
 deposit{value: 1 ether}()                     # attach value
 from erin                                     # erin signs with an Ethereum key
 erin signs token.permit(bob, 300, 1800000000) # an EIP-2612 permit, signed by erin
+roll 5000                                     # set the block number on both chains
 ```
 
 Accounts `alice`, `bob`, `carol`, `dave` and `erin` each start with 100

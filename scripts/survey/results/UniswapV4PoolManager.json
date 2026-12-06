@@ -30,7 +30,7 @@
   "check": {
     "0.8.26": {
       "exit": 0,
-      "seconds": 1.9,
+      "seconds": 3.8,
       "ok": true,
       "clean": true,
       "exact_ops": 3723,
@@ -91,7 +91,7 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 3.7,
+    "seconds": 32.8,
     "classes": 4,
     "casm_felts": {
       "PoolManager": 79610,
@@ -105,5 +105,5 @@
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 7.8
+  "total_seconds": 39.7
 }

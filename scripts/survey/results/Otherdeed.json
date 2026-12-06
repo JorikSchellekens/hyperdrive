@@ -1,0 +1,119 @@
+{
+  "name": "Otherdeed",
+  "chain": 1,
+  "address": "0x34d85c9CDeB23FA97cb08333b511ac86E1C4E258",
+  "proxy": null,
+  "kind": "nft",
+  "contract": "Land",
+  "why": "Otherdeed for Otherside, a large ERC721A collection",
+  "notes": null,
+  "expected_solc": "0.8.10",
+  "fetch": {
+    "ok": true,
+    "match": "match",
+    "sources": 20,
+    "lines": 2354
+  },
+  "deployed": {
+    "solc": "0.8.10+commit.fc410830",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "london",
+    "libraries": {},
+    "target": "/contracts/main/Land.sol:Land"
+  },
+  "proxy_points_here": null,
+  "target": "contracts/main/Land.sol:Land",
+  "check": {
+    "0.8.10": {
+      "exit": 1,
+      "seconds": 6.4,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 3475,
+      "tiers": {
+        "divergent": 4,
+        "mapped": 41,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 4
+        },
+        "mapped": {
+          "HD0130": 13,
+          "HD0101": 10,
+          "HD0160": 8,
+          "HD0102": 4,
+          "HD0161": 2,
+          "HD0111": 2,
+          "HD0140": 1,
+          "HD0103": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 3,
+      "seconds": 0.0,
+      "ok": false,
+      "error_kind": "solc-version",
+      "error": "ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n --> contracts/main/Land.sol:2:1:\n  |\n2 | pragma solidity 0.8.10;\n  | ^^^^^^^^^^^^^^^^^^^^^^^\nerror: solc reported errors"
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.10",
+  "acknowledged": [
+    "HD0151"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 4,
+      "mapped": 41,
+      "info": 1
+    },
+    "codes": {
+      "divergent": {
+        "HD0151": 4
+      },
+      "mapped": {
+        "HD0130": 13,
+        "HD0101": 10,
+        "HD0160": 8,
+        "HD0102": 4,
+        "HD0161": 2,
+        "HD0111": 2,
+        "HD0140": 1,
+        "HD0103": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 52.1,
+    "classes": 4,
+    "casm_felts": {
+      "Land": 75151,
+      "Land_Ctor": 30435,
+      "Land_P1": 71545,
+      "Land_P2": 68144
+    },
+    "max_casm_felts": 75151,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
+  },
+  "classification": "builds",
+  "total_seconds": 65.1
+}

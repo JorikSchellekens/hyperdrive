@@ -1,0 +1,137 @@
+{
+  "name": "CreateX",
+  "chain": 1,
+  "address": "0xba5Ed099633D3B313e4D5F7bdc1305d3c28ba5Ed",
+  "proxy": null,
+  "kind": "infra",
+  "contract": "CreateX",
+  "why": "the CREATE/CREATE2/CREATE3 factory used for deterministic deployments",
+  "notes": null,
+  "expected_solc": "0.8.23",
+  "fetch": {
+    "ok": true,
+    "match": "match",
+    "sources": 3,
+    "lines": 3095
+  },
+  "deployed": {
+    "solc": "0.8.23+commit.f704f362",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 10000000
+    },
+    "evmVersion": "paris",
+    "libraries": {},
+    "target": "src/CreateX.sol:CreateX"
+  },
+  "proxy_points_here": null,
+  "target": "src/CreateX.sol:CreateX",
+  "check": {
+    "0.8.23": {
+      "exit": 1,
+      "seconds": 2.2,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 1097,
+      "tiers": {
+        "blocked": 1,
+        "divergent": 4,
+        "mapped": 57
+      },
+      "codes": {
+        "blocked": {
+          "HD0155": 1
+        },
+        "divergent": {
+          "HD0151": 2,
+          "HD0153": 1,
+          "HD0154": 1
+        },
+        "mapped": {
+          "HD0130": 10,
+          "HD0160": 10,
+          "HD0101": 7,
+          "HD0111": 6,
+          "HD0110": 5,
+          "HD0166": 5,
+          "HD0161": 4,
+          "HD0163": 3,
+          "HD0152": 3,
+          "HD0140": 3,
+          "HD0102": 1
+        }
+      },
+      "blocked": [
+        {
+          "code": "HD0155",
+          "location": "src/CreateX.sol:982:21",
+          "line": "block.prevrandao,",
+          "detail": null
+        }
+      ]
+    },
+    "0.8.38": {
+      "exit": 3,
+      "seconds": 0.0,
+      "ok": false,
+      "error_kind": "solc-version",
+      "error": "ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n --> src/CreateX.sol:2:1:\n  |\n2 | pragma solidity 0.8.23;\n  | ^^^^^^^^^^^^^^^^^^^^^^^\nerror: solc reported errors"
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.23",
+  "acknowledged": [
+    "HD0151",
+    "HD0153",
+    "HD0154"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": false,
+    "tiers": {
+      "blocked": 1,
+      "divergent": 4,
+      "mapped": 57
+    },
+    "codes": {
+      "blocked": {
+        "HD0155": 1
+      },
+      "divergent": {
+        "HD0151": 2,
+        "HD0153": 1,
+        "HD0154": 1
+      },
+      "mapped": {
+        "HD0130": 10,
+        "HD0160": 10,
+        "HD0101": 7,
+        "HD0111": 6,
+        "HD0110": 5,
+        "HD0166": 5,
+        "HD0161": 4,
+        "HD0163": 3,
+        "HD0152": 3,
+        "HD0140": 3,
+        "HD0102": 1
+      }
+    },
+    "blocked": [
+      {
+        "code": "HD0155",
+        "location": "src/CreateX.sol:982:21",
+        "line": "block.prevrandao,",
+        "detail": null
+      }
+    ],
+    "error_kind": null,
+    "error": null
+  },
+  "classification": "blocked:HD0155",
+  "build": {
+    "attempted": false
+  },
+  "total_seconds": 4.1
+}

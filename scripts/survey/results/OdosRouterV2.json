@@ -1,0 +1,49 @@
+{
+  "name": "OdosRouterV2",
+  "chain": 1,
+  "address": "0xCf5540fFFCdC3d510B18bFcA6d2b9987b0772559",
+  "proxy": null,
+  "kind": "dex",
+  "contract": "OdosRouterV2",
+  "why": "Odos aggregator router, a top DEX aggregator by volume next to 1inch",
+  "notes": null,
+  "expected_solc": "0.8.8",
+  "fetch": {
+    "ok": true,
+    "match": "match",
+    "sources": 1,
+    "lines": 1585
+  },
+  "deployed": {
+    "solc": "0.8.8+commit.dddeac2f",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "london",
+    "libraries": {},
+    "target": "OdosRouterV2.sol:OdosRouterV2"
+  },
+  "proxy_points_here": null,
+  "target": "OdosRouterV2.sol:OdosRouterV2",
+  "check": {
+    "0.8.8": {
+      "exit": 3,
+      "seconds": 5.0,
+      "ok": false,
+      "error_kind": "solc-error",
+      "error": "YulException: Variable var_executor is 1 slot(s) too deep inside the stack.\nerror: solc reported errors"
+    },
+    "0.8.38": {
+      "exit": 3,
+      "seconds": 0.0,
+      "ok": false,
+      "error_kind": "solc-version",
+      "error": "ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n --> OdosRouterV2.sol:2:1:\n  |\n2 | pragma solidity 0.8.8;\n  | ^^^^^^^^^^^^^^^^^^^^^^\nerror: solc reported errors"
+    }
+  },
+  "own_solc_ok": false,
+  "classification": "solc-error",
+  "total_seconds": 5.0
+}

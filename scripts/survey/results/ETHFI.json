@@ -30,7 +30,7 @@
   "check": {
     "0.8.24": {
       "exit": 1,
-      "seconds": 2.1,
+      "seconds": 2.2,
       "ok": true,
       "clean": false,
       "exact_ops": 1919,
@@ -54,7 +54,7 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 0.6,
+      "seconds": 0.5,
       "ok": true,
       "clean": false,
       "exact_ops": 1815,
@@ -110,7 +110,7 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 11.6,
+    "seconds": 13.4,
     "classes": 4,
     "casm_felts": {
       "EtherFiGovernanceToken": 54774,
@@ -124,5 +124,5 @@
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 16.3
+  "total_seconds": 18.3
 }

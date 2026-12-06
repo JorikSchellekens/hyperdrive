@@ -30,7 +30,7 @@
   "check": {
     "0.8.23": {
       "exit": 1,
-      "seconds": 2.9,
+      "seconds": 5.0,
       "ok": true,
       "clean": false,
       "exact_ops": 2373,
@@ -62,7 +62,7 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 0.6,
+      "seconds": 0.8,
       "ok": true,
       "clean": false,
       "exact_ops": 2385,
@@ -136,7 +136,7 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 22.8,
+    "seconds": 30.7,
     "classes": 4,
     "casm_felts": {
       "EntryPoint": 71433,
@@ -150,5 +150,5 @@
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 29.0
+  "total_seconds": 41.2
 }

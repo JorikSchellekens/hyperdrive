@@ -30,14 +30,14 @@
   "check": {
     "0.8.0": {
       "exit": 3,
-      "seconds": 0.4,
+      "seconds": 3.7,
       "ok": false,
       "error_kind": "solc-ir-unimplemented",
       "error": "UnimplementedFeatureError: Modifiers not implemented yet.\nerror: solc reported errors"
     },
     "0.8.38": {
       "exit": 0,
-      "seconds": 0.4,
+      "seconds": 0.6,
       "ok": true,
       "clean": true,
       "exact_ops": 1165,
@@ -79,7 +79,7 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 0.5,
+    "seconds": 2.3,
     "classes": 1,
     "casm_felts": {
       "PepeToken": 62360
@@ -90,5 +90,5 @@
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 1.7
+  "total_seconds": 7.2
 }

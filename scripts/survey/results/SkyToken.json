@@ -1,0 +1,134 @@
+{
+  "name": "SkyToken",
+  "chain": 1,
+  "address": "0x56072C95FAA701256059aa122697B133aDEd9279",
+  "proxy": null,
+  "kind": "token",
+  "contract": "Sky",
+  "why": "SKY, the MKR successor governance token",
+  "notes": null,
+  "expected_solc": "0.8.21",
+  "fetch": {
+    "ok": true,
+    "match": "match",
+    "sources": 1,
+    "lines": 253
+  },
+  "deployed": {
+    "solc": "0.8.21+commit.d9974bed",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "paris",
+    "libraries": {},
+    "target": "src/Sky.sol:Sky"
+  },
+  "proxy_points_here": null,
+  "target": "src/Sky.sol:Sky",
+  "check": {
+    "0.8.21": {
+      "exit": 1,
+      "seconds": 0.7,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 823,
+      "tiers": {
+        "divergent": 1,
+        "mapped": 25,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 1
+        },
+        "mapped": {
+          "HD0130": 9,
+          "HD0101": 6,
+          "HD0102": 4,
+          "HD0152": 3,
+          "HD0140": 1,
+          "HD0160": 1,
+          "HD0161": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 1,
+      "seconds": 0.2,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 811,
+      "tiers": {
+        "divergent": 1,
+        "mapped": 25,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 1
+        },
+        "mapped": {
+          "HD0130": 9,
+          "HD0101": 6,
+          "HD0102": 4,
+          "HD0152": 3,
+          "HD0140": 1,
+          "HD0160": 1,
+          "HD0161": 1
+        }
+      },
+      "blocked": []
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.21",
+  "acknowledged": [
+    "HD0151"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 1,
+      "mapped": 25,
+      "info": 1
+    },
+    "codes": {
+      "divergent": {
+        "HD0151": 1
+      },
+      "mapped": {
+        "HD0130": 9,
+        "HD0101": 6,
+        "HD0102": 4,
+        "HD0152": 3,
+        "HD0140": 1,
+        "HD0160": 1,
+        "HD0161": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 2.1,
+    "classes": 1,
+    "casm_felts": {
+      "Sky": 62884
+    },
+    "max_casm_felts": 62884,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
+  },
+  "classification": "builds",
+  "total_seconds": 3.7
+}

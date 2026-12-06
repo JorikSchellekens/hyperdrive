@@ -1,0 +1,165 @@
+{
+  "name": "AcrossSpokePool",
+  "chain": 1,
+  "address": "0x456Ac26E5ec083EE9889eBa0d1a0A582502B8e84",
+  "proxy": "0x5c7BCd6E7De5423a257D81B442095A1a6ced35C5",
+  "kind": "bridge",
+  "contract": "Ethereum_SpokePool",
+  "why": "Across bridge spoke pool on Ethereum (intent-based bridge, UUPS proxy)",
+  "notes": null,
+  "expected_solc": "0.8.30",
+  "fetch": {
+    "ok": true,
+    "match": "exact_match",
+    "sources": 55,
+    "lines": 7795
+  },
+  "deployed": {
+    "solc": "0.8.30+commit.73712a01",
+    "viaIR": true,
+    "optimizer": {
+      "enabled": true,
+      "runs": 800
+    },
+    "evmVersion": "prague",
+    "libraries": {},
+    "target": "contracts/spoke-pools/Ethereum_SpokePool.sol:Ethereum_SpokePool"
+  },
+  "proxy_points_here": true,
+  "target": "contracts/spoke-pools/Ethereum_SpokePool.sol:Ethereum_SpokePool",
+  "check": {
+    "0.8.30": {
+      "exit": 1,
+      "seconds": 1.3,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 3661,
+      "tiers": {
+        "blocked": 1,
+        "divergent": 1,
+        "mapped": 82,
+        "info": 1
+      },
+      "codes": {
+        "blocked": {
+          "HD0142": 1
+        },
+        "divergent": {
+          "HD0151": 1
+        },
+        "mapped": {
+          "HD0130": 20,
+          "HD0160": 16,
+          "HD0101": 13,
+          "HD0102": 10,
+          "HD0140": 7,
+          "HD0110": 5,
+          "HD0161": 5,
+          "HD0162": 4,
+          "HD0152": 1,
+          "HD0111": 1
+        }
+      },
+      "blocked": [
+        {
+          "code": "HD0142",
+          "location": "contracts/spoke-pools/Ethereum_SpokePool.sol:11:1",
+          "line": "contract Ethereum_SpokePool is SpokePool, OwnableUpgradeable {",
+          "detail": null
+        }
+      ]
+    },
+    "0.8.38": {
+      "exit": 1,
+      "seconds": 1.1,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 3660,
+      "tiers": {
+        "blocked": 1,
+        "divergent": 1,
+        "mapped": 82,
+        "info": 1
+      },
+      "codes": {
+        "blocked": {
+          "HD0142": 1
+        },
+        "divergent": {
+          "HD0151": 1
+        },
+        "mapped": {
+          "HD0130": 20,
+          "HD0160": 16,
+          "HD0101": 13,
+          "HD0102": 10,
+          "HD0140": 7,
+          "HD0110": 5,
+          "HD0161": 5,
+          "HD0162": 4,
+          "HD0152": 1,
+          "HD0111": 1
+        }
+      },
+      "blocked": [
+        {
+          "code": "HD0142",
+          "location": "contracts/spoke-pools/Ethereum_SpokePool.sol:11:1",
+          "line": "contract Ethereum_SpokePool is SpokePool, OwnableUpgradeable {",
+          "detail": null
+        }
+      ]
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.30",
+  "acknowledged": [
+    "HD0151"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": false,
+    "tiers": {
+      "blocked": 1,
+      "divergent": 1,
+      "mapped": 82,
+      "info": 1
+    },
+    "codes": {
+      "blocked": {
+        "HD0142": 1
+      },
+      "divergent": {
+        "HD0151": 1
+      },
+      "mapped": {
+        "HD0130": 20,
+        "HD0160": 16,
+        "HD0101": 13,
+        "HD0102": 10,
+        "HD0140": 7,
+        "HD0110": 5,
+        "HD0161": 5,
+        "HD0162": 4,
+        "HD0152": 1,
+        "HD0111": 1
+      }
+    },
+    "blocked": [
+      {
+        "code": "HD0142",
+        "location": "contracts/spoke-pools/Ethereum_SpokePool.sol:11:1",
+        "line": "contract Ethereum_SpokePool is SpokePool, OwnableUpgradeable {",
+        "detail": null
+      }
+    ],
+    "error_kind": null,
+    "error": null
+  },
+  "classification": "blocked:HD0142",
+  "build": {
+    "attempted": false
+  },
+  "total_seconds": 4.3
+}

@@ -11,74 +11,105 @@ Build s is the wall time of `hyperdrive build`; it depends on hyperdrive's compi
 
 | Contract | Kind | Deployed solc | viaIR | check own | check 0.8.38 | Blocked | Top divergent | Top mapped | Build | Classes | Max CASM felts | Build s | Result | Other solc build |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| UniswapV4PoolManager | dex | 0.8.26 | yes | clean | solc-version |  |  | HD0101x19, HD0121x15, HD0130x14 | ok | 4 | 79610 | 3.7 | builds |  |
-| UniswapV4PositionManager | dex | 0.8.26 | yes | findings | solc-version |  | HD0151x2, HD0150 | HD0160x28, HD0140x14, HD0102x12 | class-size |  |  | 8.6 | build:class-size | untyped ABI: build:class-size |
-| UniversalRouterV2 | dex | 0.8.26 | yes | findings | solc-version |  | HD0151 | HD0160x38, HD0102x20, HD0161x8 | class-size |  |  | 7.2 | build:class-size | untyped ABI: build:class-size |
-| UniversalRouterV1_2 | dex | 0.8.17 | yes | findings | solc-stack-too-deep |  | HD0151 | HD0160x45, HD0102x21, HD0161x13 | ok | 1 | 141835 | 10.0 | oversize:no-dispatcher |  |
-| Permit2 | dex | 0.8.17 | yes | findings | solc-version |  | HD0151x7 | HD0101x9, HD0130x5, HD0160x2 | ok | 1 | 83880 | 5.1 | oversize:no-dispatcher |  |
-| BalancerV3Vault | dex | 0.8.26 | yes | findings | findings |  | HD0151 | HD0160x49, HD0101x12, HD0130x9 | class-size |  |  | 12.1 | build:class-size | untyped ABI: build:class-size; 0.8.38: build:class-size |
-| OneInchAggregationRouterV6 | dex | 0.8.23 | yes | findings | solc-version |  | HD0151 | HD0101x32, HD0102x31, HD0160x27 | ok | 9 | 74970 | 20.0 | builds |  |
-| PendleRouterV4 | dex | 0.8.24 | yes | clean | clean |  |  | HD0162 | ok | 1 | 20822 | 0.3 | builds |  |
-| AaveV3Pool | lending | 0.8.27 | no | findings | findings |  | HD0151x2 | HD0171x28, HD0162x24, HD0160x21 | ok | 5 | 79675 | 8.4 | builds |  |
-| CompoundIIIComet | lending | 0.8.15 | yes | findings | solc-version |  | HD0150x2, HD0151, HD0154 | HD0130x15, HD0101x14, HD0160x13 | ok | 7 | 73306 | 9.5 | builds |  |
-| MorphoBlue | lending | 0.8.19 | yes | findings | solc-version |  | HD0143x5, HD0151x3 | HD0130x19, HD0101x12, HD0160x11 | ok | 1 | 122955 | 3.4 | oversize:no-dispatcher |  |
-| SkyUSDS | stablecoin | 0.8.21 | no | findings | findings |  | HD0151 | HD0130x12, HD0102x8, HD0101x6 | ok | 1 | 69207 | 1.1 | builds |  |
-| SkySUSDS | stablecoin | 0.8.21 | no | findings | findings |  | HD0151x8 | HD0130x18, HD0102x10, HD0140x9 | ok | 3 | 73566 | 2.4 | builds |  |
-| EthenaUSDe | stablecoin | 0.8.19 | no | findings | solc-version |  | HD0151 | HD0130x7, HD0152x4, HD0102x3 | ok | 1 | 84015 | 2.8 | oversize:no-dispatcher |  |
-| EthenaSUSDe | stablecoin | 0.8.19 | no | findings | solc-version |  | HD0151x6 | HD0130x13, HD0101x6, HD0102x6 | ok | 1 | 163507 | 11.7 | oversize:no-dispatcher |  |
-| AaveGHO | stablecoin | 0.8.10 | no | findings | findings |  | HD0151 | HD0130x13, HD0101x6, HD0152x3 | ok | 1 | 96008 | 2.8 | oversize:no-dispatcher | 0.8.38: builds, 3 classes, max 67941 |
-| PayPalPYUSD | stablecoin | 0.8.28 | no | findings | findings |  | HD0151x5 | HD0130x30, HD0101x18, HD0160x3 | ok | 4 | 77986 | 27.9 | builds |  |
-| EigenLayerStrategyManager | restaking | 0.8.30 | no | findings | findings |  | HD0151x4 | HD0160x15, HD0130x13, HD0101x8 | ok | 4 | 78120 | 1.8 | builds |  |
-| EigenLayerDelegationManager | restaking | 0.8.30 | no | findings | findings |  | HD0151x6 | HD0160x19, HD0130x18, HD0101x14 | class-size |  |  | 11.4 | build:class-size | untyped ABI: builds, 7 classes, max 80506; 0.8.38: build:class-size |
-| EtherFiWeETH | restaking | 0.8.27 | no | findings | findings |  | HD0151x4 | HD0160x19, HD0130x15, HD0102x12 | ok | 3 | 75267 | 2.1 | builds |  |
-| EtherFiLiquidityPool | restaking | 0.8.27 | no | findings | findings |  | HD0151x3 | HD0160x38, HD0130x20, HD0140x20 | ok | 4 | 76195 | 2.4 | builds |  |
+| UniswapV4PoolManager | dex | 0.8.26 | yes | clean | solc-version |  |  | HD0101x19, HD0121x15, HD0130x14 | ok | 4 | 79610 | 32.8 | builds |  |
+| UniswapV4PositionManager | dex | 0.8.26 | yes | findings | solc-version |  | HD0151x2, HD0150 | HD0160x28, HD0140x14, HD0102x12 | class-size |  |  | 27.4 | build:class-size | untyped ABI: build:class-size |
+| UniversalRouterV2 | dex | 0.8.26 | yes | findings | solc-version |  | HD0151 | HD0160x38, HD0102x20, HD0161x8 | class-size |  |  | 29.5 | build:class-size | untyped ABI: build:class-size |
+| UniversalRouterV1_2 | dex | 0.8.17 | yes | findings | solc-stack-too-deep |  | HD0151 | HD0160x45, HD0102x21, HD0161x13 | class-size |  |  | 62.3 | build:class-size | untyped ABI: build:class-size |
+| Permit2 | dex | 0.8.17 | yes | findings | solc-version |  | HD0151x7 | HD0101x9, HD0130x5, HD0160x2 | ok | 3 | 65380 | 20.4 | builds |  |
+| BalancerV3Vault | dex | 0.8.26 | yes | findings | findings |  | HD0151 | HD0160x49, HD0101x12, HD0130x9 | class-size |  |  | 39.1 | build:class-size | untyped ABI: build:class-size; 0.8.38: build:class-size |
+| OneInchAggregationRouterV6 | dex | 0.8.23 | yes | findings | solc-version |  | HD0151 | HD0101x32, HD0102x31, HD0160x27 | ok | 7 | 81222 | 140.2 | builds |  |
+| PendleRouterV4 | dex | 0.8.24 | yes | clean | clean |  |  | HD0162 | ok | 1 | 20822 | 2.3 | builds |  |
+| AaveV3Pool | lending | 0.8.27 | no | findings | findings |  | HD0151x2 | HD0171x28, HD0162x24, HD0160x21 | ok | 5 | 79675 | 33.2 | builds |  |
+| CompoundIIIComet | lending | 0.8.15 | yes | findings | solc-version |  | HD0150x2, HD0151, HD0154 | HD0130x15, HD0101x14, HD0160x13 | ok | 7 | 73306 | 56.3 | builds |  |
+| MorphoBlue | lending | 0.8.19 | yes | findings | solc-version |  | HD0151x3 | HD0130x19, HD0101x12, HD0160x11 | ok | 4 | 73629 | 33.9 | builds |  |
+| SkyUSDS | stablecoin | 0.8.21 | no | findings | findings |  | HD0151 | HD0130x12, HD0102x8, HD0101x6 | ok | 1 | 69207 | 5.2 | builds |  |
+| SkySUSDS | stablecoin | 0.8.21 | no | findings | findings |  | HD0151x8 | HD0130x18, HD0102x10, HD0140x9 | ok | 3 | 73566 | 19.6 | builds |  |
+| EthenaUSDe | stablecoin | 0.8.19 | no | findings | solc-version |  | HD0151 | HD0130x7, HD0152x4, HD0102x3 | ok | 3 | 46028 | 20.6 | builds |  |
+| EthenaSUSDe | stablecoin | 0.8.19 | no | findings | solc-version |  | HD0151x6 | HD0130x13, HD0101x6, HD0102x6 | ok | 5 | 68912 | 50.3 | builds |  |
+| AaveGHO | stablecoin | 0.8.10 | no | findings | findings |  | HD0151 | HD0130x13, HD0101x6, HD0152x3 | ok | 3 | 63241 | 24.9 | builds |  |
+| PayPalPYUSD | stablecoin | 0.8.28 | no | findings | findings |  | HD0151x5 | HD0130x30, HD0101x18, HD0160x3 | ok | 4 | 77986 | 50.6 | builds |  |
+| EigenLayerStrategyManager | restaking | 0.8.30 | no | findings | findings |  | HD0151x4 | HD0160x15, HD0130x13, HD0101x8 | ok | 4 | 78120 | 29.2 | builds |  |
+| EigenLayerDelegationManager | restaking | 0.8.30 | no | findings | findings |  | HD0151x6 | HD0160x19, HD0130x18, HD0101x14 | ok | 7 | 80506 | 58.2 | builds |  |
+| EtherFiWeETH | restaking | 0.8.27 | no | findings | findings |  | HD0151x4 | HD0160x19, HD0130x15, HD0102x12 | ok | 3 | 75267 | 36.2 | builds |  |
+| EtherFiLiquidityPool | restaking | 0.8.27 | no | findings | findings |  | HD0151x3 | HD0160x38, HD0130x20, HD0140x20 | ok | 4 | 76195 | 43.9 | builds |  |
 | LidoWithdrawalQueue | restaking | 0.8.9 | no | solc-ice | solc-version |  |  |  | - |  |  |  | solc-ice |  |
-| EntryPointV07 | infra | 0.8.23 | yes | findings | findings |  | HD0150x13, HD0151x3, HD0154 | HD0130x14, HD0160x11, HD0101x7 | ok | 4 | 71433 | 22.8 | builds |  |
-| LayerZeroEndpointV2 | infra | 0.8.22 | no | findings | findings |  | HD0151x5 | HD0130x25, HD0160x14, HD0101x10 | ok | 1 | 160492 | 11.4 | oversize:no-dispatcher | 0.8.38: oversize:no-dispatcher, 1 classes, max 156858 |
-| Seaport16 | nft-market | 0.8.24 | yes | findings | solc-stack-too-deep |  | HD0150x5, HD0151x4, HD0153 | HD0101x25, HD0160x11, HD0130x6 | lowering-unsupported |  |  | 10.6 | build:lowering-unsupported |  |
-| ENSETHRegistrarController | infra | 0.8.17 | no | findings | findings |  | HD0151x3 | HD0160x13, HD0101x5, HD0130x3 | ok | 1 | 75704 | 6.8 | builds |  |
-| PEPE | token | 0.8.0 | no | solc-ir-unimplemented | clean |  |  | HD0130x5, HD0101x2, HD0123 | ok | 1 | 62360 | 0.5 | builds |  |
-| EIGEN | token | 0.8.27 | no | findings | findings |  | HD0151x5 | HD0130x17, HD0101x5, HD0102x4 | ok | 4 | 75067 | 2.0 | builds |  |
-| ENA | token | 0.8.20 | no | findings | solc-version |  | HD0151x3 | HD0130x7, HD0152x4, HD0102x3 | ok | 1 | 87912 | 3.1 | oversize:no-dispatcher |  |
-| ONDO | token | 0.8.3 | no | findings | solc-version |  | HD0151x6 | HD0101x21, HD0130x12, HD0152 | ok | 1 | 104027 | 1.7 | oversize:no-dispatcher |  |
-| WLD | token | 0.8.19 | no | findings | findings |  | HD0151x2 | HD0130x7, HD0101x4, HD0102 | ok | 1 | 71670 | 2.5 | builds |  |
-| ETHFI | token | 0.8.24 | no | findings | findings |  | HD0151x3 | HD0130x5, HD0152x4, HD0102x4 | ok | 4 | 54774 | 11.6 | builds |  |
-| PudgyPenguins | nft | 0.8.6 | no | findings | findings |  |  | HD0101x25, HD0130x13, HD0140x4 | ok | 1 | 100471 | 3.1 | oversize:no-dispatcher | 0.8.38: builds, 3 classes, max 63828 |
-| Azuki | nft | 0.8.4 | no | findings | findings |  | HD0151x7 | HD0101x35, HD0130x9, HD0140x4 | ok | 1 | 115642 | 3.2 | oversize:no-dispatcher | 0.8.38: builds, 4 classes, max 71404 |
+| EntryPointV07 | infra | 0.8.23 | yes | findings | findings |  | HD0150x13, HD0151x3, HD0154 | HD0130x14, HD0160x11, HD0101x7 | ok | 4 | 71433 | 30.7 | builds |  |
+| LayerZeroEndpointV2 | infra | 0.8.22 | no | findings | findings |  | HD0151x5 | HD0130x25, HD0160x14, HD0101x10 | ok | 4 | 76275 | 53.6 | builds |  |
+| Seaport16 | nft-market | 0.8.24 | yes | findings | solc-stack-too-deep |  | HD0150x5, HD0151x4, HD0153 | HD0101x25, HD0160x11, HD0130x6 | class-size |  |  | 107.3 | build:class-size | untyped ABI: build:class-size |
+| ENSETHRegistrarController | infra | 0.8.17 | no | findings | findings |  | HD0151x3 | HD0160x13, HD0101x5, HD0130x3 | ok | 1 | 75704 | 9.6 | builds |  |
+| PEPE | token | 0.8.0 | no | solc-ir-unimplemented | clean |  |  | HD0130x5, HD0101x2, HD0123 | ok | 1 | 62360 | 2.3 | builds |  |
+| EIGEN | token | 0.8.27 | no | findings | findings |  | HD0151x5 | HD0130x17, HD0101x5, HD0102x4 | ok | 4 | 75067 | 15.6 | builds |  |
+| ENA | token | 0.8.20 | no | findings | solc-version |  | HD0151x3 | HD0130x7, HD0152x4, HD0102x3 | ok | 3 | 47398 | 14.2 | builds |  |
+| ONDO | token | 0.8.3 | no | findings | solc-version |  | HD0151x6 | HD0101x21, HD0130x12, HD0152 | ok | 3 | 69994 | 13.6 | builds |  |
+| WLD | token | 0.8.19 | no | findings | findings |  | HD0151x2 | HD0130x7, HD0101x4, HD0102 | ok | 1 | 71670 | 5.4 | builds |  |
+| ETHFI | token | 0.8.24 | no | findings | findings |  | HD0151x3 | HD0130x5, HD0152x4, HD0102x4 | ok | 4 | 54774 | 13.4 | builds |  |
+| PudgyPenguins | nft | 0.8.6 | no | findings | findings |  |  | HD0101x25, HD0130x13, HD0140x4 | ok | 3 | 63260 | 10.7 | builds |  |
+| Azuki | nft | 0.8.4 | no | findings | findings |  | HD0151x7 | HD0101x35, HD0130x9, HD0140x4 | ok | 3 | 70145 | 10.8 | builds |  |
+| UniswapXV2DutchReactor | dex | 0.8.24 | no | findings | findings |  | HD0151x2 | HD0101x7, HD0160x7, HD0130x4 | class-size |  |  | 27.9 | build:class-size | untyped ABI: build:class-size; 0.8.38: builds, 6 classes, max 81264 |
+| OdosRouterV2 | dex | 0.8.8 | no | solc-error | solc-version |  |  |  | - |  |  |  | solc-error |  |
+| ChainlinkCCIPRouter | bridge | 0.8.19 | no | findings | solc-version |  | HD0150 | HD0160x11, HD0101x7, HD0130x6 | ok | 3 | 67207 | 9.0 | builds |  |
+| StargatePoolUSDC | bridge | 0.8.22 | no | clean | findings |  |  | HD0130x20, HD0160x18, HD0101x13 | ok | 4 | 70651 | 24.4 | builds |  |
+| AcrossSpokePool | bridge | 0.8.30 | yes | findings | findings | HD0142 | HD0151 | HD0130x20, HD0160x16, HD0101x13 | - |  |  |  | blocked:HD0142 |  |
+| ChainlinkETHUSDAggregator | oracle | 0.8.19 | no | findings | solc-version |  | HD0150x3, HD0151x2, HD0154 | HD0130x22, HD0101x14, HD0160x12 | ok | 4 | 71362 | 21.2 | builds |  |
+| EntryPointV06 | account-abstraction | 0.8.17 | yes | findings | findings |  | HD0150x12, HD0151x4, HD0154 | HD0160x14, HD0130x12, HD0161x10 | ok | 5 | 76998 | 16.3 | builds |  |
+| Safe4337Module | account-abstraction | 0.8.23 | no | solc-stack-too-deep | solc-version |  |  |  | - |  |  |  | solc-stack-too-deep |  |
+| SfrxETH | staking | 0.8.16 | no | findings | findings |  | HD0151x5 | HD0130x11, HD0101x8, HD0160x5 | ok | 3 | 64944 | 8.1 | builds |  |
+| SkyToken | token | 0.8.21 | no | findings | findings |  | HD0151 | HD0130x9, HD0101x6, HD0102x4 | ok | 1 | 62884 | 2.1 | builds |  |
+| Otherdeed | nft | 0.8.10 | no | findings | solc-version |  | HD0151x4 | HD0130x13, HD0101x10, HD0160x8 | ok | 4 | 75151 | 52.1 | builds |  |
+| CompoundGovernor | governance | 0.8.26 | no | findings | solc-version |  | HD0151x6 | HD0130x18, HD0160x13, HD0102x9 | ok | 6 | 79475 | 30.9 | builds |  |
+| SavingsDai | vault | 0.8.17 | no | findings | findings |  | HD0151x9 | HD0160x39, HD0130x8, HD0101x7 | ok | 4 | 72325 | 22.1 | builds |  |
+| MetaMorphoSteakhouseUSDC | vault | 0.8.21 | yes | findings | solc-version |  | HD0151x7 | HD0130x30, HD0160x19, HD0102x16 | ok | 6 | 77532 | 38.3 | builds |  |
+| Multicall3 | infra | 0.8.12 | no | findings | solc-version | HD0155 | HD0151x5, HD0153x3, HD0154x3 | HD0160x4, HD0161x4, HD0110 | - |  |  |  | blocked:HD0155 |  |
+| CreateX | infra | 0.8.23 | no | findings | solc-version | HD0155 | HD0151x2, HD0153, HD0154 | HD0130x10, HD0160x10, HD0101x7 | - |  |  |  | blocked:HD0155 |  |
 
 ## Aggregate
 
-- Sources fetched: 34/34 (100%)
-- `check` runs with the deployed solc version: 32/34 (94%); with any tried version: 33/34 (97%)
-- Checks clean as-is (no blocked, no unacknowledged divergent): 3/34 (9%)
-- No blocked finding (divergent acknowledged, hard-coded addresses linked): 33/34 (97%)
-- Builds: 28/34 (82%)
-- Builds and every class fits 81,920 CASM felts: 17/34 (50%)
-- Fits with the deployed or the pinned solc, or without the typed ABI: 21/34 (62%)
+- Sources fetched: 50/50 (100%)
+- `check` runs with the deployed solc version: 46/50 (92%); with any tried version: 47/50 (94%)
+- Checks clean as-is (no blocked, no unacknowledged divergent): 4/50 (8%)
+- No blocked finding (divergent acknowledged, hard-coded addresses linked): 44/50 (88%)
+- Builds: 38/50 (76%)
+- Builds and every class fits 81,920 CASM felts: 38/50 (76%)
+- Fits with the deployed or the pinned solc, or without the typed ABI: 39/50 (78%)
 
 ## solc versions
 
-- Deployed with viaIR: 12/34 (35%) (hyperdrive always compiles via IR, optimizer runs 200).
-- With hyperdrive's pinned solc 0.8.38 instead of the deployed one: ok 20, solc-version 12, solc-stack-too-deep 2.
+- Deployed with viaIR: 15/50 (30%) (hyperdrive always compiles via IR, optimizer runs 200).
+- With hyperdrive's pinned solc 0.8.38 instead of the deployed one: ok 27, solc-version 21, solc-stack-too-deep 2.
 
 ## Divergent findings (acknowledged by the survey to measure the build)
 
 | Code | Contracts |
 |---|---|
-| HD0151 | 29 |
-| HD0150 | 4 |
-| HD0154 | 2 |
-| HD0143 | 1 |
-| HD0153 | 1 |
+| HD0151 | 41 |
+| HD0150 | 7 |
+| HD0154 | 6 |
+| HD0153 | 3 |
 
 ## Smoke runs (`survey.py smoke`: hyperdrive diff, Cairo against revm)
 
 | Contract | solc | Calls | Result |
 |---|---|---|---|
 | UniswapV4PoolManager | 0.8.26 | `owner()`; `setProtocolFeeController(bob)`; `protocolFeeController()`; `carol: setProtocolFeeController(carol)`; `sync(carol)` | ok identical behaviour: 5 calls, 2 storage slots compared, 0 mismatch(es). EVM gas 143630, Cairo steps 14135 |
-| MorphoBlue | 0.8.19 | `owner()`; `enableIrm(bob)`; `isIrmEnabled(bob)`; `enableLltv(860000000000000000)`; `carol: setFeeRecipient(dave)` | ok identical behaviour: 5 calls, 3 storage slots compared, 0 mismatch(es). EVM gas 167924, Cairo steps 22834 |
-| EthenaUSDe | 0.8.19 | `setMinter(bob)`; `bob: mint(carol, 1000)`; `carol: transfer(dave, 400)`; `balanceOf(dave)`; `dave: mint(dave, 1)` | ok identical behaviour: 5 calls, 8 storage slots compared, 0 mismatch(es). EVM gas 216994, Cairo steps 18696 |
+| Permit2 | 0.8.17 | `approve(bob, carol, 1000, 99999999999)`; `allowance(alice, bob, carol)`; `invalidateUnorderedNonces(0, 5)`; `nonceBitmap(alice, 0)`; `invalidateNonces(bob, carol, 3)`; `invalidateNonces(bob, carol, 1)` | ok identical behaviour: 6 calls, 2 storage slots compared, 0 mismatch(es). EVM gas 196095, Cairo steps 43479 |
+| MorphoBlue | 0.8.19 | `owner()`; `enableIrm(bob)`; `isIrmEnabled(bob)`; `enableLltv(860000000000000000)`; `carol: setFeeRecipient(dave)` | ok identical behaviour: 5 calls, 3 storage slots compared, 0 mismatch(es). EVM gas 167924, Cairo steps 23387 |
+| SkyUSDS | 0.8.21 | `name()`; `decimals()`; `wards(alice)`; `totalSupply()`; `bob: mint(bob, 5)` | ok identical behaviour: 5 calls, 3 storage slots compared, 0 mismatch(es). EVM gas 114515, Cairo steps 15643 |
+| EthenaUSDe | 0.8.19 | `setMinter(bob)`; `bob: mint(carol, 1000)`; `carol: transfer(dave, 400)`; `balanceOf(dave)`; `dave: mint(dave, 1)` | ok identical behaviour: 5 calls, 8 storage slots compared, 0 mismatch(es). EVM gas 216994, Cairo steps 20252 |
+| EthenaSUSDe | 0.8.19 | `owner()`; `asset()`; `silo()`; `cooldownDuration()`; `setCooldownDuration(100)`; `cooldownDuration()`; `bob: setCooldownDuration(1)`; `totalAssets()` | ok identical behaviour: 8 calls, 9 storage slots compared, 0 mismatch(es). EVM gas 218955, Cairo steps 116181 |
+| AaveGHO | 0.8.10 | `name()`; `decimals()`; `bob: mint(bob, 1)`; `balanceOf(bob)`; `hasRole(0x0000000000000000000000000000000000000000000000000000000000000000, alice)` | ok identical behaviour: 5 calls, 4 storage slots compared, 0 mismatch(es). EVM gas 118273, Cairo steps 21707 |
+| PayPalPYUSD | 0.8.28 | `name()`; `paused()`; `owner()`; `totalSupply()`; `bob: transfer(carol, 1)` | ok identical behaviour: 5 calls, 4 storage slots compared, 0 mismatch(es). EVM gas 125024, Cairo steps 17199 |
+| EtherFiWeETH | 0.8.27 | `eETH()`; `liquidityPool()`; `name()`; `getRate()` | ok identical behaviour: 4 calls, 1 storage slots compared, 0 mismatch(es). EVM gas 89100, Cairo steps 14120 |
+| EntryPointV07 | 0.8.23 | `balanceOf(bob)`; `getNonce(bob, 0)`; `bob: incrementNonce(5)`; `getNonce(bob, 5)`; `bob: withdrawTo(bob, 1)` | ok identical behaviour: 5 calls, 4 storage slots compared, 0 mismatch(es). EVM gas 139697, Cairo steps 24478 |
+| LayerZeroEndpointV2 | 0.8.22 | `eid()`; `owner()`; `setDelegate(bob)`; `delegates(alice)`; `bob: setLzToken(carol)`; `setLzToken(carol)`; `lzToken()` | ok identical behaviour: 7 calls, 7 storage slots compared, 0 mismatch(es). EVM gas 211911, Cairo steps 21391 |
 | PEPE | 0.8.38 | `transfer(bob, 100)`; `balanceOf(bob)`; `bob: approve(carol, 5)`; `carol: transferFrom(bob, dave, 5)` | ok identical behaviour: 4 calls, 11 storage slots compared, 0 mismatch(es). EVM gas 160679, Cairo steps 16469 |
+| EIGEN | 0.8.27 | `bEIGEN()`; `version()`; `totalSupply()`; `name()`; `bob: mint()` | ok identical behaviour: 5 calls, 2 storage slots compared, 0 mismatch(es). EVM gas 115034, Cairo steps 20974 |
+| ENA | 0.8.20 | `owner()`; `balanceOf(bob)`; `bob: transfer(dave, 100)`; `balanceOf(dave)`; `mint(alice, 1)`; `dave: approve(carol, 7)`; `allowance(dave, carol)` | ok identical behaviour: 7 calls, 10 storage slots compared, 0 mismatch(es). EVM gas 219037, Cairo steps 29841 |
+| ONDO | 0.8.3 | `balanceOf(alice)`; `transfer(bob, 100)`; `balanceOf(bob)`; `bob: transfer(carol, 1)`; `totalSupply()` | ok identical behaviour: 5 calls, 11 storage slots compared, 0 mismatch(es). EVM gas 165259, Cairo steps 39232 |
+| ETHFI | 0.8.24 | `name()`; `totalSupply()`; `balanceOf(bob)`; `bob: transfer(carol, 1)`; `bob: approve(carol, 9)`; `allowance(bob, carol)` | ok identical behaviour: 6 calls, 10 storage slots compared, 0 mismatch(es). EVM gas 166046, Cairo steps 26743 |
+| Azuki | 0.8.4 | `devMint(10)`; `balanceOf(alice)`; `ownerOf(3)`; `transferFrom(alice, bob, 2)`; `ownerOf(2)`; `bob: devMint(5)`; `totalSupply()` | ok identical behaviour: 7 calls, 14 storage slots compared, 0 mismatch(es). EVM gas 387492, Cairo steps 79706 |
+| ChainlinkCCIPRouter | 0.8.19 | `owner()`; `getWrappedNative()`; `typeAndVersion()`; `isChainSupported(1)`; `bob: setWrappedNative(dave)`; `setWrappedNative(dave)`; `getWrappedNative()` | ok identical behaviour: 7 calls, 3 storage slots compared, 0 mismatch(es). EVM gas 168933, Cairo steps 18632 |
+| EntryPointV06 | 0.8.17 | `balanceOf(bob)`; `getNonce(bob, 0)`; `bob: incrementNonce(5)`; `getNonce(bob, 5)`; `bob: withdrawTo(bob, 1)` | ok identical behaviour: 5 calls, 4 storage slots compared, 0 mismatch(es). EVM gas 139755, Cairo steps 24576 |
+| SkyToken | 0.8.21 | `wards(alice)`; `mint(bob, 1000)`; `bob: transfer(carol, 300)`; `balanceOf(carol)`; `bob: rely(bob)`; `carol: burn(carol, 1)`; `totalSupply()` | ok identical behaviour: 7 calls, 4 storage slots compared, 0 mismatch(es). EVM gas 250909, Cairo steps 30805 |
 
 ## Blocking causes, ranked by contracts blocked
 
@@ -86,12 +117,26 @@ A contract counts once per cause; a contract with several blocked codes appears 
 
 | Cause | Contracts | Which | Suggested fix | Difficulty |
 |---|---|---|---|---|
-| oversize:no-dispatcher | 11 | UniversalRouterV1_2, Permit2, MorphoBlue, EthenaUSDe, EthenaSUSDe, AaveGHO, LayerZeroEndpointV2, ENA, ONDO, PudgyPenguins, Azuki | split.rs is_dispatch: accept calldataload(x) where x is bound by `let x := 0` (or constant-propagate before splitting); repro: repros/dispatcher-zero-variable | small (hd-lower split.rs, a few lines plus a test) |
-| build:class-size | 4 | UniswapV4PositionManager, UniversalRouterV2, BalancerV3Vault, EigenLayerDelegationManager | one external function plus the code it reaches is over 81,920 CASM felts, or the main class is (DelegationManager fits with [abi] typed = false); move typed wrappers to the parts, split inside large functions (outline shared helpers into a library class), and stop the split rounds when the plan does not change | large for the function-level split; medium for moving typed wrappers out of the main class |
-| build:lowering-unsupported | 1 | Seaport16 | lower blockhash (HD0153 is divergent and acknowledgeable, but the lowering refuses it) with get_block_hash_syscall; repro: repros/blockhash | small to medium (runtime + lowering + revm test) |
+| build:class-size | 6 | UniswapV4PositionManager, UniversalRouterV2, UniversalRouterV1_2, BalancerV3Vault, Seaport16, UniswapXV2DutchReactor | one external function plus the code it reaches is over 81,920 CASM felts (build names it). Needs a split inside a function: outline a large internal function into a library class, passing memory, the frame (calldata, returndata, value, static flag) and halts across library_call | large (new pass, runtime support for passing memory across library_call, proof obligation for the outlining) |
+| HD0155 | 2 | Multicall3, CreateX | block.prevrandao / block.difficulty has no Starknet equivalent (Multicall3 getCurrentBlockDifficulty, CreateX salt entropy); by design | not fixable without changing the contract |
+| HD0142 | 1 | AcrossSpokePool | extcodecopy cannot read EVM bytecode on Starknet (Across SpokePool); by design | not fixable without changing the contract |
+| solc-error | 1 | OdosRouterV2 | the deployed solc cannot compile the contract via IR (stack too deep); only a newer solc with the pragma relaxed would work | not in hyperdrive's hands |
 | solc-ice | 1 | LidoWithdrawalQueue | solc 0.8.9's IR code generator crashes (InternalCompilerError: Invalid stack item name: slot); the pragma pins 0.8.9 exactly. Only a newer solc with the pragma relaxed would work, which breaks reproducibility of the deployment | not fixable in hyperdrive for the exact deployment |
+| solc-stack-too-deep | 1 | Safe4337Module | solc's IR pipeline runs out of stack where the legacy pipeline did not; only the deployed solc version works for these | not in hyperdrive's hands; use the deployed version |
 
 ## Blocked findings
+
+### AcrossSpokePool
+
+- HD0142 `contracts/spoke-pools/Ethereum_SpokePool.sol:11:1`: `contract Ethereum_SpokePool is SpokePool, OwnableUpgradeable {`
+
+### Multicall3
+
+- HD0155 `Multicall3.sol:181:22`: `difficulty = block.difficulty;`
+
+### CreateX
+
+- HD0155 `src/CreateX.sol:982:21`: `block.prevrandao,`
 
 ## Errors
 
@@ -120,6 +165,14 @@ error: solc reported errors
 ### UniswapV4PositionManager: build (class-size)
 
 ```
+   Compiling PositionManager.sol with solc 0.8.26 (via Yul)
+     Checked 3522 exact ops, 84 mapped, 3 acknowledged
+     Storage keccak256 for all 43 slot computation(s)
+[36m[HD0124] note:[0m slot hashing off: a storage slot hash is used outside storage
+     ╭─[ src/PositionManager.sol:100:1 ]
+     │
+ 100 │ ╭─▶ contract PositionManager is
+     ┆ ┆   
  563 │ ├─▶ }
      │ │       
      │ ╰─────── a slot hash is used in an operation other than a storage slot
@@ -130,16 +183,8 @@ error: solc reported errors
 ─────╯
      Lowered 220 Yul functions to 6714 lines of Cairo in work/UniswapV4PositionManager/out/PositionManager/cairo/src/c_position_manager.cairo
    Splitting round 1: compiling 4 part classes
-       Split round 1: PositionManager 98163, PositionManager_Ctor 20959, PositionManager_P1 39333, PositionManager_P2 82325, PositionManager_P3 83946 (over the limit; packing tighter)
-   Splitting round 2: compiling 4 part classes
-       Split round 2: PositionManager 98163, PositionManager_Ctor 20959, PositionManager_P1 39333, PositionManager_P2 82325, PositionManager_P3 83946 (over the limit; packing tighter)
-   Splitting round 3: compiling 4 part classes
-       Split round 3: PositionManager 98163, PositionManager_Ctor 20959, PositionManager_P1 39333, PositionManager_P2 82325, PositionManager_P3 83946 (over the limit; packing tighter)
-   Splitting round 4: compiling 4 part classes
-       Split round 4: PositionManager 98163, PositionManager_Ctor 20959, PositionManager_P1 39333, PositionManager_P2 82325, PositionManager_P3 83946 (over the limit; packing tighter)
-   Splitting round 5: compiling 4 part classes
-       Split round 5: PositionManager 98163, PositionManager_Ctor 20959, PositionManager_P1 39333, PositionManager_P2 82325, PositionManager_P3 83946 (over the limit; packing tighter)
-error: PositionManager could not be split under Starknet's class size limit in 5 rounds: an external function with the code it shares may be too large for one class
+       Split round 1: PositionManager 81461, PositionManager_Ctor 20959, PositionManager_P1 59514, PositionManager_P2 82325, PositionManager_P3 83946 (over the limit; packing tighter)
+error: PositionManager could not be split under Starknet's 81920-felt class size limit (the split plan stopped changing): PositionManager_P2 is 82325 CASM felts for one external function, modifyLiquiditiesWithoutUnlock(bytes,bytes[]), with the code it reaches; PositionManager_P3 is 83946 CASM felts for one external function, unlockCallback(bytes), with the code it reaches
 ```
 
 ### UniversalRouterV2: check with solc 0.8.38 (solc-version)
@@ -158,7 +203,10 @@ error: solc reported errors
 ### UniversalRouterV2: build (class-size)
 
 ```
-ontracts: Since transient storage is cleared only at the end of the transaction and not at the end of the outermost call frame to the contract within a transaction, your contract may unintentionally misbehave when invoked multiple times in a complex transaction. To avoid this, be sure to clear all transient storage at the end of any call to your contract. The use of transient storage for reentrancy guards that are cleared at the end of the call is safe.
+   Compiling UniversalRouter.sol with solc 0.8.26 (via Yul)
+Warning: SPDX license identifier not provided in source file. Before publishing, consider adding a comment containing "SPDX-License-Identifier: <SPDX-License>" to each source file. Use "SPDX-License-Identifier: UNLICENSED" for non-open-source code. Please see https://spdx.org for more information.
+--> src/pkgs/v2-core/contracts/interfaces/IUniswapV2Pair.sol
+Warning: Transient storage as defined by EIP-1153 can break the composability of smart contracts: Since transient storage is cleared only at the end of the transaction and not at the end of the outermost call frame to the contract within a transaction, your contract may unintentionally misbehave when invoked multiple times in a complex transaction. To avoid this, be sure to clear all transient storage at the end of any call to your contract. The use of transient storage for reentrancy guards that are cleared at the end of the call is safe.
   --> src/pkgs/universal-router/contracts/libraries/MaxInputAmount.sol:11:13:
    |
 11 |             tstore(MAX_AMOUNT_IN_SLOT, maxAmountIn)
@@ -167,15 +215,7 @@ ontracts: Since transient storage is cleared only at the end of the transaction 
      Lowered 70 Yul functions to 5166 lines of Cairo in work/UniversalRouterV2/out/UniversalRouter/cairo/src/c_universal_router.cairo
    Splitting round 1: compiling 3 part classes
        Split round 1: UniversalRouter 68635, UniversalRouter_Ctor 13847, UniversalRouter_P1 88328, UniversalRouter_P2 88932 (over the limit; packing tighter)
-   Splitting round 2: compiling 3 part classes
-       Split round 2: UniversalRouter 68635, UniversalRouter_Ctor 13847, UniversalRouter_P1 88328, UniversalRouter_P2 88932 (over the limit; packing tighter)
-   Splitting round 3: compiling 3 part classes
-       Split round 3: UniversalRouter 68635, UniversalRouter_Ctor 13847, UniversalRouter_P1 88328, UniversalRouter_P2 88932 (over the limit; packing tighter)
-   Splitting round 4: compiling 3 part classes
-       Split round 4: UniversalRouter 68635, UniversalRouter_Ctor 13847, UniversalRouter_P1 88328, UniversalRouter_P2 88932 (over the limit; packing tighter)
-   Splitting round 5: compiling 3 part classes
-       Split round 5: UniversalRouter 68635, UniversalRouter_Ctor 13847, UniversalRouter_P1 88328, UniversalRouter_P2 88932 (over the limit; packing tighter)
-error: UniversalRouter could not be split under Starknet's class size limit in 5 rounds: an external function with the code it shares may be too large for one class
+error: UniversalRouter could not be split under Starknet's 81920-felt class size limit (the split plan stopped changing): UniversalRouter_P1 is 88328 CASM felts for one external function, execute(bytes,bytes[]), with the code it reaches; UniversalRouter_P2 is 88932 CASM felts for one external function, execute(bytes,bytes[],uint256), with the code it reaches
 ```
 
 ### UniversalRouterV1_2: check with solc 0.8.38 (solc-stack-too-deep)
@@ -184,6 +224,19 @@ error: UniversalRouter could not be split under Starknet's class size limit in 5
 YulException: Variable var_inputs_offset is 3 too deep in the stack [ var_inputs_offset var_commands_length var_commands_offset var_inputs_length RET var_commandIndex var_output_mpos var_success memPtr_6 rel_offset_of_tail length addr _108 _109 memPtr_7 dst_3 _110 _107 srcEnd_2 ]
 memoryguard was present.
 error: solc reported errors
+```
+
+### UniversalRouterV1_2: build (class-size)
+
+```
+   Compiling UniversalRouter.sol with solc 0.8.17 (via Yul)
+Warning: SPDX license identifier not provided in source file. Before publishing, consider adding a comment containing "SPDX-License-Identifier: <SPDX-License>" to each source file. Use "SPDX-License-Identifier: UNLICENSED" for non-open-source code. Please see https://spdx.org for more information.
+--> contracts/modules/Permit2Payments.sol
+     Checked 3007 exact ops, 98 mapped, 1 acknowledged
+     Lowered 50 Yul functions to 4940 lines of Cairo in work/UniversalRouterV1_2/out/UniversalRouter/cairo/src/c_universal_router.cairo
+   Splitting round 1: compiling 3 part classes
+       Split round 1: UniversalRouter 47091, UniversalRouter_Ctor 17419, UniversalRouter_P1 116280, UniversalRouter_P2 116912 (over the limit; packing tighter)
+error: UniversalRouter could not be split under Starknet's 81920-felt class size limit (the split plan stopped changing): UniversalRouter_P1 is 116280 CASM felts for one external function, execute(bytes,bytes[]), with the code it reaches; UniversalRouter_P2 is 116912 CASM felts for one external function, execute(bytes,bytes[],uint256), with the code it reaches
 ```
 
 ### Permit2: check with solc 0.8.38 (solc-version)
@@ -200,6 +253,14 @@ error: solc reported errors
 ### BalancerV3Vault: build (class-size)
 
 ```
+   | ^ (Relevant source part starts here and spans across multiple lines).
+     Checked 3816 exact ops, 93 mapped, 1 acknowledged
+     Storage keccak256 for all 45 slot computation(s)
+[36m[HD0124] note:[0m slot hashing off: a storage slot hash is used outside storage
+      ╭─[ contracts/Vault.sol:40:1 ]
+      │
+   40 │ ╭─▶ contract Vault is IVaultMain, VaultCommon, Proxy {
+      ┆ ┆   
  1599 │ ├─▶ }
       │ │       
       │ ╰─────── part of a slot hash is read from memory
@@ -209,17 +270,9 @@ error: solc reported errors
       │     Note: details: hyperdrive explain HD0124
 ──────╯
      Lowered 251 Yul functions to 8602 lines of Cairo in work/BalancerV3Vault/out/Vault/cairo/src/c_vault.cairo
-   Splitting round 1: compiling 4 part classes
-       Split round 1: Vault 82290, Vault_Ctor 23750, Vault_P1 94777, Vault_P2 81575, Vault_P3 91002 (over the limit; packing tighter)
-   Splitting round 2: compiling 4 part classes
-       Split round 2: Vault 82290, Vault_Ctor 23750, Vault_P1 94777, Vault_P2 81575, Vault_P3 91002 (over the limit; packing tighter)
-   Splitting round 3: compiling 4 part classes
-       Split round 3: Vault 82290, Vault_Ctor 23750, Vault_P1 94777, Vault_P2 81575, Vault_P3 91002 (over the limit; packing tighter)
-   Splitting round 4: compiling 4 part classes
-       Split round 4: Vault 82290, Vault_Ctor 23750, Vault_P1 94777, Vault_P2 81575, Vault_P3 91002 (over the limit; packing tighter)
-   Splitting round 5: compiling 4 part classes
-       Split round 5: Vault 82290, Vault_Ctor 23750, Vault_P1 94777, Vault_P2 81575, Vault_P3 91002 (over the limit; packing tighter)
-error: Vault could not be split under Starknet's class size limit in 5 rounds: an external function with the code it shares may be too large for one class
+   Splitting round 1: compiling 5 part classes
+       Split round 1: Vault 51651, Vault_Ctor 23750, Vault_P1 94777, Vault_P2 81575, Vault_P3 57007, Vault_P4 91002 (over the limit; packing tighter)
+error: Vault could not be split under Starknet's 81920-felt class size limit (the split plan stopped changing): Vault_P1 is 94777 CASM felts for one external function, removeLiquidity((address,address,uint256,uint256[],uint8,bytes)), with the code it reaches; Vault_P4 is 91002 CASM felts for one external function, addLiquidity((address,address,uint256[],uint256,uint8,bytes)), with the code it reaches
 ```
 
 ### OneInchAggregationRouterV6: check with solc 0.8.38 (solc-version)
@@ -277,27 +330,6 @@ ParserError: Source file requires different compiler version (current compiler i
 error: solc reported errors
 ```
 
-### EigenLayerDelegationManager: build (class-size)
-
-```
-   │ Help: keep mapping slots inside storage (do not return, emit, compare or store them) to save a Keccak syscall per mapping access
-      │ 
-      │ Note: details: hyperdrive explain HD0124
-──────╯
-     Lowered 268 Yul functions to 7474 lines of Cairo in work/EigenLayerDelegationManager/out/DelegationManager/cairo/src/c_delegation_manager.cairo
-   Splitting round 1: compiling 6 part classes
-       Split round 1: DelegationManager 85064, DelegationManager_Ctor 15587, DelegationManager_P1 80506, DelegationManager_P2 74728, DelegationManager_P3 37342, DelegationManager_P4 79541, DelegationManager_P5 79776 (over the limit; packing tighter)
-   Splitting round 2: compiling 6 part classes
-       Split round 2: DelegationManager 85064, DelegationManager_Ctor 15587, DelegationManager_P1 80506, DelegationManager_P2 74728, DelegationManager_P3 37342, DelegationManager_P4 79541, DelegationManager_P5 79776 (over the limit; packing tighter)
-   Splitting round 3: compiling 6 part classes
-       Split round 3: DelegationManager 85064, DelegationManager_Ctor 15587, DelegationManager_P1 80506, DelegationManager_P2 74728, DelegationManager_P3 37342, DelegationManager_P4 79541, DelegationManager_P5 79776 (over the limit; packing tighter)
-   Splitting round 4: compiling 6 part classes
-       Split round 4: DelegationManager 85064, DelegationManager_Ctor 15587, DelegationManager_P1 80506, DelegationManager_P2 74728, DelegationManager_P3 37342, DelegationManager_P4 79541, DelegationManager_P5 79776 (over the limit; packing tighter)
-   Splitting round 5: compiling 6 part classes
-       Split round 5: DelegationManager 85064, DelegationManager_Ctor 15587, DelegationManager_P1 80506, DelegationManager_P2 74728, DelegationManager_P3 37342, DelegationManager_P4 79541, DelegationManager_P5 79776 (over the limit; packing tighter)
-error: DelegationManager could not be split under Starknet's class size limit in 5 rounds: an external function with the code it shares may be too large for one class
-```
-
 ### LidoWithdrawalQueue: check with solc 0.8.9 (solc-ice)
 
 ```
@@ -328,29 +360,10 @@ No memoryguard was present. Consider using memory-safe assembly only and annotat
 error: solc reported errors
 ```
 
-### Seaport16: build (lowering-unsupported)
+### Seaport16: build (class-size)
 
 ```
-   --> src/lib/ReentrancyGuard.sol:254:21:
-    |
-254 |                     tstore(_REENTRANCY_GUARD_SLOT, _NOT_ENTERED_TSTORE)
-    |                     ^^^^^^
-     Checked 4085 exact ops, 67 mapped, 10 acknowledged
-     Storage keccak256 for all 10 slot computation(s)
-[36m[HD0124] note:[0m slot hashing off: a storage slot hash is used outside storage
-     ╭─[ src/lib/BasicOrderFulfiller.sol:939:13 ]
-     │
- 939 │ ╭─▶             assembly {
-     ┆ ┆   
- 976 │ ├─▶             }
-     │ │                   
-     │ ╰─────────────────── a slot hash is written to memory outside the scratch space
-     │     
-     │     Help: keep mapping slots inside storage (do not return, emit, compare or store them) to save a Keccak syscall per mapping access
-     │     
-     │     Note: details: hyperdrive explain HD0124
-─────╯
-error: lowering Seaport: `blockhash` is not supported by the lowering yet; see `hyperdrive check`
+nt256,uint256,uint256)[],(uint8,address,uint256,uint256,uint256,address)[],uint8,uint256,uint256,bytes32,uint256,bytes32,uint256),uint120,uint120,bytes,bytes)[],(uint256,uint8,uint256,uint256,bytes32[])[],(uint256,uint256)[][],(uint256,uint256)[][],bytes32,address,uint256), with the code it reaches; Seaport_P3 is 121375 CASM felts for one external function, matchOrders(((address,address,(uint8,address,uint256,uint256,uint256)[],(uint8,address,uint256,uint256,uint256,address)[],uint8,uint256,uint256,bytes32,uint256,bytes32,uint256),bytes)[],((uint256,uint256)[],(uint256,uint256)[])[]), with the code it reaches; Seaport_P4 is 97605 CASM felts for one external function, fulfillOrder(((address,address,(uint8,address,uint256,uint256,uint256)[],(uint8,address,uint256,uint256,uint256,address)[],uint8,uint256,uint256,bytes32,uint256,bytes32,uint256),bytes),bytes32), with the code it reaches; Seaport_P5 is 100994 CASM felts for one external function, fulfillAdvancedOrder(((address,address,(uint8,address,uint256,uint256,uint256)[],(uint8,address,uint256,uint256,uint256,address)[],uint8,uint256,uint256,bytes32,uint256,bytes32,uint256),uint120,uint120,bytes,bytes),(uint256,uint8,uint256,uint256,bytes32[])[],bytes32,address), with the code it reaches; Seaport_P6 is 121496 CASM felts for one external function, fulfillAvailableOrders(((address,address,(uint8,address,uint256,uint256,uint256)[],(uint8,address,uint256,uint256,uint256,address)[],uint8,uint256,uint256,bytes32,uint256,bytes32,uint256),bytes)[],(uint256,uint256)[][],(uint256,uint256)[][],bytes32,uint256), with the code it reaches; Seaport_P7 is 124245 CASM felts for one external function, matchAdvancedOrders(((address,address,(uint8,address,uint256,uint256,uint256)[],(uint8,address,uint256,uint256,uint256,address)[],uint8,uint256,uint256,bytes32,uint256,bytes32,uint256),uint120,uint120,bytes,bytes)[],(uint256,uint8,uint256,uint256,bytes32[])[],((uint256,uint256)[],(uint256,uint256)[])[],address), with the code it reaches
 ```
 
 ### PEPE: check with solc 0.8.0 (solc-ir-unimplemented)
@@ -379,6 +392,131 @@ Support for EVM versions older than london is deprecated and will be removed in 
   |
 2 | pragma solidity 0.8.3;
   | ^^^^^^^^^^^^^^^^^^^^^^
+error: solc reported errors
+```
+
+### UniswapXV2DutchReactor: build (class-size)
+
+```
+   Compiling V2DutchOrderReactor.sol with solc 0.8.24 (via Yul)
+     Checked 1718 exact ops, 26 mapped, 2 acknowledged
+     Lowered 101 Yul functions to 3295 lines of Cairo in work/UniswapXV2DutchReactor/out/V2DutchOrderReactor/cairo/src/c_v2_dutch_order_reactor.cairo
+   Splitting round 1: compiling 5 part classes
+       Split round 1: V2DutchOrderReactor 18300, V2DutchOrderReactor_Ctor 9804, V2DutchOrderReactor_P1 82113, V2DutchOrderReactor_P2 79975, V2DutchOrderReactor_P3 83267, V2DutchOrderReactor_P4 78996 (over the limit; packing tighter)
+error: V2DutchOrderReactor could not be split under Starknet's 81920-felt class size limit (the split plan stopped changing): V2DutchOrderReactor_P1 is 82113 CASM felts for one external function, executeWithCallback((bytes,bytes),bytes), with the code it reaches; V2DutchOrderReactor_P3 is 83267 CASM felts for one external function, executeBatchWithCallback((bytes,bytes)[],bytes), with the code it reaches
+```
+
+### OdosRouterV2: check with solc 0.8.8 (solc-error)
+
+```
+YulException: Variable var_executor is 1 slot(s) too deep inside the stack.
+error: solc reported errors
+```
+
+### OdosRouterV2: check with solc 0.8.38 (solc-version)
+
+```
+ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version
+ --> OdosRouterV2.sol:2:1:
+  |
+2 | pragma solidity 0.8.8;
+  | ^^^^^^^^^^^^^^^^^^^^^^
+error: solc reported errors
+```
+
+### ChainlinkCCIPRouter: check with solc 0.8.38 (solc-version)
+
+```
+ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version
+ --> src/v0.8/ccip/Router.sol:2:1:
+  |
+2 | pragma solidity 0.8.19;
+  | ^^^^^^^^^^^^^^^^^^^^^^^
+error: solc reported errors
+```
+
+### ChainlinkETHUSDAggregator: check with solc 0.8.38 (solc-version)
+
+```
+ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version
+ --> src/AccessControlledOCR2Aggregator.sol:2:1:
+  |
+2 | pragma solidity =0.8.19;
+  | ^^^^^^^^^^^^^^^^^^^^^^^^
+error: solc reported errors
+```
+
+### Safe4337Module: check with solc 0.8.23 (solc-stack-too-deep)
+
+```
+YulException: Cannot swap Variable var_operation with Variable _1: too deep in the stack by 4 slots in [ var_operation RET var_operation var_data_1593_length var_signatures_1608_mpos var_signatures_1608_mpos var_to var_refundReceiver var_gasToken var_gasPrice var_baseGas var_safeTxGas var_value var_data_1593_offset var_refundReceiver var_to var_data_1593_length var_value var_gasToken var_gasPrice var_baseGas var_safeTxGas _1 ]
+No memoryguard was present. Consider using memory-safe assembly only and annotating it via 'assembly ("memory-safe") { ... }'.
+error: solc reported errors
+```
+
+### Safe4337Module: check with solc 0.8.38 (solc-version)
+
+```
+ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version
+ --> contracts/Safe4337Module.sol:2:1:
+  |
+2 | pragma solidity 0.8.23;
+  | ^^^^^^^^^^^^^^^^^^^^^^^
+error: solc reported errors
+```
+
+### Otherdeed: check with solc 0.8.38 (solc-version)
+
+```
+ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version
+ --> contracts/main/Land.sol:2:1:
+  |
+2 | pragma solidity 0.8.10;
+  | ^^^^^^^^^^^^^^^^^^^^^^^
+error: solc reported errors
+```
+
+### CompoundGovernor: check with solc 0.8.38 (solc-version)
+
+```
+ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version
+ --> contracts/CompoundGovernor.sol:2:1:
+  |
+2 | pragma solidity 0.8.26;
+  | ^^^^^^^^^^^^^^^^^^^^^^^
+error: solc reported errors
+```
+
+### MetaMorphoSteakhouseUSDC: check with solc 0.8.38 (solc-version)
+
+```
+ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version
+ --> src/MetaMorpho.sol:2:1:
+  |
+2 | pragma solidity 0.8.21;
+  | ^^^^^^^^^^^^^^^^^^^^^^^
+error: solc reported errors
+```
+
+### Multicall3: check with solc 0.8.38 (solc-version)
+
+```
+ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version
+ --> Multicall3.sol:2:1:
+  |
+2 | pragma solidity 0.8.12;
+  | ^^^^^^^^^^^^^^^^^^^^^^^
+error: solc reported errors
+```
+
+### CreateX: check with solc 0.8.38 (solc-version)
+
+```
+ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version
+ --> src/CreateX.sol:2:1:
+  |
+2 | pragma solidity 0.8.23;
+  | ^^^^^^^^^^^^^^^^^^^^^^^
 error: solc reported errors
 ```
 

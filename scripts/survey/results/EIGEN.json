@@ -116,7 +116,7 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 2.0,
+    "seconds": 15.6,
     "classes": 4,
     "casm_felts": {
       "Eigen": 75067,
@@ -130,5 +130,5 @@
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 5.6
+  "total_seconds": 19.4
 }

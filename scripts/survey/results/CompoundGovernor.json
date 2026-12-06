@@ -1,0 +1,135 @@
+{
+  "name": "CompoundGovernor",
+  "chain": 1,
+  "address": "0x501Eb63A2120418C581B3bD31CF190b0a0616752",
+  "proxy": "0x309a862bbC1A00e45506cB8A802D1ff10004c8C0",
+  "kind": "governance",
+  "contract": "CompoundGovernor",
+  "why": "Compound's OpenZeppelin Governor (2024), a current OZ Governor deployment",
+  "notes": null,
+  "expected_solc": "0.8.26",
+  "fetch": {
+    "ok": true,
+    "match": "exact_match",
+    "sources": 39,
+    "lines": 7493
+  },
+  "deployed": {
+    "solc": "0.8.26+commit.8a97fa7a",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 800
+    },
+    "evmVersion": "cancun",
+    "libraries": {},
+    "target": "contracts/CompoundGovernor.sol:CompoundGovernor"
+  },
+  "proxy_points_here": true,
+  "target": "contracts/CompoundGovernor.sol:CompoundGovernor",
+  "check": {
+    "0.8.26": {
+      "exit": 1,
+      "seconds": 3.4,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 3402,
+      "tiers": {
+        "blocked": 1,
+        "divergent": 6,
+        "mapped": 54,
+        "info": 1
+      },
+      "codes": {
+        "blocked": {
+          "HD0172": 1
+        },
+        "divergent": {
+          "HD0151": 6
+        },
+        "mapped": {
+          "HD0130": 18,
+          "HD0160": 13,
+          "HD0102": 9,
+          "HD0140": 4,
+          "HD0101": 3,
+          "HD0161": 2,
+          "HD0152": 2,
+          "HD0111": 2,
+          "HD0110": 1
+        }
+      },
+      "blocked": [
+        {
+          "code": "HD0172",
+          "location": "contracts/CompoundGovernor.sol:75:32",
+          "line": "GovernorAlphaInterface(0xc0Da02939E1441F497fd74F78cE7Decb17B66529);",
+          "detail": null
+        }
+      ]
+    },
+    "0.8.38": {
+      "exit": 3,
+      "seconds": 0.0,
+      "ok": false,
+      "error_kind": "solc-version",
+      "error": "ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n --> contracts/CompoundGovernor.sol:2:1:\n  |\n2 | pragma solidity 0.8.26;\n  | ^^^^^^^^^^^^^^^^^^^^^^^\nerror: solc reported errors"
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.26",
+  "acknowledged": [
+    "HD0151"
+  ],
+  "placeholder_links": 1,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 6,
+      "mapped": 55,
+      "info": 1
+    },
+    "codes": {
+      "divergent": {
+        "HD0151": 6
+      },
+      "mapped": {
+        "HD0130": 18,
+        "HD0160": 13,
+        "HD0102": 9,
+        "HD0140": 4,
+        "HD0101": 3,
+        "HD0161": 2,
+        "HD0152": 2,
+        "HD0111": 2,
+        "HD0170": 1,
+        "HD0110": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 30.9,
+    "classes": 6,
+    "casm_felts": {
+      "CompoundGovernor": 79475,
+      "CompoundGovernor_Ctor": 9016,
+      "CompoundGovernor_P1": 76134,
+      "CompoundGovernor_P2": 77382,
+      "CompoundGovernor_P3": 76774,
+      "CompoundGovernor_P4": 50578
+    },
+    "max_casm_felts": 79475,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
+  },
+  "classification": "builds",
+  "total_seconds": 38.7
+}

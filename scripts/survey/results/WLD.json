@@ -30,7 +30,7 @@
   "check": {
     "0.8.19": {
       "exit": 1,
-      "seconds": 2.7,
+      "seconds": 2.6,
       "ok": true,
       "clean": false,
       "exact_ops": 1277,
@@ -107,7 +107,7 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 2.5,
+    "seconds": 5.4,
     "classes": 1,
     "casm_felts": {
       "WLD": 71670
@@ -118,5 +118,5 @@
     "classification": "builds"
   },
   "classification": "builds",
-  "total_seconds": 8.0
+  "total_seconds": 11.1
 }

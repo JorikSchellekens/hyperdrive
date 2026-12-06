@@ -1,0 +1,121 @@
+{
+  "name": "MetaMorphoSteakhouseUSDC",
+  "chain": 1,
+  "address": "0xBEEF01735c132Ada46AA9aA4c54623cAA92A64CB",
+  "proxy": null,
+  "kind": "vault",
+  "contract": "MetaMorpho",
+  "why": "Steakhouse USDC: one of the largest MetaMorpho ERC-4626 vaults on Morpho Blue",
+  "notes": null,
+  "expected_solc": "0.8.21",
+  "fetch": {
+    "ok": true,
+    "match": "exact_match",
+    "sources": 41,
+    "lines": 6497
+  },
+  "deployed": {
+    "solc": "0.8.21+commit.d9974bed",
+    "viaIR": true,
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "paris",
+    "libraries": {},
+    "target": "src/MetaMorpho.sol:MetaMorpho"
+  },
+  "proxy_points_here": null,
+  "target": "src/MetaMorpho.sol:MetaMorpho",
+  "check": {
+    "0.8.21": {
+      "exit": 1,
+      "seconds": 8.1,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 4394,
+      "tiers": {
+        "divergent": 7,
+        "mapped": 81,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 7
+        },
+        "mapped": {
+          "HD0130": 30,
+          "HD0160": 19,
+          "HD0102": 16,
+          "HD0161": 5,
+          "HD0140": 4,
+          "HD0152": 4,
+          "HD0101": 2,
+          "HD0162": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 3,
+      "seconds": 0.0,
+      "ok": false,
+      "error_kind": "solc-version",
+      "error": "ParserError: Source file requires different compiler version (current compiler is 0.8.38+commit.1835d247.Darwin.appleclang) - note that nightly builds are considered to be strictly less than the released version\n --> src/MetaMorpho.sol:2:1:\n  |\n2 | pragma solidity 0.8.21;\n  | ^^^^^^^^^^^^^^^^^^^^^^^\nerror: solc reported errors"
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.21",
+  "acknowledged": [
+    "HD0151"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 7,
+      "mapped": 81,
+      "info": 1
+    },
+    "codes": {
+      "divergent": {
+        "HD0151": 7
+      },
+      "mapped": {
+        "HD0130": 30,
+        "HD0160": 19,
+        "HD0102": 16,
+        "HD0161": 5,
+        "HD0140": 4,
+        "HD0152": 4,
+        "HD0101": 2,
+        "HD0162": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 38.3,
+    "classes": 6,
+    "casm_felts": {
+      "MetaMorpho": 77532,
+      "MetaMorpho_Ctor": 45024,
+      "MetaMorpho_P1": 69002,
+      "MetaMorpho_P2": 75043,
+      "MetaMorpho_P3": 57446,
+      "MetaMorpho_P4": 69112
+    },
+    "max_casm_felts": 77532,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
+  },
+  "classification": "builds",
+  "total_seconds": 55.4
+}

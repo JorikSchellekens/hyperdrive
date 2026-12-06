@@ -30,7 +30,7 @@
   "check": {
     "0.8.20": {
       "exit": 1,
-      "seconds": 2.5,
+      "seconds": 8.7,
       "ok": true,
       "clean": false,
       "exact_ops": 1568,
@@ -93,18 +93,18 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 3.1,
-    "classes": 1,
+    "seconds": 14.2,
+    "classes": 3,
     "casm_felts": {
-      "ENA": 87912
+      "ENA": 47398,
+      "ENA_Ctor": 35566,
+      "ENA_P1": 33756
     },
-    "max_casm_felts": 87912,
-    "fits": false,
-    "hints": [
-      "hint: ENA is 87912 CASM felts, over the 81920 limit, and has no selector dispatcher to split by"
-    ],
-    "classification": "oversize:no-dispatcher"
+    "max_casm_felts": 47398,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
   },
-  "classification": "oversize:no-dispatcher",
-  "total_seconds": 8.0
+  "classification": "builds",
+  "total_seconds": 25.5
 }

@@ -1,0 +1,136 @@
+{
+  "name": "SfrxETH",
+  "chain": 1,
+  "address": "0xac3E018457B222d93114458476f3E3416Abbe38F",
+  "proxy": null,
+  "kind": "staking",
+  "contract": "sfrxETH",
+  "why": "Frax staked ETH, an ERC-4626 liquid staking vault (solmate)",
+  "notes": null,
+  "expected_solc": "0.8.16",
+  "fetch": {
+    "ok": true,
+    "match": "exact_match",
+    "sources": 9,
+    "lines": 1168
+  },
+  "deployed": {
+    "solc": "0.8.16+commit.07a7930e",
+    "viaIR": false,
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "london",
+    "libraries": {},
+    "target": "src/sfrxETH.sol:sfrxETH"
+  },
+  "proxy_points_here": null,
+  "target": "src/sfrxETH.sol:sfrxETH",
+  "check": {
+    "0.8.16": {
+      "exit": 1,
+      "seconds": 5.2,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 1464,
+      "tiers": {
+        "divergent": 5,
+        "mapped": 34,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 5
+        },
+        "mapped": {
+          "HD0130": 11,
+          "HD0101": 8,
+          "HD0160": 5,
+          "HD0102": 5,
+          "HD0152": 2,
+          "HD0161": 2,
+          "HD0140": 1
+        }
+      },
+      "blocked": []
+    },
+    "0.8.38": {
+      "exit": 1,
+      "seconds": 0.3,
+      "ok": true,
+      "clean": false,
+      "exact_ops": 1431,
+      "tiers": {
+        "divergent": 5,
+        "mapped": 34,
+        "info": 1
+      },
+      "codes": {
+        "divergent": {
+          "HD0151": 5
+        },
+        "mapped": {
+          "HD0130": 11,
+          "HD0101": 8,
+          "HD0160": 5,
+          "HD0102": 5,
+          "HD0152": 2,
+          "HD0161": 2,
+          "HD0140": 1
+        }
+      },
+      "blocked": []
+    }
+  },
+  "own_solc_ok": true,
+  "build_solc": "0.8.16",
+  "acknowledged": [
+    "HD0151"
+  ],
+  "placeholder_links": 0,
+  "check_with_config": {
+    "ok": true,
+    "clean": true,
+    "tiers": {
+      "divergent": 5,
+      "mapped": 34,
+      "info": 1
+    },
+    "codes": {
+      "divergent": {
+        "HD0151": 5
+      },
+      "mapped": {
+        "HD0130": 11,
+        "HD0101": 8,
+        "HD0160": 5,
+        "HD0102": 5,
+        "HD0152": 2,
+        "HD0161": 2,
+        "HD0140": 1
+      }
+    },
+    "blocked": [],
+    "error_kind": null,
+    "error": null
+  },
+  "build": {
+    "attempted": true,
+    "ok": true,
+    "exit": 0,
+    "seconds": 8.1,
+    "classes": 3,
+    "casm_felts": {
+      "sfrxETH": 64944,
+      "sfrxETH_Ctor": 27297,
+      "sfrxETH_P1": 49570
+    },
+    "max_casm_felts": 64944,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
+  },
+  "classification": "builds",
+  "total_seconds": 15.5
+}

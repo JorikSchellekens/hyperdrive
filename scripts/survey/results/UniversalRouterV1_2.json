@@ -30,7 +30,7 @@
   "check": {
     "0.8.17": {
       "exit": 1,
-      "seconds": 9.9,
+      "seconds": 10.9,
       "ok": true,
       "clean": false,
       "exact_ops": 3007,
@@ -58,7 +58,7 @@
       "exit": 3,
       "seconds": 1.2,
       "ok": false,
-      "error_kind": "solc-error",
+      "error_kind": "solc-stack-too-deep",
       "error": "YulException: Variable var_inputs_offset is 3 too deep in the stack [ var_inputs_offset var_commands_length var_commands_offset var_inputs_length RET var_commandIndex var_output_mpos var_success memPtr_6 rel_offset_of_tail length addr _108 _109 memPtr_7 dst_3 _110 _107 srcEnd_2 ]\nmemoryguard was present.\nerror: solc reported errors"
     }
   },
@@ -95,20 +95,22 @@
   },
   "build": {
     "attempted": true,
-    "ok": true,
-    "exit": 0,
-    "seconds": 10.0,
-    "classes": 1,
-    "casm_felts": {
-      "UniversalRouter": 141835
-    },
-    "max_casm_felts": 141835,
-    "fits": false,
-    "hints": [
-      "hint: UniversalRouter is 141835 CASM felts, over the 81920 limit, and has no selector dispatcher to split by"
-    ],
-    "classification": "oversize:no-dispatcher"
+    "ok": false,
+    "exit": 3,
+    "seconds": 62.3,
+    "error_kind": "class-size",
+    "error": "   Compiling UniversalRouter.sol with solc 0.8.17 (via Yul)\nWarning: SPDX license identifier not provided in source file. Before publishing, consider adding a comment containing \"SPDX-License-Identifier: <SPDX-License>\" to each source file. Use \"SPDX-License-Identifier: UNLICENSED\" for non-open-source code. Please see https://spdx.org for more information.\n--> contracts/modules/Permit2Payments.sol\n     Checked 3007 exact ops, 98 mapped, 1 acknowledged\n     Lowered 50 Yul functions to 4940 lines of Cairo in work/UniversalRouterV1_2/out/UniversalRouter/cairo/src/c_universal_router.cairo\n   Splitting round 1: compiling 3 part classes\n       Split round 1: UniversalRouter 47091, UniversalRouter_Ctor 17419, UniversalRouter_P1 116280, UniversalRouter_P2 116912 (over the limit; packing tighter)\nerror: UniversalRouter could not be split under Starknet's 81920-felt class size limit (the split plan stopped changing): UniversalRouter_P1 is 116280 CASM felts for one external function, execute(bytes,bytes[]), with the code it reaches; UniversalRouter_P2 is 116912 CASM felts for one external function, execute(bytes,bytes[],uint256), with the code it reaches",
+    "classification": "build:class-size"
   },
-  "classification": "oversize:no-dispatcher",
-  "total_seconds": 29.7
+  "classification": "build:class-size",
+  "build_untyped": {
+    "attempted": true,
+    "ok": false,
+    "exit": 3,
+    "seconds": 43.1,
+    "error_kind": "class-size",
+    "error": "   Compiling UniversalRouter.sol with solc 0.8.17 (via Yul)\nWarning: SPDX license identifier not provided in source file. Before publishing, consider adding a comment containing \"SPDX-License-Identifier: <SPDX-License>\" to each source file. Use \"SPDX-License-Identifier: UNLICENSED\" for non-open-source code. Please see https://spdx.org for more information.\n--> contracts/modules/Permit2Payments.sol\n     Checked 3007 exact ops, 98 mapped, 1 acknowledged\n     Lowered 50 Yul functions to 4886 lines of Cairo in work/UniversalRouterV1_2/out/UniversalRouter/cairo/src/c_universal_router.cairo\n   Splitting round 1: compiling 3 part classes\n       Split round 1: UniversalRouter 46128, UniversalRouter_Ctor 17419, UniversalRouter_P1 116280, UniversalRouter_P2 116912 (over the limit; packing tighter)\nerror: UniversalRouter could not be split under Starknet's 81920-felt class size limit (the split plan stopped changing): UniversalRouter_P1 is 116280 CASM felts for one external function, execute(bytes,bytes[]), with the code it reaches; UniversalRouter_P2 is 116912 CASM felts for one external function, execute(bytes,bytes[],uint256), with the code it reaches",
+    "classification": "build:class-size"
+  },
+  "total_seconds": 127.3
 }

@@ -35,21 +35,20 @@
       "clean": false,
       "exact_ops": 2439,
       "tiers": {
-        "divergent": 8,
-        "mapped": 53,
+        "divergent": 3,
+        "mapped": 58,
         "info": 1
       },
       "codes": {
         "divergent": {
-          "HD0143": 5,
           "HD0151": 3
         },
         "mapped": {
           "HD0130": 19,
           "HD0101": 12,
           "HD0160": 11,
+          "HD0140": 7,
           "HD0102": 6,
-          "HD0140": 2,
           "HD0161": 2,
           "HD0152": 1
         }
@@ -67,7 +66,6 @@
   "own_solc_ok": true,
   "build_solc": "0.8.19",
   "acknowledged": [
-    "HD0143",
     "HD0151"
   ],
   "placeholder_links": 0,
@@ -75,21 +73,20 @@
     "ok": true,
     "clean": true,
     "tiers": {
-      "divergent": 8,
-      "mapped": 53,
+      "divergent": 3,
+      "mapped": 58,
       "info": 1
     },
     "codes": {
       "divergent": {
-        "HD0143": 5,
         "HD0151": 3
       },
       "mapped": {
         "HD0130": 19,
         "HD0101": 12,
         "HD0160": 11,
+        "HD0140": 7,
         "HD0102": 6,
-        "HD0140": 2,
         "HD0161": 2,
         "HD0152": 1
       }
@@ -102,18 +99,19 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 3.4,
-    "classes": 1,
+    "seconds": 33.9,
+    "classes": 4,
     "casm_felts": {
-      "Morpho": 122955
+      "Morpho": 73629,
+      "Morpho_Ctor": 14263,
+      "Morpho_P1": 70616,
+      "Morpho_P2": 52446
     },
-    "max_casm_felts": 122955,
-    "fits": false,
-    "hints": [
-      "hint: Morpho is 122955 CASM felts, over the 81920 limit, and has no selector dispatcher to split by"
-    ],
-    "classification": "oversize:no-dispatcher"
+    "max_casm_felts": 73629,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
   },
-  "classification": "oversize:no-dispatcher",
-  "total_seconds": 11.0
+  "classification": "builds",
+  "total_seconds": 41.9
 }

@@ -30,7 +30,7 @@
   "check": {
     "0.8.22": {
       "exit": 1,
-      "seconds": 3.8,
+      "seconds": 7.1,
       "ok": true,
       "clean": false,
       "exact_ops": 3561,
@@ -58,7 +58,7 @@
     },
     "0.8.38": {
       "exit": 1,
-      "seconds": 1.1,
+      "seconds": 1.2,
       "ok": true,
       "clean": false,
       "exact_ops": 3573,
@@ -122,35 +122,19 @@
     "attempted": true,
     "ok": true,
     "exit": 0,
-    "seconds": 11.4,
-    "classes": 1,
+    "seconds": 53.6,
+    "classes": 4,
     "casm_felts": {
-      "EndpointV2": 160492
+      "EndpointV2": 76275,
+      "EndpointV2_Ctor": 23027,
+      "EndpointV2_P1": 73940,
+      "EndpointV2_P2": 62339
     },
-    "max_casm_felts": 160492,
-    "fits": false,
-    "hints": [
-      "hint: EndpointV2 is 160492 CASM felts, over the 81920 limit, and has no selector dispatcher to split by"
-    ],
-    "classification": "oversize:no-dispatcher"
+    "max_casm_felts": 76275,
+    "fits": true,
+    "hints": [],
+    "classification": "builds"
   },
-  "classification": "oversize:no-dispatcher",
-  "build_alt": {
-    "attempted": true,
-    "ok": true,
-    "exit": 0,
-    "seconds": 7.4,
-    "classes": 1,
-    "casm_felts": {
-      "EndpointV2": 156858
-    },
-    "max_casm_felts": 156858,
-    "fits": false,
-    "hints": [
-      "hint: EndpointV2 is 156858 CASM felts, over the 81920 limit, and has no selector dispatcher to split by"
-    ],
-    "classification": "oversize:no-dispatcher",
-    "solc": "0.8.38"
-  },
-  "total_seconds": 28.9
+  "classification": "builds",
+  "total_seconds": 68.8
 }
