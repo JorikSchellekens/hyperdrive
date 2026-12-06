@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://hyperdrive.mempoolsurfer.com"><b>Registry and explorer: hyperdrive.mempoolsurfer.com</b></a>
-  : Starknet builds of popular Ethereum contracts, each checked and live on Starknet Sepolia.
+  <br>Starknet builds of popular Ethereum contracts: what builds, what differs from the EVM, and what is deployed.
 </p>
 
 <p align="center">
