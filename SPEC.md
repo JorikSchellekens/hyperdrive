@@ -408,10 +408,24 @@ fit in one class. Three measures, each separate from the lowering:
   value and code owner fixed, canonical halt data, 256-bit results) and
   only keccak256 touches the cache, with the runtime's panics modelled
   (`off32` at 2^31, `expand`'s u32 overflow, returndatacopy past the
-  end). Assumed (A-OUTLINE-RT, recorded in the build's ASSUMPTIONS.md when
-  a contract outlines): these builtins are their transcriptions
-  (differentially checked), and the same invariants for the builtins
-  without one: calls and creates (call, callcode, delegatecall, staticcall, create, create2, selfdestruct), storage (sload, sstore, tload, tstore), logs (log0..log4), the environment queries (address, balance, selfbalance, caller, origin, gas, gasprice, gaslimit, coinbase, timestamp, number, difficulty, prevrandao, chainid, basefee, blobbasefee, blobhash, blockhash, extcodesize, extcodehash), datasize, dataoffset, datacopy, loadimmutable, setimmutable, linkersymbol, and the frame-free arithmetic, comparison and bit builtins; and the
+  end). Proved for the other 71 builtins the lowering accepts
+  (OutlineEnv.lean `full_good`, `outline_correct_env`): the word builtins
+  and `pop`, the constants, the environment queries, storage,
+  immutables, `linkersymbol`, logs, `selfdestruct`, call, staticcall,
+  delegatecall, create, create2, `datacopy` (codecopy or
+  `create::prepare`), `datasize` and the slot hashes, each transcribed
+  from runtime/rt as a frame monad: ctx-touching lines exactly, every
+  run of lines without `ctx` (syscalls, rt::alias, rt::value, storage
+  slots, Poseidon) as a step of an arbitrary world function, so nothing
+  is assumed about Starknet; byte strings that reach the frame are
+  transcribed down to `from_felts(_prefix)` (proved canonical:
+  `fromFeltsPrefix_canon`). Only keccak256 and create2 (its init code
+  hash) use the cache. A-OUTLINE-RT (recorded in the build's
+  ASSUMPTIONS.md when a contract outlines) is now: the builtins are
+  their transcriptions (differentially checked: `hddiff runtime`
+  suites `pure` and `frame` beside word, memory and keccak) and the
+  lowering accepts no other builtin (hd-lower `builtins_match_lean`
+  checks every Yul builtin name against `hddiff builtins`); and the
   library call model (LibCall.lean: LC-CONTEXT, LC-RESULT, LC-PANIC). It
   is also tested against revm: `tests/rt/Outline.sol` with a
   hand-written plan (memory both ways, storage, events, value, calldata,
@@ -868,10 +882,10 @@ What is proved (proofs/, Lean 4 core, no Mathlib, no `sorry`):
   Residual: A-SPLIT-HASH (embedded class hashes name the compiled
   classes), A-SPLIT-SEL (split.rs's resolution of the dispatcher value
   through variables and one-line functions), A-OUTLINE-RT (the
-  builtins without a transcription in OutlineRt.lean keep the frame
-  invariants and leave the keccak cache alone; proved for the 20
-  transcribed memory, calldata, code, returndata, keccak256 and halt
-  builtins).
+  builtins are their transcriptions in OutlineRt.lean and
+  OutlineEnv.lean, differentially checked, and the lowering accepts no
+  other builtin; their frame invariants and cache independence are
+  proved for all 91, for any Starknet behaviour).
 - Linked libraries (Link.lean), over the same library call model:
   `LinkProof.link_correct` / `link_simulates` (link.rs `apply`
   transcribed: the linked program has exactly the original's executions
@@ -1054,8 +1068,19 @@ and Create.lean (`create_address` / `create2_address` against `createPre`
 / `create2Pre`, CREATE nonces through register and `create_failed`
 against `runCreate`, and `take_deferred` against `take`; about 340). A
 deliberately wrong transcription in each of the five new suites was
-caught. Both tests use `proofs/Diff.lean` (`lake exe hddiff`); a new model
-gets a suite there.
+caught. OutlineEnv.lean adds 8,968 cases (about 3s run when alone):
+`pure`, every word builtin of `pureFns` against rt/word.cairo (6,750),
+and `frame`, 250 frames through call's `decode` / `store_returndata`,
+`create::prepare`, `env::log` (the emitted keys and data) and
+`ctx::slot_hash` (the Poseidon input, the slot and its trace event),
+comparing msize, memory, returndata and the child after them (2,218);
+wrong transcriptions of clz, `store_returndata`'s length, the log topic
+halves, `prepare`'s clamp and slot_hash's chunk order were each caught.
+`hddiff builtins` lists the names of OutlineEnv.lean's table; hd-lower's
+`builtins_match_lean` lowers a call of every Yul builtin name and checks
+that the lowering accepts exactly those (91 of 95 names; dropping one
+from the table was caught). Both tests use `proofs/Diff.lean` (`lake exe
+hddiff`); a new model gets a suite there.
 
 `hyperdrive prove` builds the embedded proof with `lake`, rejects `sorry` and
 non-standard axioms, and with a contract writes out/<Name>/CERTIFICATE.md:
@@ -1237,6 +1262,13 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       the ecdsa steps proved against their algebraic specs; bls12-381,
       secp256k1 and secp256r1 base fields proved prime (try:
       `hyperdrive prove`)
+- [x] M8k proofs, A-OUTLINE-RT for every builtin: the other 71
+      builtins the lowering accepts transcribed from runtime/rt with
+      Starknet as an arbitrary world step; all 91 keep the frame
+      invariants and are independent of sound keccak caches
+      (OutlineEnv.lean `full_good`, `outline_correct_env`); new `pure`
+      and `frame` lean_diff suites, and `builtins_match_lean` for the
+      lowering's builtin set (try: `hyperdrive prove`)
 - [x] M9 deployable and cheaper: `hyperdrive bench` prices every call in
       Starknet L2 gas and checks class sizes; every example and the
       OpenZeppelin ERC20, ERC721, ERC1155, ERC4626, Governor, Timelock and

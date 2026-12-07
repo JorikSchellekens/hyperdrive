@@ -398,6 +398,10 @@ Proved:
 - Outlining's frame invariants hold for the memory, calldata, code,
   returndata, keccak256 and halt builtins (the other builtins are
   assumed to keep them: A-OUTLINE-RT).
+- Outlining's frame invariants hold for all 91 builtins the lowering
+  accepts, transcribed from the runtime with Starknet left arbitrary
+  (A-OUTLINE-RT is now only that the transcriptions match the runtime,
+  which is differentially checked).
 
 Tested against revm, not proved: that the loops over those circuits
 compute what the EIPs ask (scalar multiplication as a whole, the Miller

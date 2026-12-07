@@ -34,7 +34,9 @@ fn hddiff() -> Option<PathBuf> {
 /// function case, 1 a memory store/load sequence, 2 memory writes and
 /// keccak256, 3 storage writes and reads, 4 a call boundary decoding, 5
 /// alias registry operations and queries, 6 create addresses, nonces and
-/// deferred constructors) through the runtime; returns the ids of the cases
+/// deferred constructors, 7 a word builtin of OutlineEnvProof.pureFns, 8 a
+/// frame through call's decode / store_returndata, create::prepare,
+/// env::log and ctx::slot_hash) through the runtime; returns the ids of the cases
 /// whose result differs from the Lean model's. The harness runs as a
 /// contract at `H`, the registry admin; it deploys a fresh `HdRegistry` (and
 /// `Probe`, for rt::alias's deferred constructor) where a case needs one.
@@ -47,7 +49,7 @@ use starknet::storage_access::{
     storage_address_from_base, storage_address_from_base_and_offset, storage_base_address_from_felt252,
 };
 use starknet::syscalls::{call_contract_syscall, deploy_syscall, storage_read_syscall};
-use starknet::testing::{set_account_contract_address, set_contract_address};
+use starknet::testing::{pop_log_raw, set_account_contract_address, set_contract_address};
 
 /// The harness's own address, admin of the registries it deploys.
 const H: felt252 = 0x4844;
@@ -412,6 +414,164 @@ fn create_case(ref d: Span<felt252>, ref bad: Array<felt252>, salt: felt252) {
     }
 }
 
+/// The word builtins in the order of OutlineEnvProof.pureFns (26 is `pop`).
+fn pure_op(o: u32, x: u256, y: u256, z: u256) -> u256 {
+    if o == 0 { rt::word::add(x, y) }
+    else if o == 1 { rt::word::sub(x, y) }
+    else if o == 2 { rt::word::mul(x, y) }
+    else if o == 3 { rt::word::div(x, y) }
+    else if o == 4 { rt::word::mod_(x, y) }
+    else if o == 5 { rt::word::sdiv(x, y) }
+    else if o == 6 { rt::word::smod(x, y) }
+    else if o == 7 { rt::word::exp(x, y) }
+    else if o == 8 { rt::word::lt(x, y) }
+    else if o == 9 { rt::word::gt(x, y) }
+    else if o == 10 { rt::word::slt(x, y) }
+    else if o == 11 { rt::word::sgt(x, y) }
+    else if o == 12 { rt::word::eq(x, y) }
+    else if o == 13 { rt::word::and(x, y) }
+    else if o == 14 { rt::word::or(x, y) }
+    else if o == 15 { rt::word::xor(x, y) }
+    else if o == 16 { rt::word::byte(x, y) }
+    else if o == 17 { rt::word::shl(x, y) }
+    else if o == 18 { rt::word::shr(x, y) }
+    else if o == 19 { rt::word::sar(x, y) }
+    else if o == 20 { rt::word::signextend(x, y) }
+    else if o == 21 { rt::word::not(x) }
+    else if o == 22 { rt::word::iszero(x) }
+    else if o == 23 { rt::word::clz(x) }
+    else if o == 24 { rt::word::addmod(x, y, z) }
+    else if o == 25 { rt::word::mulmod(x, y, z) }
+    else { core::panic_with_felt252('lean_diff: bad pure op') }
+}
+
+fn pure_case(ref d: Span<felt252>, ref bad: Array<felt252>) {
+    let o = num(ref d);
+    let x = word(ref d);
+    let y = word(ref d);
+    let z = word(ref d);
+    let k = num(ref d);
+    let mut e: Array<u256> = array![];
+    for _ in 0..k {
+        e.append(word(ref d));
+    };
+    let id = felt(ref d);
+    let ok = if o == 26 { k == 0 } else { k == 1 && pure_op(o, x, y, z) == *e[0] };
+    if !ok {
+        bad.append(id);
+    }
+}
+
+fn felts(ref d: Span<felt252>) -> Array<felt252> {
+    let m = num(ref d);
+    let mut a: Array<felt252> = array![];
+    for _ in 0..m {
+        a.append(felt(ref d));
+    };
+    a
+}
+
+/// One frame through call's decode + store_returndata, create::prepare,
+/// env::log, ctx::slot_hash, mstore and mload; compares results, the
+/// emitted events, msize, returndata and the child against the model.
+fn frame_case(ref d: Span<felt252>, ref bad: Array<felt252>) {
+    set_contract_address(addr(H));
+    while let Option::Some(_) = pop_log_raw(addr(H)) {};
+    let mut ctx = rt::ctx::new(rt::bytes::empty(), rt::bytes::empty(), false);
+    let k = num(ref d);
+    for _ in 0..k {
+        let kind = num(ref d);
+        if kind == 0 {
+            let off = felt(ref d);
+            let v = word(ref d);
+            rt::ctx::mstore(ref ctx, off.into(), v);
+        } else if kind == 1 {
+            let err = num(ref d);
+            let r = felts(ref d);
+            let o = felt(ref d);
+            let osz = word(ref d);
+            let e = num(ref d);
+            let id = felt(ref d);
+            let res: starknet::SyscallResult<Span<felt252>> = if err == 0 { Result::Ok(r.span()) } else { Result::Err(r) };
+            let (ok, data) = rt::call::decode(res);
+            rt::call::store_returndata(ref ctx, data, o.into(), osz);
+            if (if ok { 1 } else { 0 }) != e {
+                bad.append(id);
+            }
+        } else if kind == 2 {
+            let name = felt(ref d);
+            let c = felts(ref d);
+            let t = felt(ref d);
+            let f = word(ref d);
+            let s = felt(ref d);
+            rt::create::prepare(ref ctx, name, rt::bytes::from_felts(c.span()), t.into(), f, s.into());
+        } else if kind == 3 {
+            let p = felt(ref d);
+            let s = felt(ref d);
+            let nt = num(ref d);
+            let mut ts: Array<u256> = array![];
+            for _ in 0..nt {
+                ts.append(word(ref d));
+            };
+            let e = felts(ref d);
+            let id = felt(ref d);
+            rt::env::log(ref ctx, p.into(), s.into(), ts.span());
+            let same = match pop_log_raw(addr(H)) {
+                Option::Some((keys, data)) => {
+                    let mut got: Array<felt252> = array![];
+                    got.append_span(keys);
+                    got.append_span(data);
+                    got.span() == e.span()
+                },
+                Option::None => false,
+            };
+            if !same {
+                bad.append(id);
+            }
+        } else if kind == 4 {
+            let p = felt(ref d);
+            let n = felt(ref d);
+            let a = felts(ref d);
+            let tr = felts(ref d);
+            let id = felt(ref d);
+            let slot = rt::ctx::slot_hash(ref ctx, p.into(), n.into());
+            let h: u256 = poseidon_hash_span(a.span()).into();
+            let mut same = slot == u256 { high: h.high + 0x80000000000000000000000000000000, low: h.low };
+            match pop_log_raw(addr(H)) {
+                Option::Some((keys, data)) => {
+                    let mut want: Array<felt252> = array![slot.high.into(), slot.low.into()];
+                    want.append_span(tr.span());
+                    if keys != array!['hd.slot_trace'].span() || data != want.span() {
+                        same = false;
+                    }
+                },
+                Option::None => { same = false; },
+            }
+            if !same {
+                bad.append(id);
+            }
+        } else if kind == 5 {
+            let size = felt(ref d);
+            let rd = felts(ref d);
+            let child = felt(ref d);
+            let cl = num(ref d);
+            let id = felt(ref d);
+            let got = rt::bytes::to_felts(@ctx.f.returndata);
+            if rt::ctx::msize(ref ctx) != size.into() || got.span() != rd.span() || ctx.f.child != child
+                || ctx.f.child_len != cl {
+                bad.append(id);
+            }
+        } else {
+            let off = felt(ref d);
+            let v = word(ref d);
+            let id = felt(ref d);
+            if rt::ctx::mload(ref ctx, off.into()) != v {
+                bad.append(id);
+            }
+        }
+    };
+}
+
 #[inline(never)]
 pub fn check(mut d: Span<felt252>) -> Array<felt252> {
     set_contract_address(addr(H));
@@ -434,6 +594,10 @@ pub fn check(mut d: Span<felt252>) -> Array<felt252> {
             registry_case(ref d, ref bad, fresh);
         } else if tag == 6 {
             create_case(ref d, ref bad, fresh);
+        } else if tag == 7 {
+            pure_case(ref d, ref bad);
+        } else if tag == 8 {
+            frame_case(ref d, ref bad);
         } else {
             core::panic_with_felt252('lean_diff: bad tag');
         }

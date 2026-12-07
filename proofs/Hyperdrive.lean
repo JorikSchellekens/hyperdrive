@@ -53,6 +53,7 @@ import Hyperdrive.LibCall
 import Hyperdrive.Split
 import Hyperdrive.Outline
 import Hyperdrive.OutlineRt
+import Hyperdrive.OutlineEnv
 import Hyperdrive.Link
 import Hyperdrive.Pipeline.Sim
 import Hyperdrive.Pipeline.Fix

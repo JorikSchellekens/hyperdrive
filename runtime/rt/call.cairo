@@ -123,7 +123,7 @@ fn invoke(ref ctx: Ctx, a: u256, v: u256, i: u256, isz: u256, o: u256, osz: u256
 
 /// A callee's result: success and return data, or failure and its revert
 /// data (`['hd_revert', len, chunks...]`; other panics carry none).
-fn decode(r: starknet::SyscallResult<Span<felt252>>) -> (bool, bytes::Bytes) {
+pub(crate) fn decode(r: starknet::SyscallResult<Span<felt252>>) -> (bool, bytes::Bytes) {
     match r {
         // Return value of type Span<felt252>: [n, len, chunks...].
         Ok(ret) => (true, bytes::from_felts(ret.slice(1, ret.len() - 1))),
@@ -139,7 +139,7 @@ fn decode(r: starknet::SyscallResult<Span<felt252>>) -> (bool, bytes::Bytes) {
 }
 
 /// returndata := data; memory[o..o+min(osz, len)] := data
-fn store_returndata(ref ctx: Ctx, data: bytes::Bytes, o: u256, osz: u256) {
+pub(crate) fn store_returndata(ref ctx: Ctx, data: bytes::Bytes, o: u256, osz: u256) {
     ctx::set_returndata(ref ctx, data);
     let n = if osz < ctx.f.returndata.len.into() { off32(osz) } else { ctx.f.returndata.len };
     if n > 0 {

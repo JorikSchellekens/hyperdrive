@@ -421,3 +421,57 @@ fn printer_matches_lean() {
     eprintln!("lean_diff: {n} programs, {bad} differ, {:.2}s", t0.elapsed().as_secs_f64());
     assert_eq!(bad, 0, "{bad} of {n} programs print differently in Lean and Rust");
 }
+
+/// A-OUTLINE-RT's proof (proofs/Hyperdrive/OutlineEnv.lean,
+/// `outline_correct_env`) covers the builtins of `OutlineEnvProof.full` and
+/// assumes the lowering accepts no others (`HypsEnv.hNone`). Every builtin
+/// of the Yul dialect (hd_yul::builtins), hyperdrive's slot hashes and two
+/// names that are no builtin are called with their arity: the lowering
+/// accepts the call exactly when Lean transcribes the name, and refuses the
+/// others as unknown or "not supported by the lowering yet".
+#[test]
+fn builtins_match_lean() {
+    let Some(exe) = hddiff() else { return };
+    // Without the passes, which may drop a call whose value is unused.
+    unsafe { std::env::set_var("HD_NO_OPT", "all") };
+    let out = Command::new(&exe).arg("builtins").output().unwrap();
+    assert!(out.status.success(), "hddiff builtins failed: {}", String::from_utf8_lossy(&out.stderr));
+    let text = String::from_utf8(out.stdout).unwrap();
+    let lean: Vec<&str> = text.split_whitespace().collect();
+    let mut names: Vec<(&str, usize, usize)> = hd_yul::builtins::BUILTINS.to_vec();
+    names.extend([("hd.slot_hash", 2, 1), ("hd.slot_hash_words", 2, 1), ("hd.slot_hash_word", 1, 1)]);
+    names.extend([("verbatim_1i_1o", 1, 1), ("no_such_builtin", 1, 1)]);
+    for n in &lean {
+        assert!(names.iter().any(|(m, _, _)| m == n), "Lean transcribes `{n}`, which is no Yul builtin");
+    }
+    let mut bad = Vec::new();
+    let mut accepted = 0;
+    for &(name, a, r) in &names {
+        // Immutables, libraries and objects are named by string literals.
+        let args = match name {
+            "setimmutable" => "1, \"x\", 3".to_string(),
+            "loadimmutable" | "linkersymbol" | "datasize" | "dataoffset" => "\"x\"".to_string(),
+            _ => (1..=a).map(|i| i.to_string()).collect::<Vec<_>>().join(", "),
+        };
+        let call = if r == 0 { format!("{name}({args})") } else { format!("pop({name}({args}))") };
+        let src = format!("object \"o\" {{ code {{ function f() {{ {call} }} }} }}");
+        let obj = hd_yul::parse_object(&src).unwrap_or_else(|e| panic!("{e}\n{src}"));
+        let refused = match hd_lower::lower::lower_object(&obj) {
+            Ok(_) => false,
+            Err(e) => {
+                let e = format!("{e:#}");
+                if !e.contains("is not supported by the lowering yet") && !e.contains("unknown function") {
+                    bad.push(format!("{name} (fails otherwise: {e})"));
+                    continue;
+                }
+                true
+            }
+        };
+        accepted += usize::from(!refused);
+        if refused == lean.contains(&name) {
+            bad.push(format!("{name} (lowering {}, Lean {})", if refused { "refuses" } else { "accepts" }, if refused { "transcribes" } else { "does not" }));
+        }
+    }
+    eprintln!("lean_diff: {} names, {accepted} lowered, {} transcribed in Lean", names.len(), lean.len());
+    assert!(bad.is_empty(), "the lowering and OutlineEnvProof.full disagree on: {}", bad.join(", "));
+}

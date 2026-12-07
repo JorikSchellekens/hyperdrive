@@ -31,7 +31,8 @@
 //! the function can read into the outline class, and every part it can
 //! change back; results, `return` and `stop` come back as values, and a
 //! failing halt panics with the same data in either class (proved: Lean
-//! `OutlineProof.outline_correct`, under A-OUTLINE-RT, ASSUMPTIONS.md).
+//! `OutlineProof.outline_correct`, with the builtins' invariants proved from
+//! their transcriptions: `OutlineEnvProof.outline_correct_env`).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 

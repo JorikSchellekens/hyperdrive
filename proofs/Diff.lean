@@ -7,6 +7,7 @@ import Hyperdrive.Boundary
 import Hyperdrive.Registry
 import Hyperdrive.Create
 import Hyperdrive.LibCall
+import Hyperdrive.OutlineEnv
 
 /-!
 # `hddiff`: run the Lean models on concrete inputs
@@ -20,6 +21,8 @@ transcribe (`crates/hd-lower/tests/lean_diff.rs`, `crates/hd-cairo/tests/lean_di
 - `hddiff runtime <seed> <n>`: prints `n` random and edge inputs per
   runtime function with the outputs the Lean model gives, as records for
   the Cairo `check` function the runtime test runs on the Cairo VM.
+- `hddiff builtins`: the Yul names of the builtins OutlineEnv.lean
+  transcribes, which the lowering test compares with what lower.rs accepts.
 
 To check another model, add a `Suite` to `suites` (runtime) or extend the
 token form (lowering passes).
@@ -158,7 +161,8 @@ def wordOps : List (String × (Nat → Nat → Nat → Nat)) :=
 def wf (v : Nat) : List Nat := [v % 2 ^ 128, v / 2 ^ 128]
 
 /-- One runtime suite: emits records (felts) for `check`; returns the next
-case id. Record tags: 0 word, 1 memory, 2 keccak, 3 storage, 4 boundary, 5 registry, 6 create. -/
+case id. Record tags: 0 word, 1 memory, 2 keccak, 3 storage, 4 boundary, 5 registry, 6 create,
+7 pure, 8 frame. -/
 structure Suite where
   name : String
   run : Gen → Nat → Nat → List Nat × Gen × Nat
@@ -564,11 +568,193 @@ def createSuite : Suite where
           id := id + 1
     return (out.toList, g, id)
 
+/-! ## Builtins as outlining sees them (OutlineEnvProof) -/
+
+/-- Record `[7, idx, x, y, z, k, r^k, id]`: the word builtin `idx` of
+`OutlineEnvProof.pureFns` (rt/word.cairo, and `pop`) on (x, y, z) and its
+`k` results (words as two felts). -/
+def pureSuite : Suite where
+  name := "pure"
+  run := fun g n id0 => Id.run do
+    let mut g := g
+    let mut out : Array Nat := #[]
+    let mut id := id0
+    let mut idx := 0
+    for (name, _, f) in OutlineEnvProof.pureFns do
+      for _ in [0:n] do
+        let (x, g1) := g.word
+        let (y, g2) := g1.word
+        let (z, g3) := g2.word
+        g := g3
+        let x := if name ∈ ["shl", "shr", "sar", "byte", "signextend"] ∧ x ≥ 300 ∧ id % 4 ≠ 0 then x % 300 else x
+        let r := f [x, y, z]
+        out := out ++ ([7, idx] ++ wf x ++ wf y ++ wf z ++ [r.length] ++ r.flatMap wf ++ [id]).toArray
+        id := id + 1
+      idx := idx + 1
+    return (out.toList, g, id)
+
+/-- The world of the frame suite: the steps a builtin took, by name, with
+their arguments (each returns no felts). -/
+abbrev Steps := List (String × List Nat)
+
+def recS : OutlineEnvProof.Sn Steps := fun k args w => (w ++ [(k, args)], .ok [])
+
+def pan : OutlineRtProof.Panics := ⟨[1], [2]⟩
+
+def frame0 : OutlineProof.Ctx Steps :=
+  { mem := fun _ => 0, size := 0, kc := fun _ => none,
+    f := LibCallProof.ctxNew LibCallProof.Bytes.empty LibCallProof.Bytes.empty false, w := [] }
+
+/-- The arguments of the steps named `k`. -/
+def stepsOf (w : Steps) (k : String) : List (List Nat) := (w.filter (·.1 == k)).map (·.2)
+
+/-- Random canonical bytes (`masked`) or bytes whose last chunk keeps
+garbage past the length, as felts `[len, chunks...]`. -/
+def Gen.bytes (g : Gen) (masked : Bool) : List Nat × Gen := Id.run do
+  let (a, g) := g.next
+  let len := a % 75
+  let n := LibCallProof.nChunks len
+  let mut g := g
+  let mut cs : List Nat := []
+  for j in [0:n] do
+    let (c, g') := g.next
+    let (d, g'') := g'.next
+    g := g''
+    let c := (c * 2 ^ 64 + d) % 2 ^ 128
+    let keep := len % 16
+    let c := if masked ∧ j + 1 = n ∧ keep ≠ 0 then c / 256 ^ (16 - keep) * 256 ^ (16 - keep) else c
+    cs := cs ++ [c]
+  return (len :: cs, g)
+
+/-- An offset: mostly small, sometimes chunk-aligned, rarely past 2^31. -/
+def Gen.off (g : Gen) : Nat × Gen :=
+  let (a, g) := g.next
+  (if a % 23 = 0 then 2 ^ 31 + a / 32 % 5 else if a % 3 = 0 then 16 * (a / 32 % 12) else a / 32 % 190, g)
+
+/-- Record `[8, k, op^k]`, one fresh frame per case, the frame and world
+steps of `OutlineEnvProof` transcriptions against rt on a real `Ctx`:
+`[0, off, v]` mstore; `[1, err, m, r^m, o, osz, ok, id]` call's `decode`
+and `store_returndata`; `[2, name, m, code^m, t, f, s]` `create::prepare`;
+`[3, p, s, nt, t^nt, m, e^m, id]` `env::log` (e: the emit_event step's
+keys and data); `[4, p, n, m, a^m, l, d^l, id]` `ctx::slot_hash` (a: the
+Poseidon step's felts, d: the slot trace's data after the slot);
+`[5, size, m, rd^m, child, childLen, id]` msize, returndata and child;
+`[6, off, v, id]` mload (words as two felts). Operations that panic in the model are left out. -/
+def frameSuite : Suite where
+  name := "frame"
+  run := fun g n id0 => Id.run do
+    let mut g := g
+    let mut out : Array Nat := #[]
+    let mut id := id0
+    for _ in [0:n] do
+      let mut st := frame0
+      let mut ops : Array Nat := #[]
+      let mut k := 0
+      for _ in [0:9] do
+        let (a, g1) := g.next
+        g := g1
+        let kind := a % 5
+        if kind = 0 then
+          let (off, g1) := g.off
+          let (v, g2) := g1.word
+          g := g2
+          match OutlineRtProof.mstoreR pan [off, v] st with
+          | some (.val s _) =>
+            st := s
+            ops := ops ++ ([0, off] ++ wf v).toArray
+            k := k + 1
+          | _ => pure ()
+        else if kind = 1 then
+          let (b, g1) := g.bytes (a / 8 % 2 = 0)
+          let (o, g2) := g1.off
+          let (z, g3) := g2.word
+          g := g3
+          let osz := if a / 16 % 3 = 0 then z else z % 90
+          let err := a / 64 % 2
+          let r : List Nat :=
+            if err = 0 then (if a / 128 % 5 = 0 then 9 :: b ++ [7] else 9 :: b)
+            else if a / 128 % 4 = 0 then [5, 6] else if a / 128 % 4 = 1 then [OutlineEnvProof.TAG]
+            else OutlineEnvProof.TAG :: b ++ [0x454e545259504f494e545f4641494c4544]
+          let res : Except LibCallProof.Felts (List Nat) := if err = 0 then .ok r else .error r
+          match OutlineEnvProof.decodeStore pan res o osz st with
+          | .ok (s, ok) =>
+            st := s
+            ops := ops ++ ([1, err, r.length] ++ r ++ [o] ++ wf osz ++ [if ok then 1 else 0, id]).toArray
+            id := id + 1
+            k := k + 1
+          | .error _ => pure ()
+        else if kind = 2 then
+          let (b, g1) := g.bytes true
+          let (t, g2) := g1.off
+          let (f, g3) := g2.word
+          let (s, g4) := g3.next
+          g := g4
+          let f := if a / 8 % 3 = 0 then f else f % 90
+          let s := if a / 32 % 4 = 0 then 0 else s % 100
+          let name := a / 128 % 1000 + 1
+          let code : LibCallProof.Bytes := ⟨b.headD 0, b.drop 1⟩
+          match OutlineEnvProof.prepareB pan name code [t, f, s] st with
+          | .ok (s', _) =>
+            st := s'
+            ops := ops ++ ([2, name, b.length] ++ b ++ [t] ++ wf f ++ [s]).toArray
+            k := k + 1
+          | .error _ => pure ()
+        else if kind = 3 then
+          let (p, g1) := g.off
+          let (s, g2) := g1.next
+          g := g2
+          let s := if a / 8 % 4 = 0 then 0 else s % 80
+          let nt := a / 32 % 5
+          let mut ts : List Nat := []
+          for _ in [0:nt] do
+            let (t, g') := g.word
+            g := g'
+            ts := ts ++ [t]
+          match OutlineEnvProof.logB recS pan ([p, s] ++ ts) { st with w := [] } with
+          | .ok (s', _) =>
+            let e := (stepsOf s'.w "emit_event_syscall").headD []
+            st := { s' with w := [] }
+            ops := ops ++ ([3, p, s, nt] ++ ts.flatMap wf ++ [e.length] ++ e ++ [id]).toArray
+            id := id + 1
+            k := k + 1
+          | .error _ => pure ()
+        else
+          let (p, g1) := g.off
+          let (b, g2) := g1.next
+          g := g2
+          let len := if a / 8 % 3 = 0 then 64 else if a / 8 % 3 = 1 then 32 else b % 100
+          match OutlineEnvProof.slotHashB recS pan true [p, len] { st with w := [] } with
+          | .ok (s', _) =>
+            let h := (stepsOf s'.w "poseidon").headD []
+            let d := ((stepsOf s'.w "rt::slot_trace::record").headD []).drop 1
+            st := { s' with w := [] }
+            ops := ops ++ ([4, p, len, h.length] ++ h ++ [d.length] ++ d ++ [id]).toArray
+            id := id + 1
+            k := k + 1
+          | .error _ => pure ()
+      -- The frame at the end, and a few loads.
+      let rd := LibCallProof.toFelts st.f.returndata
+      ops := ops ++ ([5, st.size, rd.length] ++ rd ++ [st.f.child, st.f.childLen, id]).toArray
+      id := id + 1
+      k := k + 1
+      for _ in [0:3] do
+        let (off, g1) := g.off
+        g := g1
+        match OutlineRtProof.mloadR pan [off] st with
+        | some (.val s [v]) =>
+          st := s
+          ops := ops ++ ([6, off] ++ wf v ++ [id]).toArray
+          id := id + 1
+          k := k + 1
+        | _ => pure ()
+      out := out ++ #[8, k] ++ ops
+    return (out.toList, g, id)
+
 /-- The suites `hddiff runtime` runs: `n` cases each for the word functions,
 memory, keccak, storage and boundary decoding; fewer for the
 registry (`n / 25`) and create (`n / 5`), whose cases deploy contracts. -/
 def suites : List (Suite × Nat) := [(wordSuite, 1), (memorySuite, 1), (keccakSuite, 1), (storageSuite, 1),
-  (boundarySuite, 1), (registrySuite, 25), (createSuite, 5)]
+  (boundarySuite, 1), (registrySuite, 25), (createSuite, 5), (pureSuite, 2), (frameSuite, 2)]
 
 /-- The records of the suites named in `only` (all if empty). Line 1: the
 number of cases; line 2: the records, as decimal felts. -/
@@ -582,6 +768,13 @@ def runtimeData (seed n : Nat) (only : List String := []) : String := Id.run do
     g := g'
     id := id'
   return s!"{id}\n" ++ " ".intercalate (data.map toString) ++ "\n"
+
+/-- The Yul names of `OutlineEnvProof.full`, the builtins whose
+transcriptions A-OUTLINE-RT's proof covers (`HypsEnv.hNone` says the
+lowering accepts no others). -/
+def builtinNames : List String :=
+  let K : OutlineProof.Kec Unit := ⟨fun _ => 0, fun _ => 0, fun _ _ _ => (), fun _ _ _ => 0⟩
+  (OutlineEnvProof.full K pan recS true).map Prod.fst
 
 end Diff
 
@@ -601,7 +794,10 @@ def main (args : List String) : IO UInt32 := do
   | "runtime" :: seed :: n :: only =>
     IO.print (Diff.runtimeData seed.toNat! n.toNat! only)
     return 0
+  | ["builtins"] =>
+    IO.println (" ".intercalate Diff.builtinNames)
+    return 0
   | _ =>
-    IO.eprintln "usage: hddiff print | hddiff runtime <seed> <n> [suite...]"
+    IO.eprintln "usage: hddiff print | hddiff runtime <seed> <n> [suite...] | hddiff builtins"
     return 2
 

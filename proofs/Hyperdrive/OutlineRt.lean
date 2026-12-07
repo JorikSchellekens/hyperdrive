@@ -197,7 +197,7 @@ structure Good (K : Kec α) (f : Name) (g : Bi W) : Prop where
   blind : ∀ vs st r, g vs st = some r →
     ((resSt r).kc = st.kc ∧ ∀ k, g vs { st with kc := k } = some (Res.setKc r k)) ∨
     (∃ off len, f = "keccak256" ∧ vs = [off, len] ∧ off < 2 ^ 31 ∧ len < 2 ^ 31 ∧ expandOk st.size off len ∧
-      r = keccakRes K st off len)
+      r = keccakRes K st off len ∧ ∀ st' : Ctx W, st'.size = st.size → g vs st' = some (keccakRes K st' off len))
 
 /-! ### Memory lemmas -/
 
@@ -760,7 +760,8 @@ theorem good_keccak (K : Kec α) (P : Panics) (hg : ∀ s o l, K.grow s o l = ex
       split
       · split
         · rename_i hpn hx
-          exact Or.inr ⟨p, n, rfl, rfl, hpn.1, hpn.2, hx, rfl⟩
+          exact Or.inr ⟨p, n, rfl, rfl, hpn.1, hpn.2, hx, rfl, fun st' hs => by
+            simp only [keccakR, if_pos hpn, hs, if_pos hx]⟩
         · exact Or.inl ⟨rfl, fun k => by simp [keccakR, *, Res.setKc, ovfH]⟩
       · exact Or.inl ⟨rfl, fun k => by simp [keccakR, *, Res.setKc, oogH]⟩
     · cases h
@@ -855,6 +856,44 @@ theorem table_good (K : Kec α) (P : Panics) (hg : ∀ s o l, K.grow s o l = exp
   · exact good_haltN K _ _ (fun c e => nomatch e)
   · exact good_haltN K _ _ (fun c e => nomatch e)
 
+/-! ### From blindness to the cache simulation -/
+
+/-- A result whose frame satisfies the invariant and whose cache is the
+starting frame's is related to itself with another sound cache. -/
+theorem rr_setKc (K : Kec α) {st st' : Ctx W} (hr : Rk K st st') (r : Res (Ctx W) Halt)
+    (hinv : CtxInv (resSt r)) (hk : (resSt r).kc = st.kc) :
+    RR (Rk K) (fun s h s' h' => Rk K s s' ∧ h = h') r (Res.setKc r st'.kc) := by
+  cases r with
+  | val s vs =>
+    simp only [resSt] at hk hinv
+    refine ⟨⟨hinv, same_kc s _, ?_, hr.2.2.2⟩, rfl⟩
+    rw [hk]; exact hr.2.2.1
+  | halt s h =>
+    simp only [resSt] at hk hinv
+    refine ⟨⟨hinv, same_kc s _, ?_, hr.2.2.2⟩, rfl⟩
+    rw [hk]; exact hr.2.2.1
+
+/-- **A good builtin is blind to sound caches** (OutlineProof.builtin_sim,
+per builtin): from frames that differ only in sound caches it gives
+related results. -/
+theorem good_sim (K : Kec α) (hHk : Function.Injective K.Hk) {f : Name} {g : Bi W} (hg : Good K f g)
+    (vs : List Word) (st st' : Ctx W) (r : Res (Ctx W) Halt) (hv : WsB vs) (hr : Rk K st st')
+    (h : g vs st = some r) :
+    ∃ r', g vs st' = some r' ∧ RR (Rk K) (fun s h s' h' => Rk K s s' ∧ h = h') r r' := by
+  have hinv := (hg.mono vs st r hv h hr.1).1.1
+  rcases hg.blind vs st r h with ⟨hk, hall⟩ | ⟨off, len, _, rfl, ho, hl, hx, rfl, hst⟩
+  · refine ⟨Res.setKc r st'.kc, ?_, rr_setKc K hr r hinv hk⟩
+    rw [same_eq hr.2.1]; exact hall _
+  · refine ⟨keccakRes K st' off len, hst st' hr.2.1.2.1.symm, ?_⟩
+    obtain ⟨m1, s1, w1⟩ := hr.2.1.1, hr.2.1.2.1, hr.2.1.2.2
+    have e1 := KeccakProof.cache_eq K.Hk K.Kk hHk st.kc hr.2.2.1 (K.inp st.mem off len)
+    have e2 := KeccakProof.cache_eq K.Hk K.Kk hHk st'.kc hr.2.2.2 (K.inp st'.mem off len)
+    simp only [keccakRes, resSt] at hinv ⊢
+    rw [← m1] at e2 ⊢
+    rw [← s1]
+    refine ⟨⟨hinv, ⟨rfl, rfl, w1.1, w1.2⟩, e1.2, e2.2⟩, ?_⟩
+    rw [e1.1, e2.1]
+
 end
 
 /-! ## Outlining under the narrowed hypotheses -/
@@ -893,7 +932,7 @@ theorem mem_names {f : Name} (h : f ∈ names (W := W) K P) : ∃ g, (f, g) ∈ 
 /-- `HypsRt` gives `Hyps`: the narrowed A-OUTLINE-RT suffices. -/
 theorem hyps_rt {e : E} (H : HypsRt K M P e) : Hyps K M e := by
   have good := table_good (W := W) K P H.hGrow
-  refine ⟨H.hHk, ?_, ?_, ?_, ?_, H.hfs, H.hid, H.hout⟩
+  refine ⟨H.hHk, ?_, ?_, ?_, H.hfs, H.hid, H.hout⟩
   · intro f vs st r hi hb
     by_cases hf : f ∈ names (W := W) K P
     · obtain ⟨g, hg⟩ := mem_names hf
@@ -906,22 +945,15 @@ theorem hyps_rt {e : E} (H : HypsRt K M P e) : Hyps K M e := by
       obtain ⟨hw, h⟩ := (H.hT f g hg vs st r).mp hb
       exact (good f g hg).bnd vs st r hw h
     · exact H.hBB f vs st r hf hw hb
-  · intro f vs st r hb
+  · intro f vs st st' r hr hb
     by_cases hf : f ∈ names (W := W) K P
     · obtain ⟨g, hg⟩ := mem_names hf
       obtain ⟨hw, h⟩ := (H.hT f g hg vs st r).mp hb
-      rcases (good f g hg).blind vs st r h with ⟨hk, hall⟩ | hk
-      · exact Or.inl ⟨hk, fun k => (H.hT f g hg _ _ _).mpr ⟨hw, hall k⟩⟩
-      · exact Or.inr hk
-    · exact Or.inl (H.hBlind f vs st r hf hb)
-  · intro st off len ho hl hx
-    have hg : ("keccak256", keccakR K P) ∈ table (W := W) K P := by simp [table]
-    refine (H.hT _ _ hg _ _ _).mpr ⟨?_, ?_⟩
-    · intro w hw; simp only [List.mem_cons, List.mem_nil_iff, or_false] at hw
-      rcases hw with rfl | rfl
-      · exact Nat.lt_trans ho (by decide)
-      · exact Nat.lt_trans hl (by decide)
-    · simp [keccakR, ho, hl, hx]
+      obtain ⟨r', h1, h2⟩ := good_sim K H.hHk (good f g hg) vs st st' r hw hr h
+      exact ⟨r', (H.hT f g hg vs st' r').mpr ⟨hw, h1⟩, h2⟩
+    · obtain ⟨hk, hall⟩ := H.hBlind f vs st r hf hb
+      refine ⟨Res.setKc r st'.kc, ?_, rr_setKc K hr r (H.hBM f vs st r hf hr.1 hb).1.1 hk⟩
+      rw [same_eq hr.2.1]; exact hall _
 
 /-- **Outlining preserves behaviour**, under the narrowed A-OUTLINE-RT:
 `OutlineProof.outline_correct` with the invariants proved for the

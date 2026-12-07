@@ -78,6 +78,7 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Split.lean", include_str!("../../../../proofs/Hyperdrive/Split.lean")),
     ("Hyperdrive/Outline.lean", include_str!("../../../../proofs/Hyperdrive/Outline.lean")),
     ("Hyperdrive/OutlineRt.lean", include_str!("../../../../proofs/Hyperdrive/OutlineRt.lean")),
+    ("Hyperdrive/OutlineEnv.lean", include_str!("../../../../proofs/Hyperdrive/OutlineEnv.lean")),
     ("Hyperdrive/Link.lean", include_str!("../../../../proofs/Hyperdrive/Link.lean")),
     ("Hyperdrive/Pipeline/Sim.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Sim.lean")),
     ("Hyperdrive/Pipeline/Fix.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Fix.lean")),
@@ -804,6 +805,18 @@ pub const THEOREMS: &[(&str, &str)] = &[
     (
         "OutlineRtProof.outline_correct_rt",
         "outlining is correct with A-OUTLINE-RT narrowed to the builtins without a transcription (calls, creates, logs, storage, environment queries)",
+    ),
+    (
+        "OutlineEnvProof.fromFeltsPrefix_canon",
+        "`bytes::from_felts_prefix` builds canonical bytes: u128 chunks, as many as the length needs, the last one masked past the length",
+    ),
+    (
+        "OutlineEnvProof.full_good",
+        "every builtin the lowering accepts (the 20 frame builtins, 26 word builtins and pop, constants, environment queries, storage, immutables, logs, calls, creates, selfdestruct, datacopy, datasize and the slot hashes), transcribed from runtime/rt with Starknet as an arbitrary world step, keeps the frame invariants, returns 256-bit words and behaves the same from frames that differ only in sound keccak caches",
+    ),
+    (
+        "OutlineEnvProof.outline_correct_env",
+        "outlining is correct with A-OUTLINE-RT proved: every builtin the lowering accepts is its runtime transcription, for any Starknet behaviour",
     ),
     (
         "LinkProof.link_correct",

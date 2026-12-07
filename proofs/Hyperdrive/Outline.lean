@@ -37,13 +37,14 @@ Proved here:
     through generic simulation lemmas (`ev_sim`, `exec_sim`, `call_sim`) and
     a preorder that every execution respects (`exec_le`: msize grows, the
     fixed frame fields do not change).
-What stays assumed (the hypotheses `Hyps`; named in ASSUMPTIONS.md):
-  - A-OUTLINE-RT: the builtins (the runtime library, already trusted and
-    tested against revm) keep rt's invariants (u128 chunks, memory zero from
-    msize on, msize a multiple of 32 below 2^32, canonical byte strings),
-    never shrink msize or change calldata, code, the static flag, value or
-    code owner, return 256-bit words, and only `keccak256` touches the
-    cache, as `cacheStep` on an injective content key;
+The hypotheses `Hyps` (named in ASSUMPTIONS.md):
+  - A-OUTLINE-RT: the builtins (the runtime library) keep rt's invariants
+    (u128 chunks, memory zero from msize on, msize a multiple of 32 below
+    2^32, canonical byte strings), never shrink msize or change calldata,
+    code, the static flag, value or code owner, return 256-bit words, and
+    behave the same from frames that differ only in sound keccak caches.
+    OutlineRt.lean and OutlineEnv.lean prove it from transcriptions of
+    every builtin the lowering accepts (`OutlineEnvProof.outline_correct_env`);
   - A-SPLIT-HASH: the hash embedded for outline class k names it;
   - the library call itself (LibCall.lean: LC-CONTEXT, LC-RESULT,
     LC-PANIC).
@@ -1384,15 +1385,10 @@ structure Hyps (e : E) : Prop where
   hBM : Mono CtxInv Grows QH (M.B e)
   /-- Builtins return 256-bit words. -/
   hBB : OracleB (M.B e)
-  /-- Only `keccak256` touches the cache, as `cacheStep`. -/
-  hBlind : ∀ f vs st r, M.B e f vs st r →
-      ((resSt r).kc = st.kc ∧ ∀ k, M.B e f vs { st with kc := k } (Res.setKc r k)) ∨
-      (∃ off len, f = "keccak256" ∧ vs = [off, len] ∧ off < 2 ^ 31 ∧ len < 2 ^ 31 ∧ expandOk st.size off len ∧
-        r = keccakRes K st off len)
-  /-- `keccak256` on offsets `off32` accepts (below 2^31) and whose `expand`
-  does not overflow is `cacheStep`. -/
-  hKec : ∀ st off len, off < 2 ^ 31 → len < 2 ^ 31 → expandOk st.size off len →
-    M.B e "keccak256" [off, len] st (keccakRes K st off len)
+  /-- Builtins behave the same from frames that differ only in sound keccak
+  caches (`builtin_sim` derives it when only `keccak256` touches the cache,
+  as `cacheStep`; OutlineRt.lean and OutlineEnv.lean prove it per builtin). -/
+  hSim : SimO (Rk K) (fun s h s' h' => Rk K s s' ∧ h = h') (M.B e) (M.B e)
   /-- The program's literals are words, its functions return fewer than 2^32 results. -/
   hfs : ∀ f fd, M.fs f = some fd → FunOK fd
   /-- A stub stands for a function of the program, outlined under its id. -/
@@ -1438,11 +1434,11 @@ with 256-bit arguments) is one of the outlined program's, in any class,
 from a state that differs only in a sound keccak cache. -/
 theorem outline_fwd : ∀ n c, SimO (Rk K) (HRk K M) (Bnd (ProgY (M.B e) M.fs n)) (ProgO M n e c)
   | 0, _ => fun f vs st st' r hr ⟨_, _, hf, hb⟩ => by
-    obtain ⟨r', h1, h2⟩ := builtin_sim K M e H.hHk H.hBM H.hBlind H.hKec f vs st st' r hr hb
+    obtain ⟨r', h1, h2⟩ := H.hSim f vs st st' r hr hb
     exact ⟨r', ⟨hf, h1⟩, rr_weak (fun _ _ _ _ h => Or.inl h) h2⟩
   | n + 1, c => fun f vs st st' r hr ⟨hv, hl, h⟩ => by
     rcases h with ⟨hf, hb⟩ | ⟨fd, hf, hc⟩
-    · obtain ⟨r', h1, h2⟩ := builtin_sim K M e H.hHk H.hBM H.hBlind H.hKec f vs st st' r hr hb
+    · obtain ⟨r', h1, h2⟩ := H.hSim f vs st st' r hr hb
       exact ⟨r', Or.inl ⟨hf, h1⟩, rr_weak (fun _ _ _ _ h => Or.inl h) h2⟩
     have hfd := H.hfs f fd hf
     obtain ⟨hcb, hrb⟩ := call_bnd (progY_bnd H n) hfd hc hv
@@ -1527,11 +1523,11 @@ theorem outline_fwd : ∀ n c, SimO (Rk K) (HRk K M) (Bnd (ProgY (M.B e) M.fs n)
 class (calls with 256-bit arguments), is one of the unsplit program's. -/
 theorem outline_bwd : ∀ n c, SimO (Rk K) (HRk' K M) (Bnd (ProgO M n e c)) (ProgY (M.B e) M.fs n)
   | 0, _ => fun f vs st st' r hr ⟨_, _, hf, hb⟩ => by
-    obtain ⟨r', h1, h2⟩ := builtin_sim K M e H.hHk H.hBM H.hBlind H.hKec f vs st st' r hr hb
+    obtain ⟨r', h1, h2⟩ := H.hSim f vs st st' r hr hb
     exact ⟨r', ⟨hf, h1⟩, rr_weak (fun _ _ _ _ hh => Or.inl ⟨rk_symm K hh.1, hh.2.symm⟩) h2⟩
   | n + 1, c => fun f vs st st' r hr ⟨hv, hl, h⟩ => by
     rcases h with ⟨hf, hb⟩ | ⟨fd, hf, _, hc⟩ | ⟨k, id, hs, o, hlc, hsr⟩
-    · obtain ⟨r', h1, h2⟩ := builtin_sim K M e H.hHk H.hBM H.hBlind H.hKec f vs st st' r hr hb
+    · obtain ⟨r', h1, h2⟩ := H.hSim f vs st st' r hr hb
       exact ⟨r', Or.inl ⟨hf, h1⟩, rr_weak (fun _ _ _ _ hh => Or.inl ⟨rk_symm K hh.1, hh.2.symm⟩) h2⟩
     · obtain ⟨hcb, _⟩ := call_bnd (progO_bnd H n c) (H.hfs f fd hf) hc hv
       obtain ⟨r', h1, h2⟩ := call_sim (outline_bwd n c) hcb st' hr
