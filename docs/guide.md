@@ -406,7 +406,10 @@ Proved:
   are proved prime.
 - The final exponentiations (transcribed 1:1: the Fp12 inverse,
   Granger-Scott and Karabina cyclotomic squarings, the sliding-window
-  exp_x) compute f^((p^12 - 1)/r) for bn254, and its cube for bls12-381,
+  exp_x; differentially tested against the Cairo on 20 seeded cases,
+  each of 7 mutated transcriptions detected:
+  `cargo test -p hd-cairo --test final_diff`) compute f^((p^12 - 1)/r)
+  for bn254, and its cube for bls12-381,
   so each result is 1 exactly when f^((p^12 - 1)/r) is. The bls12-381
   hash-to-curve maps are RFC 9380's: simplified SWU over Fp and Fp2, the
   11- and 3-isogenies (onto the curve and the twist), the square roots,

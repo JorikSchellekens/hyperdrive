@@ -83,6 +83,8 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Precompiles/MillerFp12.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/MillerFp12.lean")),
     ("Hyperdrive/Precompiles/MillerFinal.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/MillerFinal.lean")),
     ("MillerDiff.lean", include_str!("../../../../proofs/MillerDiff.lean")),
+    ("Hyperdrive/Precompiles/FinalComp.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/FinalComp.lean")),
+    ("FinalDiff.lean", include_str!("../../../../proofs/FinalDiff.lean")),
     ("Hyperdrive/Precompiles/EcGroup.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/EcGroup.lean")),
     ("Hyperdrive/Precompiles/EcAssoc.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/EcAssoc.lean")),
     ("Hyperdrive/Precompiles/EcScalar.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/EcScalar.lean")),
@@ -938,6 +940,14 @@ pub const THEOREMS: &[(&str, &str)] = &[
     (
         "PrecompileProof.MillerFp12.bls_final",
         "bls12-381: after ^((p^12-1)/r) the Cairo Miller value equals the product of f_{|x|,Q}(P)",
+    ),
+    (
+        "PrecompileProof.BnFinal.comp_sound",
+        "a computable run of the bn254 final exponentiation (proved equal to the transcription) that returns r certifies final_exp f = r; differentially tested against the Cairo by `cargo test -p hd-cairo --test final_diff`",
+    ),
+    (
+        "PrecompileProof.BlsFinal.comp_sound",
+        "the same for the bls12-381 final exponentiation (cyc_pow's decompression and fallback paths included: `cycPowC_eq`)",
     ),
     (
         "PrecompileProof.MillerFinal.bn_check",

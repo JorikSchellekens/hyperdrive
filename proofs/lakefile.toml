@@ -11,3 +11,7 @@ root = "Diff"
 [[lean_exe]]
 name = "millerdiff"
 root = "MillerDiff"
+
+[[lean_exe]]
+name = "finaldiff"
+root = "FinalDiff"

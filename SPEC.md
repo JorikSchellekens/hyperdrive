@@ -1295,7 +1295,9 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       Final exponentiations (F12Ring, FinalFrob, BnFinal, BlsFinal: Fp12
       as a commutative ring, the Frobenius as the p-th power, inv12,
       Granger-Scott and Karabina squarings, exp_x and final_exp transcribed
-      1:1) equal f^((p^12-1)/r) (bls12-381: its cube); bls12-381
+      1:1, differentially tested against the Cairo with 7 mutants:
+      `cargo test -p hd-cairo --test final_diff`) equal f^((p^12-1)/r)
+      (bls12-381: its cube); bls12-381
       hash-to-curve (BlsMap*: SWU, isogenies, sqrt, psi, endomorphism
       checks) proved against RFC 9380. Miller loops (Miller*: drivers
       transcribed 1:1 and differentially tested by
