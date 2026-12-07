@@ -353,8 +353,8 @@ Proved:
 - The passes before the lowering, as whole program transformations:
   constant folding (with its evaluator equal to the Yellow Paper), the
   condition shortcuts of the lowering, the analysis that lets functions
-  which cannot halt successfully drop `Result`, and dead scratch store
-  elimination.
+  which cannot halt successfully drop `Result`, memory forwarding and dead
+  scratch store elimination, and all of them composed with the lowering.
 
 - The typed ABI: the codec (HdAbi) and the static fast path write exactly
   solc's ABI encoding of the arguments and read results back into their

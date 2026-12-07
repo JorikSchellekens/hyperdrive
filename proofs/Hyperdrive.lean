@@ -43,3 +43,5 @@ import Hyperdrive.Pipeline.Fold
 import Hyperdrive.Pipeline.Halts
 import Hyperdrive.Pipeline.Cond
 import Hyperdrive.Pipeline.Scratch
+import Hyperdrive.Pipeline.MemFwd
+import Hyperdrive.Pipeline.Passes

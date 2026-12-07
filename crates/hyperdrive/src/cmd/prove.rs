@@ -68,6 +68,8 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Pipeline/Halts.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Halts.lean")),
     ("Hyperdrive/Pipeline/Cond.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Cond.lean")),
     ("Hyperdrive/Pipeline/Scratch.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Scratch.lean")),
+    ("Hyperdrive/Pipeline/MemFwd.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/MemFwd.lean")),
+    ("Hyperdrive/Pipeline/Passes.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Passes.lean")),
 ];
 
 /// The theorems the certificate rests on, with a one-line reading.
@@ -317,6 +319,24 @@ pub const THEOREMS: &[(&str, &str)] = &[
     ("ScratchProof.drop_sim", "scratch: dropping a dead mstore(p <= 32, v), keeping pop(v) for a call, changes no live byte or outcome"),
     ("ScratchProof.mload_reads", "scratch S1 in the byte model: mload(p) reads only bytes [p, p + 32)"),
     ("ScratchProof.mstore_kills", "scratch S2 in the byte model: mstore(p, v) writes exactly bytes [p, p + 32)"),
+    (
+        "PipelineProof.memfwd_correct",
+        "memory forwarding (memfwd.rs transcribed: facts along control flow, joins, loops, write summaries, call-site entry facts M5, slot hashes M6, fresh stores M7) yields a program whose runs match the original's with equal final states, given the builtins' memory laws",
+    ),
+    ("PipelineProof.MemFwd.stmt_sim", "memfwd: a statement rewritten under facts that hold simulates the original, and the facts after it hold"),
+    ("PipelineProof.MemFwd.exec_frame", "memfwd: code that does not halt keeps every fact at an offset outside its analysed writes (block_writes, summaries, surely-halting blocks)"),
+    ("PipelineProof.MemFwd.summaries_sound", "memfwd: a user call writes only inside its write summary, at every call depth"),
+    ("PipelineProof.MemFwd.freshOK_freshName", "memfwd M7: the introduced names _hd_w<k> are distinct and not already used by the program"),
+    ("PipelineProof.MemFwd.concrete_mload", "memfwd laws in the byte model: mload after a covering store returns the stored word and leaves the state alone"),
+    ("PipelineProof.MemFwd.concrete_mstore", "memfwd laws in the byte model: after mstore(o, v) the word at o is v"),
+    (
+        "PipelineProof.passes_correct",
+        "passes::run (fold and forward k rounds, fold, dead scratch stores) yields a program whose runs match the input's, final states equal except on scratch bytes, given well-formed intermediates",
+    ),
+    (
+        "PipelineProof.pipeline_correct",
+        "passes::run followed by the lowering: every run of the input Yul is matched by the lowered Cairo-Core program, same outcome and halting reason",
+    ),
 ];
 
 /// Axioms a theorem may use: Lean's standard ones. `sorryAx` (an unfinished

@@ -824,6 +824,19 @@ What is proved (proofs/, Lean 4 core, no Mathlib, no `sorry`):
   model). Lean runs the summary iteration a bounded number of rounds and
   skips the pass if that is not a fixed point (`convB`); that bound is not
   proved sufficient.
+  `PipelineProof.memfwd_correct`: memfwd.rs transcribed (facts along
+  control flow M1-M4, write summaries, call-site entry facts M5 checked by
+  `entryOK`, slot hashes M6, fresh stores M7 with proved-fresh names);
+  the rewritten program has the same runs and final states, given the
+  builtins' memory laws (`Laws`: mload/mstore/frame proved for mload and
+  mstore in a byte model with msize; frame for the other writing builtins,
+  halts never returning, `memoryguard(x) = x` and H-M6 assumed).
+  `PipelineProof.passes_correct` / `pipeline_correct`: `passes::run` for
+  any number of rounds, then the lowering, matches every run of the input
+  Yul, final states equal except on scratch bytes 0..63. Hypothesis: each
+  intermediate program is well formed for its pass (`PipeWF`: Yul scoping,
+  reserved builtin names, the free pointer setup); that the passes
+  preserve this is not proved.
 - `SlotsProof.slot_hashing_preserves_storage`: running the same storage
   operation sequence on slots c + o / keccak(m) + o and on c + o /
   P(m') + o reads the same words, if both hash regions are separated
