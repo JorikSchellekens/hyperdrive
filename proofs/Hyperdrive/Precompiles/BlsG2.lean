@@ -826,7 +826,7 @@ theorem clearG2_poly (q : G) :
 
 /-- `map_g2`'s tail is [h_eff] Q, h_eff of RFC 9380 8.8.2, given
 the Frobenius relation of psi and the group order. -/
-theorem clearG2_heff (hF : PsiFrob) (hN : OrderE2) (q : G) :
+theorem clearG2_heff_of (hF : PsiFrob) (hN : OrderE2) (q : G) :
     BlsMapDriver.clearG2 g2Add g2Neg g2XmulAny psiOpt (ofE q) = ofE (hEff • q) := by
   letI := intModule assocT
   rw [clearG2_ofE, clearG2_vec, clearVec_heff, ev_vadd]
@@ -845,10 +845,10 @@ theorem ofE_nsmul (n : Nat) (q : G2 Fp) (hq : BlsTwist.OnTwist q) :
 
 /-- On an affine point of the twist: the same, [h_eff] q with `smul` of
 EcScalar (`heffPt`). -/
-theorem clearG2_heff_pt (hF : PsiFrob) (hN : OrderE2) (q : G2 Fp)
+theorem clearG2_heff_pt_of (hF : PsiFrob) (hN : OrderE2) (q : G2 Fp)
     (hq : BlsTwist.OnTwist q) :
     BlsMapDriver.clearG2 g2Add g2Neg g2XmulAny psiOpt (some q) = heffPt q := by
-  rw [show some q = ofE (mkE q hq) from rfl, clearG2_heff hF hN, ofE_nsmul]
+  rw [show some q = ofE (mkE q hq) from rfl, clearG2_heff_of hF hN, ofE_nsmul]
   exact heffPt_def q
 
 /-- `map_g2(u)`, 1:1: SWU and the isogeny (`BlsMapDriver.mapIso2`: None
@@ -864,9 +864,9 @@ map_to_curve then clear_cofactor. Given `PsiFrob` and
 theorem mapG2_def (u : F2 Fp) : mapG2 u =
     (BlsMapDriver.mapIso2 u).bind fun q => BlsMapDriver.clearG2 g2Add g2Neg g2XmulAny psiOpt (some q) := rfl
 
-theorem mapG2_some (hF : PsiFrob) (hN : OrderE2) (u : F2 Fp) (q : G2 Fp)
+theorem mapG2_some_of (hF : PsiFrob) (hN : OrderE2) (u : F2 Fp) (q : G2 Fp)
     (h : BlsMapDriver.mapIso2 u = some q) : mapG2 u = heffPt q := by
-  have e := clearG2_heff_pt hF hN q (BlsMapDriver.mapIso2_spec u q h).2.2
+  have e := clearG2_heff_pt_of hF hN q (BlsMapDriver.mapIso2_spec u q h).2.2
   rw [mapG2_def, h, Option.bind_some]
   exact e
 

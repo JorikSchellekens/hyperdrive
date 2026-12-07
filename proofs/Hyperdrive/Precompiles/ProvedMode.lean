@@ -1,4 +1,5 @@
 import Hyperdrive.Precompiles.G2Subgroup
+import Hyperdrive.Precompiles.BlsE2Order
 
 /-!
 # The proved mode: subgroup checks by [r] q = O, cofactor clearing by [h_eff]
@@ -16,8 +17,8 @@ correctness needs no cited theorem and no hypothesis:
   `BlsG2.mapG2Heff_some`: when the isogeny returns a point q
   (`BlsMapDriver.mapIso2`, RFC 9380's iso_map of SWU(u)), the output is
   [h_eff] q, RFC 9380's clear_cofactor; None (the identity) otherwise.
-  The default `map_g2` reaches the same value through h(psi) only given
-  `BlsG2.PsiFrob` and `BlsG2.OrderE2`.
+  The default `map_g2` reaches the same value through h(psi)
+  (`BlsG2.mapG2Heff_eq_mapG2`).
 - bls12-381 G1 (`in_g1_r`): `G1Bls.g1Add_eq`, `g1Mul_eq`: `g1_add` and
   `g1_mul` are + and s p on y^2 = x^3 + 4 over Fp; `inG1R_iff`: the check
   is true exactly when r p = O.
@@ -167,13 +168,13 @@ identity), as in `map_g2`. -/
 theorem mapG2Heff_none (u : F2 Fp) (h : BlsMapDriver.mapIso2 u = none) : mapG2Heff u = none := by
   unfold mapG2Heff; rw [h]; rfl
 
-/-- On every input both maps agree when the Frobenius relation and the
-order of the twist hold (`mapG2_some`): the proved mode returns the
-same point as the default. -/
-theorem mapG2Heff_eq_mapG2 (hF : PsiFrob) (hN : OrderE2) (u : F2 Fp) : mapG2Heff u = mapG2 u := by
+/-- On every input both maps agree (`mapG2_some`, with the Frobenius
+relation and the order of the twist proved in BlsE2Order.lean): the
+proved mode returns the same point as the default. -/
+theorem mapG2Heff_eq_mapG2 (u : F2 Fp) : mapG2Heff u = mapG2 u := by
   cases h : BlsMapDriver.mapIso2 u with
   | none => rw [mapG2Heff_none u h, mapG2_def, h]; rfl
-  | some q => rw [mapG2Heff_some u q h, mapG2_some hF hN u q h]
+  | some q => rw [mapG2Heff_some u q h, mapG2_some u q h]
 
 end
 

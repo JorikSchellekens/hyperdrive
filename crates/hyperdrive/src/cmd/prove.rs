@@ -92,6 +92,9 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Precompiles/EcOrder.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/EcOrder.lean")),
     ("Hyperdrive/Precompiles/EcModule.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/EcModule.lean")),
     ("Hyperdrive/Precompiles/BlsG2.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/BlsG2.lean")),
+    ("Hyperdrive/Precompiles/EcCount.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/EcCount.lean")),
+    ("Hyperdrive/Precompiles/GroupPrimes.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/GroupPrimes.lean")),
+    ("Hyperdrive/Precompiles/BlsE2Order.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/BlsE2Order.lean")),
     ("Hyperdrive/Precompiles/G2Subgroup.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/G2Subgroup.lean")),
     ("Hyperdrive/Precompiles/ProvedMode.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/ProvedMode.lean")),
     ("Hyperdrive/Surface.lean", include_str!("../../../../proofs/Hyperdrive/Surface.lean")),
@@ -963,12 +966,24 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "map_g2's cofactor clearing is RFC 9380's h(psi): [x^2 - x - 1] Q + [x - 1] psi(Q) + [2] psi^2(Q)",
     ),
     (
+        "PrecompileProof.EcCount.gen2",
+        "two independent points of orders n1 and n2 with 2 n1 n2 above the number of point codes generate the whole curve group",
+    ),
+    (
+        "PrecompileProof.BlsG2.orderE2",
+        "n = h2 r kills every point of E2(Fp2): E2 has at most 2 p^2 + 1 points and is spanned by P1 (order N / 299) and P2 (order 299), all checked by the kernel",
+    ),
+    (
+        "PrecompileProof.BlsG2.psiFrob",
+        "psi^2 + (|x| - 1) psi + p = 0 on E2: additive in R and zero at the two generators",
+    ),
+    (
         "PrecompileProof.BlsG2.clearG2_heff",
-        "map_g2's cofactor clearing is [h_eff] Q, given PsiFrob (psi^2 - t psi + p = 0) and OrderE2 (#E2(Fp2) kills E2), two stated hypotheses",
+        "map_g2's cofactor clearing is [h_eff] Q",
     ),
     (
         "PrecompileProof.BlsG2.mapG2_some",
-        "map_g2(u) is [h_eff] of the isogeny's point, given PsiFrob and OrderE2",
+        "map_g2(u) is [h_eff] of the isogeny's point, RFC 9380's clear_cofactor",
     ),
     (
         "PrecompileProof.ProvedMode.mul_eq",
@@ -984,7 +999,7 @@ pub const THEOREMS: &[(&str, &str)] = &[
     ),
     (
         "PrecompileProof.BlsG2.mapG2Heff_eq_mapG2",
-        "map_g2_heff and map_g2 return the same point, given PsiFrob and OrderE2",
+        "map_g2_heff and map_g2 return the same point on every input",
     ),
     (
         "PrecompileProof.G1Bls.g1Add_eq",
@@ -1799,7 +1814,8 @@ fn certificate(b: &pipeline::Built, c: &Checked, opts: &Options) -> String {
     } else {
         "default mode: the bls12-381 and bn254 subgroup checks are proved equal to the endomorphism tests of Scott and \
          El Housni-Guillevic-Piellard, whose equivalence with order r is cited, not proved (G2Subgroup.lean); MAP_FP2_TO_G2 \
-         is [h_eff] given PsiFrob and OrderE2 (BlsG2.lean); `[precompiles] proved_g2 = true` selects the proved mode"
+         is [h_eff] of the isogeny's point (BlsG2.lean; the Frobenius relation and the group order of E2 are proved by \
+         certificate in BlsE2Order.lean); `[precompiles] proved_g2 = true` selects the proved mode"
     };
     let _ = writeln!(s, "- Precompiles, {mode}.");
     let _ = writeln!(
