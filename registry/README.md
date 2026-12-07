@@ -66,6 +66,15 @@ yet; such a constructor's call then fails the estimate, and the plan says
 so. Addresses inside arrays and tuples (`[$deployer]`, `($deployer, 5)`)
 are resolved too.
 
+`setup` lists transactions sent before the deployment, each `$<slug>:
+call(...)` to another catalog contract, by the deploying account, with
+`$deployer` and `$<slug>` resolved as in `args` (the slugs are deployed
+first). ENS's NameWrapper and ETHRegistrarController claim their reverse
+record in their constructors, which works only once the ReverseRegistrar
+owns addr.reverse in the ENS registry; their `setup` gives it that node
+(the deployer owns the registry's root). The calls must be idempotent:
+each `hdreg deploy` of the contract sends them again.
+
 A contract whose constructor creates others (`new SenderCreator()` in the
 EntryPoint, `new BlockedMessageLib()` in EndpointV2, `new USDeSilo()` in
 sUSDe, `new LPToken()` in Stargate) deploys with them: `hyperdrive

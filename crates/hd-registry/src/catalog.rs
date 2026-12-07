@@ -54,6 +54,14 @@ pub struct Entry {
     /// Solidity syntax; `$deployer` as in `args`.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub init: String,
+    /// Transactions sent before the deployment, each `$<slug>: call(...)`
+    /// to another catalog contract, by the deploying account (handing a
+    /// node of the ENS registry to the ReverseRegistrar that this
+    /// contract's constructor calls, for example). `$deployer` and
+    /// `$<slug>` as in `args`; the slugs are deployed first. Each call
+    /// must be idempotent: a later `hdreg deploy` sends it again.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub setup: Vec<String>,
     /// Why the build cannot be deployed usefully on its own (a constructor
     /// that calls contracts the registry lacks); `hdreg deploy` skips it.
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -302,6 +310,7 @@ mod tests {
             notes: String::new(),
             args: String::new(),
             init: String::new(),
+            setup: Vec::new(),
             undeployable: String::new(),
             solc: None,
             headline: None,

@@ -397,6 +397,7 @@ fn add(path: &Path, address: &str, chain: u64, slug: Option<String>, name: Optio
         notes,
         args: String::new(),
         init: String::new(),
+        setup: Vec::new(),
         undeployable: String::new(),
         solc: None,
         headline: None,
@@ -525,6 +526,24 @@ fn deploy_command(reg: &Path, e: &Entry, r: &SyncResult, network: &str, acct: &A
     Ok((a, work, name.to_string()))
 }
 
+/// One `setup` line, `$<slug>: call(...)`: `hyperdrive invoke` on that
+/// catalog contract's deployment, with `$<slug>` in the call replaced.
+fn setup_call(reg: &Path, line: &str, network: &str, acct: &Acct, refs: &BTreeMap<String, String>) -> Result<bool> {
+    let bad = || format!("setup `{line}`: expected `$<slug>: call(...)`");
+    let (target, call) = line.split_once(':').with_context(bad)?;
+    let slug = target.trim().strip_prefix('$').with_context(bad)?;
+    let at = refs.get(slug).with_context(|| format!("setup `{line}`: `${slug}` is not deployed"))?;
+    let r = SyncResult::load(reg, slug).with_context(|| format!("setup `{line}`: run `hdreg sync {slug}` first"))?;
+    let tgt = r.verify.pointer("/ethereum/compilation_target").and_then(Value::as_str).unwrap_or_default();
+    let (path, name) = tgt.rsplit_once(':').context("no compilation target")?;
+    let sol = std::path::absolute(work_dir(reg, slug))?.join(sourcify::source_path(path)?);
+    let solc = r.verify.pointer("/build/solc").and_then(Value::as_str).unwrap_or_default().to_string();
+    let mut a = vec!["--solc".into(), solc, "invoke".into(), sol.display().to_string(), "-c".into(), name.into(), "--at".into(), at.clone(), "--network".into(), network.into()];
+    a.extend(acct.args());
+    a.push(catalog::substitute(call.trim(), refs));
+    Ok(hyperdrive(&a)?.status.success())
+}
+
 /// Where an EVM address stands in for a `$<slug>` that is not deployed, in a dry run.
 const NOT_DEPLOYED: &str = "0x00000000000000000000000000000000000000de";
 
@@ -533,7 +552,13 @@ const NOT_DEPLOYED: &str = "0x00000000000000000000000000000000000000de";
 /// puts NOT_DEPLOYED in their place (their calls then fail the estimate).
 fn resolve_refs(reg: &Path, c: &Catalog, e: &Entry, network: &str, acct: &Acct, dry_run: bool, stack: &mut Vec<String>) -> Result<BTreeMap<String, String>> {
     let mut map = BTreeMap::new();
-    for r in catalog::references(&e.args).into_iter().chain(catalog::references(&e.init)) {
+    let mut all = catalog::references(&e.args);
+    for r in catalog::references(&e.init).into_iter().chain(e.setup.iter().flat_map(|s| catalog::references(s))) {
+        if !all.contains(&r) {
+            all.push(r);
+        }
+    }
+    for r in all {
         if stack.contains(&r) {
             bail!("{}: `${r}` refers back to a contract being deployed ({})", e.slug, stack.join(" -> "));
         }
@@ -584,6 +609,16 @@ fn deploy(reg: &Path, c: &Catalog, e: &Entry, network: &str, acct: &Acct, dry_ru
         eprintln!("  recorded deployment {} does not run this build ({}); deploying again", d.address, v["message"].as_str().unwrap_or(""));
     }
     let refs = resolve_refs(reg, c, e, network, acct, dry_run, stack)?;
+    for line in &e.setup {
+        if dry_run {
+            eprintln!("  setup (not estimated in a dry run): {line}");
+            continue;
+        }
+        if !setup_call(reg, line, network, acct, &refs)? {
+            println!("{:<28} SETUP FAILED: {line}", e.slug);
+            return Ok(false);
+        }
+    }
     let mut st = NetworkState::load(reg, network)?;
     let (mut a, work, name) = deploy_command(reg, e, &r, network, acct, &refs)?;
     let name = name.as_str();
