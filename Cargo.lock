@@ -2782,6 +2782,10 @@ name = "hd-cairo"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "ark-bls12-381",
+ "ark-bn254",
+ "ark-ec",
+ "ark-ff 0.6.0",
  "cairo-lang-compiler",
  "cairo-lang-defs",
  "cairo-lang-diagnostics",
@@ -2804,6 +2808,7 @@ dependencies = [
  "hd-solc",
  "hd-yul",
  "hex",
+ "num-bigint",
  "serde",
  "serde_json",
  "sha2 0.10.9",

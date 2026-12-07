@@ -33,7 +33,12 @@ serde_json.workspace = true
 hd-solc.workspace = true
 
 [dev-dependencies]
+ark-bls12-381 = "0.6"
+ark-bn254 = "0.6"
+ark-ec = "0.6"
+ark-ff = "0.6"
 cairo-lang-sierra-type-size = "=2.22.0"
+num-bigint = "0.4"
 hd-lower.workspace = true
 hd-yul.workspace = true
 sha3 = "0.10"
