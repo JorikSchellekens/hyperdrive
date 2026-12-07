@@ -63,6 +63,7 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/LibCall.lean", include_str!("../../../../proofs/Hyperdrive/LibCall.lean")),
     ("Hyperdrive/Split.lean", include_str!("../../../../proofs/Hyperdrive/Split.lean")),
     ("Hyperdrive/Outline.lean", include_str!("../../../../proofs/Hyperdrive/Outline.lean")),
+    ("Hyperdrive/Link.lean", include_str!("../../../../proofs/Hyperdrive/Link.lean")),
     ("Hyperdrive/Pipeline/Sim.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Sim.lean")),
     ("Hyperdrive/Pipeline/Fold.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Fold.lean")),
     ("Hyperdrive/Pipeline/Halts.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Halts.lean")),
@@ -565,6 +566,38 @@ pub const THEOREMS: &[(&str, &str)] = &[
     (
         "OutlineProof.outline_correct",
         "replacing calls of outlined Yul functions by the stub and a library call to the outline class gives the same results, frame, world and halts, failing halts as panics with the same data (A-OUTLINE-RT, LC-*, A-SPLIT-HASH)",
+    ),
+    (
+        "LinkProof.link_correct",
+        "the link pass (link.rs `apply`: `linkersymbol(name)` of a linked library becomes its address literal) gives a program with exactly the original's executions at every call depth, when `linkersymbol(name)` evaluates to that address (what solc's linker writes into EVM code)",
+    ),
+    (
+        "LinkProof.link_simulates",
+        "the link pass as a `Simulates` pass in both directions, so it composes with the other passes and the lowering",
+    ),
+    (
+        "LinkProof.aliasOf_eq",
+        "link.rs `alias_of` (bytes 12..32 of the class hash) is the low 160 bits of the library's class hash",
+    ),
+    (
+        "LinkProof.classOf_lookup",
+        "the generated `crate::libs::class_of` returns each linked library's class hash for its alias, given the table check every build runs (distinct, nonzero, non-precompile aliases; nonzero class hashes)",
+    ),
+    (
+        "LinkProof.classOf_ne_zero",
+        "`class_of(a)` is nonzero exactly for the linked libraries' aliases, so every other address takes the registry path in delegatecall and extcodesize",
+    ),
+    (
+        "LinkProof.lib_delegatecall",
+        "delegatecall to a linked library's alias runs the library's code in the caller's context (address, caller, value, static flag; input as calldata) from a world EVM code cannot tell from the caller's, and gives the EVM DELEGATECALL outcome: success, return data and the library's world, or failure, revert data or none, and the caller's world (LC-*, H-TAG, A-LIBRARY)",
+    ),
+    (
+        "LinkProof.immutable_lib",
+        "in a library frame, `library_deploy_address` reads the library's alias, the address the caller delegatecalled",
+    ),
+    (
+        "LinkProof.storage_laws",
+        "the delegatecall bookkeeping slots read back what was written and leave every other storage namespace unchanged (given injective slot addressing)",
     ),
     (
         "PipelineProof.eval_spec",

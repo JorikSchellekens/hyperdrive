@@ -329,8 +329,9 @@ codes! {
          its own class, and its address is the low 160 bits of that class hash. The calling \
          class embeds the class hash: a delegatecall to that address runs the library's class \
          by library call, on the caller's storage, at the caller's address, with its caller \
-         and value (as DELEGATECALL does), so no instance is deployed. Assumption A-LIBRARY: \
-         no contract alias equals a library's address. A library the build does not link \
+         and value (as DELEGATECALL does), so no instance is deployed (proved: Lean \
+         `LinkProof.lib_delegatecall`). The build fails if two libraries' addresses collide. \
+         Assumption A-LIBRARY: no contract alias equals a library's address. A library the build does not link \
          (outside the compiled sources) is looked up in the alias registry by name.";
     CODE_INTROSPECTION = "HD0180", Blocked,
         "runtime code introspection (codecopy/codesize/data*) is not supported",

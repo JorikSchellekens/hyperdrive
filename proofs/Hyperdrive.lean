@@ -38,6 +38,7 @@ import Hyperdrive.Render
 import Hyperdrive.LibCall
 import Hyperdrive.Split
 import Hyperdrive.Outline
+import Hyperdrive.Link
 import Hyperdrive.Pipeline.Sim
 import Hyperdrive.Pipeline.Fold
 import Hyperdrive.Pipeline.Halts

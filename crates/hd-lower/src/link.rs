@@ -23,10 +23,44 @@ use hd_yul::{Block, Expr, LitKind, Literal, Object, Stmt};
 /// class hash. Registry aliases of contracts are CREATE/CREATE2 addresses
 /// or low bits of Starknet addresses, so a collision with one is as
 /// unlikely as a 160-bit hash collision (assumption A-LIBRARY).
+/// Lean: `LinkProof.aliasBytes`, `aliasOf_eq`.
 pub fn alias_of(class_hash: &[u8; 32]) -> [u8; 20] {
     let mut a = [0u8; 20];
     a.copy_from_slice(&class_hash[12..]);
     a
+}
+
+/// rt::precompile::is_precompile: 0x01..=0x11 and 0x100.
+fn is_precompile(a: &[u8; 20]) -> bool {
+    let v = U256::from_be_slice(a);
+    (v != U256::ZERO && v <= U256::from(0x11u64)) || v == U256::from(0x100u64)
+}
+
+/// Check the table `crate::libs` will hold, as (name, alias, class hash),
+/// before it is generated: every alias nonzero and not a precompile
+/// address, every class hash nonzero, and no two libraries with the same
+/// alias. Then `class_of` gives each library's class for its alias and 0
+/// for every other address (Lean: `LinkProof.checkTable`,
+/// `classOf_lookup`, `classOf_ne_zero`). A build fails otherwise.
+pub fn check_table(libs: &[(String, [u8; 20], [u8; 32])]) -> Result<(), String> {
+    for (i, (name, alias, hash)) in libs.iter().enumerate() {
+        if *alias == [0u8; 20] {
+            return Err(format!("library {name} would have address 0 (its class hash ends in 20 zero bytes)"));
+        }
+        if is_precompile(alias) {
+            return Err(format!("library {name} would have a precompile's address"));
+        }
+        if *hash == [0u8; 32] {
+            return Err(format!("library {name} has class hash 0"));
+        }
+        if let Some((other, ..)) = libs[i + 1..].iter().find(|(_, b, _)| b == alias) {
+            return Err(format!(
+                "libraries {name} and {other} would have the same address 0x{} (the low 160 bits of their class hashes collide)",
+                alias.iter().map(|b| format!("{b:02x}")).collect::<String>()
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// The `file:Lib` names of `linkersymbol` calls in `o` and its sub-objects.
@@ -149,10 +183,11 @@ fn stmt(s: &mut Stmt, m: &BTreeMap<String, [u8; 20]>) {
     }
 }
 
+/// Lean: `LinkProof.linkE` (proofs/Hyperdrive/Link.lean, `link_correct`).
 fn expr(e: &mut Expr, m: &BTreeMap<String, [u8; 20]>) {
     let Expr::Call { name, args, loc } = e else { return };
     if name.name == "linkersymbol"
-        && let Some(Expr::Lit(l)) = args.first()
+        && let [Expr::Lit(l)] = args.as_slice()
         && let Some(a) = m.get(l.text.trim_matches('"'))
     {
         let value = U256::from_be_slice(a);
@@ -179,6 +214,32 @@ mod tests {
         assert_eq!(symbols(&linked), vec!["x.sol:M".to_string()]);
         let text = hd_yul::print_object(&linked);
         assert!(text.contains("0x1111111111111111111111111111111111111111"), "{text}");
+    }
+
+    #[test]
+    fn links_only_single_literal_calls() {
+        let src = r#"object "C" { code { let a := linkersymbol("x.sol:L", 1) } }"#;
+        let o = hd_yul::parse_object(src).unwrap();
+        let mut m = BTreeMap::new();
+        m.insert("x.sol:L".to_string(), [0x11u8; 20]);
+        let text = hd_yul::print_object(&apply(&o, &m));
+        assert!(text.contains("linkersymbol"), "{text}");
+    }
+
+    #[test]
+    fn table_check() {
+        let lib = |n: &str, a: u8, h: u8| (n.to_string(), [a; 20], [h; 32]);
+        assert!(check_table(&[lib("a", 0x21, 1), lib("b", 0x22, 2)]).is_ok());
+        let e = check_table(&[lib("a", 0x21, 1), lib("b", 0x21, 2)]).unwrap_err();
+        assert!(e.contains("same address"), "{e}");
+        assert!(check_table(&[lib("a", 0, 1)]).unwrap_err().contains("address 0"));
+        assert!(check_table(&[lib("a", 0x21, 0)]).unwrap_err().contains("class hash 0"));
+        let mut p = [0u8; 20];
+        p[19] = 0x05;
+        assert!(check_table(&[("p".into(), p, [1; 32])]).unwrap_err().contains("precompile"));
+        p[18] = 0x01;
+        p[19] = 0x00;
+        assert!(check_table(&[("p".into(), p, [1; 32])]).unwrap_err().contains("precompile"));
     }
 
     #[test]

@@ -311,6 +311,11 @@ pub fn lower_unit(unit: Unit, with_harness: bool, all: bool, write: bool, trace:
     let corelib = corelib()?;
     // Linked external libraries: each its own class (crate::libs).
     let libraries = link_libraries(&unit, &contracts, &mut analyses)?;
+    // The table crate::libs holds: distinct, nonzero, non-precompile
+    // aliases (Lean `LinkProof.checkTable`).
+    let entries: Vec<(String, [u8; 20], [u8; 32])> =
+        libraries.iter().map(|l| (l.fq.clone(), l.alias, l.class_hash.to_bytes_be())).collect();
+    hd_lower::link::check_table(&entries).map_err(anyhow::Error::msg)?;
     let addresses: std::collections::BTreeMap<String, [u8; 20]> = libraries.iter().map(|l| (l.fq.clone(), l.alias)).collect();
     // solc's linker writes the library addresses into the EVM code too
     // (revm runs it; `new` embeds a child's creation code).

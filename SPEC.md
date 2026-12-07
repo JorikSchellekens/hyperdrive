@@ -621,8 +621,18 @@ libraries are in its own table, so library class hashes are fixed before
 their callers embed them. Code that shares storage must agree on the slot
 mode (A-SLOT-MODE): a library given storage pointers keeps keccak slots
 (HD0125), so the contract and all its libraries then keep keccak slots.
-Assumption A-LIBRARY: no contract alias equals a library address (a
-160-bit collision). `diff` places each library's EVM code at the same
+Every build checks the table before generating it (link.rs
+`check_table`): aliases nonzero, not precompile addresses and pairwise
+distinct, class hashes nonzero; a collision fails the build. Proved
+(Link.lean): the link pass keeps every execution given that
+`linkersymbol` evaluates to the linked address (`link_correct`), the
+table maps each alias to its class and every other address to 0
+(`classOf_lookup`, `classOf_ne_zero`), and delegatecall to an alias has
+the EVM DELEGATECALL outcome of the library's code in the caller's
+context (`lib_delegatecall`). Assumption A-LIBRARY, narrowed: no
+registered contract alias equals a library alias (a 160-bit collision),
+and the class declared under each embedded hash is the library class
+hyperdrive compiled. `diff` places each library's EVM code at the same
 address on revm (tests/rt/libraries). Libraries outside the compiled
 sources keep the earlier mechanism: the registry's alias for the name.
 Verification covers library classes: `verify` lists them (role
@@ -850,6 +860,26 @@ What is proved (proofs/, Lean 4 core, no Mathlib, no `sorry`):
   classes), A-SPLIT-SEL (split.rs's resolution of the dispatcher value
   through variables and one-line functions), A-OUTLINE-RT (runtime
   builtins keep the frame invariants; only keccak256 touches its cache).
+- Linked libraries (Link.lean), over the same library call model:
+  `LinkProof.link_correct` / `link_simulates` (link.rs `apply`
+  transcribed: the linked program has exactly the original's executions
+  at every call depth, given that `linkersymbol(name)` evaluates to the
+  linked address without changing the state, which is what solc's linker
+  makes true on the EVM); `aliasOf_eq` (the alias is the low 160 bits of
+  the class hash); `classOf_lookup` / `classOf_ne_zero` (the generated
+  `crate::libs::class_of` maps each alias to its library's class and
+  every other address to 0, given link.rs `check_table`, which every
+  build runs); `lib_delegatecall` (rt::call `delegatecall`,
+  `run_delegate`, `decode` and `delegate_entry` transcribed: the library
+  runs in the caller's context with the caller's value and static flag,
+  from a world EVM code cannot tell from the caller's, and the caller
+  gets success, return data and the library's world, or failure, revert
+  data or none, and its own world back; every run of the library code is
+  reached); `immutable_lib`; `storage_laws` (the bookkeeping slots read
+  back and leave every other namespace unchanged). Residual: A-LIBRARY
+  (no registered contract alias equals a library alias; the declared
+  class under each embedded hash is the compiled library), LC-*, H-TAG
+  with canonical byte strings for the library's outcomes.
 - Passes as whole program transformations (proofs/Hyperdrive/Pipeline/):
   `PipelineProof.fold_correct` (fold.rs transcribed: F1-F4 on every
   function and the top-level code; the folded program simulates the
@@ -1094,6 +1124,11 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       compaction (Split.lean); the outline stub's frame round trip and
       the keccak cache (Outline.lean). A-SPLIT and A-OUTLINE narrowed to
       A-SPLIT-HASH, A-SPLIT-SEL and A-OUTLINE-RT (try: `hyperdrive prove`)
+- [x] M8h proofs, linked libraries: the link pass as a whole-program
+      transformation, the libs table (with a build-time collision check)
+      and delegatecall to a library as the EVM's DELEGATECALL (Link.lean);
+      A-LIBRARY narrowed to contract aliases and declared class hashes
+      (try: `hyperdrive prove`)
 - [x] M9 deployable and cheaper: `hyperdrive bench` prices every call in
       Starknet L2 gas and checks class sizes; every example and the
       OpenZeppelin ERC20, ERC721, ERC1155, ERC4626, Governor, Timelock and

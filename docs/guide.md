@@ -354,6 +354,11 @@ Proved:
   the unsplit contract's outcome, and an outlined function gets and gives
   back the whole frame (assuming the Starknet OS runs a library call in the
   caller's context and returns its result or panic data unchanged).
+- Linked libraries: replacing `linkersymbol` by the library's address
+  keeps every execution; the generated table finds each library's class
+  (the build fails if two library addresses collide); and a delegatecall
+  to a library has the EVM DELEGATECALL outcome of its code run in the
+  caller's context (assuming no contract alias equals a library address).
 - The passes before the lowering, as whole program transformations:
   constant folding (with its evaluator equal to the Yellow Paper), the
   condition shortcuts of the lowering, the analysis that lets functions

@@ -667,7 +667,7 @@ pub(crate) fn assumptions_md(b: &pipeline::Built) -> String {
         let libs: Vec<String> = b.libraries.iter().map(|l| format!("{} (class {:#x})", l.name, l.class_hash)).collect();
         let _ = writeln!(
             s,
-            "- A-LIBRARY: linked libraries {} are their own classes, run by library call (DELEGATECALL semantics: this contract's storage, address, caller and value); each library's address is the low 160 bits of its class hash, and no contract alias equals one of them. The library classes declared on the network are the ones whose class hashes are embedded here. Tested against revm with the library code at those addresses (tests/rt/libraries).",
+            "- A-LIBRARY: linked libraries {} are their own classes, run by library call; each library's address is the low 160 bits of its class hash. Proved (Lean `LinkProof.link_correct`, `classOf_lookup`, `lib_delegatecall`): replacing `linkersymbol` by those addresses keeps every execution; the build checked that the addresses are distinct, nonzero and not precompiles, so the embedded table finds each library's class; and a delegatecall to one has the EVM DELEGATECALL outcome of the library's code in this contract's context (storage, address, caller, value, static flag): success, return data and the library's writes, or failure, revert data and no writes. Assumed: no registered contract alias equals a library's address (a 160-bit collision); the library classes declared on the network are the ones whose class hashes are embedded here; the library call as in A-SPLIT-HASH (LC-CONTEXT, LC-RESULT, LC-PANIC). Tested against revm with the library code at those addresses (tests/rt/libraries).",
             libs.join(", ")
         );
     }
