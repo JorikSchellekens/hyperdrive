@@ -406,6 +406,13 @@ Proved:
   hash-to-curve maps are RFC 9380's: simplified SWU over Fp and Fp2, the
   11- and 3-isogenies (onto the curve and the twist), the square roots,
   psi and the endomorphism checks.
+- The Miller loops (transcribed 1:1, and differentially tested against
+  the Cairo: `cargo test -p hd-cairo --test pairing_diff`): after the
+  final exponentiation the Cairo value equals the product of the
+  textbook Miller functions (bn254: Aranha et al. Algorithm 1 over the
+  NAF of 6u + 2 with the two Frobenius lines; bls12-381: f_{|x|,Q}(P)),
+  so `final_exp(miller(pairs)) = 1` is EIP-197's and EIP-2537's pairing
+  check (`MillerFinal.bn_check`, `bls_check`).
 - Outlining's frame invariants hold for the memory, calldata, code,
   returndata, keccak256 and halt builtins (the other builtins are
   assumed to keep them: A-OUTLINE-RT).
@@ -415,10 +422,8 @@ Proved:
   which is differentially checked).
 
 Tested against revm, not proved: that the loops over those circuits
-compute what the EIPs ask (scalar multiplication as a whole, the Miller
-loop schedule, subgroup tests, cofactor clearing, the ecdsa Straus
-schedule),
-and every example and the OpenZeppelin tests. The sha256 and
+compute what the EIPs ask (scalar multiplication as a whole, subgroup
+tests, cofactor clearing, the ecdsa Straus schedule), and every example and the OpenZeppelin tests. The sha256 and
 secp256k1/r1 operations are Starknet syscalls (trusted).
 
 - The Cairo printer: the printed Cairo runs as its Cairo-Core statement

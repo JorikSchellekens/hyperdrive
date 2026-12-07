@@ -73,6 +73,16 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Precompiles/BlsMapField.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/BlsMapField.lean")),
     ("Hyperdrive/Precompiles/BlsMap.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/BlsMap.lean")),
     ("Hyperdrive/Precompiles/BlsMapDriver.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/BlsMapDriver.lean")),
+    ("Hyperdrive/Precompiles/MillerCore.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/MillerCore.lean")),
+    ("Hyperdrive/Precompiles/BnMiller.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/BnMiller.lean")),
+    ("Hyperdrive/Precompiles/BlsMiller.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/BlsMiller.lean")),
+    ("Hyperdrive/Precompiles/MillerAlg.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/MillerAlg.lean")),
+    ("Hyperdrive/Precompiles/MillerTwist.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/MillerTwist.lean")),
+    ("Hyperdrive/Precompiles/MillerBnRef.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/MillerBnRef.lean")),
+    ("Hyperdrive/Precompiles/MillerBlsRef.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/MillerBlsRef.lean")),
+    ("Hyperdrive/Precompiles/MillerFp12.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/MillerFp12.lean")),
+    ("Hyperdrive/Precompiles/MillerFinal.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/MillerFinal.lean")),
+    ("MillerDiff.lean", include_str!("../../../../proofs/MillerDiff.lean")),
     ("Hyperdrive/Surface.lean", include_str!("../../../../proofs/Hyperdrive/Surface.lean")),
     ("Hyperdrive/Printer.lean", include_str!("../../../../proofs/Hyperdrive/Printer.lean")),
     ("Hyperdrive/PrinterProof.lean", include_str!("../../../../proofs/Hyperdrive/PrinterProof.lean")),
@@ -923,6 +933,74 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "map_g2's tail, with group operations as parameters, is RFC 9380 G.3 clear_cofactor step for step",
     ),
     (
+        "PrecompileProof.BnMiller.miller_rel",
+        "the bn254 Miller driver, transcribed 1:1, maps related steps to related runs (one text, three monads)",
+    ),
+    (
+        "PrecompileProof.BnMiller.comp_sound",
+        "a computable bn254 Miller run that returns f certifies the Cairo miller: it succeeds with value f",
+    ),
+    (
+        "PrecompileProof.BlsMiller.miller_rel",
+        "the bls12-381 Miller driver maps related steps to related runs",
+    ),
+    (
+        "PrecompileProof.BlsMiller.comp_sound",
+        "a computable bls12-381 Miller run that returns f certifies the Cairo miller",
+    ),
+    (
+        "PrecompileProof.MillerAlg.loopS_scale",
+        "scaling every Miller line by c scales f by c^lineExp and leaves T unchanged",
+    ),
+    (
+        "PrecompileProof.MillerTwist.tan_bridge",
+        "untwisting maps the twist tangent step to the textbook tangent step on E",
+    ),
+    (
+        "PrecompileProof.MillerTwist.chord_bridge",
+        "untwisting maps the twist chord step to the textbook chord step on E",
+    ),
+    (
+        "PrecompileProof.MillerBnRef.ateNaf_digits",
+        "the Cairo ate_naf table is the NAF of 6u+2 after its leading one",
+    ),
+    (
+        "PrecompileProof.MillerBnRef.miller_eq_ref",
+        "bn254 Cairo miller times prod y_P^(E+2) is the product of Aranha et al. Algorithm 1 values",
+    ),
+    (
+        "PrecompileProof.MillerBnRef.fp_killed",
+        "bn254: r divides p^12-1 and p-1 divides (p^12-1)/r",
+    ),
+    (
+        "PrecompileProof.MillerBlsRef.xBits_digits",
+        "the Cairo x_bits table is the binary expansion of |x| after its leading one",
+    ),
+    (
+        "PrecompileProof.MillerBlsRef.miller_eq_ref",
+        "bls12-381 Cairo miller times prod y_P^E is the product of f_{|x|,Q}(P) w^(3E)",
+    ),
+    (
+        "PrecompileProof.MillerBlsRef.fp4_killed",
+        "bls12-381: r divides p^12-1 and p^4-1 divides (p^12-1)/r",
+    ),
+    (
+        "PrecompileProof.MillerFp12.bn_final",
+        "bn254: after ^((p^12-1)/r) the Cairo Miller value equals the product of the textbook Miller values",
+    ),
+    (
+        "PrecompileProof.MillerFp12.bls_final",
+        "bls12-381: after ^((p^12-1)/r) the Cairo Miller value equals the product of f_{|x|,Q}(P)",
+    ),
+    (
+        "PrecompileProof.MillerFinal.bn_check",
+        "EIP-197: the Cairo final_exp(miller(pairs)) is 1 iff the product of the textbook Miller values to (p^12-1)/r is 1 (miller and easy succeed)",
+    ),
+    (
+        "PrecompileProof.MillerFinal.bls_check",
+        "EIP-2537 / KZG: the same for bls12-381 with f_{|x|,Q}(P)",
+    ),
+    (
         "PrecompileProof.Guards.ecMul_eq",
         "precompile 0x07 ecMul fails exactly on EIP-196's invalid points, returns infinity for infinity or a scalar 0 mod r, and otherwise gives the scalar circuit the point and s mod r",
     ),
@@ -1432,6 +1510,7 @@ pub fn run(file: Option<&Path>, opts: &Options) -> Result<()> {
         ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting (with its dispatcher value resolution) and outlining (with the frame invariants of every builtin), library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps, the ecdsa curve steps, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
         ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the ecdsa curve steps, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
         ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the final exponentiations of both curves (Fp12 inverse, cyclotomic and Karabina squarings, exp_x), the bls12-381 hash-to-curve maps (SWU, isogenies, square roots, psi) against RFC 9380, the ecdsa curve steps, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
+        ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the Miller loops of both curves (transcribed, differentially tested, equal to the textbook Miller functions after the final exponentiation), the final exponentiations of both curves (Fp12 inverse, cyclotomic and Karabina squarings, exp_x), the bls12-381 hash-to-curve maps (SWU, isogenies, square roots, psi) against RFC 9380, the ecdsa curve steps, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
         ui::hint("pass a contract to get its certificate: hyperdrive prove <file.sol>");
         return Ok(());
     };

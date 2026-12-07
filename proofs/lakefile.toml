@@ -7,3 +7,7 @@ name = "Hyperdrive"
 [[lean_exe]]
 name = "hddiff"
 root = "Diff"
+
+[[lean_exe]]
+name = "millerdiff"
+root = "MillerDiff"

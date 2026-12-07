@@ -49,6 +49,15 @@ import Hyperdrive.Precompiles.BlsMapRef
 import Hyperdrive.Precompiles.BlsMapField
 import Hyperdrive.Precompiles.BlsMap
 import Hyperdrive.Precompiles.BlsMapDriver
+import Hyperdrive.Precompiles.MillerCore
+import Hyperdrive.Precompiles.BnMiller
+import Hyperdrive.Precompiles.BlsMiller
+import Hyperdrive.Precompiles.MillerAlg
+import Hyperdrive.Precompiles.MillerTwist
+import Hyperdrive.Precompiles.MillerBnRef
+import Hyperdrive.Precompiles.MillerBlsRef
+import Hyperdrive.Precompiles.MillerFp12
+import Hyperdrive.Precompiles.MillerFinal
 import Hyperdrive.Surface
 import Hyperdrive.Printer
 import Hyperdrive.PrinterProof

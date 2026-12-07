@@ -1282,7 +1282,12 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       Granger-Scott and Karabina squarings, exp_x and final_exp transcribed
       1:1) equal f^((p^12-1)/r) (bls12-381: its cube); bls12-381
       hash-to-curve (BlsMap*: SWU, isogenies, sqrt, psi, endomorphism
-      checks) proved against RFC 9380
+      checks) proved against RFC 9380. Miller loops (Miller*: drivers
+      transcribed 1:1 and differentially tested by
+      `cargo test -p hd-cairo --test pairing_diff`; untwisting bridge;
+      after the final exponentiation equal to the textbook Miller
+      functions, so `final_exp(miller(pairs)) = 1` is the EIP-197 /
+      EIP-2537 pairing check: `MillerFinal.bn_check`, `bls_check`)
       (try: `hyperdrive prove`)
 - [x] M9 deployable and cheaper: `hyperdrive bench` prices every call in
       Starknet L2 gas and checks class sizes; every example and the
