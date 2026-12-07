@@ -345,6 +345,11 @@ Proved:
 - Calldata, returndata, revert data and event data cross a Starknet call
   unchanged; call frames, rollback, CREATE and CREATE2 addresses and nonces
   behave as on the EVM.
+- Splitting a contract into classes and outlining functions keep
+  behaviour: each call reaches the class that serves its selector and has
+  the unsplit contract's outcome, and an outlined function gets and gives
+  back the whole frame (assuming the Starknet OS runs a library call in the
+  caller's context and returns its result or panic data unchanged).
 
 - The typed ABI: the codec (HdAbi) and the static fast path write exactly
   solc's ABI encoding of the arguments and read results back into their

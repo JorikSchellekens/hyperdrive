@@ -29,9 +29,9 @@
 //! The library call runs on this contract's storage with the same caller
 //! and address; the stub moves the arguments and every part of the frame
 //! the function can read into the outline class, and every part it can
-//! change back (assumption A-OUTLINE, ASSUMPTIONS.md); results, `return`
-//! and `stop` come back as values, and a failing halt panics with the same
-//! data in either class.
+//! change back; results, `return` and `stop` come back as values, and a
+//! failing halt panics with the same data in either class (proved: Lean
+//! `OutlineProof.outline_correct`, under A-OUTLINE-RT, ASSUMPTIONS.md).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 

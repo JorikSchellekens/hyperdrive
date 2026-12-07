@@ -636,14 +636,14 @@ pub(crate) fn assumptions_md(b: &pipeline::Built) -> String {
     if plan.as_ref().is_some_and(|p| p.is_split()) {
         let _ = writeln!(
             s,
-            "- A-SPLIT: the contract is split into several classes (split.json). A library call runs the part class with this contract's storage, caller and address, and its revert data reaches the caller unchanged; the part classes declared on the network are the ones whose class hashes are embedded here."
+            "- A-SPLIT-HASH: the contract is split into several classes (split.json). Routing is proved (Lean `SplitProof.split_correct`, `ctor_correct`, `merge_wf`): every call and the constructor have the unsplit contract's outcomes. Assumed: the classes declared on the network are the ones whose class hashes are embedded here; the Starknet OS runs a library call with this contract's storage, caller and address and returns its result, or its panic data, unchanged (LC-CONTEXT, LC-RESULT, LC-PANIC); and A-SPLIT-SEL: split.rs's resolution of the dispatcher value through variables and one-line functions keeps its value (the forms it resolves to are proved: `SplitProof.dispatch_sel`)."
         );
     }
     if let Some(p) = plan.as_ref().filter(|p| !p.outline.is_empty()) {
         let fns: Vec<&str> = p.outline.iter().flatten().map(String::as_str).collect();
         let _ = writeln!(
             s,
-            "- A-OUTLINE: Yul functions {} run in outline classes (split.json `outline`), by library call on the caller's frame. Assumed, not proven: the frame the call carries (memory below msize, calldata, returndata, constructor arguments, static flag, call value, datacopy child, code owner, caller cache) is all of the frame a Yul function can read, and what comes back (memory, returndata, child, caller cache, results or the successful halt) is all it can change; the keccak256 digest cache does not travel (it is a pure cache). Tested against revm (tests/rt/Outline.sol).",
+            "- A-OUTLINE-RT: Yul functions {} run in outline classes (split.json `outline`), by library call on the caller's frame. Proved (Lean `OutlineProof.outline_correct`): the frame round trip and the stub give the same results, frame, world and halts as a local call, and the keccak256 cache need not travel. Assumed: the runtime builtins keep rt's frame invariants (memory zero from msize on, msize grows, calldata, code, static flag, value and code owner fixed, 256-bit results) and only keccak256 touches its content-keyed cache; the library call and embedded hashes as in A-SPLIT-HASH. Tested against revm (tests/rt/Outline.sol).",
             fns.join(", ")
         );
     }

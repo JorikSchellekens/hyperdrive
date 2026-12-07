@@ -297,7 +297,8 @@ fit in one class. Three measures, each separate from the lowering:
   dispatcher (`switch shr(224, calldataload(0))`) that it does not serve
   replaced by `invalid()`; the main class's entry points compute the same
   dispatcher value and send a call for a part class there by library call
-  (same storage, caller and address: assumption A-SPLIT). The constructor
+  (same storage, caller and address: LC-CONTEXT; routing proved in Lean,
+  `SplitProof.split_correct`, `ctor_correct`). The constructor
   moves to its own class too. Part classes are declared with the ABI `[]`,
   so their class hashes are known at build time and embedded in the main
   class (hd-cairo `class_hash.rs`, checked against starknet-rs vectors).
@@ -336,7 +337,9 @@ fit in one class. Three measures, each separate from the lowering:
   (`split.json` `ctor_part`: that part also has the `__hd_ctor` entry
   point). Routing is unchanged in kind: a call still reaches exactly the
   class whose runtime object has its dispatcher case, by library call
-  (A-SPLIT), so the argument above holds for every merged plan. Each
+  (Lean `SplitProof.merge_wf`: every merge keeps the plan well formed;
+  `build` rejects a plan with a selector in two parts), so the argument
+  above holds for every merged plan. Each
   class repeats the runtime library, so fewer classes is fewer declared
   felts; a call to a selector moved into the main class saves its
   LibraryCall, one moved out of it pays one.
@@ -369,8 +372,7 @@ fit in one class. Three measures, each separate from the lowering:
     below the new msize, written back into the caller's dictionary;
   - a failing halt (`revert`, `invalid`, a runtime panic) panics in the
     outline class; the library call's error re-panics in the caller with
-    the same data, as the halt would have done there (A-SPLIT's revert
-    data argument);
+    the same data, as the halt would have done there (LC-PANIC);
   - the keccak256 digest cache does not travel: it is keyed by content and
     holds only digests keccak256 would compute, so a cold cache changes
     cost, not results.
@@ -387,10 +389,20 @@ fit in one class. Three measures, each separate from the lowering:
   function once on unknown arguments and then reads all memory, so
   memory forwarding assumes nothing on entry and no store it leaves is
   dead (scratch elimination does not run: the object lacks solc's
-  `mstore(64, ..)`). That the frame listed is all of the frame is
-  assumption A-OUTLINE (recorded in the build's ASSUMPTIONS.md when a
-  contract outlines), not a Lean theorem: the Lean semantics has no
-  library call. It is tested against revm: `tests/rt/Outline.sol` with a
+  `mstore(64, ..)`). Proved in Lean (proofs/Hyperdrive/Outline.lean,
+  `OutlineProof.outline_correct`): over a concrete frame (rt::memory's
+  chunks and msize, the keccak cache, rt::ctx::Frame) and the
+  transcribed wire format, the unsplit and the outlined program have the
+  same outcomes at every call depth, in both directions; every frame
+  component round-trips (`frameIn_out`, `memB_copy`, `restore_eq`) and
+  sound keccak caches are interchangeable (`builtin_sim`, from
+  `KeccakProof.cache_eq`). Assumed (A-OUTLINE-RT, recorded in the build's
+  ASSUMPTIONS.md when a contract outlines): the runtime builtins keep
+  rt's frame invariants (memory zero from msize on, msize grows,
+  calldata, code, static flag, value and code owner fixed, 256-bit
+  results) and only keccak256 touches its content-keyed cache; and the
+  library call model (LibCall.lean: LC-CONTEXT, LC-RESULT, LC-PANIC). It
+  is also tested against revm: `tests/rt/Outline.sol` with a
   hand-written plan (memory both ways, storage, events, value, calldata,
   returndata, `return`, `stop`, custom error, `require`, `invalid`
   inside; scenarios.rs `outlined_functions_match_evm`) and Universal
@@ -778,6 +790,18 @@ What is proved (proofs/, Lean 4 core, no Mathlib, no `sorry`):
 - `call_correct`: the same for function bodies (return variables, `leave`).
 - `program_correct`: whole programs of user functions over any builtin
   semantics, at every call depth.
+- Class splitting and outlining (LibCall.lean, Split.lean, Outline.lean),
+  over a model of Starknet's library call (LC-CONTEXT, LC-RESULT,
+  LC-PANIC): `SplitProof.split_correct` / `ctor_correct` (a split
+  contract has the unsplit contract's outcomes, including the
+  constructor in a part), `prune_iff`, `dispatch_sel`, `routes_eq_route`,
+  `Plan.classNames_*`, `merge_wf` (compaction);
+  `OutlineProof.outline_correct` (an outlined function gets and gives
+  back the whole frame; failing halts re-panic with the same data).
+  Residual: A-SPLIT-HASH (embedded class hashes name the compiled
+  classes), A-SPLIT-SEL (split.rs's resolution of the dispatcher value
+  through variables and one-line functions), A-OUTLINE-RT (runtime
+  builtins keep the frame invariants; only keccak256 touches its cache).
 - `SlotsProof.slot_hashing_preserves_storage`: running the same storage
   operation sequence on slots c + o / keccak(m) + o and on c + o /
   P(m') + o reads the same words, if both hash regions are separated
@@ -984,6 +1008,11 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       RLP and CREATE2's is EIP-1014's; nonces advance as on the EVM; the
       registry stays consistent, so aliases are unique and resolve back
       (Frames.lean, Create.lean, Registry.lean; try: `hyperdrive prove`)
+- [x] M8g proofs, class splitting and outlining: a library call model
+      (LibCall.lean); split routing, pruning, the constructor part and
+      compaction (Split.lean); the outline stub's frame round trip and
+      the keccak cache (Outline.lean). A-SPLIT and A-OUTLINE narrowed to
+      A-SPLIT-HASH, A-SPLIT-SEL and A-OUTLINE-RT (try: `hyperdrive prove`)
 - [x] M9 deployable and cheaper: `hyperdrive bench` prices every call in
       Starknet L2 gas and checks class sizes; every example and the
       OpenZeppelin ERC20, ERC721, ERC1155, ERC4626, Governor, Timelock and

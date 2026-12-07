@@ -137,7 +137,7 @@ fn slot_mode_marker_refuses_mixed_storage() {
     assert!(lines[3].trim_end().ends_with("(1)"), "{all}");
 }
 
-/// Outlined functions (SPEC "Outlining inside a function", A-OUTLINE): with
+/// Outlined functions (SPEC "Outlining inside a function", A-OUTLINE-RT): with
 /// a split plan that runs four internal functions in two outline classes,
 /// every call behaves on Cairo as on revm: memory crossing both ways,
 /// storage, events, call value and calldata inside, returndata of a call

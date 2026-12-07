@@ -35,3 +35,6 @@ import Hyperdrive.PrinterLower
 import Hyperdrive.PrinterQ
 import Hyperdrive.PrinterProgram
 import Hyperdrive.Render
+import Hyperdrive.LibCall
+import Hyperdrive.Split
+import Hyperdrive.Outline

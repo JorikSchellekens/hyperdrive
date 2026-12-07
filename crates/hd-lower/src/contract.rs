@@ -124,6 +124,14 @@ pub fn lower_contract_typed(
     }
     let plan = &Plan { parts: parts.into_iter().filter(|p| !p.is_empty()).collect(), ..plan.clone() };
     anyhow::ensure!(plan.ctor_part <= plan.parts.len(), "the split plan of {name} puts the constructor in a part it does not have");
+    // The router takes the first part that lists a selector, the parts keep
+    // the last: they agree when no selector is in two parts (Lean
+    // `SplitProof.routes_eq_route`, `Plan.WF`).
+    let mut listed = std::collections::BTreeSet::new();
+    anyhow::ensure!(
+        plan.parts.iter().flatten().all(|s| listed.insert(*s)),
+        "the split plan of {name} puts a selector in two parts; delete split.json and build again"
+    );
     let routes = split::routes(plan);
     let main_runtime = if routes.is_empty() { runtime.clone() } else { split::prune(runtime, &|s| s.is_none_or(|s| !routes.contains_key(&s))) };
     // Outlined functions (crate::outline) are stubs in the parts, which hold

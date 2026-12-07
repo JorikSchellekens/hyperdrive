@@ -60,6 +60,9 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/PrinterProgram.lean", include_str!("../../../../proofs/Hyperdrive/PrinterProgram.lean")),
     ("Hyperdrive/Render.lean", include_str!("../../../../proofs/Hyperdrive/Render.lean")),
     ("Diff.lean", include_str!("../../../../proofs/Diff.lean")),
+    ("Hyperdrive/LibCall.lean", include_str!("../../../../proofs/Hyperdrive/LibCall.lean")),
+    ("Hyperdrive/Split.lean", include_str!("../../../../proofs/Hyperdrive/Split.lean")),
+    ("Hyperdrive/Outline.lean", include_str!("../../../../proofs/Hyperdrive/Outline.lean")),
 ];
 
 /// The theorems the certificate rests on, with a one-line reading.
@@ -251,6 +254,31 @@ pub const THEOREMS: &[(&str, &str)] = &[
     ("Surface.text_not_reserved", "no mangled variable is a Cairo keyword or a name the emitted module binds"),
     ("Surface.fn_not_reserved", "no mangled function is a Cairo keyword or a name the emitted module binds"),
     ("Surface.text_ne_fn", "variables and functions never share a Cairo name"),
+        "LibCallProof.takeBytes_to",
+        "rt::bytes `to_felts` then `from_felts_prefix` (byte strings across a library call) give back every canonical byte string, whatever follows",
+        "SplitProof.prune_iff",
+        "replacing the dispatcher cases a class does not serve by `invalid()` changes no execution whose selector the class serves, in either direction",
+        "SplitProof.dispatch_sel",
+        "every dispatcher form split.rs recognises (shr, div, and of calldataload(0)) evaluates to rt::entry's `dispatch_value(calldata)`",
+        "SplitProof.routes_eq_route",
+        "the main class's router (first part listing the selector) agrees with split.rs's selector map when no selector is in two parts",
+    ("SplitProof.Plan.classNames_part", "`part_index(k)` names part class k in the plan's class list"),
+    ("SplitProof.Plan.classNames_ctor", "`ctor_index()` names the class that hosts the constructor (its own class, or part `ctor_part`)"),
+    ("SplitProof.Plan.classNames_nodup", "no two class indices of a plan name the same class"),
+        "SplitProof.merge_wf",
+        "every compaction merge keeps the plan well formed (no selector in two parts, `ctor_part` in range) and routes no new selector",
+        "SplitProof.split_correct",
+        "a split contract's `__hd_exec` (router, library call, pruned part) has the unsplit contract's outcomes on every input: the same result and world, or a panic with the same data (LC-*, A-SPLIT-HASH, A-SPLIT-SEL)",
+        "SplitProof.ctor_correct",
+        "a constructor moved to its own class or to part `ctor_part` has the unsplit constructor's outcomes",
+        "OutlineProof.frameIn_out",
+        "rt::outline `frame_in` decodes exactly the frame `frame_out` sent: calldata, returndata, constructor arguments, static flag, value, datacopy child, code owner, caller cache and memory bytes",
+        "OutlineProof.memB_copy",
+        "memory below msize, read by `memory::read` and written back by `copy_from_bytes` over memory that is zero from msize on, is the same memory and msize",
+        "OutlineProof.builtin_sim",
+        "frames that differ only in sound keccak caches behave the same under the builtins, so the cache need not travel to an outline class",
+        "OutlineProof.outline_correct",
+        "replacing calls of outlined Yul functions by the stub and a library call to the outline class gives the same results, frame, world and halts, failing halts as panics with the same data (A-OUTLINE-RT, LC-*, A-SPLIT-HASH)",
 ];
 
 /// Axioms a theorem may use: Lean's standard ones. `sorryAx` (an unfinished
@@ -442,6 +470,12 @@ fn certificate(b: &pipeline::Built, c: &Checked, opts: &Options) -> String {
          data with 'hd_revert'. Aliases: an unregistered account's number is not a registered alias \
          (`RegistryProof.resolve_unregistered`); with claims ignored, the transaction's account is not a registered contract \
          (A-TX-ACCOUNT); with contract_aliases = \"starknet\", distinct addresses have distinct low 160 bits (A-LOW160)."
+    );
+    let _ = writeln!(
+        s,
+        "\nLibrary calls (class splitting, outlining; proofs/Hyperdrive/LibCall.lean): the Starknet OS runs the callee class in the \
+         caller's context and on its storage (LC-CONTEXT), returns its serialized result unchanged (LC-RESULT), and returns a panic's \
+         data, possibly followed by appended felts, after discarding its changes (LC-PANIC)."
     );
     s
 }
