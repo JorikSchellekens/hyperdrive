@@ -8,6 +8,7 @@ import Hyperdrive.Registry
 import Hyperdrive.Create
 import Hyperdrive.LibCall
 import Hyperdrive.OutlineEnv
+import Hyperdrive.SplitSel
 
 /-!
 # `hddiff`: run the Lean models on concrete inputs
@@ -778,6 +779,148 @@ def builtinNames : List String :=
 
 end Diff
 
+/-! ## `hddiff sel`: split.rs `Defs` (SplitSel.lean)
+
+`hddiff sel [mutant]` reads Yul programs in the token form (the functions
+in the order `collect_defs` meets them) and prints, per program, one line:
+`S` followed by `v:k:w` for every switch of the top-level code (pre-order;
+cases, then default; for: init, post, body), with `v` the `isSelector`
+verdict (1/0), `k` `konst e 0` (or `-`) and `w` `word0 e 0` (1/0). With a
+mutant name it runs a deliberately wrong copy (`DiffSel.Mut`) instead,
+which the Rust comparison must tell apart. -/
+
+namespace DiffSel
+
+open Hyperdrive Hyperdrive.SplitProof Hyperdrive.PipelineProof
+
+/-- Deliberately wrong variants of the transcription. -/
+inductive Mut
+  | bound    -- depth bound 15 instead of 16
+  | mask16   -- a mask keeping the low 16 bits is enough
+  | noAndL   -- the mask only on the right of `and`
+  | loose    -- one-line bodies may mention other identifiers
+  | selfAsg  -- `x := x` counts as an assignment
+  | multi    -- a multi-variable `let` defines its variables
+  | redecl   -- a variable declared twice is substitutable
+  | let0     -- `let x` without value is not 0
+  deriving BEq
+
+def Mut.ofName : String → Option Mut
+  | "bound" => some .bound | "mask16" => some .mask16 | "noAndL" => some .noAndL
+  | "loose" => some .loose | "selfAsg" => some .selfAsg | "multi" => some .multi
+  | "redecl" => some .redecl | "let0" => some .let0
+  | _ => none
+
+partial def mcollectL (m : Mut) (ss : List Stmt) (s : CState) : CState :=
+  ss.foldl (fun s x => mcollectS m x s) s
+where
+  mcollectS (m : Mut) : Stmt → CState → CState
+    | .letv xs value, (d, a) => (xs.foldl (letStep (xs.length == 1 || m == .multi) value) d, a)
+    | .assign xs e, (d, a) => if selfAssign xs e && m != .selfAsg then (d, a) else (d, a ++ xs)
+    | .block b, s => mcollectL m b s
+    | .if_ _ b, s => mcollectL m b s
+    | .switch _ cs dflt, s => mcollectL m (dflt.getD []) (cs.foldl (fun s c => mcollectL m c.2 s) s)
+    | .for_ i _ p b, s => mcollectL m b (mcollectL m p (mcollectL m i s))
+    | .loop_ _ p b, s => mcollectL m b (mcollectL m p s)
+    | _, s => s
+
+def mOneLine (m : Mut) (fd : FunDef) : Option (Name × Expr) :=
+  match fd.params, fd.rets, fd.body with
+  | [p], [r], [.assign [x] e] => if x = r ∧ (onlyVar p e = true ∨ m == .loose) then some (p, e) else none
+  | _, _, _ => none
+
+def mDefs (m : Mut) (code : List Stmt) (fdefs : List (Name × FunDef)) : Defs :=
+  let s := mcollectL m code (fun _ => (0, none, true), [])
+  { vars := fun x =>
+      if ((s.1 x).1 = 1 ∨ (m == .redecl && (s.1 x).1 ≥ 1)) ∧ (s.1 x).2.2 = true ∧ x ∉ s.2 then some (s.1 x).2.1
+      else none,
+    fns := fdefs.foldl (fun f nf => match mOneLine m nf.2 with
+      | some pe => fun z => if z = nf.1 then some pe else f z
+      | none => f) (fun _ => none) }
+
+def lim (m : Mut) : Nat := if m == .bound then 15 else 16
+
+partial def mresolve (m : Mut) (D : Defs) (e : Expr) (depth : Nat) : Option Expr :=
+  if depth > lim m then none
+  else
+    match e with
+    | .var x =>
+      match D.vars x with
+      | none => none
+      | some (some v) => mresolve m D v (depth + 1)
+      | some none => if m == .let0 then none else some (.lit 0)
+    | .call f [a] =>
+      match D.fns f with
+      | some (p, body) =>
+        match mresolve m D a (depth + 1) with
+        | none => none
+        | some arg => mresolve m D (subst p arg body) (depth + 1)
+      | none => some e
+    | _ => some e
+
+partial def mkonst (m : Mut) (D : Defs) (e : Expr) (depth : Nat) : Option Word :=
+  if depth > lim m then none
+  else
+    match mresolve m D e depth with
+    | some (.lit l) => some l
+    | some (.call name args) =>
+      match args.mapM (fun a => mkonst m D a (depth + 1)) with
+      | some a => evalB name a
+      | none => none
+    | _ => none
+
+def mword0 (m : Mut) (D : Defs) (e : Expr) (depth : Nat) : Bool :=
+  match mresolve m D e depth with
+  | some (.call "calldataload" [a]) => mkonst m D a (depth + 1) == some 0
+  | _ => false
+
+partial def msel (m : Mut) (D : Defs) (e : Expr) (depth : Nat) : Bool :=
+  if depth > lim m then false
+  else
+    match mresolve m D e depth with
+    | some (.call name [a0, a1]) =>
+      let low : Word := if m == .mask16 then 0xffff else low32
+      let mask := fun a => match mkonst m D a (depth + 1) with
+        | some k => k &&& low == low
+        | none => false
+      match name with
+      | "shr" => mkonst m D a0 (depth + 1) == some 224 && mword0 m D a1 (depth + 1)
+      | "div" => mkonst m D a1 (depth + 1) == some (2 ^ 224) && mword0 m D a0 (depth + 1)
+      | "and" => (mask a1 && msel m D a0 (depth + 1)) || (m != .noAndL && mask a0 && msel m D a1 (depth + 1))
+      | _ => false
+    | _ => false
+
+/-- The switch expressions of the top-level code, in pre-order. -/
+partial def switches : Stmt → List Expr
+  | .block b => b.flatMap switches
+  | .if_ _ b => b.flatMap switches
+  | .switch e cs d => e :: (cs.flatMap (fun c => c.2.flatMap switches) ++ (d.getD []).flatMap switches)
+  | .for_ i _ p b => (i ++ p ++ b).flatMap switches
+  | .loop_ _ p b => (p ++ b).flatMap switches
+  | _ => []
+
+def item (v : Bool) (k : Option Word) (w : Bool) : String :=
+  s!"{if v then 1 else 0}:{match k with | some k => toString k | none => "-"}:{if w then 1 else 0}"
+
+/-- One program's line, from the transcription itself (`Defs.of`,
+`isSelector`, `konst`, `word0` of SplitSel.lean) or from a mutant. -/
+def selOne (m : Option Mut) (line : String) : String :=
+  let toks := (line.splitOn " ").filter (· ≠ "")
+  match Diff.prog.run toks with
+  | .ok ((fs, code), _) =>
+    let es := code.flatMap switches
+    let items := match m with
+      | none =>
+        let D := Defs.of code fs
+        es.map fun e => item (D.isSelector e) (D.konst e 0) (D.word0 e 0)
+      | some m =>
+        let D := mDefs m code fs
+        es.map fun e => item (msel m D e 0) (mkonst m D e 0) (mword0 m D e 0)
+    " ".intercalate ("S" :: items)
+  | .error e => "ERROR " ++ e
+
+end DiffSel
+
 def main (args : List String) : IO UInt32 := do
   match args with
   | ["print"] =>
@@ -797,7 +940,20 @@ def main (args : List String) : IO UInt32 := do
   | ["builtins"] =>
     IO.println (" ".intercalate Diff.builtinNames)
     return 0
+  | "sel" :: mname =>
+    let m := mname.head?.bind DiffSel.Mut.ofName
+    if mname.length > 1 || (mname ≠ [] && m.isNone) then
+      IO.eprintln s!"hddiff sel: unknown mutant {mname}"
+      return 2
+    let stdin ← IO.getStdin
+    let out ← IO.getStdout
+    let mut line ← stdin.getLine
+    while line ≠ "" do
+      let l := line.trimAsciiEnd.toString
+      if l ≠ "" then out.putStrLn (DiffSel.selOne m l)
+      line ← stdin.getLine
+    return 0
   | _ =>
-    IO.eprintln "usage: hddiff print | hddiff runtime <seed> <n> [suite...] | hddiff builtins"
+    IO.eprintln "usage: hddiff print | hddiff runtime <seed> <n> [suite...] | hddiff builtins | hddiff sel [mutant]"
     return 2
 

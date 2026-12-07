@@ -1,5 +1,6 @@
 import Hyperdrive.Functions
 import Hyperdrive.LibCall
+import Hyperdrive.SplitSel
 
 /-
 Class splitting (crates/hd-lower/src/split.rs, contract.rs `router` and
@@ -17,9 +18,13 @@ runs the same frame and returns its result, or panics with its data.
 Proved here:
   - `prune_iff`: if every dispatcher switch evaluates to s0 and the case s0
     selects is kept (and the default is kept, or the switch has a case for
-    s0), pruning changes no execution, in either direction;
-  - `sel_value` / `dispatch_sel`: every dispatcher form split.rs recognises
-    evaluates to `dispatch_value(calldata)` = shr(224, calldataload(0));
+    s0), pruning changes no execution, in either direction (`prune_iffR`:
+    only the switches the execution reaches need to);
+  - `sel_correct` (SplitSel.lean): every switch expression split.rs `Defs`
+    recognises, through variables, constants and one-line functions, that the
+    top-level code's execution reaches evaluates to shr(224, calldataload(0))
+    = `dispatch_value(calldata)` (`dispatch_eq`); `sel_value` / `dispatch_sel`:
+    the same for the written-out forms, in any environment;
   - `routes_eq_route`: the router's first match is split.rs's selector map,
     so a call reaches the class whose case was kept;
   - `Plan.classNames_*`: `part_index`, `ctor_index` and `outline_index` name
@@ -32,9 +37,6 @@ What stays assumed (named in ASSUMPTIONS.md):
   - A-SPLIT-HASH: the class hashes embedded in the main class name the
     classes hyperdrive compiled for the plan (`hdecl`): class hashing and
     declaration are outside the model;
-  - A-SPLIT-SEL: split.rs `Defs`'s resolution through variables declared
-    once and never assigned, constants and one-line functions preserves
-    values (the forms themselves are `SelForm`, proved);
   - the Starknet OS's library call (LibCall.lean: LC-CONTEXT, LC-RESULT,
     LC-PANIC).
 -/
@@ -268,146 +270,181 @@ theorem g_switch {e : Expr} {cs : List (Word × List Stmt)} {d : Option (List St
     · exact Or.inl h
     · right; simp only [hasS]; exact select_has isSel s0 v cs d b h2 h3 hb
 
-variable (hsel : ∀ e env st st' vs, isSel e = true → Ev O env st (.one e) (.val st' vs) → vs = [s0])
+variable {R : (Name → Word) → Stmt → Prop} (hR : Closed O R)
+  (hselR : ∀ y e cs d st st' vs, R y (.switch e cs d) → isSel e = true → Ev O y st (.one e) (.val st' vs) → vs = [s0])
   (hk : keep (some s0) = true)
-include hsel hk
+include hR hselR hk
 
-theorem prune_fwd {y : Name → Word} {st : St} {s : Stmt} {o : OutY St H} (h : ExecY O y st s o) :
-    G isSel keep s0 s → ExecY O y st (pruneS isSel keep s) o := by
+/-- `prune_fwd` on the configurations `R` an execution reaches: only the
+dispatcher switches it reaches need to evaluate to s0. -/
+theorem prune_fwdR {y : Name → Word} {st : St} {s : Stmt} {o : OutY St H} (h : ExecY O y st s o) :
+    G isSel keep s0 s → R y s → ExecY O y st (pruneS isSel keep s) o := by
   induction h with
-  | blockNil => intro; exact .blockNil
-  | blockCons _ _ ih1 ih2 =>
-    intro g; obtain ⟨g1, g2⟩ := g_block_cons g
-    have e2 := ih2 g2; simp only [pruneS] at e2 ⊢
-    exact .blockCons (ih1 g1) e2
+  | blockNil => intros; exact .blockNil
+  | blockCons h1 _ ih1 ih2 =>
+    intro g r; obtain ⟨g1, g2⟩ := g_block_cons g
+    have e2 := ih2 g2 (hR.tail r h1); simp only [pruneS] at e2 ⊢
+    exact .blockCons (ih1 g1 (hR.head r)) e2
   | blockAbrupt _ ha ih =>
-    intro g; obtain ⟨g1, _⟩ := g_block_cons g
-    simp only [pruneS, pruneL]; exact .blockAbrupt (ih g1) ha
-  | letSome he hl => intro; exact .letSome he hl
-  | letNone => intro; exact .letNone
-  | letHalt he => intro; exact .letHalt he
-  | assign he hl => intro; exact .assign he hl
-  | assignHalt he => intro; exact .assignHalt he
-  | expr he => intro; exact .expr he
-  | exprHalt he => intro; exact .exprHalt he
-  | ifFalse he => intro; exact .ifFalse he
+    intro g r; obtain ⟨g1, _⟩ := g_block_cons g
+    simp only [pruneS, pruneL]; exact .blockAbrupt (ih g1 (hR.head r)) ha
+  | letSome he hl => intros; exact .letSome he hl
+  | letNone => intros; exact .letNone
+  | letHalt he => intros; exact .letHalt he
+  | assign he hl => intros; exact .assign he hl
+  | assignHalt he => intros; exact .assignHalt he
+  | expr he => intros; exact .expr he
+  | exprHalt he => intros; exact .exprHalt he
+  | ifFalse he => intros; exact .ifFalse he
   | ifTrue he hv _ ih =>
-    intro g; have e := ih (g_if g); simp only [pruneS] at e ⊢; exact .ifTrue he hv e
-  | ifHalt he => intro; exact .ifHalt he
+    intro g r; have e := ih (g_if g) (hR.ifb r); simp only [pruneS] at e ⊢; exact .ifTrue he hv e
+  | ifHalt he => intros; exact .ifHalt he
   | @switchHit y st st1 e cs d v b o he hs _ ih =>
-    intro g
-    obtain ⟨c1, c2⟩ := g_switch (v := v) hk g (fun hs => by have := hsel _ _ _ _ _ hs he; simpa using this)
-    have eb := ih (c2 b hs)
+    intro g r
+    obtain ⟨c1, c2⟩ := g_switch (v := v) hk g (fun hs => by have := hselR _ _ _ _ _ _ _ r hs he; simpa using this)
+    have eb := ih (c2 b hs) (hR.sw r hs)
     simp only [pruneS] at eb ⊢
     refine .switchHit he ?_ eb
     rw [select_prune isSel keep (isSel e) v cs d c1, hs]; rfl
   | switchMiss he hs =>
-    intro; simp only [pruneS]
+    intros; simp only [pruneS]
     exact .switchMiss he ((select_none_prune _ _ _ _ _ _).1 hs)
-  | switchHalt he => intro; exact .switchHalt he
-  | brk => intro; exact .brk
-  | cont => intro; exact .cont
-  | leave => intro; exact .leave
-  | for_ _ _ ih1 ih2 =>
-    intro g; obtain ⟨g1, g2⟩ := g_for g
-    have e1 := ih1 g1; have e2 := ih2 g2
+  | switchHalt he => intros; exact .switchHalt he
+  | brk => intros; exact .brk
+  | cont => intros; exact .cont
+  | leave => intros; exact .leave
+  | for_ h1 _ ih1 ih2 =>
+    intro g r; obtain ⟨g1, g2⟩ := g_for g
+    have e1 := ih1 g1 (hR.init r); have e2 := ih2 g2 (hR.loop r h1)
     simp only [pruneS] at e1 e2 ⊢; exact .for_ e1 e2
   | forExit _ hx ih =>
-    intro g; have e1 := ih (g_for g).1; simp only [pruneS] at e1 ⊢; exact .forExit e1 hx
-  | loopDone he => intro; exact .loopDone he
-  | loopHalt he => intro; exact .loopHalt he
-  | loopNext he hv _ hn _ _ ihb ihp ihl =>
-    intro g; obtain ⟨gp, gb⟩ := g_loop g
-    have eb := ihb gb; have ep := ihp gp; have el := ihl g
+    intro g r; have e1 := ih (g_for g).1 (hR.init r); simp only [pruneS] at e1 ⊢; exact .forExit e1 hx
+  | loopDone he => intros; exact .loopDone he
+  | loopHalt he => intros; exact .loopHalt he
+  | loopNext he hv hb hn hp _ ihb ihp ihl =>
+    intro g r; obtain ⟨gp, gb⟩ := g_loop g
+    have eb := ihb gb (hR.body r); have ep := ihp gp (hR.post r hb hn); have el := ihl g (hR.again r hb hn hp)
     simp only [pruneS] at eb ep el ⊢; exact .loopNext he hv eb hn ep el
   | loopBreak he hv _ ihb =>
-    intro g; have eb := ihb (g_loop g).2; simp only [pruneS] at eb ⊢; exact .loopBreak he hv eb
+    intro g r; have eb := ihb (g_loop g).2 (hR.body r); simp only [pruneS] at eb ⊢; exact .loopBreak he hv eb
   | loopBodyExit he hv _ hx ihb =>
-    intro g; have eb := ihb (g_loop g).2; simp only [pruneS] at eb ⊢; exact .loopBodyExit he hv eb hx
-  | loopPostExit he hv _ hn _ hx ihb ihp =>
-    intro g; obtain ⟨gp, gb⟩ := g_loop g
-    have eb := ihb gb; have ep := ihp gp
+    intro g r; have eb := ihb (g_loop g).2 (hR.body r); simp only [pruneS] at eb ⊢; exact .loopBodyExit he hv eb hx
+  | loopPostExit he hv hb hn _ hx ihb ihp =>
+    intro g r; obtain ⟨gp, gb⟩ := g_loop g
+    have eb := ihb gb (hR.body r); have ep := ihp gp (hR.post r hb hn)
     simp only [pruneS] at eb ep ⊢; exact .loopPostExit he hv eb hn ep hx
 
-theorem prune_bwd {y : Name → Word} {st : St} {s' : Stmt} {o : OutY St H} (h : ExecY O y st s' o) :
-    ∀ s, s' = pruneS isSel keep s → G isSel keep s0 s → ExecY O y st s o := by
+theorem prune_bwdR {y : Name → Word} {st : St} {s' : Stmt} {o : OutY St H} (h : ExecY O y st s' o) :
+    ∀ s, s' = pruneS isSel keep s → G isSel keep s0 s → R y s → ExecY O y st s o := by
   induction h with
   | blockNil =>
-    intro s hs _; obtain ⟨l, rfl, hl⟩ := inv_block hs.symm; rw [inv_nil hl.symm]; exact .blockNil
+    intro s hs _ _; obtain ⟨l, rfl, hl⟩ := inv_block hs.symm; rw [inv_nil hl.symm]; exact .blockNil
   | blockCons _ _ ih1 ih2 =>
-    intro s hs g
+    intro s hs g r
     obtain ⟨l, rfl, hl⟩ := inv_block hs.symm
     obtain ⟨a, l', rfl, h1, h2⟩ := inv_cons hl.symm
     obtain ⟨g1, g2⟩ := g_block_cons g
-    exact .blockCons (ih1 a h1 g1) (ih2 (.block l') (by simp [pruneS, h2]) g2)
+    have ea := ih1 a h1 g1 (hR.head r)
+    exact .blockCons ea (ih2 (.block l') (by simp [pruneS, h2]) g2 (hR.tail r ea))
   | blockAbrupt _ ha ih =>
-    intro s hs g
+    intro s hs g r
     obtain ⟨l, rfl, hl⟩ := inv_block hs.symm
     obtain ⟨a, l', rfl, h1, _⟩ := inv_cons hl.symm
-    exact .blockAbrupt (ih a h1 (g_block_cons g).1) ha
-  | letSome he hl => intro s hs _; rw [inv_letv hs.symm]; exact .letSome he hl
-  | letNone => intro s hs _; rw [inv_letv hs.symm]; exact .letNone
-  | letHalt he => intro s hs _; rw [inv_letv hs.symm]; exact .letHalt he
-  | assign he hl => intro s hs _; rw [inv_assign hs.symm]; exact .assign he hl
-  | assignHalt he => intro s hs _; rw [inv_assign hs.symm]; exact .assignHalt he
-  | expr he => intro s hs _; rw [inv_expr hs.symm]; exact .expr he
-  | exprHalt he => intro s hs _; rw [inv_expr hs.symm]; exact .exprHalt he
-  | ifFalse he => intro s hs _; obtain ⟨b, rfl, _⟩ := inv_if hs.symm; exact .ifFalse he
+    exact .blockAbrupt (ih a h1 (g_block_cons g).1 (hR.head r)) ha
+  | letSome he hl => intro s hs _ _; rw [inv_letv hs.symm]; exact .letSome he hl
+  | letNone => intro s hs _ _; rw [inv_letv hs.symm]; exact .letNone
+  | letHalt he => intro s hs _ _; rw [inv_letv hs.symm]; exact .letHalt he
+  | assign he hl => intro s hs _ _; rw [inv_assign hs.symm]; exact .assign he hl
+  | assignHalt he => intro s hs _ _; rw [inv_assign hs.symm]; exact .assignHalt he
+  | expr he => intro s hs _ _; rw [inv_expr hs.symm]; exact .expr he
+  | exprHalt he => intro s hs _ _; rw [inv_expr hs.symm]; exact .exprHalt he
+  | ifFalse he => intro s hs _ _; obtain ⟨b, rfl, _⟩ := inv_if hs.symm; exact .ifFalse he
   | ifTrue he hv _ ih =>
-    intro s hs g; obtain ⟨b, rfl, hb⟩ := inv_if hs.symm
-    exact .ifTrue he hv (ih (.block b) (by simp [pruneS, hb]) (g_if g))
-  | ifHalt he => intro s hs _; obtain ⟨b, rfl, _⟩ := inv_if hs.symm; exact .ifHalt he
+    intro s hs g r; obtain ⟨b, rfl, hb⟩ := inv_if hs.symm
+    exact .ifTrue he hv (ih (.block b) (by simp [pruneS, hb]) (g_if g) (hR.ifb r))
+  | ifHalt he => intro s hs _ _; obtain ⟨b, rfl, _⟩ := inv_if hs.symm; exact .ifHalt he
   | @switchHit y st st1 e cs' d' v b' o he hs' _ ih =>
-    intro s hs g
+    intro s hs g r
     obtain ⟨cs, d, rfl, rfl, rfl⟩ := inv_switch hs.symm
-    obtain ⟨c1, c2⟩ := g_switch (v := v) hk g (fun hs => by have := hsel _ _ _ _ _ hs he; simpa using this)
+    obtain ⟨c1, c2⟩ := g_switch (v := v) hk g (fun hs => by have := hselR _ _ _ _ _ _ _ r hs he; simpa using this)
     rw [select_prune isSel keep (isSel e) v cs d c1] at hs'
     obtain ⟨b, hb, rfl⟩ := Option.map_eq_some_iff.1 hs'
-    exact .switchHit he hb (ih (.block b) (by simp [pruneS]) (c2 b hb))
+    exact .switchHit he hb (ih (.block b) (by simp [pruneS]) (c2 b hb) (hR.sw r hb))
   | switchMiss he hs' =>
-    intro s hs _
+    intro s hs _ _
     obtain ⟨cs, d, rfl, rfl, rfl⟩ := inv_switch hs.symm
     exact .switchMiss he ((select_none_prune _ _ _ _ _ _).2 hs')
   | switchHalt he =>
-    intro s hs _; obtain ⟨cs, d, rfl, _, _⟩ := inv_switch hs.symm; exact .switchHalt he
-  | brk => intro s hs _; rw [inv_brk hs.symm]; exact .brk
-  | cont => intro s hs _; rw [inv_cont hs.symm]; exact .cont
-  | leave => intro s hs _; rw [inv_leave hs.symm]; exact .leave
+    intro s hs _ _; obtain ⟨cs, d, rfl, _, _⟩ := inv_switch hs.symm; exact .switchHalt he
+  | brk => intro s hs _ _; rw [inv_brk hs.symm]; exact .brk
+  | cont => intro s hs _ _; rw [inv_cont hs.symm]; exact .cont
+  | leave => intro s hs _ _; rw [inv_leave hs.symm]; exact .leave
   | for_ _ _ ih1 ih2 =>
-    intro s hs g
+    intro s hs g r
     obtain ⟨i, p, b, rfl, rfl, rfl, rfl⟩ := inv_for hs.symm
     obtain ⟨g1, g2⟩ := g_for g
-    exact .for_ (ih1 (.block i) (by simp [pruneS]) g1) (ih2 (.loop_ _ p b) (by simp [pruneS]) g2)
+    have ei := ih1 (.block i) (by simp [pruneS]) g1 (hR.init r)
+    exact .for_ ei (ih2 (.loop_ _ p b) (by simp [pruneS]) g2 (hR.loop r ei))
   | forExit _ hx ih =>
-    intro s hs g
+    intro s hs g r
     obtain ⟨i, p, b, rfl, rfl, rfl, rfl⟩ := inv_for hs.symm
-    exact .forExit (ih (.block i) (by simp [pruneS]) (g_for g).1) hx
-  | loopDone he => intro s hs _; obtain ⟨p, b, rfl, _, _⟩ := inv_loop hs.symm; exact .loopDone he
-  | loopHalt he => intro s hs _; obtain ⟨p, b, rfl, _, _⟩ := inv_loop hs.symm; exact .loopHalt he
+    exact .forExit (ih (.block i) (by simp [pruneS]) (g_for g).1 (hR.init r)) hx
+  | loopDone he => intro s hs _ _; obtain ⟨p, b, rfl, _, _⟩ := inv_loop hs.symm; exact .loopDone he
+  | loopHalt he => intro s hs _ _; obtain ⟨p, b, rfl, _, _⟩ := inv_loop hs.symm; exact .loopHalt he
   | loopNext he hv _ hn _ _ ihb ihp ihl =>
-    intro s hs g
+    intro s hs g r
     obtain ⟨p, b, rfl, rfl, rfl⟩ := inv_loop hs.symm
     obtain ⟨gp, gb⟩ := g_loop g
-    exact .loopNext he hv (ihb (.block b) (by simp [pruneS]) gb) hn (ihp (.block p) (by simp [pruneS]) gp)
-      (ihl (.loop_ _ p b) (by simp [pruneS]) g)
+    have eb := ihb (.block b) (by simp [pruneS]) gb (hR.body r)
+    have ep := ihp (.block p) (by simp [pruneS]) gp (hR.post r eb hn)
+    exact .loopNext he hv eb hn ep (ihl (.loop_ _ p b) (by simp [pruneS]) g (hR.again r eb hn ep))
   | loopBreak he hv _ ihb =>
-    intro s hs g
+    intro s hs g r
     obtain ⟨p, b, rfl, rfl, rfl⟩ := inv_loop hs.symm
-    exact .loopBreak he hv (ihb (.block b) (by simp [pruneS]) (g_loop g).2)
+    exact .loopBreak he hv (ihb (.block b) (by simp [pruneS]) (g_loop g).2 (hR.body r))
   | loopBodyExit he hv _ hx ihb =>
-    intro s hs g
+    intro s hs g r
     obtain ⟨p, b, rfl, rfl, rfl⟩ := inv_loop hs.symm
-    exact .loopBodyExit he hv (ihb (.block b) (by simp [pruneS]) (g_loop g).2) hx
+    exact .loopBodyExit he hv (ihb (.block b) (by simp [pruneS]) (g_loop g).2 (hR.body r)) hx
   | loopPostExit he hv _ hn _ hx ihb ihp =>
-    intro s hs g
+    intro s hs g r
     obtain ⟨p, b, rfl, rfl, rfl⟩ := inv_loop hs.symm
     obtain ⟨gp, gb⟩ := g_loop g
-    exact .loopPostExit he hv (ihb (.block b) (by simp [pruneS]) gb) hn (ihp (.block p) (by simp [pruneS]) gp) hx
+    have eb := ihb (.block b) (by simp [pruneS]) gb (hR.body r)
+    exact .loopPostExit he hv eb hn (ihp (.block p) (by simp [pruneS]) gp (hR.post r eb hn)) hx
+
+/-- `prune_iff` on the configurations `R` an execution reaches: only the
+dispatcher switches it reaches need to evaluate to s0. -/
+theorem prune_iffR {y : Name → Word} {st : St} {s : Stmt} {o : OutY St H} (g : G isSel keep s0 s) (r : R y s) :
+    ExecY O y st (pruneS isSel keep s) o ↔ ExecY O y st s o :=
+  ⟨fun h => prune_bwdR hR hselR hk h s rfl g r, fun h => prune_fwdR hR hselR hk h g r⟩
+
+end prune
+
+/-- Every configuration (for dispatcher switches that evaluate to s0 in
+every environment). -/
+theorem closed_true (O : Oracle St H) : Closed O (fun _ _ => True) :=
+  ⟨fun _ => trivial, fun _ _ => trivial, fun _ => trivial, fun _ _ => trivial, fun _ => trivial,
+    fun _ _ => trivial, fun _ => trivial, fun _ _ _ => trivial, fun _ _ _ _ => trivial⟩
+
+section prune
+variable {O : Oracle St H} {isSel : Expr → Bool} {keep : Option Word → Bool} {s0 : Word}
+  (hsel : ∀ e env st st' vs, isSel e = true → Ev O env st (.one e) (.val st' vs) → vs = [s0])
+  (hk : keep (some s0) = true)
+include hsel hk
+
+theorem prune_fwd {y : Name → Word} {st : St} {s : Stmt} {o : OutY St H} (h : ExecY O y st s o) :
+    G isSel keep s0 s → ExecY O y st (pruneS isSel keep s) o := fun g =>
+  prune_fwdR (closed_true O) (fun y e _ _ st st' vs _ hs he => hsel e y st st' vs hs he) hk h g trivial
+
+theorem prune_bwd {y : Name → Word} {st : St} {s' : Stmt} {o : OutY St H} (h : ExecY O y st s' o) :
+    ∀ s, s' = pruneS isSel keep s → G isSel keep s0 s → ExecY O y st s o := fun s hs g =>
+  prune_bwdR (closed_true O) (fun y e _ _ st st' vs _ hs he => hsel e y st st' vs hs he) hk h s hs g trivial
 
 /-- **Pruning is invisible.** If every dispatcher switch evaluates to s0,
 the case s0 selects is kept, and the default is kept or every dispatcher
 switch has a case for s0, the pruned code has exactly the executions of the
-original. -/
+original. (`prune_iffR`: only the switches an execution reaches need to.) -/
 theorem prune_iff {y : Name → Word} {st : St} {s : Stmt} {o : OutY St H} (g : G isSel keep s0 s) :
     ExecY O y st (pruneS isSel keep s) o ↔ ExecY O y st s o :=
   ⟨fun h => prune_bwd hsel hk h s rfl g, fun h => prune_fwd hsel hk h g⟩
@@ -746,7 +783,8 @@ theorem word0_lt (b : Bytes) (hb : ∀ c, c ∈ b.chunks → c < 2 ^ 128) : word
 the division by 2^224, and either under a mask keeping the low 32 bits.
 (`Defs` also looks through variables declared once outside functions and
 never assigned, constants and one-line functions; that this resolution
-preserves values is A-SPLIT-SEL.) -/
+preserves values at every switch the execution reaches is `sel_correct`,
+SplitSel.lean.) -/
 inductive SelForm : Expr → Prop
   | shr : SelForm (.call "shr" [.lit 224, .call "calldataload" [.lit 0]])
   | div : SelForm (.call "div" [.call "calldataload" [.lit 0], .lit (2 ^ 224)])
@@ -1003,21 +1041,52 @@ theorem exec_prune (keep : Option Word → Bool) (e : E) (fr : Frame) (w : W) (o
   · rintro ⟨oy, h, rfl⟩
     exact ⟨oy, by simpa [pruneS] using (prune_iff (s := .block code) hsel hk hg).2 h, rfl⟩
 
+/-- `exec_prune` for an invariant `R` of the frame's execution (closed under
+execution, true at the start): only the dispatcher switches the frame
+reaches need to evaluate to the router's value. -/
+theorem exec_pruneR (keep : Option Word → Bool) (e : E) (fr : Frame) (w : W) (o : Out W) (b : Bytes)
+    (hb : fr.calldata = b) (R : (Name → Word) → Stmt → Prop) (hR : Closed (ProgY (B e b) fs n) R)
+    (h0 : R (fun _ => 0) (.block code))
+    (hselR : ∀ y x cs d st st' vs, R y (.switch x cs d) → isSel x = true →
+      Ev (ProgY (B e b) fs n) y st (.one x) (.val st' vs) → vs = [dispatch b])
+    (hk : keep (some (dispatch b)) = true) (hg : G isSel keep (dispatch b) (.block code)) :
+    Exec B fs n init fin (pruneL isSel keep code) e fr w o ↔ Exec B fs n init fin code e fr w o := by
+  subst hb
+  unfold Exec
+  constructor
+  · rintro ⟨oy, h, rfl⟩
+    exact ⟨oy, (prune_iffR (s := .block code) hR hselR hk hg h0).1 (by simpa [pruneS] using h), rfl⟩
+  · rintro ⟨oy, h, rfl⟩
+    exact ⟨oy, by simpa [pruneS] using (prune_iffR (s := .block code) hR hselR hk hg h0).2 h, rfl⟩
+
 /-- **Split routing.** For a plan the lowering accepts (`WF`, which compaction
 keeps: `merge_wf`) whose routed selectors are cases of the dispatcher, if
-every dispatcher switch evaluates to the router's value (`sel_value`) and the
-embedded class hashes name the classes compiled for the plan (A-SPLIT-HASH),
-then the split contract's `__hd_exec` and the unsplit one have the same
-outcomes, on any calldata, value, static flag and code owner: the same
-return data and world, or panics with the same data (up to felts the OS
-appends, which receivers ignore). -/
+the embedded class hashes name the classes compiled for the plan
+(A-SPLIT-HASH), then the split contract's `__hd_exec` and the unsplit one
+have the same outcomes, on any calldata, value, static flag and code owner:
+the same return data and world, or panics with the same data (up to felts
+the OS appends, which receivers ignore). The dispatcher switches are the
+ones split.rs `Defs::is_selector` recognises in the top-level code
+(`hisSel`); that each one the execution reaches evaluates to the router's
+value is proved (`sel_correct`), from facts about the EVM builtins and
+solc's output: the code is well scoped (`hscope`), the builtins `fold::eval`
+folds are pure (`hpure`, their Yellow Paper definitions by `eval_spec`),
+`calldataload(0)` is the first calldata word (`hcd`), no user function has
+a builtin's name (`hnames`, `hcdName`), and `fdefs`, the functions the code
+defines, are the program's (`hfdefs`). -/
 theorem split_correct (p : Plan) (hashes : List Nat) (cls : Classes E W) (selPart : Nat)
     (compiled : ClassName → Class E W)
     (hwf : p.WF)
     (hknown : ∀ s, s ∈ p.parts.flatten → hasL isSel s code = true)
     (hfrom : ∀ cd b, fromFelts cd = some b → ∀ c, c ∈ b.chunks → c < 2 ^ 128)
-    (hsel : ∀ e b x env st st' vs, (∀ c, c ∈ b.chunks → c < 2 ^ 128) → isSel x = true →
-      Ev (ProgY (B e b) fs n) env st (.one x) (.val st' vs) → vs = [dispatch b])
+    (fdefs : List (Name × FunDef))
+    (hisSel : ∀ x, isSel x = (Defs.of code fdefs).isSelector x)
+    (hfdefs : ∀ nm fd, (nm, fd) ∈ fdefs → fs nm = some fd)
+    (hscope : PipelineProof.ScL [] code)
+    (hpure : ∀ e b, PipelineProof.FoldPure (B e b))
+    (hnames : ∀ f vs v, PipelineProof.evalB f vs = some v → fs f = none)
+    (hcdName : fs "calldataload" = none)
+    (hcd : ∀ e b st r, B e b "calldataload" [0] st r → r = .val st [word0 b])
     (hdecl : ∀ i nm, p.classNames[i]? = some nm → hashes.getD i 0 ≠ 0 ∧ cls (hashes.getD i 0) = some (compiled nm))
     (hpart : ∀ k e args w o, compiled (.part k) e selPart args w o ↔ PartEntry B fs n init fin fromFelts err isSel code p k e args w o)
     (e : E) (cd : Felts) (value : Nat) (hv : value < 2 ^ 256) (isStatic : Bool) (owner : Nat) (w : W) :
@@ -1032,13 +1101,21 @@ theorem split_correct (p : Plan) (hashes : List Nat) (cls : Classes E W) (selPar
     exact ⟨fun o h => ⟨o, h, ext_refl o⟩, fun o h => ⟨o, h, ext_refl o⟩⟩
   | some b =>
     simp only
-    have hsel' := fun x env st st' vs => hsel e b x env st st' vs (hfrom cd b hf)
+    -- every dispatcher switch the frame reaches evaluates to the router's value
+    have hbnd := hfrom cd b hf
+    have hy := hyps_of (code := code) (fdefs := fdefs) (word0_lt b hbnd) (hpure e b) hnames hcdName (hcd e b) hfdefs
+    obtain ⟨hR, h0, hs⟩ := sel_correct hy hscope n
+    have hselR : ∀ y x cs d st st' vs, Reach (Defs.of code fdefs) (word0 b) y (.switch x cs d) → isSel x = true →
+        Ev (ProgY (B e b) fs n) y st (.one x) (.val st' vs) → vs = [dispatch b] := by
+      intro y x cs d st st' vs hr hx hev
+      rw [dispatch_eq b hbnd]
+      exact hs y x cs d st st' vs hr (by rw [← hisSel]; exact hx) hev
     -- the main class: nothing routed away from it is reached
     have pm : route p (dispatch b) = none → ∀ o,
         (Exec B fs n init fin (pruneL isSel (keepMain p) code) e (mainFrame b value isStatic owner) w o ↔
           Exec B fs n init fin code e (mainFrame b value isStatic owner) w o) := by
       intro hr o
-      apply exec_prune B fs n init fin isSel code (keepMain p) e _ w o b (mainFrame_cd _ _ _ _) hsel'
+      apply exec_pruneR B fs n init fin isSel code (keepMain p) e _ w o b (mainFrame_cd _ _ _ _) _ hR h0 hselR
       · simp [keepMain, routes_eq_route p hwf.1, hr]
       · exact Or.inl rfl
     cases hr : route p (dispatch b) with
@@ -1055,7 +1132,7 @@ theorem split_correct (p : Plan) (hashes : List Nat) (cls : Classes E W) (selPar
           Exec B fs n init fin code e (mainFrame b value isStatic owner) w o := by
         intro o
         rw [mainFrame_eq]
-        apply exec_prune B fs n init fin isSel code (keepPart p k) e _ w o b rfl hsel'
+        apply exec_pruneR B fs n init fin isSel code (keepPart p k) e _ w o b rfl _ hR h0 hselR
         · simp [keepPart, routes_eq_route p hwf.1, hr]
         · exact Or.inr (by simpa [hasS] using hknown _ kin)
       constructor

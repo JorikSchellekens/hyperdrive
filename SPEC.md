@@ -875,13 +875,15 @@ What is proved (proofs/, Lean 4 core, no Mathlib, no `sorry`):
   over a model of Starknet's library call (LC-CONTEXT, LC-RESULT,
   LC-PANIC): `SplitProof.split_correct` / `ctor_correct` (a split
   contract has the unsplit contract's outcomes, including the
-  constructor in a part), `prune_iff`, `dispatch_sel`, `routes_eq_route`,
+  constructor in a part), `prune_iff`, `sel_correct` (SplitSel.lean:
+  every switch split.rs `Defs::is_selector` accepts evaluates to the
+  dispatcher value where the execution reaches it; A-SPLIT-SEL is no
+  longer assumed), `dispatch_sel`, `routes_eq_route`,
   `Plan.classNames_*`, `merge_wf` (compaction);
   `OutlineProof.outline_correct` (an outlined function gets and gives
   back the whole frame; failing halts re-panic with the same data).
   Residual: A-SPLIT-HASH (embedded class hashes name the compiled
-  classes), A-SPLIT-SEL (split.rs's resolution of the dispatcher value
-  through variables and one-line functions), A-OUTLINE-RT (the
+  classes), A-OUTLINE-RT (the
   builtins are their transcriptions in OutlineRt.lean and
   OutlineEnv.lean, differentially checked, and the lowering accepts no
   other builtin; their frame invariants and cache independence are
@@ -1238,7 +1240,8 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       (LibCall.lean); split routing, pruning, the constructor part and
       compaction (Split.lean); the outline stub's frame round trip and
       the keccak cache (Outline.lean). A-SPLIT and A-OUTLINE narrowed to
-      A-SPLIT-HASH, A-SPLIT-SEL and A-OUTLINE-RT (try: `hyperdrive prove`)
+      A-SPLIT-HASH, A-SPLIT-SEL and A-OUTLINE-RT; A-SPLIT-SEL since
+      proved (`SplitProof.sel_correct`) (try: `hyperdrive prove`)
 - [x] M8h proofs, linked libraries: the link pass as a whole-program
       transformation, the libs table (with a build-time collision check)
       and delegatecall to a library as the EVM's DELEGATECALL (Link.lean);

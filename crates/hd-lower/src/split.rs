@@ -191,12 +191,24 @@ fn collect_defs(b: &Block, decl: &mut Decls, assigned: &mut BTreeSet<String>, fn
                 if let ([p], [r], [Stmt::Assign { vars, value, .. }]) = (&f.params[..], &f.returns[..], &f.body.stmts[..])
                     && vars.len() == 1
                     && vars[0].name == r.name
+                    && only_ident(value, &p.name)
                 {
                     fns.insert(f.name.name.clone(), (p.name.clone(), value.clone()));
                 }
             }
             _ => {}
         }
+    }
+}
+
+/// `e` mentions no identifier but `p`. A one-line function body that reads
+/// its return variable or anything else would not mean the same after
+/// substitution (solc's one-line functions read only their parameter).
+fn only_ident(e: &Expr, p: &str) -> bool {
+    match e {
+        Expr::Ident(i) => i.name == p,
+        Expr::Call { args, .. } => args.iter().all(|a| only_ident(a, p)),
+        _ => true,
     }
 }
 
@@ -217,7 +229,7 @@ impl Defs {
     /// The expression `e` stands for: a substitutable variable's value
     /// (a `let` without value is 0), a one-line function applied to its
     /// argument, or `e` itself.
-    fn resolve(&self, e: &Expr, depth: usize) -> Option<Expr> {
+    pub fn resolve(&self, e: &Expr, depth: usize) -> Option<Expr> {
         if depth > 16 {
             return None;
         }
@@ -238,7 +250,7 @@ impl Defs {
     /// `e`'s value if it is a compile-time constant: literals, constant
     /// variables and pure builtins of constants (fold::eval, the EVM's
     /// definitions).
-    fn konst(&self, e: &Expr, depth: usize) -> Option<U256> {
+    pub fn konst(&self, e: &Expr, depth: usize) -> Option<U256> {
         if depth > 16 {
             return None;
         }
@@ -253,7 +265,7 @@ impl Defs {
     }
 
     /// `e` is `calldataload(z)` with z the constant 0: the first calldata word.
-    fn word0(&self, e: &Expr, depth: usize) -> bool {
+    pub fn word0(&self, e: &Expr, depth: usize) -> bool {
         matches!(self.resolve(e, depth), Some(Expr::Call { name, args, .. })
             if name.name == "calldataload" && args.len() == 1 && self.konst(&args[0], depth + 1) == Some(U256::ZERO))
     }
@@ -735,6 +747,17 @@ mod tests {
         assert_eq!(sels(&format!("switch shr(225, calldataload(0)) {body}")), None);
         assert_eq!(sels(&format!("switch and(shr(224, calldataload(0)), 0xffff) {body}")), None);
         assert_eq!(sels(&format!("switch shr(224, calldataload(calldatasize())) {body}")), None);
+    }
+
+    #[test]
+    fn one_line_functions_read_only_their_parameter() {
+        let body = "case 0x11 { sstore(0, 1) } case 0x22 { sstore(0, 2) } default { revert(0, 0) }";
+        // The body reads its return variable (0 at entry, not the caller's r).
+        assert_eq!(sels(&format!("let r := 224 function f(v) -> r {{ r := shr(r, v) }} switch f(calldataload(0)) {body}")), None);
+        // The body reads an outer name (in the function, not the caller's k).
+        assert_eq!(sels(&format!("let k := 224 function f(v) -> r {{ r := shr(k, v) }} switch f(calldataload(0)) {body}")), None);
+        // Only the parameter: substitutable.
+        assert_eq!(sels(&format!("function f(v) -> r {{ r := shr(224, v) }} switch f(calldataload(0)) {body}")), Some(vec![0x11, 0x22]));
     }
 
     #[test]

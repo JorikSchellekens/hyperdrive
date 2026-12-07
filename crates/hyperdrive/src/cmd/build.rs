@@ -652,7 +652,7 @@ pub(crate) fn assumptions_md(b: &pipeline::Built) -> String {
     if plan.as_ref().is_some_and(|p| p.is_split()) {
         let _ = writeln!(
             s,
-            "- A-SPLIT-HASH: the contract is split into several classes (split.json). Routing is proved (Lean `SplitProof.split_correct`, `ctor_correct`, `merge_wf`): every call and the constructor have the unsplit contract's outcomes. Assumed: the classes declared on the network are the ones whose class hashes are embedded here; the Starknet OS runs a library call with this contract's storage, caller and address and returns its result, or its panic data, unchanged (LC-CONTEXT, LC-RESULT, LC-PANIC); and A-SPLIT-SEL: split.rs's resolution of the dispatcher value through variables and one-line functions keeps its value (the forms it resolves to are proved: `SplitProof.dispatch_sel`)."
+            "- A-SPLIT-HASH: the contract is split into several classes (split.json). Routing is proved (Lean `SplitProof.split_correct`, `ctor_correct`, `merge_wf`): every call and the constructor have the unsplit contract's outcomes. Assumed: the classes declared on the network are the ones whose class hashes are embedded here; the Starknet OS runs a library call with this contract's storage, caller and address and returns its result, or its panic data, unchanged (LC-CONTEXT, LC-RESULT, LC-PANIC). The dispatcher switches the split recognises, through variables, constants and one-line functions, are proved to compute the selector wherever the code reaches them (Lean `SplitProof.sel_correct`)."
         );
     }
     if let Some(p) = plan.as_ref().filter(|p| !p.outline.is_empty()) {

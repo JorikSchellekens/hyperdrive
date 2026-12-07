@@ -475,3 +475,323 @@ fn builtins_match_lean() {
     eprintln!("lean_diff: {} names, {accepted} lowered, {} transcribed in Lean", names.len(), lean.len());
     assert!(bad.is_empty(), "the lowering and OutlineEnvProof.full disagree on: {}", bad.join(", "));
 }
+
+// ---------------------------------------------------------------------------
+// Selector recognition: split.rs `Defs` against its Lean transcription
+// (proofs/Hyperdrive/SplitSel.lean, `hddiff sel`). `HD_LEAN_SEL_N` sets the
+// number of random programs (default 3000).
+
+/// Pieces of dispatcher expressions, right and wrong.
+fn sel_pick<'a>(r: &mut Rng, xs: &[&'a str]) -> &'a str {
+    xs[r.below(xs.len())]
+}
+
+fn sel_zero(r: &mut Rng) -> String {
+    sel_pick(r, &["0", "0", "z", "add(0, 0)", "sub(4, 4)", "4", "calldatasize()", "and(0, 1)", "fi(0)", "u"]).into()
+}
+
+fn sel_word0(r: &mut Rng, depth: usize) -> String {
+    match r.below(8) {
+        0..=3 => format!("calldataload({})", sel_zero(r)),
+        4 => "w".into(),
+        5 if depth > 0 => format!("fi({})", sel_word0(r, depth - 1)),
+        6 => "mload(0)".into(),
+        _ => "calldataload(0)".into(),
+    }
+}
+
+fn sel_expr(r: &mut Rng, depth: usize) -> String {
+    const D224: &str = "0x100000000000000000000000000000000000000000000000000000000";
+    if depth == 0 {
+        return sel_pick(r, &["s", "t", "shr(224, calldataload(0))", "c3"]).into();
+    }
+    let amt = |r: &mut Rng| -> String { sel_pick(r, &["224", "224", "0xe0", "k", "add(200, 24)", "225", "sub(225, 1)", "fi(224)"]).into() };
+    let d = |r: &mut Rng| -> String { sel_pick(r, &[D224, D224, "shl(224, 1)", "d", "0x10000000000000000000000000000000000000000000000000000000"]).into() };
+    let mask = |r: &mut Rng| -> String {
+        sel_pick(r, &["0xffffffff", "0xffffffff", "0xffff", "0xffffffffffff", "not(0)", "m", "sub(shl(32, 1), 1)", "0xfffffffe"]).into()
+    };
+    match r.below(14) {
+        0..=2 => format!("shr({}, {})", amt(r), sel_word0(r, depth)),
+        3 => format!("div({}, {})", sel_word0(r, depth), d(r)),
+        4 | 5 => format!("and({}, {})", sel_expr(r, depth - 1), mask(r)),
+        6 => format!("and({}, {})", mask(r), sel_expr(r, depth - 1)),
+        7 => format!("{}({})", sel_pick(r, &["fs", "fs", "fr", "fk", "fx", "fy", "fz", "fq"]), sel_word0(r, depth)),
+        8 => format!("{}({})", sel_pick(r, &["fm", "fi", "fm"]), sel_expr(r, depth - 1)),
+        9 => sel_pick(r, &["s", "t", "c3"]).into(),
+        10 => format!("shr({})", amt(r)),
+        11 => format!("add({}, 0)", sel_expr(r, depth - 1)),
+        12 => format!("div({}, {})", d(r), sel_word0(r, depth)),
+        _ => format!("shr({}, {})", sel_word0(r, depth), amt(r)),
+    }
+}
+
+/// A value for variable `v`, by the role its name plays.
+fn sel_value(r: &mut Rng, v: &str, depth: usize) -> String {
+    match v {
+        "z" | "u" => sel_zero(r),
+        "k" => sel_pick(r, &["224", "add(200, 24)", "225", "z"]).into(),
+        "d" => sel_pick(r, &["shl(224, 1)", "0x100000000000000000000000000000000000000000000000000000000", "4"]).into(),
+        "m" => sel_pick(r, &["0xffffffff", "not(0)", "0xff"]).into(),
+        "w" => sel_word0(r, depth),
+        _ => sel_expr(r, depth),
+    }
+}
+
+const SEL_VARS: &[&str] = &["z", "u", "k", "d", "m", "w", "s", "t"];
+
+/// One-line functions (and near misses) the expressions call.
+fn sel_function(r: &mut Rng) -> String {
+    const D224: &str = "0x100000000000000000000000000000000000000000000000000000000";
+    match r.below(12) {
+        0 | 1 => "function fs(v) -> r { r := shr(224, v) }".into(),
+        2 => format!("function fs(v) -> r {{ r := div(v, {D224}) }}"),
+        3 => "function fi(v) -> r { r := v }".into(),
+        4 => "function fm(v) -> r { r := and(v, 0xffffffff) }".into(),
+        5 => "function fr(v) -> r { r := shr(r, v) }".into(),
+        6 => "function fk(v) -> r { r := shr(k, v) }".into(),
+        7 => "function fx(v, q) -> r { r := shr(224, v) }".into(),
+        8 => "function fy(v) -> r { r := shr(224, v) sstore(0, 0) }".into(),
+        9 => "function fz(v) -> r, q { r := shr(224, v) }".into(),
+        10 => "function fq(v) -> r { q := shr(224, v) }".into(),
+        _ => "function fs(v) -> r { r := shr(225, v) }".into(),
+    }
+}
+
+const SEL_BODY: &str = "case 0x11 { sstore(0, 1) } case 0x22 { sstore(0, 2) } default { revert(0, 0) }";
+
+fn sel_stmts(r: &mut Rng, depth: usize, n: usize, out: &mut String) {
+    for _ in 0..n {
+        let v = SEL_VARS[r.below(SEL_VARS.len())];
+        match r.below(16) {
+            0..=3 => out.push_str(&format!("let {v} := {}\n", sel_value(r, v, 2))),
+            4 => out.push_str(&format!("{v} := {}\n", sel_value(r, v, 1))),
+            5 => out.push_str(&format!("{v} := {v}\n")),
+            6 => out.push_str(&format!("let {v}\n")),
+            7 => out.push_str(&format!("let {v}, x{} := {}\n", r.below(3), if r.chance(1, 2) { "pair()".to_string() } else { sel_value(r, v, 2) })),
+            8 if depth > 0 => {
+                out.push_str("{\n");
+                let k = 1 + r.below(3);
+                sel_stmts(r, depth - 1, k, out);
+                out.push_str("}\n");
+            }
+            9 => out.push_str(&format!("{}\n", sel_function(r))),
+            10 if depth > 0 => {
+                out.push_str("if calldatasize() {\n");
+                let k = 1 + r.below(3);
+                sel_stmts(r, depth - 1, k, out);
+                out.push_str("}\n");
+            }
+            11 if depth > 0 => {
+                out.push_str("for { ");
+                let k = r.below(2);
+                sel_stmts(r, depth - 1, k, out);
+                out.push_str("} lt(i, 2) { ");
+                let k = r.below(2);
+                sel_stmts(r, depth - 1, k, out);
+                out.push_str("} {\n");
+                let k = 1 + r.below(2);
+                sel_stmts(r, depth - 1, k, out);
+                out.push_str("}\n");
+            }
+            12 if depth > 0 => {
+                out.push_str(&format!("switch {}\ncase 0x11 {{\n", sel_expr(r, 3)));
+                let k = 1 + r.below(2);
+                sel_stmts(r, depth - 1, k, out);
+                out.push_str("}\ndefault {\n");
+                let k = r.below(2);
+                sel_stmts(r, depth - 1, k, out);
+                out.push_str("}\n");
+            }
+            13 => out.push_str(&format!("switch {} {SEL_BODY}\n", if r.chance(1, 2) { sel_word0(r, 2) } else { sel_value(r, v, 2) })),
+            _ => out.push_str(&format!("switch {} {SEL_BODY}\n", sel_expr(r, 3))),
+        }
+    }
+}
+
+/// A random program around dispatcher expressions: variables declared,
+/// redeclared, assigned, self-assigned, in nested scopes, one-line
+/// functions and near misses, and chains as deep as the depth bound.
+fn sel_program(seed: u64) -> String {
+    let mut r = Rng(seed.wrapping_mul(0x9e3779b97f4a7c15) ^ 0x5e1);
+    let mut out = String::new();
+    if r.chance(1, 3) {
+        // A chain c0 := .., c_i := c_{i-1}: resolution depth grows by one per link.
+        let len = 10 + r.below(10);
+        out.push_str(&format!("let c0 := {}\n", sel_expr(&mut r, 2)));
+        for i in 1..=len {
+            out.push_str(&format!("let c{i} := c{}\n", i - 1));
+        }
+        out.push_str(&format!("switch c{len} {SEL_BODY}\nswitch c{} {SEL_BODY}\n", len.saturating_sub(2)));
+    }
+    if r.chance(1, 4) {
+        // Nested masks: `and` depth grows by one per level.
+        let lv = 12 + r.below(8);
+        let mut e = sel_expr(&mut r, 1);
+        for _ in 0..lv {
+            e = if r.chance(1, 2) { format!("and({e}, 0xffffffff)") } else { format!("and(0xffffffff, {e})") };
+        }
+        out.push_str(&format!("switch {e} {SEL_BODY}\n"));
+    }
+    let n = 2 + r.below(8);
+    sel_stmts(&mut r, 3, n, &mut out);
+    format!("object \"o\" {{ code {{\n{out}}} }}")
+}
+
+/// split.rs `dispatcher_shapes` and `one_line_functions_read_only_their_parameter`.
+fn sel_fixed() -> Vec<String> {
+    let body = SEL_BODY;
+    [
+        format!("switch shr(224, calldataload(0)) {body}"),
+        format!("let _2 := 0 if iszero(lt(calldatasize(), 4)) {{ switch shr(224, calldataload(_2)) {body} }}"),
+        format!("let _1 let k := 224 let s := shr(k, calldataload(_1)) switch s {body}"),
+        format!("function shift_right_224_unsigned(value) -> newValue {{ newValue := shr(224, value) }} let selector := shift_right_224_unsigned(calldataload(0)) switch selector {body}"),
+        format!("switch and(div(calldataload(0), 0x100000000000000000000000000000000000000000000000000000000), 0xffffffff) {body}"),
+        format!("let _1 := 0 if 1 {{ _1 := _1 }} switch shr(224, calldataload(_1)) {body}"),
+        format!("let z := 0 z := 4 switch shr(224, calldataload(z)) {body}"),
+        format!("let z := 0 let z := 4 switch shr(224, calldataload(z)) {body}"),
+        format!("switch shr(224, calldataload(4)) {body}"),
+        format!("switch shr(225, calldataload(0)) {body}"),
+        format!("switch and(shr(224, calldataload(0)), 0xffff) {body}"),
+        format!("switch shr(224, calldataload(calldatasize())) {body}"),
+        format!("let r := 224 function f(v) -> r {{ r := shr(r, v) }} switch f(calldataload(0)) {body}"),
+        format!("let k := 224 function f(v) -> r {{ r := shr(k, v) }} switch f(calldataload(0)) {body}"),
+        format!("function f(v) -> r {{ r := shr(224, v) }} switch f(calldataload(0)) {body}"),
+    ]
+    .into_iter()
+    .map(|c| format!("object \"o\" {{ code {{ {c} }} }}"))
+    .collect()
+}
+
+/// The functions of `b` in the order `collect_defs` meets them.
+fn sel_fn_order<'a>(b: &'a Block, out: &mut Vec<&'a hd_yul::FunctionDef>) {
+    for s in &b.stmts {
+        match s {
+            Stmt::Function(f) => out.push(f),
+            Stmt::Block(b) | Stmt::If { body: b, .. } => sel_fn_order(b, out),
+            Stmt::Switch { cases, default, .. } => {
+                for c in cases {
+                    sel_fn_order(&c.body, out);
+                }
+                if let Some(d) = default {
+                    sel_fn_order(d, out);
+                }
+            }
+            Stmt::For { init, post, body, .. } => {
+                sel_fn_order(init, out);
+                sel_fn_order(post, out);
+                sel_fn_order(body, out);
+            }
+            _ => {}
+        }
+    }
+}
+
+/// The switch expressions of the top-level code in the order `hddiff sel`
+/// lists them (pre-order; cases, then default; for: init, post, body).
+fn sel_switches<'a>(b: &'a Block, out: &mut Vec<&'a Expr>) {
+    for s in &b.stmts {
+        match s {
+            Stmt::Block(b) | Stmt::If { body: b, .. } => sel_switches(b, out),
+            Stmt::Switch { expr, cases, default, .. } => {
+                out.push(expr);
+                for c in cases {
+                    sel_switches(&c.body, out);
+                }
+                if let Some(d) = default {
+                    sel_switches(d, out);
+                }
+            }
+            Stmt::For { init, post, body, .. } => {
+                sel_switches(init, out);
+                sel_switches(post, out);
+                sel_switches(body, out);
+            }
+            _ => {}
+        }
+    }
+}
+
+fn sel_run(exe: &PathBuf, mutant: Option<&str>, input: &str) -> Vec<String> {
+    let mut cmd = Command::new(exe);
+    cmd.arg("sel");
+    if let Some(m) = mutant {
+        cmd.arg(m);
+    }
+    let mut child = cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+    let mut stdin = child.stdin.take().unwrap();
+    let text = input.to_string();
+    let writer = std::thread::spawn(move || stdin.write_all(text.as_bytes()).unwrap());
+    let out = child.wait_with_output().unwrap();
+    writer.join().unwrap();
+    assert!(out.status.success(), "hddiff sel {mutant:?} failed");
+    String::from_utf8(out.stdout).unwrap().lines().map(String::from).collect()
+}
+
+#[test]
+fn selector_matches_lean() {
+    use hd_lower::split::Defs;
+    let Some(exe) = hddiff() else { return };
+    let n: u64 = std::env::var("HD_LEAN_SEL_N").ok().and_then(|s| s.parse().ok()).unwrap_or(3000);
+    let t0 = std::time::Instant::now();
+    let mut srcs = sel_fixed();
+    srcs.extend((0..n).map(sel_program));
+    let mut inputs = Vec::new();
+    let mut rust = Vec::new();
+    let (mut yes, mut no, mut konst, mut word0) = (0usize, 0usize, 0usize, 0usize);
+    for src in &srcs {
+        let obj = hd_yul::parse_object(src).unwrap_or_else(|e| panic!("generated Yul does not parse: {e}\n{src}"));
+        let mut fns = Vec::new();
+        sel_fn_order(&obj.code, &mut fns);
+        inputs.push(tokens(&fns, &obj.code));
+        let d = Defs::of(&obj.code);
+        let mut es = Vec::new();
+        sel_switches(&obj.code, &mut es);
+        let mut line = vec!["S".to_string()];
+        for e in es {
+            let (v, k, w) = (d.is_selector(e), d.konst(e, 0), d.word0(e, 0));
+            if v { yes += 1 } else { no += 1 }
+            konst += k.is_some() as usize;
+            word0 += w as usize;
+            line.push(format!("{}:{}:{}", v as u8, k.map_or("-".to_string(), |k| k.to_string()), w as u8));
+        }
+        rust.push(line.join(" "));
+    }
+    // The fixed cases give the verdicts split.rs's unit tests expect.
+    let fixed: Vec<&str> = rust[..15].iter().map(|l| l.split(' ').nth(1).unwrap_or("")).collect();
+    let want = [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1];
+    for (i, (f, w)) in fixed.iter().zip(want).enumerate() {
+        assert!(f.starts_with(&format!("{w}:")), "fixed case {i}: {f}\n{}", srcs[i]);
+    }
+    let text = inputs.join("\n") + "\n";
+    let lean = sel_run(&exe, None, &text);
+    assert_eq!(lean.len(), rust.len(), "hddiff sel printed {} lines for {}", lean.len(), rust.len());
+    let mut bad = 0;
+    for (i, (r, l)) in rust.iter().zip(&lean).enumerate() {
+        if r != l {
+            bad += 1;
+            if bad <= 3 {
+                eprintln!("program {i} differs\n--- Yul\n{}\n--- Rust\n{r}\n--- Lean\n{l}", srcs[i]);
+            }
+        }
+    }
+    eprintln!(
+        "lean_diff sel: {} programs ({} fixed), {} switches: {yes} selector, {no} not; konst defined {konst}, word0 {word0}; {bad} differ, {:.2}s",
+        srcs.len(),
+        15,
+        yes + no,
+        t0.elapsed().as_secs_f64()
+    );
+    assert_eq!(bad, 0, "{bad} of {} programs get different verdicts in Lean and Rust", srcs.len());
+    // Mutation check: each deliberately wrong copy of the transcription must
+    // disagree with split.rs on some program.
+    let mut missed = Vec::new();
+    for m in ["bound", "mask16", "noAndL", "loose", "selfAsg", "multi", "redecl", "let0"] {
+        let out = sel_run(&exe, Some(m), &text);
+        let diff = rust.iter().zip(&out).filter(|(r, l)| r != l).count();
+        eprintln!("lean_diff sel: mutant {m}: {diff} programs differ");
+        if diff == 0 {
+            missed.push(m);
+        }
+    }
+    assert!(missed.is_empty(), "mutants not detected: {missed:?}");
+}

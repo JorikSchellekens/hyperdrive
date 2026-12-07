@@ -351,7 +351,9 @@ Proved:
   behave as on the EVM.
 - Splitting a contract into classes and outlining functions keep
   behaviour: each call reaches the class that serves its selector and has
-  the unsplit contract's outcome, and an outlined function gets and gives
+  the unsplit contract's outcome (including that every dispatcher switch
+  the build recognises, through variables, constants and one-line
+  functions, computes the selector), and an outlined function gets and gives
   back the whole frame (assuming the Starknet OS runs a library call in the
   caller's context and returns its result or panic data unchanged).
 - Linked libraries: replacing `linkersymbol` by the library's address

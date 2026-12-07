@@ -75,6 +75,7 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Render.lean", include_str!("../../../../proofs/Hyperdrive/Render.lean")),
     ("Diff.lean", include_str!("../../../../proofs/Diff.lean")),
     ("Hyperdrive/LibCall.lean", include_str!("../../../../proofs/Hyperdrive/LibCall.lean")),
+    ("Hyperdrive/SplitSel.lean", include_str!("../../../../proofs/Hyperdrive/SplitSel.lean")),
     ("Hyperdrive/Split.lean", include_str!("../../../../proofs/Hyperdrive/Split.lean")),
     ("Hyperdrive/Outline.lean", include_str!("../../../../proofs/Hyperdrive/Outline.lean")),
     ("Hyperdrive/OutlineRt.lean", include_str!("../../../../proofs/Hyperdrive/OutlineRt.lean")),
@@ -751,6 +752,14 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "replacing the dispatcher cases a class does not serve by `invalid()` changes no execution whose selector the class serves, in either direction",
     ),
     (
+        "SplitProof.sel_correct",
+        "every switch expression split.rs `Defs::is_selector` accepts (through variables, constants and one-line functions) evaluates, wherever the top-level code's execution reaches it, to shr(224, calldataload(0)) (pure folded builtins, well-scoped code)",
+    ),
+    (
+        "SplitProof.isSelector_sc",
+        "the Lean transcription of split.rs `Defs` (collect_defs, resolve, konst, word0, selector_at) accepts only selector forms",
+    ),
+    (
         "SplitProof.dispatch_sel",
         "every dispatcher form split.rs recognises (shr, div, and of calldataload(0)) evaluates to rt::entry's `dispatch_value(calldata)`",
     ),
@@ -776,7 +785,7 @@ pub const THEOREMS: &[(&str, &str)] = &[
     ),
     (
         "SplitProof.split_correct",
-        "a split contract's `__hd_exec` (router, library call, pruned part) has the unsplit contract's outcomes on every input: the same result and world, or a panic with the same data (LC-*, A-SPLIT-HASH, A-SPLIT-SEL)",
+        "a split contract's `__hd_exec` (router, library call, pruned part) has the unsplit contract's outcomes on every input: the same result and world, or a panic with the same data (LC-*, A-SPLIT-HASH; the dispatcher switches by `sel_correct`)",
     ),
     (
         "SplitProof.ctor_correct",
@@ -1134,6 +1143,7 @@ pub fn run(file: Option<&Path>, opts: &Options) -> Result<()> {
 
     let Some(file) = file else {
         ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps, the ecdsa curve steps, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
+        ui::ok("the passes before the lowering, the lowering, the Cairo printer, class splitting (with its dispatcher value resolution) and outlining (with the frame invariants of every builtin), library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
         ui::hint("pass a contract to get its certificate: hyperdrive prove <file.sol>");
         return Ok(());
     };
