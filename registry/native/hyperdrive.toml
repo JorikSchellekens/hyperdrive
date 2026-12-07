@@ -1,0 +1,3 @@
+# The native token links (sepolia.toml), and nothing else: NativeTokens.sol
+# is built in the default address mode.
+include = ["sepolia.toml"]

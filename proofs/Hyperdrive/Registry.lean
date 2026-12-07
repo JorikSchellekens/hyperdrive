@@ -201,4 +201,153 @@ theorem resolve_starknet_mode (r : Reg) (h : Consistent r) (cl : Nat → Bool) (
     simp [back, hx, ncl]
   · simp [free, lw, hx]
 
+/-! ## The transaction's account (native tokens)
+
+An account is seen at the low 160 bits of its Starknet address, and an
+account above 2^160 cannot be recovered from them by the registry. The
+runtime recovers one account without any registry write: the account that
+sent the transaction (`tx_info.account_contract_address`). When the
+registry resolves an alias to nothing and the alias equals the low 160 bits
+of the transaction's account, rt::alias::resolve_adapter returns that
+account. This is how a Solidity contract's `token.transferFrom(msg.sender,
+...)` or `token.transfer(msg.sender, ...)` reaches the user's Starknet
+account on a native token behind an adapter. -/
+
+/-- rt::alias::resolve with the transaction's account `tx` (resolve_adapter):
+resolveWith, except that an alias that falls through to its own number and
+equals tx's low 160 bits is tx. -/
+def resolveTx (r : Reg) (cl : Nat → Bool) (low : Nat → Nat) (accountsLow starknet : Bool) (tx a : Nat) : Nat :=
+  if r.byAlias (a % LOW) ≠ 0 ∧ ¬ (cl (a % LOW) = true ∧ accountsLow = true) then r.byAlias (a % LOW)
+  else if starknet = true ∧ low (a % LOW) ≠ 0 then low (a % LOW)
+  else if tx ≠ 0 ∧ a % LOW = tx % LOW then tx
+  else a % LOW
+
+/-- The rule changes nothing for any other alias, nor for a transaction's
+account below 2^160 (the local runner's accounts): every resolve-back
+theorem above holds for resolveTx, and the differential tests against revm
+see the same addresses. -/
+theorem resolveTx_eq (r : Reg) (cl : Nat → Bool) (low : Nat → Nat) (acc st : Bool) (tx a : Nat)
+    (h : a % LOW ≠ tx % LOW ∨ tx < LOW) :
+    resolveTx r cl low acc st tx a = resolveWith r cl low acc st a := by
+  unfold resolveTx resolveWith
+  by_cases e : a % LOW = tx % LOW
+  · rcases h with h | h
+    · exact absurd e h
+    · have : a % LOW = tx := by rw [e, Nat.mod_eq_of_lt h]
+      simp [this]
+  · simp [e]
+
+/-- The transaction's account resolves back from the alias the contract
+sees for it, at any size, in every mode: provided the contract sees it at
+its low 160 bits (it registered nothing, or claims are ignored), no one
+registered those bits as an alias (A-ALIAS for this account), and in
+`contract_aliases = "starknet"` mode no registered contract has those low
+bits (A-LOW160). -/
+theorem resolve_tx_account (r : Reg) (cl : Nat → Bool) (low : Nat → Nat) (acc st : Bool) (x : Nat) (hx : x ≠ 0)
+    (seen : aliasWith r cl acc st x = x % LOW)
+    (free : r.byAlias (x % LOW) = 0 ∨ (cl (x % LOW) = true ∧ acc = true))
+    (nolow : st = false ∨ low (x % LOW) = 0) :
+    resolveTx r cl low acc st x (aliasWith r cl acc st x) = x := by
+  rw [seen]
+  unfold resolveTx
+  have mm : x % LOW % LOW = x % LOW := Nat.mod_mod _ _
+  rw [mm]
+  have n1 : ¬ (r.byAlias (x % LOW) ≠ 0 ∧ ¬ (cl (x % LOW) = true ∧ acc = true)) := by
+    rintro ⟨a, b⟩
+    rcases free with f | f
+    · exact a f
+    · exact b f
+  have n2 : ¬ (st = true ∧ low (x % LOW) ≠ 0) := by
+    rintro ⟨a, b⟩
+    rcases nolow with f | f
+    · rw [f] at a; exact Bool.false_ne_true a
+    · exact b f
+  rw [if_neg n1, if_neg n2, if_pos ⟨hx, rfl⟩]
+
+/-- An account that registered nothing is seen at its low 160 bits in
+every mode. -/
+theorem aliasWith_unregistered (r : Reg) (cl : Nat → Bool) (acc st : Bool) (x : Nat) (rx : r.byAddr x = 0) :
+    aliasWith r cl acc st x = x % LOW := by
+  unfold aliasWith; simp [rx]
+
+/-- The default mode (claims ignored, CREATE aliases): the transaction's
+account, whatever its size and whether or not it claimed an Ethereum
+address, resolves back from `msg.sender`, given A-ALIAS for its low bits. -/
+theorem resolve_tx_default (r : Reg) (cl : Nat → Bool) (low : Nat → Nat) (x : Nat) (hx : x ≠ 0)
+    (acct : r.byAddr x = 0 ∨ cl (r.byAddr x) = true)
+    (free : r.byAlias (x % LOW) = 0 ∨ cl (x % LOW) = true) :
+    resolveTx r cl low true false x (aliasWith r cl true false x) = x := by
+  apply resolve_tx_account _ _ _ _ _ _ hx
+  · unfold aliasWith; rcases acct with a | a <;> simp [a]
+  · rcases free with f | f
+    · exact Or.inl f
+    · exact Or.inr ⟨f, rfl⟩
+  · exact Or.inl rfl
+
+/-! ## Adapter arguments (rt::adapter::arg_address)
+
+An address argument of a native contract call (a token's `transfer(to)`,
+`transferFrom(from, to)`, `approve(spender)`) must name the Starknet
+address the calling contract means, or the call must fail: a token sent to
+the alias's own number would be lost (no account lives there). The
+adapter's lookup is fixed, whatever the calling contract's address mode,
+so one adapter class serves every contract: the registry's `resolve_with`
+in mode 2 (claimed Ethereum addresses resolve to their account; the
+low-bits index is consulted), then the transaction's account, then the
+alias's own number if a contract is deployed there (`dep`: class hash
+nonzero, as for the local runner's accounts), and otherwise none: the
+adapter reverts (functions that change state) or reads the number as is
+(views, whose answer then concerns an address with no account). -/
+def adapterAddr (r : Reg) (low : Nat → Nat) (dep : Nat → Bool) (tx a : Nat) : Option Nat :=
+  if r.byAlias (a % LOW) ≠ 0 then some (r.byAlias (a % LOW))
+  else if low (a % LOW) ≠ 0 then some (low (a % LOW))
+  else if tx ≠ 0 ∧ a % LOW = tx % LOW then some tx
+  else if a % LOW ≠ 0 ∧ dep (a % LOW) = true then some (a % LOW)
+  else none
+
+/-- Fail closed: whatever the adapter passes on is the address registered
+under the alias, a registered contract with those low 160 bits, the
+transaction's account with those low 160 bits, or a deployed contract at
+exactly that number. Never an address that merely shares nothing with the
+alias. -/
+theorem adapter_sound (r : Reg) (low : Nat → Nat) (hl : LowOk low) (dep : Nat → Bool) (tx a y : Nat)
+    (h : adapterAddr r low dep tx a = some y) :
+    r.byAlias (a % LOW) = y ∨ (low (a % LOW) = y ∧ y % LOW = a % LOW) ∨ (y = tx ∧ y % LOW = a % LOW) ∨
+      (dep y = true ∧ y = a % LOW) := by
+  unfold adapterAddr at h
+  by_cases b : r.byAlias (a % LOW) ≠ 0
+  · simp only [b, ne_eq, not_false_eq_true, ↓reduceIte, Option.some.injEq] at h
+    exact Or.inl h
+  · simp only [b, ↓reduceIte] at h
+    by_cases l : low (a % LOW) ≠ 0
+    · simp only [l, ne_eq, not_false_eq_true, ↓reduceIte, Option.some.injEq] at h
+      refine Or.inr (Or.inl ⟨h, ?_⟩)
+      rw [← h]; exact hl _ l
+    · simp only [l, ↓reduceIte] at h
+      by_cases t : tx ≠ 0 ∧ a % LOW = tx % LOW
+      · rw [if_pos t, Option.some.injEq] at h
+        subst h; exact Or.inr (Or.inr (Or.inl ⟨rfl, t.2.symm⟩))
+      · rw [if_neg t] at h
+        by_cases d : a % LOW ≠ 0 ∧ dep (a % LOW) = true
+        · rw [if_pos d, Option.some.injEq] at h
+          subst h; exact Or.inr (Or.inr (Or.inr ⟨d.2, rfl⟩))
+        · rw [if_neg d] at h; exact absurd h (by simp)
+
+/-- The transaction's account reaches the native contract from its alias,
+at any size, if no one registered its low 160 bits (A-ALIAS) and no
+registered contract has them (A-LOW160). -/
+theorem adapter_tx (r : Reg) (low : Nat → Nat) (dep : Nat → Bool) (x : Nat) (hx : x ≠ 0)
+    (free : r.byAlias (x % LOW) = 0) (nolow : low (x % LOW) = 0) :
+    adapterAddr r low dep x (x % LOW) = some x := by
+  unfold adapterAddr
+  simp [free, nolow, hx]
+
+/-- A registered contract (or claimed account, or native link target)
+reaches the native contract from its alias. -/
+theorem adapter_registered (r : Reg) (h : Consistent r) (low : Nat → Nat) (dep : Nat → Bool) (tx x : Nat)
+    (hx : x ≠ 0) (rx : r.byAddr x ≠ 0) (small : r.byAddr x < LOW) :
+    adapterAddr r low dep tx (r.byAddr x) = some x := by
+  unfold adapterAddr
+  simp [Nat.mod_eq_of_lt small, h x hx rx, hx]
+
 end Hyperdrive.RegistryProof

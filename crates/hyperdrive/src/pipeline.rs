@@ -433,6 +433,7 @@ fn adapter_functions(abi: &serde_json::Value) -> Vec<hd_lower::adapter::Function
                     name: i["name"].as_str().unwrap_or_default().to_string(),
                     inputs: tys(&i["inputs"]),
                     outputs: tys(&i["outputs"]),
+                    view: matches!(i["stateMutability"].as_str(), Some("view" | "pure")),
                 })
                 .collect()
         })

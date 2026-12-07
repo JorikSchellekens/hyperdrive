@@ -1,0 +1,20 @@
+# frank's Starknet address is above 2^160: contracts see its low 160 bits.
+# Value paid to msg.sender and msg.sender.balance must reach frank's
+# account (balances are compared with revm at the end).
+deploy Till() as till
+frank: deposit{value: 3 ether}()
+frank: whoami()
+frank: last()
+deposits(frank)
+frank: senderBalance()
+frank: withdraw(1000000000000000000)
+frank: senderBalance()
+frank: poke()
+deposit{value: 1 ether}()
+withdraw(1000000000000000000)
+frank: withdraw(5000000000000000000)   # more than deposited: Panic(0x11)
+from frank
+deploy Till() as till2                 # deployed by frank: CREATE alias from its low 160 bits
+till2.deposit{value: 2}()
+till2.withdraw(2)
+till2.child()

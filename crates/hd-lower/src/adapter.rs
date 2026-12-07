@@ -22,6 +22,9 @@ pub struct Function {
     pub name: String,
     pub inputs: Vec<String>,
     pub outputs: Vec<String>,
+    /// `view` or `pure`: an address argument with no known Starknet
+    /// address is read as its own number instead of failing the call.
+    pub view: bool,
 }
 
 enum Ty {
@@ -79,7 +82,7 @@ pub fn lower_adapter(link: &str, iface: &str, functions: &[Function]) -> Result<
             let line = match ty(t).map_err(|e| anyhow::anyhow!("{iface}.{}: {e}", f.name))? {
                 Ty::U256 => format!("rt::adapter::arg_u256(@cd, {k}, ref args);"),
                 Ty::Small(bits) => format!("rt::adapter::arg_small(@cd, {k}, {bits}, ref args);"),
-                Ty::Address => format!("rt::adapter::arg_address(@cd, {k}, ref args);"),
+                Ty::Address => format!("rt::adapter::arg_address(@cd, {k}, {}, ref args);", f.view),
             };
             let _ = writeln!(dispatch, "        {line}");
         }
@@ -151,17 +154,30 @@ mod tests {
 
     #[test]
     fn rejects_unsupported_types() {
-        let f = Function { name: "f".into(), inputs: vec!["string".into()], outputs: vec![] };
+        let f = Function { name: "f".into(), inputs: vec!["string".into()], outputs: vec![], view: false };
         assert!(lower_adapter("X", "I", &[f]).is_err());
-        let f = Function { name: "f".into(), inputs: vec!["bytes32".into()], outputs: vec![] };
+        let f = Function { name: "f".into(), inputs: vec!["bytes32".into()], outputs: vec![], view: false };
         assert!(lower_adapter("X", "I", &[f]).is_err(), "bytes32 can exceed a felt: not an argument");
     }
 
     #[test]
     fn bytes32_results_are_one_felt() {
-        let f = Function { name: "latestRoundData".into(), inputs: vec![], outputs: vec!["bytes32".into(), "uint128".into(), "uint64".into()] };
+        let f = Function { name: "latestRoundData".into(), inputs: vec![], outputs: vec!["bytes32".into(), "uint128".into(), "uint64".into()], view: true };
         let src = lower_adapter("FEED", "IFeed", &[f]).unwrap().source;
         assert!(src.contains("selector!(\"latest_round_data\")"));
         assert_eq!(src.matches("rt::adapter::ret_small(ret, ref i, ref out);").count(), 3);
+    }
+
+    /// Address arguments fail closed in functions that change state and
+    /// read as numbers in views (rt::adapter::arg_address).
+    #[test]
+    fn address_arguments_know_mutability() {
+        let t = Function { name: "transferFrom".into(), inputs: vec!["address".into(), "address".into(), "uint256".into()], outputs: vec!["bool".into()], view: false };
+        let b = Function { name: "balanceOf".into(), inputs: vec!["address".into()], outputs: vec!["uint256".into()], view: true };
+        let src = lower_adapter("STRK", "IERC20", &[t, b]).unwrap().source;
+        assert!(src.contains("selector!(\"transfer_from\")"));
+        assert_eq!(src.matches("rt::adapter::arg_address(@cd, 0, false, ref args);").count(), 1);
+        assert_eq!(src.matches("rt::adapter::arg_address(@cd, 1, false, ref args);").count(), 1);
+        assert_eq!(src.matches("rt::adapter::arg_address(@cd, 0, true, ref args);").count(), 1);
     }
 }

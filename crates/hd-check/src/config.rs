@@ -36,6 +36,12 @@ pub struct Config {
     /// Which algorithms the bls12-381 and bn254 precompiles use.
     #[serde(default)]
     pub precompiles: Precompiles,
+    /// Other TOML files whose `[links]` this project uses, relative to this
+    /// file (e.g. hyperdrive's registry/native/sepolia.toml for Starknet's
+    /// native tokens). Only their `[links]` are read; a link this file
+    /// names itself wins.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub include: Vec<String>,
 }
 
 /// `[precompiles]` (SPEC.md section 5, "Subgroup checks and cofactor
@@ -172,7 +178,8 @@ impl Config {
             let candidate = d.join(FILE);
             if candidate.exists() {
                 let text = std::fs::read_to_string(&candidate)?;
-                let cfg = toml::from_str(&text).with_context(|| format!("parsing {}", candidate.display()))?;
+                let mut cfg: Config = toml::from_str(&text).with_context(|| format!("parsing {}", candidate.display()))?;
+                cfg.merge_includes(d)?;
                 return Ok((cfg, Some(candidate)));
             }
             dir = d.parent();
@@ -182,6 +189,20 @@ impl Config {
 }
 
 impl Config {
+    /// Add the `[links]` of every `include` file (paths relative to `dir`)
+    /// that this config does not name itself.
+    pub fn merge_includes(&mut self, dir: &Path) -> Result<()> {
+        for inc in self.include.clone() {
+            let p = dir.join(&inc);
+            let text = std::fs::read_to_string(&p).with_context(|| format!("include `{inc}`: reading {}", p.display()))?;
+            let other: Config = toml::from_str(&text).with_context(|| format!("include `{inc}`: parsing {}", p.display()))?;
+            for (name, link) in other.links {
+                self.links.entry(name).or_insert(link);
+            }
+        }
+        Ok(())
+    }
+
     /// The link whose Ethereum address is `addr`.
     pub fn link_for(&self, addr: alloy_primitives::U256) -> Option<(&str, &Link)> {
         self.links.iter().find_map(|(n, l)| {
@@ -189,5 +210,29 @@ impl Config {
             let v = alloy_primitives::U256::from_str_radix(h, 16).ok()?;
             (v == addr).then_some((n.as_str(), l))
         })
+    }
+}
+
+#[cfg(test)]
+mod include_tests {
+    use super::*;
+
+    /// `include` adds the links of another file; the project's own entry for
+    /// the same name wins, and only `[links]` are taken from the include.
+    #[test]
+    fn include_merges_links() {
+        let dir = std::env::temp_dir().join(format!("hd-include-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("sub")).unwrap();
+        std::fs::write(
+            dir.join("sub/native.toml"),
+            "[links]\nSTRK = { evm = \"0x01\", native = \"0x0a\", adapter = \"I\" }\nETH = { evm = \"0x02\", native = \"0x0b\", adapter = \"I\" }\n[addresses]\nethereum_accounts = true\n",
+        )
+        .unwrap();
+        std::fs::write(dir.join(FILE), "include = [\"sub/native.toml\"]\n[links]\nETH = { evm = \"0x03\", native = \"0x0c\" }\n").unwrap();
+        let (c, _) = Config::discover(&dir).unwrap();
+        assert_eq!(c.links["STRK"].native.as_deref(), Some("0x0a"));
+        assert_eq!(c.links["ETH"].evm, "0x03");
+        assert!(!c.addresses.ethereum_accounts);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

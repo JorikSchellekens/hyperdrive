@@ -460,6 +460,24 @@ pub mod Harness {{
         }}
     }}
 
+    /// A test account at `at`: the harness class is placed there (a
+    /// Starknet account is a deployed contract). Returns `[0]` or `[1, panic data...]`.
+    #[external(v0)]
+    fn place_account(ref self: ContractState, at: felt252) -> Span<felt252> {{
+        let me = starknet::get_contract_address();
+        testing::set_contract_address(at.try_into().unwrap());
+        let r = starknet::syscalls::replace_class_syscall(TEST_CLASS_HASH.try_into().unwrap());
+        testing::set_contract_address(me);
+        match r {{
+            Ok(()) => array![0].span(),
+            Err(data) => {{
+                let mut r = array![1];
+                r.append_span(data.span());
+                r.span()
+            }},
+        }}
+    }}
+
     /// Call `selector` on `to` as `caller`. Returns `[0, result...]` or `[1, panic data...]`.
     #[external(v0)]
     fn call(

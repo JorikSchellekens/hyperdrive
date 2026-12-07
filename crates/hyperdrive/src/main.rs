@@ -132,10 +132,13 @@ Examples:
         file: PathBuf,
         /// Steps in order: `name(args)`, `bob: name(args)`, `inst.name(args)`,
         /// `name{value: 1 ether}(args)`, `deploy Name(args) as inst`,
-        /// `deploy Name(args) as inst at LINK`, `from bob`. Without a deploy
-        /// step the main contract is deployed first with --args. Accounts:
-        /// alice, bob, carol, dave, and erin (Ethereum key); each starts with
-        /// 100 ether of the value token.
+        /// `deploy Name(args) as inst at LINK`, `from bob`, and on a native
+        /// link `frank: strk.approve(vault, 5)` (the account calls the
+        /// native contract directly). Without a deploy step the main
+        /// contract is deployed first with --args. Accounts: alice, bob,
+        /// carol, dave, erin (Ethereum key) and frank (an address above
+        /// 2^160, as real Starknet accounts have); each starts with 100
+        /// ether of the value token.
         steps: Vec<String>,
         #[command(flatten)]
         exec: Exec,

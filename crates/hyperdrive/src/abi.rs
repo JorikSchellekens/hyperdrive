@@ -7,6 +7,7 @@ use alloy_dyn_abi::{DynSolType, DynSolValue, EventExt, FunctionExt, JsonAbiExt, 
 use alloy_json_abi::{Function, JsonAbi};
 use alloy_primitives::{Address, U256};
 use anyhow::{Result, anyhow, bail};
+use starknet_types_core::felt::Felt;
 
 /// Named test accounts. Their addresses are small numbers, so the same
 /// value is a valid Ethereum address and a valid Starknet address.
@@ -16,6 +17,25 @@ pub const ACCOUNTS: &[(&str, u128)] = &[("alice", 0xA11CE), ("bob", 0xB0B), ("ca
 /// their own number and claim their Ethereum address as alias (registry
 /// `claim`), so `msg.sender` is the Ethereum address on both chains.
 pub const ETH_ACCOUNTS: &[(&str, u128)] = &[("erin", 0xE41)];
+
+/// Test accounts with a Starknet-sized address (above 2^160), as real
+/// Starknet accounts have: contracts see them at their low 160 bits, which
+/// the registry cannot map back, so only the runtime's transaction-account
+/// rule recovers them (rt::alias::resolve_adapter, Registry.lean
+/// `resolveTx`).
+pub const STARK_ACCOUNTS: &[(&str, &str)] = &[("frank", "0x05a4c3e1f2b0d9c87e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d")];
+
+/// Every named test account and its Starknet address.
+pub fn all_accounts() -> Vec<(&'static str, Felt)> {
+    let mut out: Vec<(&'static str, Felt)> = ACCOUNTS.iter().chain(ETH_ACCOUNTS).map(|(n, a)| (*n, Felt::from(*a))).collect();
+    out.extend(STARK_ACCOUNTS.iter().map(|(n, a)| (*n, Felt::from_hex(a).expect("valid test address"))));
+    out
+}
+
+/// The low 160 bits of a Starknet address, as contracts see an account.
+pub fn low160(f: &Felt) -> Address {
+    Address::from_slice(&f.to_bytes_be()[12..])
+}
 
 /// The deterministic test key of an Ethereum-key account.
 pub fn eth_key(name: &str) -> k256::ecdsa::SigningKey {
@@ -48,6 +68,7 @@ impl Default for Names {
     fn default() -> Self {
         let mut entries: Vec<_> = ACCOUNTS.iter().map(|(n, a)| (n.to_string(), small(*a))).collect();
         entries.extend(ETH_ACCOUNTS.iter().map(|(n, _)| (n.to_string(), eth_address(&eth_key(n)))));
+        entries.extend(STARK_ACCOUNTS.iter().map(|(n, a)| (n.to_string(), low160(&Felt::from_hex(a).expect("valid test address")))));
         Names { entries }
     }
 }
@@ -92,16 +113,17 @@ impl Names {
     }
 
     /// Starknet address of an account name: test accounts live at their own number.
-    pub fn account(&self, name: &str) -> Result<u128> {
-        if let Some((_, sn)) = ETH_ACCOUNTS.iter().find(|(n, _)| *n == name) {
-            return Ok(*sn);
+    pub fn account(&self, name: &str) -> Result<Felt> {
+        if let Some((_, sn)) = all_accounts().into_iter().find(|(n, _)| *n == name) {
+            return Ok(sn);
         }
-        if !name.starts_with("0x") && !ACCOUNTS.iter().any(|(n, _)| *n == name) && self.contains(name) {
-            bail!("`{name}` is a contract; calls are sent from accounts (alice, bob, carol, dave, erin or 0x...)");
+        if !name.starts_with("0x") && self.contains(name) {
+            bail!("`{name}` is a contract; calls are sent from accounts (alice, bob, carol, dave, erin, frank or 0x...)");
         }
         let a = self.get(name)?;
         let v = U256::from_be_slice(a.as_slice());
-        v.try_into().map_err(|_| anyhow!("account `{name}` must fit in 128 bits in the local runner"))
+        let v: u128 = v.try_into().map_err(|_| anyhow!("account `{name}` must fit in 128 bits in the local runner"))?;
+        Ok(Felt::from(v))
     }
 
     pub fn name_of(&self, a: &Address) -> Option<&str> {

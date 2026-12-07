@@ -17,6 +17,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
+use alloy_dyn_abi::{DynSolValue, JsonAbiExt};
 use alloy_json_abi::JsonAbi;
 use alloy_primitives::{Address, U256};
 use anyhow::{Context, Result, anyhow, bail};
@@ -375,7 +376,7 @@ struct Engine<'a> {
     names: Names,
     instances: Vec<Instance>,
     /// Deployments per deployer: the CREATE nonce on both engines.
-    deploys: HashMap<u128, u64>,
+    deploys: HashMap<Felt, u64>,
     from: String,
     quiet: bool,
     bench: bool,
@@ -385,6 +386,10 @@ struct Engine<'a> {
     stats: Stats,
     /// With `contract_aliases = "starknet"` and `diff`: revm's creation addresses.
     placer: Option<std::rc::Rc<std::cell::RefCell<StarknetAliases>>>,
+    /// Native links by (lowercase) link name: the Starknet contract and the
+    /// Solidity interface of its adapter, for steps that call the native
+    /// contract directly as an account (`frank: strk.approve(vault, 5)`).
+    natives: Vec<(String, Felt, Option<JsonAbi>)>,
 }
 
 impl Engine<'_> {
@@ -425,11 +430,11 @@ impl Engine<'_> {
 
     /// Where a failed call stopped in the Solidity source (a traced re-run
     /// of the call on Starknet), as lines for its output block.
-    fn locate(&mut self, idx: usize, who: u128, to: Felt, calldata: &[u8], value: U256, o: &Obs) -> Vec<String> {
+    fn locate(&mut self, idx: usize, who: Felt, to: Felt, calldata: &[u8], value: U256, o: &Obs) -> Vec<String> {
         let map = crate::srcmap::SrcMap::new(self.built);
         let t = std::time::Instant::now();
         let spin = ui::spinner("Tracing", "the failed call to find its Solidity source");
-        let r = self.chain.trace_call(idx, Felt::from(who), to, calldata, value.to_be_bytes());
+        let r = self.chain.trace_call(idx, who, to, calldata, value.to_be_bytes());
         drop(spin);
         crate::timings::record("locate reverts (traced re-run)", t.elapsed());
         let Ok(tr) = r else { return Vec::new() };
@@ -503,10 +508,10 @@ impl Engine<'_> {
         self.deploys.insert(deployer, nonce + 1);
         let at_addr = at.map(|a| self.link_target(a)).transpose()?;
         if let Some(a) = at_addr {
-            self.chain.pin(Felt::from(deployer), a.0.0).with_context(|| format!("placing {cname} at {a}"))?;
+            self.chain.pin(deployer, a.0.0).with_context(|| format!("placing {cname} at {a}"))?;
         }
 
-        let (sn, sn_events) = match self.chain.deploy(idx, Felt::from(deployer), nonce + 1, &ctor)? {
+        let (sn, sn_events) = match self.chain.deploy(idx, deployer, nonce + 1, &ctor)? {
             Ok(x) => x,
             Err(o) => bail!("constructor of {cname} failed on Starknet: {}", self.describe(None, &sn_obs(&o))),
         };
@@ -616,6 +621,12 @@ impl Engine<'_> {
 
     fn call(&mut self, from: Option<&str>, target: Option<&str>, text: &str) -> Result<()> {
         let sender = from.unwrap_or(&self.from).to_string();
+        if let Some(t) = target
+            && !self.instances.iter().any(|i| i.name == t)
+            && let Some(n) = self.natives.iter().position(|(name, _, _)| name == t)
+        {
+            return self.native_call(&sender, n, text);
+        }
         let inst = match target {
             Some(t) => self.instances.iter().position(|i| i.name == t).ok_or_else(|| {
                 let have: Vec<_> = self.instances.iter().map(|i| i.name.as_str()).collect();
@@ -637,14 +648,14 @@ impl Engine<'_> {
 
         // Profiled first, on the state the call starts from, so it takes the call's path.
         let profile = if self.bench && self.profile > 0 {
-            let mut p = self.chain.profile_call(idx, Felt::from(who), sn_addr, &call.calldata, value.to_be_bytes())?;
+            let mut p = self.chain.profile_call(idx, who, sn_addr, &call.calldata, value.to_be_bytes())?;
             p.truncate(self.profile);
             p
         } else {
             Vec::new()
         };
         let typed = self.typed_call(idx, who, sn_addr, alias, &call, value)?;
-        let r = self.chain.call(Felt::from(who), sn_addr, &call.calldata, value.to_be_bytes())?;
+        let r = self.chain.call(who, sn_addr, &call.calldata, value.to_be_bytes())?;
         self.stats.cairo_steps += r.steps;
         self.stats.mod_ops += r.mod_ops;
         let created = self.adopt_created()?;
@@ -728,9 +739,9 @@ impl Engine<'_> {
         if let Some(i) = self.instances.iter().find(|i| i.alias == a) {
             return i.sn;
         }
-        for (n, sn) in abi::ACCOUNTS.iter().chain(abi::ETH_ACCOUNTS) {
+        for (n, sn) in abi::all_accounts() {
             if self.sender_address(n).is_ok_and(|x| x == a) {
-                return Felt::from(*sn);
+                return sn;
             }
         }
         Felt::from_bytes_be_slice(a.as_slice())
@@ -738,7 +749,7 @@ impl Engine<'_> {
 
     /// Run `call` through its typed entry point on a copy of the state
     /// (with `typed`; none for calls with value or without a typed entry).
-    fn typed_call(&mut self, idx: usize, who: u128, to: Felt, alias: Address, call: &Call, value: U256) -> Result<Option<TypedRun>> {
+    fn typed_call(&mut self, idx: usize, who: Felt, to: Felt, alias: Address, call: &Call, value: U256) -> Result<Option<TypedRun>> {
         let Some(entries) = &self.typed else { return Ok(None) };
         let sig = call.func.signature();
         let Some((_, entry)) = entries.get(idx).and_then(|e| e.iter().find(|(s, _)| *s == sig)) else { return Ok(None) };
@@ -748,7 +759,7 @@ impl Engine<'_> {
         let entry = entry.clone();
         let args = crate::typed_abi::args(&call.func, &call.calldata, &|a| self.starknet_address(a))?;
         let snap = self.chain.snapshot();
-        let (out, r) = self.chain.call_entry(Felt::from(who), to, &entry, &args)?;
+        let (out, r) = self.chain.call_entry(who, to, &entry, &args)?;
         let mut events: Vec<Ev> = r.events.iter().map(|e| sn_event(alias, e)).collect();
         let others = self.drain_sn()?;
         if out.is_ok() {
@@ -804,11 +815,46 @@ impl Engine<'_> {
     /// between funded accounts, measured like the compiled calls.
     fn native_baselines(&mut self) -> Result<()> {
         let t = self.chain.value_token;
-        let (alice, bob) = (Felt::from(self.names.account("alice")?), Felt::from(self.names.account("bob")?));
+        let (alice, bob) = (self.names.account("alice")?, self.names.account("bob")?);
         let (_, u) = self.chain.invoke_measured(alice, t, "balance_of", &[alice])?;
         self.stats.native.push(CallCost { label: "native HdValue balance_of".into(), ok: true, evm_gas: None, usage: u, calldata_felts: 1, event_keys: 0, event_data: 0, profile: Vec::new(), typed: None });
         let (_, u) = self.chain.invoke_measured(alice, t, "transfer", &[bob, Felt::from(7u64), Felt::ZERO])?;
         self.stats.native.push(CallCost { label: "native HdValue transfer (no event)".into(), ok: true, evm_gas: None, usage: u, calldata_felts: 3, event_keys: 0, event_data: 0, profile: Vec::new(), typed: None });
+        Ok(())
+    }
+
+    /// A step on a native link (`frank: strk.approve(vault, 5)`): the
+    /// account calls the native contract's snake_case entry point directly,
+    /// as a wallet would, with the arguments of the link's interface in
+    /// Cairo form (uint256 as two felts, addresses as the Starknet address
+    /// of the instance or account with that alias). No EVM twin: shown, not
+    /// compared.
+    fn native_call(&mut self, sender: &str, n: usize, text: &str) -> Result<()> {
+        let (link, target, iface) = self.natives[n].clone();
+        let iface = iface.with_context(|| format!("link {link} has no adapter interface to call it with"))?;
+        let call = abi::encode_call(&iface, text, &self.names)?;
+        let vals = call.func.abi_decode_input(&call.calldata[4..]).map_err(|e| anyhow!("{e}"))?;
+        let mut felts = Vec::new();
+        for v in &vals {
+            match v {
+                DynSolValue::Address(a) => felts.push(self.starknet_address(*a)),
+                DynSolValue::Uint(u, 256) => {
+                    felts.push(Felt::from((*u & U256::from(u128::MAX)).to::<u128>()));
+                    felts.push(Felt::from((*u >> 128usize).to::<u128>()));
+                }
+                DynSolValue::Uint(u, _) => felts.push(Felt::from(u.to::<u128>())),
+                DynSolValue::Bool(b) => felts.push(Felt::from(u8::from(*b))),
+                other => bail!("{link}: argument {other:?} has no Cairo form here (uintN, bool, address)"),
+            }
+        }
+        let who = self.names.account(sender)?;
+        let entry = hd_lower::adapter::snake(&call.func.name);
+        let shown = match self.chain.invoke(who, target, &entry, &felts) {
+            Ok(out) => format!("({})", out.iter().map(|f| f.to_biguint().to_string()).collect::<Vec<_>>().join(", ")),
+            Err(e) => format!("failed: {e:#}"),
+        };
+        self.stats.calls += 1;
+        Block::new(false, true, format!("{sender:<6} {link}.{text:<23} {shown}  (native {entry})")).print(self.quiet);
         Ok(())
     }
 
@@ -889,8 +935,8 @@ impl Engine<'_> {
     fn compare_balances(&mut self) -> Result<()> {
         let Some(e) = self.evm.as_ref() else { return Ok(()) };
         let mut who: Vec<(String, Felt, Address)> = Vec::new();
-        for (n, sn) in abi::ACCOUNTS.iter().chain(abi::ETH_ACCOUNTS) {
-            who.push((n.to_string(), Felt::from(*sn), self.sender_address(n)?));
+        for (n, sn) in abi::all_accounts() {
+            who.push((n.to_string(), sn, self.sender_address(n)?));
         }
         // Without claims an Ethereum-key account's Ethereum address is an
         // address of its own (value sent to it stays there on both chains).
@@ -998,6 +1044,7 @@ pub fn execute(file: &Path, opts: &Options, args: &RunArgs) -> Result<Stats> {
         typed: args.typed.then(|| built.contracts.iter().map(|u| if u.config.abi.typed { crate::typed_abi::entries(&u.contract.abi) } else { Vec::new() }).collect()),
         stats: Stats::default(),
         placer: None,
+        natives: Vec::new(),
     };
     // Linked libraries: on revm, the library's code at the address that
     // stands for its class (hd_lower::link), as solc's linker would have
@@ -1045,10 +1092,15 @@ pub fn execute(file: &Path, opts: &Options, args: &RunArgs) -> Result<Stats> {
             eng.chain.set_adapter(alias.0.0, *idx)?;
         }
         eng.names.add(&link.to_lowercase(), alias);
+        let iface = l.adapter.as_ref().and_then(|i| built.unit.abis.get(i)).and_then(|v| serde_json::from_value::<JsonAbi>(v.clone()).ok());
+        eng.natives.push((link.to_lowercase(), target, iface));
     }
     // Every test account starts with FUNDING value on both chains.
-    for (name, sn) in abi::ACCOUNTS.iter().chain(abi::ETH_ACCOUNTS) {
-        eng.chain.mint(Felt::from(*sn), U256::from(abi::FUNDING).to_be_bytes())?;
+    for (name, sn) in abi::all_accounts() {
+        // An account is a deployed contract on Starknet: adapters check
+        // that an address they pay has a class (rt::alias::resolve_account).
+        eng.chain.place_account(sn)?;
+        eng.chain.mint(sn, U256::from(abi::FUNDING).to_be_bytes())?;
         let a = eng.sender_address(name)?;
         if let Some(e) = eng.evm.as_mut() {
             e.set_balance(a, U256::from(abi::FUNDING));

@@ -108,6 +108,8 @@ pub fn check(built: &Built, abis: &[JsonAbi], steps: &[(Option<usize>, String, S
                         Some((_, i)) => *i,
                         // Possibly created by a contract at run time.
                         None if !names.contains(t) => continue,
+                        // A native link, called directly as the account.
+                        None if built.unit.config.links.iter().any(|(n, l)| l.native.is_some() && n.to_lowercase() == *t) => continue,
                         None => return Err(fail(anyhow!("`{t}` is an account, not a contract instance")).into()),
                     },
                     None => instances.last().map(|(_, i)| *i).ok_or_else(|| fail(anyhow!("nothing deployed yet: add a `deploy` step first")))?,

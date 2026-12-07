@@ -276,6 +276,30 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "resolving the alias of a registered contract or account gives it back (msg.sender, address(this))",
     ),
     (
+        "RegistryProof.resolveTx_eq",
+        "the transaction-account rule of resolve changes nothing for other aliases or for accounts below 2^160",
+    ),
+    (
+        "RegistryProof.resolve_tx_account",
+        "the transaction's account resolves back from the alias the contract sees for it, at any size, in every address mode (A-ALIAS for its low bits)",
+    ),
+    (
+        "RegistryProof.resolve_tx_default",
+        "by default, the transaction's account resolves back from msg.sender at any size, claimed or not (A-ALIAS for its low bits)",
+    ),
+    (
+        "RegistryProof.adapter_sound",
+        "an adapter's address argument is the alias's registered address, a contract with its low bits, the transaction's account, or a deployed contract at its number; otherwise the call reverts",
+    ),
+    (
+        "RegistryProof.adapter_tx",
+        "a native token behind an adapter reaches the transaction's account from its alias, at any size (A-ALIAS for its low bits)",
+    ),
+    (
+        "RegistryProof.adapter_registered",
+        "a native token behind an adapter reaches a registered contract from its alias",
+    ),
+    (
         "CreateProof.create_rlp",
         "the CREATE preimage is the Yellow Paper's RLP([sender, nonce]) for every 64-bit nonce",
     ),
@@ -1862,7 +1886,8 @@ fn certificate(b: &pipeline::Built, c: &Checked, opts: &Options) -> String {
          `SlotsProof.Separated` for keccak256 and for rt::ctx::slot_hash). Platform: Starknet v0.13.4+ rolls back a failed \
          inner call and returns Err to the caller (`FramesProof.rollback`), and only the runtime's revert starts panic \
          data with 'hd_revert'. Aliases: an unregistered account's number is not a registered alias \
-         (`RegistryProof.resolve_unregistered`); with claims ignored, the transaction's account is not a registered contract \
+         (`RegistryProof.resolve_unregistered`), which for the transaction's account above 2^160 is what \
+         `RegistryProof.resolve_tx_account` assumes; with claims ignored, the transaction's account is not a registered contract \
          (A-TX-ACCOUNT); with contract_aliases = \"starknet\", distinct addresses have distinct low 160 bits (A-LOW160)."
     );
     let _ = writeln!(

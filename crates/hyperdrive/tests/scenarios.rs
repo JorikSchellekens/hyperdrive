@@ -82,6 +82,51 @@ fn native_link_through_adapter() {
     assert!(String::from_utf8_lossy(&out.stderr).contains("no EVM twin"));
 }
 
+/// A Solidity vault over a native token (the standard links of
+/// registry/native/sepolia.toml, STRK pointed at the runner's value token):
+/// frank, an account above 2^160 like every real Starknet account, approves
+/// the vault on the token directly, the vault pulls with transferFrom (also
+/// through Morpho-style low-level SafeTransferLib checks) and pays back with
+/// transfer. Paying an alias with no known Starknet address fails closed.
+#[test]
+fn native_vault_pulls_from_starknet_account() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+    let out = Command::new(env!("CARGO_BIN_EXE_hyperdrive"))
+        .args([
+            "run",
+            "tests/native/NativeVault.sol",
+            "deploy NativeVault() as vault",
+            "frank: strk.approve(vault, 5000)",
+            "frank: vault.deposit(3000)",
+            "frank: vault.withdraw(1000)",
+            "frank: vault.depositSafe(500)",
+            "vault.held()",
+            "vault.deposit(1)",
+            "frank: vault.withdrawTo(alice, 100)",
+            "frank: vault.withdrawTo(0x1234, 1)",
+            "frank: vault.balanceOf(frank)",
+            "frank: vault.withdraw(2400)",
+            "vault.balanceOf(alice)",
+        ])
+        .env("NO_COLOR", "1")
+        .current_dir(root)
+        .output()
+        .expect("running hyperdrive");
+    let all = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    assert!(out.status.success(), "{all}");
+    let line = |call: &str| all.lines().find(|l| l.contains(call)).unwrap_or_default().to_string();
+    assert!(line("strk.approve(vault, 5000)").contains("(1)"), "{all}");
+    for ok in ["deposit(3000)", "withdraw(1000)", "depositSafe(500)", "withdrawTo(alice, 100)", "withdraw(2400)"] {
+        assert!(line(ok).ends_with("()"), "{ok}: {all}");
+    }
+    assert!(line("held()").ends_with("(2500)"), "{all}");
+    assert!(line("alice  deposit(1)").contains("reverted"), "no allowance: {all}");
+    assert!(line("withdrawTo(0x1234, 1)").contains("hd: unknown account"), "{all}");
+    // 100 ether funding, 3000 + 500 in, 1000 + 2400 back, 100 to alice.
+    assert!(line("frank  balanceOf(frank)").ends_with("(99999999999999997500)"), "{all}");
+    assert!(line("balanceOf(alice)").ends_with("(100000000000000000100)"), "{all}");
+}
+
 /// Unmodified OpenZeppelin ERC20, ERC721, ERC4626 and ERC1155 contracts against the EVM. Needs
 /// `scripts/fetch-oz.sh` once; skipped (with a note) otherwise.
 #[test]

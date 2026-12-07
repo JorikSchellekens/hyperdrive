@@ -1,0 +1,24 @@
+# Starknet's native tokens as ERC20s, Starknet Sepolia (and a devnet fork of it).
+#
+# Each token is linked in HdRegistry at the low 160 bits of its Starknet
+# address and called through a generated adapter for the INativeERC20
+# interface (src/INativeERC20.sol). Any compiled contract then uses the
+# token at that EVM address like an ERC20: Morpho Blue markets and Uniswap
+# v4 pools take it as a token address argument, no source change needed.
+#
+# Use it from a project: `include = ["<path>/registry/native/sepolia.toml"]`
+# at the top of the project's hyperdrive.toml (only [links] are read), and
+# import src/INativeERC20.sol where the source names a token by address.
+# Set up once per network by the HdRegistry admin (declares the adapter
+# classes, links the aliases, sets the adapters):
+#
+#   hyperdrive deploy registry/native/src/NativeTokens.sol --network sepolia --account <registry admin> --dry-run
+#
+# Addresses checked on Starknet Sepolia (read-only: symbol, decimals):
+# STRK 18 decimals, ETH 18, USDC 6 (Circle's native USDC; the bridged
+# USDC.e is 0x053b40a6...5080, not linked here).
+
+[links]
+STRK = { evm = "0xEe98Ffb20C31f5cD61d6AB07201858F4287C938d", native = "0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d", adapter = "INativeERC20" }
+ETH = { evm = "0xd3fCc84644dDD6b96F7C741B1562B82f9e004DC7", native = "0x049d36570d4e46f48e99674bd3fcc84644ddd6b96f7c741b1562b82f9e004dc7", adapter = "INativeERC20" }
+USDC = { evm = "0xAa2A86c848e9d392bb0E3e237C008674fEeD8343", native = "0x0512feac6339ff7889822cb5aa2a86c848e9d392bb0e3e237c008674feed8343", adapter = "INativeERC20" }

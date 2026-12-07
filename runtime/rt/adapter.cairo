@@ -49,14 +49,37 @@ pub fn arg_small(cd: @Bytes, k: u32, bits: u32, ref args: Array<felt252>) {
     args.append(w.low.into());
 }
 
-/// address argument k -> the Starknet address of that alias.
-pub fn arg_address(cd: @Bytes, k: u32, ref args: Array<felt252>) {
+/// address argument k -> the Starknet address of that alias
+/// (rt::alias::resolve_account: a registered address, the transaction's
+/// account, or a deployed contract at the alias's number). Fails closed
+/// for a function that changes state (`view` false): an alias with no
+/// known Starknet address reverts with 'hd: unknown account', since a
+/// token sent to the alias's own number would be lost. A view reads the
+/// number as is (a balance of an address with no account).
+pub fn arg_address(cd: @Bytes, k: u32, view: bool, ref args: Array<felt252>) {
     let w = word(cd, k);
     if w > LOW160 {
         core::panics::panic(empty_revert());
     }
-    let (addr, _) = super::alias::resolve(w);
-    args.append(addr);
+    match super::alias::resolve_account(w) {
+        Some(addr) => args.append(addr),
+        None => {
+            if !view {
+                unknown_account();
+            }
+            args.append(w.try_into().unwrap());
+        },
+    }
+}
+
+/// Revert with `Error("hd: unknown account")`, as Solidity's `revert(...)`.
+fn unknown_account() -> core::never {
+    let mut c = ctx::new(bytes::empty(), bytes::empty(), false);
+    ctx::mstore(ref c, 0, 0x8c379a000000000000000000000000000000000000000000000000000000000);
+    ctx::mstore(ref c, 4, 0x20);
+    ctx::mstore(ref c, 36, 19);
+    ctx::mstore(ref c, 68, 0x68643a20756e6b6e6f776e206163636f756e7400000000000000000000000000);
+    ctx::revert(ref c, 0, 100)
 }
 
 /// Call the native contract; a failure reverts with no data.

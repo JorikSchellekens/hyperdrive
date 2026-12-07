@@ -413,6 +413,17 @@ impl Chain {
         Ok((out[1..].to_vec(), usage))
     }
 
+    /// Give the test account `at` a class, as every Starknet account has
+    /// (the harness's own class; nothing calls it): `get_class_hash_at`
+    /// then sees a deployed contract there, as on a network.
+    pub fn place_account(&mut self, at: Felt252) -> Result<()> {
+        let (out, _) = self.harness_call("place_account", &[at])?;
+        if out.first() != Some(&Felt252::ZERO) {
+            bail!("placing account {at:#x}: {}", panic_reason(out.get(1..).unwrap_or_default()));
+        }
+        Ok(())
+    }
+
     /// Give `to` `amount` value tokens (test funding).
     pub fn mint(&mut self, to: Felt252, amount: [u8; 32]) -> Result<()> {
         let (lo, hi) = split_word(amount);

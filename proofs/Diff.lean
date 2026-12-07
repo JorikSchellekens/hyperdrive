@@ -437,9 +437,10 @@ RegistryProof.register_ok); `[1, a, t, code, id]`: the admin links a to t
 (`link`, `recordLow`); `[2, x, alias_of, alias_of_at, id]`: the
 registry's `alias_of(x)` and rt::alias::alias_of_at (this build's mode 1)
 against `byAddr` and `aliasWith`; `[3, a, addr, contract, m0, m1, m2, m3,
-rt, id]`: the registry's `resolve` and `resolve_with` in the four modes
+tx, rt, id]`: the registry's `resolve` and `resolve_with` in the four modes
 (an unknown alias read as its own number, as rt::alias does) against
-`resolveWith`, and rt::alias::resolve. No account claims an address here
+`resolveWith`, and rt::alias::resolve with transaction account tx against
+`resolveTx`. No account claims an address here
 (a claim needs a secp256k1 signature), so `cl` is false. -/
 def registrySuite : Suite where
   name := "registry"
@@ -485,9 +486,12 @@ def registrySuite : Suite where
         let q := if q % LOW = 0 then 3 else q
         let qa := q % LOW
         let m := fun (acc st : Bool) => RegistryProof.resolveWith r cl low acc st qa
+        -- The transaction's account: one of the addresses (Starknet-sized ones
+        -- whose low bits may be a registered alias or the queried one), or 0.
+        let tx := ([0] ++ addrs).getD (c / 262144 % (addrs.length + 1)) 0
         out := out ++ #[3] ++ (wf q).toArray ++
           #[r.byAlias qa, if r.byAlias qa ≠ 0 then 1 else 0, m false false, m true false, m false true, m true true,
-            RegistryProof.resolveWith r cl low true false q, id]
+            tx, RegistryProof.resolveTx r cl low true false tx q, id]
         id := id + 1
     return (out.toList, g, id)
 

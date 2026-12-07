@@ -1,0 +1,6 @@
+# The standard native token links, with STRK pointed at the local runner's
+# value token (a link named here wins over the included one).
+include = ["../../registry/native/sepolia.toml"]
+
+[links]
+STRK = { evm = "0xEe98Ffb20C31f5cD61d6AB07201858F4287C938d", native = "$value_token", adapter = "INativeERC20" }

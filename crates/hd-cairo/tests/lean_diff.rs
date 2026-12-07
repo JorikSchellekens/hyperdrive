@@ -333,8 +333,12 @@ fn registry_case(ref d: Span<felt252>, ref bad: Array<felt252>, salt: felt252) {
                     ok = false;
                 }
             };
+            // rt::alias::resolve as the transaction's account `tx` sees it (resolveTx).
+            let tx = felt(ref d);
             let e_rt = felt(ref d);
+            set_account_contract_address(addr(tx));
             let (got, _) = rt::alias::resolve(q);
+            set_account_contract_address(addr(H));
             let id = felt(ref d);
             if !ok || got != e_rt {
                 bad.append(id);

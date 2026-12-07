@@ -257,6 +257,15 @@ pub fn resolve(alias: u256) -> (felt252, bool) {
 }
 
 /// `resolve`, plus the adapter class of a native link (0 if none).
+///
+/// Spec (Registry.lean `resolveTx`): this contract's own alias is itself;
+/// else the registry's `resolve_with(alias, MODE)`; else, if the alias is
+/// the low 160 bits of the transaction's account, that account (an account
+/// above 2^160 cannot be recovered from its low bits by the registry, but
+/// the one that sent the transaction is known: `msg.sender` of a top-level
+/// call, the payer of `transferFrom(msg.sender, ...)`); else the alias's
+/// own number. For accounts below 2^160 the last two cases agree
+/// (`resolveTx_eq`), so the local runner and revm see no difference.
 #[inline(never)]
 pub fn resolve_adapter(alias: u256) -> (felt252, bool, felt252) {
     let a = alias & LOW160;
@@ -277,5 +286,57 @@ pub fn resolve_adapter(alias: u256) -> (felt252, bool, felt252) {
             return (r, *ret[1] != 0, *ret[2]);
         }
     }
-    (a.try_into().unwrap(), false, 0)
+    (tx_account_or(a), false, 0)
+}
+
+/// The transaction's account if `a` is its low 160 bits, else `a` itself.
+/// For an alias the registry does not know (Registry.lean `resolveTx`).
+#[inline(never)]
+pub fn tx_account_or(a: u256) -> felt252 {
+    let tx: felt252 = starknet::get_execution_info().tx_info.account_contract_address.into();
+    if tx != 0 && low160(tx) == a {
+        return tx;
+    }
+    a.try_into().unwrap()
+}
+
+/// The Starknet address an address argument of a native contract call
+/// names (rt::adapter::arg_address; Registry.lean `adapterAddr`), the same
+/// for every address mode so one adapter class serves every contract:
+/// the registry's `resolve_with(alias, 2)` (a claimed Ethereum address is
+/// its account; a registered contract's low 160 bits are that contract);
+/// else the transaction's account if the alias is its low 160 bits; else
+/// the alias's own number if a contract is deployed there (the class hash
+/// is nonzero); else None. The adapter fails closed on None for functions
+/// that change state: a token sent to the alias's number would be lost.
+#[inline(never)]
+pub fn resolve_account(alias: u256) -> Option<felt252> {
+    let a = alias & LOW160;
+    if a == self_alias() {
+        return Some(get_contract_address().into());
+    }
+    let reg = registry();
+    if reg != 0 {
+        let ret = call_contract_syscall(
+            reg.try_into().unwrap(), selector!("resolve_with"), array![a.low.into(), a.high.into(), STARKNET_ALIASES.into()].span(),
+        )
+            .unwrap_syscall();
+        if *ret[0] != 0 {
+            return Some(*ret[0]);
+        }
+    }
+    let tx: felt252 = starknet::get_execution_info().tx_info.account_contract_address.into();
+    if tx != 0 && low160(tx) == a {
+        return Some(tx);
+    }
+    let n: felt252 = a.try_into().unwrap();
+    if n == 0 {
+        return None;
+    }
+    let class: felt252 = starknet::syscalls::get_class_hash_at_syscall(n.try_into().unwrap()).unwrap_syscall().into();
+    if class != 0 {
+        Some(n)
+    } else {
+        None
+    }
 }
