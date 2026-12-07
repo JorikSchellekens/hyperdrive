@@ -71,6 +71,9 @@ import Hyperdrive.Precompiles.GroupPrimes
 import Hyperdrive.Precompiles.BlsE2Order
 import Hyperdrive.Precompiles.G2Subgroup
 import Hyperdrive.Precompiles.ProvedMode
+import Hyperdrive.Precompiles.SubgroupOrder
+import Hyperdrive.Precompiles.BnE2Order
+import Hyperdrive.Precompiles.G1Order
 import Hyperdrive.Surface
 import Hyperdrive.Printer
 import Hyperdrive.PrinterProof
