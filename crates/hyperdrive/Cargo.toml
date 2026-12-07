@@ -32,6 +32,7 @@ sha2.workspace = true
 k256 = { version = "0.13", features = ["ecdsa"] }
 clap_complete = "4"
 tokio = { version = "1", features = ["rt", "macros", "time"] }
+async-trait = "0.1"
 starknet-rust = "0.20.1"
 serde.workspace = true
 ureq.workspace = true

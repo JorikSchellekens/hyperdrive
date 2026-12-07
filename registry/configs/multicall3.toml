@@ -3,4 +3,4 @@
 HD0151 = "returns the block number and timestamp as information only"
 HD0153 = "returns block hashes as information only; on Starknet they are Starknet block hashes"
 HD0154 = "returns coinbase, gas limit and base fee as information only (fixed values on Starknet)"
-HD0155 = "getBlockDifficulty only reports block.difficulty; on Starknet it is the block hash 10 blocks back, information only"
+HD0155 = "getCurrentBlockDifficulty only reports block.difficulty; on Starknet it is the block hash 10 blocks back, information only"

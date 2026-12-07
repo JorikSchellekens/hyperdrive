@@ -175,6 +175,19 @@ pub(crate) async fn declare(acct: &Acct, client: &Client, sierra: &Path, casm: &
             ledger.item("declare", label, Some(hash), "already declared", Some(0));
             return Ok(hash);
         }
+        // drpc's free plan answers "Request timeout" on large declares that
+        // often land anyway: poll for the class before calling it a failure.
+        Err(e) if format!("{e:?}").contains("Request timeout") => {
+            for _ in 0..36 {
+                tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+                if net::declared(client, hash).await.unwrap_or(false) {
+                    ui::row("declare", label, &format!("{} (landed after an RPC timeout; fee in the account history)", hexf(hash)));
+                    ledger.item("declare", label, Some(hash), "sent", None);
+                    return Ok(hash);
+                }
+            }
+            return Err(tx_error(&format!("declaring {label}"), e));
+        }
         Err(e) => return Err(tx_error(&format!("declaring {label}"), e)),
     };
     let r = net::wait(client, sent.transaction_hash).await?;
@@ -624,7 +637,19 @@ async fn deploy_async(b: &crate::pipeline::Built, children: &[crate::pipeline::B
     let r = net::wait(&client, sent.transaction_hash).await.map_err(|e| anyhow!("{}", net::explain_revert(&e.to_string(), &[abi])))?;
     let fee = ledger.paid(&r.receipt);
     ledger.item("deploy", &what, Some(class), "sent", u128::try_from(fee_amount(&r.receipt).to_biguint()).ok());
-    let alias = net::call(&client, addr, "__hd_alias", vec![]).await.map_err(|e| anyhow!("__hd_alias: {e}")).and_then(|r| u256_of(&r))?;
+    // The receipt says the contract exists; a load-balanced node that has
+    // not caught up yet answers "Contract not found" for a few seconds.
+    let mut alias_res = net::call(&client, addr, "__hd_alias", vec![]).await;
+    for _ in 0..20 {
+        match &alias_res {
+            Err(e) if e.to_string().contains("Contract not found") => {
+                tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+                alias_res = net::call(&client, addr, "__hd_alias", vec![]).await;
+            }
+            _ => break,
+        }
+    }
+    let alias = alias_res.map_err(|e| anyhow!("__hd_alias: {e}")).and_then(|r| u256_of(&r))?;
     let alias = Address::from_word(alias.into());
 
     // Constructor (and init) events.

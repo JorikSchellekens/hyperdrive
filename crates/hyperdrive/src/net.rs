@@ -16,11 +16,70 @@ use starknet_rust::accounts::{ExecutionEncoding, SingleOwnerAccount};
 use starknet_rust::core::types::{
     BlockId, BlockTag, ExecutionResult, Felt, FunctionCall, StarknetError, TransactionReceipt, TransactionReceiptWithBlockInfo,
 };
-use starknet_rust::providers::jsonrpc::HttpTransport;
+use starknet_rust::providers::jsonrpc::{HttpTransport, HttpTransportError, JsonRpcMethod, JsonRpcResponse, JsonRpcTransport};
+use starknet_rust::providers::ProviderRequestData;
 use starknet_rust::providers::{JsonRpcClient, Provider, ProviderError, Url};
 use starknet_rust::signers::{LocalWallet, SigningKey};
 
-pub type Client = Arc<JsonRpcClient<HttpTransport>>;
+pub type Client = Arc<JsonRpcClient<RetryTransport>>;
+
+/// HTTP transport that retries transient node errors on reads.
+///
+/// Public RPCs (drpc) balance requests over nodes that differ: a node may
+/// answer -32601 "method not available" for a method its neighbour serves,
+/// or "Temporary internal error" (code 19). Reads are retried up to 8 times,
+/// 1.5 s apart. Transaction submissions (`add*`) are never retried here:
+/// a resend could double-submit; `retry_stale` handles those by nonce.
+/// `simulateTransactions` keeps its -32601, which callers read as "this
+/// node has no simulate" and fall back to `estimateFee`.
+pub struct RetryTransport(HttpTransport);
+
+fn transient(method: JsonRpcMethod, code: i64, message: &str) -> bool {
+    (code == -32601 && !matches!(method, JsonRpcMethod::SimulateTransactions))
+        || code == 19
+        || message.contains("Temporary internal error")
+}
+
+fn is_submit(method: JsonRpcMethod) -> bool {
+    matches!(
+        method,
+        JsonRpcMethod::AddInvokeTransaction | JsonRpcMethod::AddDeclareTransaction | JsonRpcMethod::AddDeployAccountTransaction
+    )
+}
+
+#[async_trait::async_trait]
+impl JsonRpcTransport for RetryTransport {
+    type Error = HttpTransportError;
+
+    async fn send_request<P, R>(&self, method: JsonRpcMethod, params: P) -> std::result::Result<JsonRpcResponse<R>, Self::Error>
+    where
+        P: serde::Serialize + Send + Sync,
+        R: serde::de::DeserializeOwned + Send,
+    {
+        let mut tries = 0;
+        loop {
+            let r = self.0.send_request(method, &params).await;
+            let retry = !is_submit(method)
+                && match &r {
+                    Ok(JsonRpcResponse::Error { error, .. }) => transient(method, error.code, &error.message),
+                    Err(_) => true,
+                    Ok(_) => false,
+                };
+            if !retry || tries >= 8 {
+                return r;
+            }
+            tries += 1;
+            tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+        }
+    }
+
+    async fn send_requests<R>(&self, requests: R) -> std::result::Result<Vec<JsonRpcResponse<serde_json::Value>>, Self::Error>
+    where
+        R: AsRef<[ProviderRequestData]> + Send + Sync,
+    {
+        self.0.send_requests(requests).await
+    }
+}
 pub type Acct = SingleOwnerAccount<Client, LocalWallet>;
 
 /// The local devnet's default RPC endpoint.
@@ -109,7 +168,7 @@ impl Net {
 
     pub fn client(&self) -> Result<Client> {
         let url = Url::parse(&self.rpc).with_context(|| format!("bad RPC URL `{}`", self.rpc))?;
-        Ok(Arc::new(JsonRpcClient::new(HttpTransport::new(url))))
+        Ok(Arc::new(JsonRpcClient::new(RetryTransport(HttpTransport::new(url)))))
     }
 
     pub fn link(&self, kind: &str, what: Felt) -> Option<String> {
@@ -382,4 +441,20 @@ pub fn explain_revert(msg: &str, abis: &[&alloy_json_abi::JsonAbi]) -> String {
     }
     let tail: String = msg.chars().skip(n - 300).collect();
     format!("{}... {tail}", msg.chars().take(100).collect::<String>())
+}
+
+#[cfg(test)]
+mod retry_tests {
+    use super::*;
+
+    #[test]
+    fn transient_errors_are_retried_on_reads_only() {
+        assert!(transient(JsonRpcMethod::GetClass, -32601, "the method starknet_getClass does not exist/is not available"));
+        assert!(transient(JsonRpcMethod::GetTransactionReceipt, 19, "Temporary internal error. Please retry"));
+        // drpc has no simulate: callers read -32601 there as "fall back to estimateFee".
+        assert!(!transient(JsonRpcMethod::SimulateTransactions, -32601, "method not available"));
+        assert!(!transient(JsonRpcMethod::Call, 40, "Contract error"));
+        assert!(is_submit(JsonRpcMethod::AddDeclareTransaction));
+        assert!(!is_submit(JsonRpcMethod::GetClass));
+    }
 }

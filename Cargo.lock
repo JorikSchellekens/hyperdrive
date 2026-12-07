@@ -3067,6 +3067,7 @@ dependencies = [
  "alloy-primitives",
  "anyhow",
  "ariadne",
+ "async-trait",
  "clap",
  "clap_complete",
  "dirs",
