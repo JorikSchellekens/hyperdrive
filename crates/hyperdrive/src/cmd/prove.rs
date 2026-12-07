@@ -715,10 +715,7 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "PrecompileProof.FinalFrob.frobenius_add",
         "(a + b)^p = a^p + b^p in any commutative ring of characteristic p, p prime",
     ),
-    (
-        "PrecompileProof.FinalFrob.fermat",
-        "a^p = a in Fin p, p prime",
-    ),
+    ("PrecompileProof.FinalFrob.fermat", "a^p = a in Fin p, p prime"),
     (
         "PrecompileProof.FinalFrob.f2_pow_p",
         "x^p = conj(x) in Fp2 = Fp[u]/(u^2 + 1) when p = 3 mod 4",
@@ -727,10 +724,7 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "PrecompileProof.FinalFrob.frob_pow",
         "F12.frob Gamma f = f^p when Gamma_i = xi^(i (p - 1)/6) and p = 1 mod 6",
     ),
-    (
-        "PrecompileProof.FinalFrob.FrobData.pow_p6",
-        "f^(p^6) = conj f (w -> -w) in Fp12",
-    ),
+    ("PrecompileProof.FinalFrob.FrobData.pow_p6", "f^(p^6) = conj f (w -> -w) in Fp12"),
     (
         "PrecompileProof.FinalFrob.FrobData.pow_sub_one",
         "an invertible f in Fp12 has f^(p^12 - 1) = 1",
@@ -787,26 +781,14 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "PrecompileProof.BlsMapRef.iso1_ref",
         "iso1 is RFC 9380 E.2's rational map, as a Horner composition of the RFC constants",
     ),
-    (
-        "PrecompileProof.BlsMapRef.iso2_ref",
-        "iso2 is RFC 9380 E.3's rational map over Fp2",
-    ),
+    ("PrecompileProof.BlsMapRef.iso2_ref", "iso2 is RFC 9380 E.3's rational map over Fp2"),
     (
         "PrecompileProof.BlsMapRef.fp_sqrt_ref",
         "fp_sqrt is a fixed square-and-multiply chain plus its check r^2 - v",
     ),
-    (
-        "PrecompileProof.BlsMapRef.g2_psis_ref",
-        "g2_psis is (-psi q, psi^2 q, -psi^3 q)",
-    ),
-    (
-        "PrecompileProof.BlsMapRef.psi_ref",
-        "psi is (conj x * c1, conj y * c2)",
-    ),
-    (
-        "PrecompileProof.Fermat.fermat",
-        "a^(p-1) = 1 for a != 0 in Fin p, p prime",
-    ),
+    ("PrecompileProof.BlsMapRef.g2_psis_ref", "g2_psis is (-psi q, psi^2 q, -psi^3 q)"),
+    ("PrecompileProof.BlsMapRef.psi_ref", "psi is (conj x * c1, conj y * c2)"),
+    ("PrecompileProof.Fermat.fermat", "a^(p-1) = 1 for a != 0 in Fin p, p prime"),
     (
         "PrecompileProof.BlsPoly.g1_iso_poly",
         "g'(x) y_num^2 x_den^3 = (x_num^3 + 4 x_den^3) y_den^2 as polynomials over Fp (11-isogeny)",
@@ -819,54 +801,27 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "PrecompileProof.BlsPoly.rfcPoly_eq",
         "the circuit's Horner evaluation is RFC's sum k_i x^i",
     ),
-    (
-        "PrecompileProof.BlsMap.fp_sqrt_pow",
-        "fp_sqrt computes v^((p+1)/4)",
-    ),
-    (
-        "PrecompileProof.BlsMap.fp_sqrt_iff",
-        "fp_sqrt's check is 0 iff v is a square (Euler)",
-    ),
-    (
-        "PrecompileProof.BlsMap.chi_z1",
-        "Z = 11 is a non-square in Fp",
-    ),
-    (
-        "PrecompileProof.BlsMap.chi_n5",
-        "5 = N(-(2+I)) is a non-square in Fp",
-    ),
+    ("PrecompileProof.BlsMap.fp_sqrt_pow", "fp_sqrt computes v^((p+1)/4)"),
+    ("PrecompileProof.BlsMap.fp_sqrt_iff", "fp_sqrt's check is 0 iff v is a square (Euler)"),
+    ("PrecompileProof.BlsMap.chi_z1", "Z = 11 is a non-square in Fp"),
+    ("PrecompileProof.BlsMap.chi_n5", "5 = N(-(2+I)) is a non-square in Fp"),
     (
         "PrecompileProof.BlsMap.swu1_x1_eq",
         "for d != 0, swu1_x1 does not panic and is (-B/A)(1 + 1/d)",
     ),
-    (
-        "PrecompileProof.BlsMap.swu1_gx2",
-        "g'(x2) = (Z u^2)^3 g'(x1) when tv1 != 0",
-    ),
-    (
-        "PrecompileProof.BlsMap.chi_gx0_1",
-        "g'(B/(Z A)) is a square (RFC 9380 Z criterion 4)",
-    ),
+    ("PrecompileProof.BlsMap.swu1_gx2", "g'(x2) = (Z u^2)^3 g'(x1) when tv1 != 0"),
+    ("PrecompileProof.BlsMap.chi_gx0_1", "g'(B/(Z A)) is a square (RFC 9380 Z criterion 4)"),
     (
         "PrecompileProof.BlsMap.iso1_ok_iff",
         "iso1 does not panic iff both denominators are nonzero",
     ),
-    (
-        "PrecompileProof.BlsMap.iso1_on_curve",
-        "iso1 maps E1' to E: y^2 = x^3 + 4",
-    ),
+    ("PrecompileProof.BlsMap.iso1_on_curve", "iso1 maps E1' to E: y^2 = x^3 + 4"),
     (
         "PrecompileProof.BlsMap.swu2_x1_eq",
         "for N(d) != 0, swu2_x1 does not panic and is (-B/A)(1 + 1/d)",
     ),
-    (
-        "PrecompileProof.BlsMap.swu2_gx2",
-        "g'(x2) = (Z u^2)^3 g'(x1) over Fp2",
-    ),
-    (
-        "PrecompileProof.BlsMap.chi_gx0_2",
-        "N(g'(B/(Z A))) is a square",
-    ),
+    ("PrecompileProof.BlsMap.swu2_gx2", "g'(x2) = (Z u^2)^3 g'(x1) over Fp2"),
+    ("PrecompileProof.BlsMap.chi_gx0_2", "N(g'(B/(Z A))) is a square"),
     (
         "PrecompileProof.BlsMap.iso2_ok_iff",
         "iso2 does not panic iff both denominators are nonzero",
@@ -879,18 +834,9 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "PrecompileProof.BlsMap.psi_psi",
         "psi(psi(x, y)) = (c x, -y), c = 1/2^((p-1)/3) (RFC 9380 psi2)",
     ),
-    (
-        "PrecompileProof.BlsMap.psi_on_twist",
-        "psi maps the twist to itself",
-    ),
-    (
-        "PrecompileProof.BlsMap.beta_cube",
-        "BETA^2 + BETA + 1 = 0 and BETA != 1",
-    ),
-    (
-        "PrecompileProof.BlsMap.phi_on_curve",
-        "phi(x, y) = (BETA x, y) maps E to E",
-    ),
+    ("PrecompileProof.BlsMap.psi_on_twist", "psi maps the twist to itself"),
+    ("PrecompileProof.BlsMap.beta_cube", "BETA^2 + BETA + 1 = 0 and BETA != 1"),
+    ("PrecompileProof.BlsMap.phi_on_curve", "phi(x, y) = (BETA x, y) maps E to E"),
     (
         "PrecompileProof.BlsMap.g1_endo_zero",
         "the G1 endomorphism check is 0 iff phi(p) = -t",
@@ -899,10 +845,7 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "PrecompileProof.BlsMap.g2_endo_zero",
         "the G2 endomorphism check is 0 iff psi(q) = -t",
     ),
-    (
-        "PrecompileProof.BlsMapDriver.f2Sqrt_sound",
-        "a root returned by f2_sqrt squares to v",
-    ),
+    ("PrecompileProof.BlsMapDriver.f2Sqrt_sound", "a root returned by f2_sqrt squares to v"),
     (
         "PrecompileProof.BlsMapDriver.f2Sqrt_some_iff",
         "f2_sqrt returns Some iff v is a square in Fp2",
@@ -1007,14 +950,8 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "PrecompileProof.EcGroup.add_on",
         "the affine chord-tangent law over a field maps points of y^2 = x^3 + a x + b (O included) to points of the curve",
     ),
-    (
-        "PrecompileProof.EcGroup.add_comm",
-        "the affine chord-tangent law is commutative",
-    ),
-    (
-        "PrecompileProof.EcGroup.add_neg",
-        "P + (-P) = O",
-    ),
+    ("PrecompileProof.EcGroup.add_comm", "the affine chord-tangent law is commutative"),
+    ("PrecompileProof.EcGroup.add_neg", "P + (-P) = O"),
     (
         "PrecompileProof.EcGroup.add_chord_of",
         "the chord by any slope l with l (x2 - x1) = y2 - y1, x1 != x2, is the group law's sum",
@@ -1023,10 +960,7 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "PrecompileProof.EcGroup.add_dbl_of",
         "the tangent by any slope l with l 2y = 3x^2 + a, 2y != 0, is the group law's doubling",
     ),
-    (
-        "PrecompileProof.EcGroup.smul_add",
-        "given associativity, (m + n) P = m P + n P",
-    ),
+    ("PrecompileProof.EcGroup.smul_add", "given associativity, (m + n) P = m P + n P"),
     (
         "PrecompileProof.EcScalar.Bn.g1_dbl_add",
         "the bn254 g1_dbl circuit, when it succeeds, is the group law's doubling",
@@ -1578,11 +1512,7 @@ pub fn run(file: Option<&Path>, opts: &Options) -> Result<()> {
     eprintln!();
 
     let Some(file) = file else {
-        ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting (with its dispatcher value resolution) and outlining (with the frame invariants of every builtin), library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps, the ecdsa curve steps, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
-        ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the ecdsa curve steps, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
-        ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the final exponentiations of both curves (Fp12 inverse, cyclotomic and Karabina squarings, exp_x), the bls12-381 hash-to-curve maps (SWU, isogenies, square roots, psi) against RFC 9380, the ecdsa curve steps, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
-        ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the Miller loops of both curves (transcribed, differentially tested, equal to the textbook Miller functions after the final exponentiation), the final exponentiations of both curves (Fp12 inverse, cyclotomic and Karabina squarings, exp_x), the bls12-381 hash-to-curve maps (SWU, isogenies, square roots, psi) against RFC 9380, the ecdsa curve steps, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
-        ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the Miller loops of both curves (transcribed, differentially tested, equal to the textbook Miller functions after the final exponentiation), the final exponentiations of both curves (Fp12 inverse, cyclotomic and Karabina squarings, exp_x), the bls12-381 hash-to-curve maps (SWU, isogenies, square roots, psi) against RFC 9380, the ecdsa curve steps, the scalar-multiplication loops of ecMul and of ecrecover/P256VERIFY (u G + v Q, given associativity of the group law, a stated hypothesis), and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
+        ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting (with its dispatcher value resolution) and outlining (with the frame invariants of every builtin), library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the Miller loops of both curves (transcribed, differentially tested, equal to the textbook Miller functions after the final exponentiation), the final exponentiations of both curves (Fp12 inverse, cyclotomic and Karabina squarings, exp_x), the bls12-381 hash-to-curve maps (SWU, isogenies, square roots, psi) against RFC 9380, the ecdsa curve steps, the scalar-multiplication loops of ecMul and of ecrecover/P256VERIFY (u G + v Q, given associativity of the group law, a stated hypothesis), and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
         ui::hint("pass a contract to get its certificate: hyperdrive prove <file.sol>");
         return Ok(());
     };
