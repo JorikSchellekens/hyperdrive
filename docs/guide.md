@@ -346,8 +346,18 @@ Proved:
   unchanged; call frames, rollback, CREATE and CREATE2 addresses and nonces
   behave as on the EVM.
 
-Tested against revm, not proved: the remaining runtime builtins
-(precompiles, value transfers), every example and the OpenZeppelin tests.
+- The typed ABI: the codec (HdAbi) and the static fast path write exactly
+  solc's ABI encoding of the arguments and read results back into their
+  Serde felts, for every supported type; both paths agree.
+- Value transfers (with failure and rollback), the environment and call
+  builtins, and the precompile routing; modexp, blake2f, ripemd160 and
+  ecAdd equal their EIPs, and ecrecover, sha256 and P256VERIFY check
+  their inputs as the EIPs say.
+
+Tested against revm, not proved: the remaining runtime builtins (ecMul,
+the bn254 pairing, KZG and BLS12-381, the ecdsa circuits behind ecrecover
+and P256VERIFY), every example and the OpenZeppelin tests. The sha256 and
+secp256k1/r1 operations are Starknet syscalls (trusted).
 
 Trusted: solc, the Yul parser, the Cairo printer, the Cairo compiler, the
 Sierra-to-CASM compiler and the Starknet OS.

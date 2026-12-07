@@ -37,6 +37,17 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Frames.lean", include_str!("../../../../proofs/Hyperdrive/Frames.lean")),
     ("Hyperdrive/Passes.lean", include_str!("../../../../proofs/Hyperdrive/Passes.lean")),
     ("Hyperdrive/Slots.lean", include_str!("../../../../proofs/Hyperdrive/Slots.lean")),
+    ("Hyperdrive/AbiBuf.lean", include_str!("../../../../proofs/Hyperdrive/AbiBuf.lean")),
+    ("Hyperdrive/AbiCodec.lean", include_str!("../../../../proofs/Hyperdrive/AbiCodec.lean")),
+    ("Hyperdrive/AbiDecode.lean", include_str!("../../../../proofs/Hyperdrive/AbiDecode.lean")),
+    ("Hyperdrive/Value.lean", include_str!("../../../../proofs/Hyperdrive/Value.lean")),
+    ("Hyperdrive/Env.lean", include_str!("../../../../proofs/Hyperdrive/Env.lean")),
+    ("Hyperdrive/AbiFast.lean", include_str!("../../../../proofs/Hyperdrive/AbiFast.lean")),
+    ("Hyperdrive/Precompiles/Modexp.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Modexp.lean")),
+    ("Hyperdrive/Precompiles/Blake2f.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Blake2f.lean")),
+    ("Hyperdrive/Precompiles/Ripemd.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Ripemd.lean")),
+    ("Hyperdrive/Precompiles/Bn254.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Bn254.lean")),
+    ("Hyperdrive/Precompiles/Wrappers.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Wrappers.lean")),
 ];
 
 /// The theorems the certificate rests on, with a one-line reading.
@@ -141,6 +152,72 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "the slot hashing pass (keccak256 mapping slots renamed to Poseidon slots) reads and leaves the same storage words, given separated hash regions on both sides (A-SLOT-HASH)",
     ),
     ("SlotsProof.poseidon_small_consts", "Poseidon slots (at or above 2^255) never meet a constant slot below 2^255"),
+    ("AbiProof.put_spec", "typed ABI `put`: the buffer gains exactly the n big-endian bytes of v, and its u128 chunks never overflow"),
+    ("AbiProof.put_u256_spec", "typed ABI `put_u256` appends the 32-byte big-endian word"),
+    ("AbiProof.put_i128_spec", "typed ABI `put_i128` appends the value sign-extended to 256 bits (two's complement)"),
+    ("AbiProof.put_bytes_n_spec", "typed ABI `put_bytes_n` appends a bytesN left-aligned in its word, zero padded"),
+    ("AbiProof.put_byte_array_spec", "typed ABI `put_byte_array` (bytes, string) appends the length word, the bytes of the ByteArray and zeros to a multiple of 32"),
+    ("AbiProof.append_spec", "typed ABI `append` concatenates two buffers"),
+    ("AbiProof.finish_eq", "typed ABI `finish` writes `[len, chunks...]` of the buffer's bytes, the wire format `__evm_call` reads"),
+    ("AbiProof.chunks_byteOf", "the wire chunks read as memory chunks give back exactly the bytes, zero past their end"),
+    ("AbiProof.encode_ok", "the codec's `encode`, walking the Rust generator's type descriptor, consumes exactly the Serde felts of a well-formed value of any supported type and appends exactly its Solidity ABI encoding (heads, offsets, tails)"),
+    ("AbiProof.typed_calldata_eq", "a typed entry point's calldata is the selector followed by the Solidity ABI encoding of its arguments, for uintN, intN, bool, address in every mode, bytesN, bytes, string, T[], T[k] and structs, nested"),
+    ("AbiProof.typed_ctor_args_eq", "the typed constructor passes exactly the Solidity ABI encoding of its arguments"),
+    (
+        "AbiProof.decode_ok",
+        "the codec's `decode`, walking the type descriptor, reads the Solidity ABI encoding of a well-formed result value of any supported type back into exactly its Serde felts (addresses as 160-bit EthAddress)",
+    ),
+    ("AbiProof.typed_result_eq", "a typed entry point returns exactly the Serde felts of the results solc encoded, for every supported result type"),
+    ("ValueProof.no_token", "without a value token every balance is 0 and every value transfer fails, the EVM in a world without balances"),
+    ("ValueProof.receive_eq", "`__evm_call_value`'s entry hook pulls exactly the approved value from the caller and uses up the approval"),
+    ("ValueProof.call_value_eq", "a call with value ends as the EVM's in every branch (static halt, insufficient balance, address without code, callee returns or fails with rollback): same success flag and balances, no approval left behind, under H-ERC20"),
+    ("ValueProof.value_native_halts", "value sent to a precompile or a native link halts the frame instead of moving tokens wrongly"),
+    ("ValueProof.create_value_eq", "`new C{value: v}` (escrow in the registry, payout on registration, refund in `create_failed`) moves exactly the EVM's balances and leaves no escrow behind"),
+    ("ValueProof.selfdestruct_eq", "selfdestruct moves exactly the EIP-6780 balances (whole balance to the beneficiary, nothing to itself, halts in a static frame)"),
+    ("EnvProof.calldataload_eq", "runtime `calldataload` reads the EVM's 32 calldata bytes, zero past the end, at every offset"),
+    ("EnvProof.calldatacopy_eq", "`calldatacopy` and `codecopy` (clamped source offset) write calldata[f + d], zero past the end, at [t, t + s) and nothing else"),
+    ("EnvProof.returndatacopy_halts", "`returndatacopy` halts exactly when f + s exceeds the returndata size (EIP-211)"),
+    ("EnvProof.returndatacopy_eq", "an in-range `returndatacopy` copies returndata[f..f+s] exactly"),
+    ("EnvProof.expand_eq", "msize after any access is 32 times the Yellow Paper's active words"),
+    ("EnvProof.frame_reads", "calldatasize, returndatasize, codesize, callvalue, memoryguard, datasize/dataoffset and gas return the documented frame values"),
+    ("EnvProof.dispatch_eq", "`dispatch_value` (w.high / 2^96) is shr(224, calldataload(0))"),
+    ("EnvProof.selector_eq", "the adapter's selector is the big-endian value of the first four calldata bytes"),
+    ("EnvProof.argOk_eq", "adapters revert exactly where solc's decoder does: argument past calldata, uintN at or above 2^N, address at or above 2^160"),
+    ("EnvProof.alias_of_mode_eq", "the codec's `alias_of_mode` maps an address exactly as the contract's own `alias_of_at` does, in all four address modes, and the type descriptor carries the mode intact"),
+    ("EnvProof.aliasOfAt_eq", "with a registry, `alias_of_at` is Registry.lean's `aliasWith` in every mode, so the resolve-back theorems apply to it"),
+    ("EnvProof.caller_lookup_eq", "`caller()` is the alias of the caller, or of the transaction's account behind a Universal Deployer; the registry-free shortcut agrees under A-TX-ACCOUNT"),
+    ("EnvProof.origin_eq", "`origin()`'s shortcut for the transaction's account agrees with `alias_of_at` under A-TX-ACCOUNT"),
+    ("EnvProof.caller_cache", "the per-frame caller cache returns what a fresh lookup does; its empty marker is never an alias"),
+    ("EnvProof.blockhash_eq", "blockhash is the EVM's BLOCKHASH except that the 9 most recent blocks read 0 (HD0153)"),
+    ("EnvProof.tload_eq", "tload after any sequence of tstores across transactions is EIP-1153's value (0 at each transaction's start), given distinct per-transaction namespaces"),
+    ("EnvProof.loadimmutable_eq", "loadimmutable reads the immutables of the running code, the code owner's in a delegatecall frame"),
+    ("EnvProof.log_keys", "logN's keys are 2N felts from which the N topics are recovered in order"),
+    ("EnvProof.keys_u128", "every log key felt is a u128"),
+    ("EnvProof.target_eq", "the call target is the low 160 bits of the address word"),
+    ("EnvProof.callee_static", "the callee's static flag is the EVM's: STATICCALL sets it, CALL and DELEGATECALL inherit it"),
+    ("EnvProof.delegatecall_ok", "delegated code sees the delegating frame's value, static flag and code owner, and the entry flag is cleared afterwards whether it returned or failed"),
+    ("EnvProof.entry_unarmed", "a direct external call of `__evm_delegatecall` without the armed flag panics, so msg.value cannot be forged"),
+    ("AbiProof.fast_calldata_eq", "the static fast path (`__hd_fast`): `fast_calldata`, with the head and packed ops the Rust generator emits (`fast_ops`, `fast_desc`), writes the selector and the Solidity ABI encoding of the arguments, for every static signature it accepts"),
+    ("AbiProof.fast_decode_eq", "the static fast path's `fast_decode` reads solc's encoding of static results back into exactly their Serde felts"),
+    ("AbiProof.fast_eq_codec", "on a static signature the fast path's calldata is the codec's (`typed_calldata`)"),
+    ("AbiProof.unpack_pack", "HdAbi's `unpack` recovers exactly the descriptor `tuple_desc` packed (LEB128, 31 bytes per felt)"),
+    ("PrecompileProof.Modexp.modexp_eq", "precompile 0x05 modexp is EIP-198: B^E mod M (0 when M = 0) as len(M) bytes, for length words below 2^32, moduli of at most 32 bytes and offsets below 2^32 (otherwise the runtime panics)"),
+    ("PrecompileProof.Modexp.addmod_eq", "modexp's u256 `addmod` (overflowing add, then wrapping subtract) is (a + b) mod m"),
+    ("PrecompileProof.Blake2f.blake2f_eq", "precompile 0x09 blake2f is EIP-152: it fails exactly when the input is not 213 bytes or the final flag is above 1, and otherwise returns RFC 7693's F(h, m, t, f) with the input's round count"),
+    ("PrecompileProof.Blake2f.rotr_eq", "blake2f's rotation is the 64-bit right rotation"),
+    ("PrecompileProof.Blake2f.G_eq", "blake2f's G is RFC 7693's mixing function G"),
+    ("PrecompileProof.Blake2f.loop_eq", "blake2f's rounds loop is the RFC's loop with schedule SIGMA[i mod 10]"),
+    ("PrecompileProof.Ripemd.ripemd160_eq", "precompile 0x03 ripemd160 is RIPEMD-160 (padding, little-endian words, both 80-step lines, final combination), output as 12 zero bytes then the digest"),
+    ("PrecompileProof.Ripemd.rol_eq", "ripemd160's rotation is the 32-bit left rotation"),
+    ("PrecompileProof.Ripemd.padded_eq", "ripemd160's padding is MD-style: 0x80, zeros to 56 mod 64, the bit length as a little-endian u64"),
+    ("PrecompileProof.Bn254.ecAdd_eq", "precompile 0x06 ecAdd fails exactly on invalid points and otherwise returns the affine group law (identity, inverse, tangent and chord rules), given p prime"),
+    ("PrecompileProof.Bn254.point_eq", "bn254 `point` accepts exactly EIP-196's valid points"),
+    ("PrecompileProof.Bn254.sub_eq", "bn254 field subtraction is subtraction mod p"),
+    ("PrecompileProof.Wrappers.route_eq", "the runtime's precompile set is the Osaka EVM's (0x01..0x11, 0x100), and `run` reaches each address's own routine"),
+    ("PrecompileProof.Wrappers.sha256_out", "sha256 writes the digest words as FIPS 180-4's 32 big-endian bytes (the compression is Starknet's sha256 syscall, trusted)"),
+    ("PrecompileProof.Wrappers.ecrecover_guard", "ecrecover returns empty output exactly when the Yellow Paper says: v not in {27, 28}, or r or s outside [1, n)"),
+    ("PrecompileProof.Wrappers.eth_address_eq", "ecrecover's output word is the low 160 bits of the keccak digest"),
+    ("PrecompileProof.Wrappers.p256_guard", "P256VERIFY's input checks are EIP-7951's"),
 ];
 
 /// Axioms a theorem may use: Lean's standard ones. `sorryAx` (an unfinished
@@ -252,7 +329,7 @@ pub fn run(file: Option<&Path>, opts: &Options) -> Result<()> {
     eprintln!();
 
     let Some(file) = file else {
-        ui::ok("the lowering and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create and the alias registry are proved correct (no sorry, standard axioms only)");
+        ui::ok("the lowering and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins and the precompiles modexp, blake2f, ripemd160 and ecAdd are proved correct (no sorry, standard axioms only)");
         ui::hint("pass a contract to get its certificate: hyperdrive prove <file.sol>");
         return Ok(());
     };
@@ -305,7 +382,9 @@ fn certificate(b: &pipeline::Built, c: &Checked, opts: &Options) -> String {
     let _ = writeln!(s, "\n## Tested, not proved\n");
     let _ = writeln!(
         s,
-        "- Runtime builtins other than those proved above (call frames and their state rollback, create, the registry) agree with the EVM: \
+        "- Runtime builtins other than those proved above (call frames and their state rollback, create, the registry, the typed ABI, \
+         value transfers, the environment builtins, the precompile routing, modexp, blake2f, ripemd160, ecAdd and the precompile input guards) \
+         agree with the EVM: \
          differential tests against revm (`hyperdrive test`, `hyperdrive diff`). The runtime proofs are over line-by-line \
          transcriptions of rt/word.cairo, rt/memory.cairo and the keccak and storage parts of rt/ctx.cairo and rt/env.cairo \
          (proofs/Hyperdrive/Word.lean, Memory.lean, Keccak.lean, Storage.lean, Boundary.lean)."

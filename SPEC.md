@@ -685,7 +685,11 @@ and events, crates/hyperdrive/src/typed_abi.rs). The split planner counts
 the wrappers and fast-path helpers against the main class only (measured
 as the typed minus untyped main class). The lowering of the Yul itself is
 unchanged, so the proof is unaffected; the codec is glue outside the
-proved core (tested against the raw path and devnet, not proved).
+lowering proof (tested against the raw path and devnet). It is proved
+separately in proofs/Hyperdrive/Abi*.lean: `typed_calldata_eq`,
+`typed_result_eq`, `fast_calldata_eq`, `fast_decode_eq` and `unpack_pack`
+show both paths write solc's ABI encoding and read results back into
+their Serde felts, for every supported type.
 
 - Types: `uintN` -> `u8..u128` or `u256` (next Cairo width up), `intN`
   (N <= 128) -> `i8..i128`, wider ints -> `u256` two's complement, `bool`,
@@ -786,8 +790,15 @@ The lowering in Lean (`Hyperdrive.lowerS`) mirrors crates/hd-lower rule by
 rule, including the continue-wrapper (`let stop = loop { body; break false };
 if stop { break }`) used for loops whose body contains `continue`, since a
 Cairo `continue` would skip the `post` block. Name mangling, ANF temporaries
-and `?` propagation live in the trusted printer. The runtime builtins'
-agreement with the EVM is tested against revm, not proved.
+and `?` propagation live in the trusted printer. Runtime builtins are
+proved against their specs as line-by-line transcriptions: the typed ABI
+(Abi*.lean), value transfers with rollback (Value.lean), the environment
+and call builtins (Env.lean) and the precompiles in Precompiles/ (routing,
+modexp, blake2f, ripemd160, ecAdd, and the input guards of ecrecover,
+sha256 and P256VERIFY). Still tested against revm, not proved: ecMul,
+the bn254 pairing, KZG and BLS12-381 and the ecdsa Straus circuits
+(generated field circuits that need curve and pairing theory beyond Lean
+core); sha256 and secp256k1/r1 are Starknet syscalls (trusted).
 
 `hyperdrive prove` builds the embedded proof with `lake`, rejects `sorry` and
 non-standard axioms, and with a contract writes out/<Name>/CERTIFICATE.md:
