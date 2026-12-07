@@ -1312,7 +1312,11 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       gamma - s y vanishing on both lines' points; every identity a
       certificate of at most eight terms, the file checks in seconds),
       so ecMul's window loop is (s mod r) P and the ecdsa Straus loops
-      are u1 G + u2 Q with no hypothesis left, with the constant tables
+      are u1 G + u2 Q with no hypothesis left; EcOrder: for P of prime
+      order r, ecMul's loop never meets an exceptional step
+      (`g1smul_total`), while the Straus loops can (Q = G,
+      u1 = u2 = 1) and then fall back to the syscalls (`k1_sel`,
+      `r1_sel`), with the constant tables
       kernel-checked to be j G (try: `hyperdrive prove`)
 - [x] M9 deployable and cheaper: `hyperdrive bench` prices every call in
       Starknet L2 gas and checks class sizes; every example and the

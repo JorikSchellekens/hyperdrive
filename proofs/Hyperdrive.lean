@@ -63,6 +63,7 @@ import Hyperdrive.Precompiles.EcGroup
 import Hyperdrive.Precompiles.EcAssoc
 import Hyperdrive.Precompiles.EcScalar
 import Hyperdrive.Precompiles.EcStraus
+import Hyperdrive.Precompiles.EcOrder
 import Hyperdrive.Surface
 import Hyperdrive.Printer
 import Hyperdrive.PrinterProof

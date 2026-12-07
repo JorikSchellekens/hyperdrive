@@ -89,6 +89,7 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Precompiles/EcAssoc.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/EcAssoc.lean")),
     ("Hyperdrive/Precompiles/EcScalar.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/EcScalar.lean")),
     ("Hyperdrive/Precompiles/EcStraus.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/EcStraus.lean")),
+    ("Hyperdrive/Precompiles/EcOrder.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/EcOrder.lean")),
     ("Hyperdrive/Surface.lean", include_str!("../../../../proofs/Hyperdrive/Surface.lean")),
     ("Hyperdrive/Printer.lean", include_str!("../../../../proofs/Hyperdrive/Printer.lean")),
     ("Hyperdrive/PrinterProof.lean", include_str!("../../../../proofs/Hyperdrive/PrinterProof.lean")),
@@ -1041,6 +1042,26 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "r1_mul2 (P256VERIFY) returns u1 G + u2 Q on secp256r1 when no circuit fails",
     ),
     (
+        "PrecompileProof.EcGroup.ord_dvd",
+        "for P != O with r P = O, r prime, k P = O exactly when r divides k",
+    ),
+    (
+        "PrecompileProof.EcScalar.Bn.g1smul_ok",
+        "ecMul's window loop never meets an exceptional step: for P on bn254 with r P = O every circuit of g1_smul succeeds (no inverse of zero)",
+    ),
+    (
+        "PrecompileProof.EcScalar.Bn.g1smul_total",
+        "g1_smul returns (s mod r) P for every P on bn254 with r P = O and s mod r != 0, with no condition on its circuits",
+    ),
+    (
+        "PrecompileProof.EcStraus.k1_sel",
+        "ecrecover's key is u1 G + u2 Q for every input: the Straus loop's result, or on an exceptional step (reachable, e.g. Q = G, u1 = u2 = 1) the secp256k1 syscalls' (trusted)",
+    ),
+    (
+        "PrecompileProof.EcStraus.r1_sel",
+        "P256VERIFY's sum is u1 G + u2 Q for every input, the Straus loop's or the secp256r1 syscalls'",
+    ),
+    (
         "PrecompileProof.Guards.ecMul_eq",
         "precompile 0x07 ecMul fails exactly on EIP-196's invalid points, returns infinity for infinity or a scalar 0 mod r, and otherwise gives the scalar circuit the point and s mod r",
     ),
@@ -1547,7 +1568,7 @@ pub fn run(file: Option<&Path>, opts: &Options) -> Result<()> {
     eprintln!();
 
     let Some(file) = file else {
-        ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting (with its dispatcher value resolution) and outlining (with the frame invariants of every builtin), library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the Miller loops of both curves (transcribed, differentially tested, equal to the textbook Miller functions after the final exponentiation), the final exponentiations of both curves (Fp12 inverse, cyclotomic and Karabina squarings, exp_x), the bls12-381 hash-to-curve maps (SWU, isogenies, square roots, psi) against RFC 9380, the ecdsa curve steps, the scalar-multiplication loops of ecMul and of ecrecover/P256VERIFY (u G + v Q), the associativity of the affine group law on nonsingular curves, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
+        ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting (with its dispatcher value resolution) and outlining (with the frame invariants of every builtin), library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the Miller loops of both curves (transcribed, differentially tested, equal to the textbook Miller functions after the final exponentiation), the final exponentiations of both curves (Fp12 inverse, cyclotomic and Karabina squarings, exp_x), the bls12-381 hash-to-curve maps (SWU, isogenies, square roots, psi) against RFC 9380, the ecdsa curve steps, the scalar-multiplication loops of ecMul (never exceptional for points of order r) and of ecrecover/P256VERIFY (u G + v Q, with the syscall fallback on exceptional steps), the associativity of the affine group law on nonsingular curves, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
         ui::hint("pass a contract to get its certificate: hyperdrive prove <file.sol>");
         return Ok(());
     };

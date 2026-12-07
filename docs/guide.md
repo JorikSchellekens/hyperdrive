@@ -428,6 +428,13 @@ Proved:
   1:1; the constant tables j G match the Cairo,
   `cargo test -p hd-cairo --test ecdsa_gtable`, and are checked by the
   kernel). The group law's closure and commutativity are proved.
+- Exceptional steps: for a point of prime order r, ecMul's loop never
+  doubles a point with y = 0 or adds two points with the same x
+  (`EcScalar.Bn.g1smul_total`: (s mod r) P with no condition on the
+  circuits). The ecdsa Straus loops can meet such a step (Q = G,
+  u1 = u2 = 1); ecrecover and P256VERIFY then use the secp256k1/r1
+  syscalls, so their point is u1 G + u2 Q for every input
+  (`EcStraus.k1_sel`, `r1_sel`).
 - Outlining's frame invariants hold for the memory, calldata, code,
   returndata, keccak256 and halt builtins (the other builtins are
   assumed to keep them: A-OUTLINE-RT).
@@ -437,9 +444,7 @@ Proved:
   which is differentially checked).
 
 Tested against revm, not proved: that the loops over those circuits
-compute what the EIPs ask (that the
-scalar loops never hit an exceptional case, subgroup tests, cofactor
-clearing), and every example and the OpenZeppelin tests. The sha256 and
+compute what the EIPs ask (subgroup tests, cofactor clearing), and every example and the OpenZeppelin tests. The sha256 and
 secp256k1/r1 operations are Starknet syscalls (trusted).
 
 - The Cairo printer: the printed Cairo runs as its Cairo-Core statement
