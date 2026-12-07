@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { BrowserProvider, Contract, Interface } from "ethers";
-import { StarknetEip1193, eventToLog, parseInvoke, SEL, blockId } from "../src/eip1193.js";
+import { StarknetEip1193, eventToLog, parseInvoke, SEL, blockId, cairoString } from "../src/eip1193.js";
 import { RpcError } from "../src/rpc.js";
 import * as F from "../src/felt.js";
 import { SEPOLIA, sepoliaChecks } from "./sepolia-cases.mjs";
@@ -270,6 +270,132 @@ test("getLogs splits a window the endpoint refuses and follows continuation toke
   assert.ok(seen.some(([a, , t]) => a === 0 && t === "t1"));
   const windows = seen.filter(([a, b]) => b - a <= 250);
   assert.equal(windows.filter(([, , t]) => !t).reduce((n, [a, b]) => n + (b - a + 1), 0), 1000);
+});
+
+// ---------------------------------------------------------------- native tokens
+
+const STRK_SN = 0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938dn;
+const STRK_EVM = STRK_SN & ((1n << 160n) - 1n);
+const MORPHO_SN = 0x06e8176ed6f95fb241dd67418b6a0f0850fb43e48d73a885e1478960afa3253an;
+const MORPHO_EVM = 0xbe4b1e3036602ad28c41171383c0a34f28781a3en;
+const FULL_ERC20 = new Interface([
+  "function name() view returns (string)",
+  "function symbol() view returns (string)",
+  "function decimals() view returns (uint8)",
+  "function totalSupply() view returns (uint256)",
+  "function balanceOf(address) view returns (uint256)",
+  "function allowance(address owner, address spender) view returns (uint256)",
+  "function transfer(address to, uint256 amount) returns (bool)",
+  "function approve(address spender, uint256 amount) returns (bool)",
+  "function transferFrom(address from, address to, uint256 amount) returns (bool)",
+  "event Transfer(address indexed from, address indexed to, uint256 value)",
+  "event Approval(address indexed owner, address indexed spender, uint256 value)",
+]);
+
+/// A chain with STRK linked at its low 160 bits through an adapter, and Morpho registered.
+function nativeChain(over = {}) {
+  const seen = [];
+  const base = fakeChain({
+    starknet_call: ([{ contract_address: to, entry_point_selector: sel, calldata }]) => {
+      const t = BigInt(to);
+      if (t === REG && sel === SEL.resolveWith) {
+        const alias = BigInt(calldata[0]) + (BigInt(calldata[1]) << 128n);
+        if (alias === STRK_EVM) return [F.hex(STRK_SN), "0x1", "0x777"];
+        if (alias === MORPHO_EVM) return [F.hex(MORPHO_SN), "0x1", "0x0"];
+        return ["0x0", "0x0", "0x0"];
+      }
+      if (t === REG && sel === SEL.contractAliasOf) {
+        const a = BigInt(calldata[0]);
+        const v = a === STRK_SN ? STRK_EVM : a === MORPHO_SN ? MORPHO_EVM : 0n;
+        return [F.hex(v & ((1n << 128n) - 1n)), F.hex(v >> 128n)];
+      }
+      if (t === STRK_SN) {
+        seen.push([sel, calldata.map(BigInt)]);
+        if (sel === F.snSelector("symbol")) return ["0x0", "0x5354524b", "0x4"];
+        if (sel === F.snSelector("name")) return ["0x0", "0x537461726b6e657420546f6b656e", "0xe"];
+        if (sel === F.snSelector("decimals")) return ["0x12"];
+        if (sel === F.snSelector("total_supply")) return ["0x5", "0x1"];
+        if (sel === F.snSelector("balance_of")) return [BigInt(calldata[0]) === ACCOUNT ? "0x64" : "0x0", "0x0"];
+        if (sel === F.snSelector("allowance")) return ["0x9", "0x0"];
+      }
+      throw new Error(`unexpected call ${to} ${sel}`);
+    },
+    ...over,
+  });
+  base.seen = seen;
+  return base;
+}
+
+test("native tokens: ERC20 reads go to the token's entry points with Starknet addresses", async () => {
+  const rpc = nativeChain();
+  const shim = shimOf(rpc);
+  shim.setSigner(fakeSigner());
+  const provider = new BrowserProvider(shim);
+  const strk = new Contract("0x" + STRK_EVM.toString(16).padStart(40, "0"), FULL_ERC20, provider);
+  assert.equal(await strk.symbol(), "STRK");
+  assert.equal(await strk.name(), "Starknet Token");
+  assert.equal(await strk.decimals(), 18n);
+  assert.equal(await strk.totalSupply(), 5n + (1n << 128n));
+  // The connected account (seen at its low 160 bits) reads at its Starknet address.
+  assert.equal(await strk.balanceOf(shim.account()), 100n);
+  assert.deepEqual(rpc.seen.at(-1)[1], [ACCOUNT]);
+  // A registered contract reads at its Starknet address; an unknown address as its number.
+  assert.equal(await strk.allowance(shim.account(), "0x" + MORPHO_EVM.toString(16)), 9n);
+  assert.deepEqual(rpc.seen.at(-1)[1], [ACCOUNT, MORPHO_SN]);
+  assert.equal(await strk.balanceOf("0x" + "77".repeat(20)), 0n);
+  assert.deepEqual(rpc.seen.at(-1)[1], [BigInt("0x" + "77".repeat(20))]);
+  assert.equal(await shim.request({ method: "eth_getCode", params: ["0x" + STRK_EVM.toString(16), "latest"] }), "0x00");
+  assert.equal(F.snSelector("Transfer"), SEL.transferEvent);
+  assert.deepEqual([...cairoString(["0x4d6f7270686f"])].map((c) => String.fromCharCode(c)).join(""), "Morpho");
+});
+
+test("native tokens: approve, transfer and transferFrom invoke the token; unknown recipients are refused", async () => {
+  const shim = shimOf(nativeChain());
+  const s = fakeSigner();
+  shim.setSigner(s);
+  const to = "0x" + STRK_EVM.toString(16).padStart(40, "0");
+  const morpho = "0x" + MORPHO_EVM.toString(16);
+  await shim.request({ method: "eth_sendTransaction", params: [{ to, data: FULL_ERC20.encodeFunctionData("approve", [morpho, (1n << 128n) + 3n]) }] });
+  assert.deepEqual(s.sent[0], [{ contract_address: F.hex64(STRK_SN), entry_point: "approve", calldata: [F.hex(MORPHO_SN), "0x3", "0x1"] }]);
+  await shim.request({ method: "eth_sendTransaction", params: [{ to, data: FULL_ERC20.encodeFunctionData("transfer", [morpho, 5n]) }] });
+  assert.deepEqual(s.sent[1], [{ contract_address: F.hex64(STRK_SN), entry_point: "transfer", calldata: [F.hex(MORPHO_SN), "0x5", "0x0"] }]);
+  await shim.request({ method: "eth_sendTransaction", params: [{ to, data: FULL_ERC20.encodeFunctionData("transferFrom", [shim.account(), morpho, 1n]) }] });
+  assert.deepEqual(s.sent[2], [{ contract_address: F.hex64(STRK_SN), entry_point: "transfer_from", calldata: [F.hex(ACCOUNT), F.hex(MORPHO_SN), "0x1", "0x0"] }]);
+  // An account other than the connected one has no known Starknet address: fail closed.
+  await assert.rejects(shim.request({ method: "eth_sendTransaction", params: [{ to, data: FULL_ERC20.encodeFunctionData("transfer", ["0x" + "77".repeat(20), 5n]) }] }), /no known Starknet address/);
+  await assert.rejects(shim.request({ method: "eth_sendTransaction", params: [{ to, data: FULL_ERC20.encodeFunctionData("approve", [morpho, 1n]), value: "0x1" }] }), /takes no value/);
+  assert.equal(s.sent.length, 3);
+});
+
+test("native tokens: Transfer and Approval events are the token's EVM logs", async () => {
+  const strk = "0x" + STRK_EVM.toString(16).padStart(40, "0");
+  // Current layout: keys [selector, from, to], data [low, high]; older: everything in data.
+  const t1 = { from_address: F.hex(STRK_SN), keys: [SEL.transferEvent, F.hex(ACCOUNT), F.hex(MORPHO_SN)], data: ["0x7", "0x0"] };
+  const t2 = { from_address: F.hex(STRK_SN), keys: [SEL.approvalEvent], data: [F.hex(ACCOUNT), F.hex(MORPHO_SN), "0x9", "0x0"] };
+  const other = { from_address: F.hex(STRK_SN), keys: [F.snSelector("Other")], data: [] };
+  const rpc = nativeChain({
+    starknet_getTransactionByHash: () => ({ type: "INVOKE", sender_address: F.hex(ACCOUNT), calldata: ["0x1", F.hex(STRK_SN), F.snSelector("approve"), "0x3", F.hex(MORPHO_SN), "0x9", "0x0"], nonce: "0x1" }),
+    starknet_getTransactionReceipt: () => ({ block_hash: "0xb10c", block_number: 990, execution_status: "SUCCEEDED", events: [t1, t2, other], execution_resources: { l2_gas: 1 }, actual_fee: { amount: "0x1" } }),
+    starknet_getEvents: ([f]) => {
+      assert.deepEqual(f.keys, [[SEL.transferEvent]]);
+      return { events: [{ ...t1, block_number: 990, block_hash: "0xb10c", transaction_hash: "0xfeed", transaction_index: 0, event_index: 0 }] };
+    },
+  });
+  const provider = new BrowserProvider(shimOf(rpc));
+  const rc = await provider.getTransactionReceipt("0xfeed");
+  assert.equal(rc.logs.length, 2);
+  const [a, b] = rc.logs.map((l) => FULL_ERC20.parseLog(l));
+  assert.equal(a.name, "Transfer");
+  assert.equal(BigInt(a.args.from), ACCOUNT_EVM);
+  assert.equal(BigInt(a.args.to), MORPHO_EVM);
+  assert.equal(a.args.value, 7n);
+  assert.equal(b.name, "Approval");
+  assert.equal(b.args.value, 9n);
+  assert.equal(BigInt(rc.logs[0].address), STRK_EVM);
+  const token = new Contract(strk, FULL_ERC20, provider);
+  const logs = await token.queryFilter("Transfer", 900, 1000);
+  assert.equal(logs.length, 1);
+  assert.equal(BigInt(logs[0].args.to), MORPHO_EVM);
 });
 
 test("eventToLog and parseInvoke edge cases", () => {

@@ -20,6 +20,15 @@
 //   (SPEC "Value").
 // - Logs: Starknet events of hyperdrive contracts are EVM logs: keys are the
 //   topics as (high, low) u128 pairs, data is [len, 16-byte chunks] (HD0130).
+// - Native tokens (STRK, ETH, USDC: an alias HdRegistry resolves with an
+//   adapter class, registry/native): the ERC20 calls go to the token
+//   itself. Reads (name, symbol, decimals, totalSupply, balanceOf,
+//   allowance) are starknet_calls of its snake_case entry points with the
+//   addresses mapped to Starknet addresses; approve, transfer and
+//   transferFrom are wallet invokes of the token, so `approve(spender)`
+//   lets that contract's Starknet address pull with transfer_from, which is
+//   what the contract's adapter calls. Its Transfer and Approval events
+//   become the EVM logs of the token's alias.
 //
 // Unsupported methods (README "EIP-1193 provider") answer error 4200.
 
@@ -36,6 +45,8 @@ const RESOLVE_MODE = 3n;
 
 export const SEL = {
   call: F.snSelector("__evm_call"),
+  transferEvent: F.snSelector("Transfer"),
+  approvalEvent: F.snSelector("Approval"),
   callValue: F.snSelector("__evm_call_value"),
   resolveWith: F.snSelector("resolve_with"),
   contractAliasOf: F.snSelector("contract_alias_of"),
@@ -50,6 +61,54 @@ export class ProviderRpcError extends Error {
     if (data !== undefined) this.data = data;
   }
 }
+
+// EVM topics of the ERC20 events a native token's events become.
+const TOPIC_TRANSFER = 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3efn;
+const TOPIC_APPROVAL = 0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925n;
+
+/// ERC20 functions of a native token: 4-byte selector -> [name, Cairo entry
+/// point, argument kinds ("a" address, "u" uint256), result ("u256", "u8", "str", "bool"), sends].
+const NATIVE_FNS = new Map([
+  [0x06fdde03, ["name", "name", "", "str", false]],
+  [0x95d89b41, ["symbol", "symbol", "", "str", false]],
+  [0x313ce567, ["decimals", "decimals", "", "u8", false]],
+  [0x18160ddd, ["totalSupply", "total_supply", "", "u256", false]],
+  [0x70a08231, ["balanceOf", "balance_of", "a", "u256", false]],
+  [0xdd62ed3e, ["allowance", "allowance", "aa", "u256", false]],
+  [0xa9059cbb, ["transfer", "transfer", "au", "bool", true]],
+  [0x095ea7b3, ["approve", "approve", "au", "bool", true]],
+  [0x23b872dd, ["transferFrom", "transfer_from", "aau", "bool", true]],
+]);
+
+/// A Cairo string result: a ByteArray ([full words, 31-byte words..., pending
+/// word, pending length]) or a felt252 short string.
+export function cairoString(felts) {
+  const f = felts.map(BigInt);
+  const bytes = [];
+  const push = (v, n) => { for (let i = n - 1; i >= 0; i--) bytes.push(Number((v >> BigInt(8 * i)) & 0xffn)); };
+  if (f.length >= 3 && f.length === Number(f[0]) + 3 && f[f.length - 1] < 31n) {
+    for (let i = 0; i < Number(f[0]); i++) push(f[1 + i], 31);
+    push(f[f.length - 2], Number(f[f.length - 1]));
+  } else if (f.length === 1) {
+    let v = f[0], n = 0;
+    while (v >> BigInt(8 * n)) n++;
+    push(f[0], n);
+  } else {
+    throw new Error("not a Cairo string");
+  }
+  return Uint8Array.from(bytes);
+}
+
+/// ABI encoding of one dynamic `string`/`bytes` result.
+function abiBytes(b) {
+  const out = new Uint8Array(64 + Math.ceil(b.length / 32) * 32);
+  out[31] = 0x20;
+  out.set(bigToBytes(BigInt(b.length), 32), 32);
+  out.set(b, 64);
+  return out;
+}
+
+const word = (v) => bigToBytes(BigInt(v), 32);
 
 const unsupported = (m, why) => new ProviderRpcError(4200, `${m} is not supported by the hyperdrive Starknet provider${why ? ": " + why : ""}`);
 
@@ -249,7 +308,7 @@ export class StarknetEip1193 {
     const key = "r" + a;
     if (this.cache.has(key)) return this.cache.get(key);
     if (this.registry === null) return null;
-    const p = this.starkCall(this.registry, SEL.resolveWith, [a & U128, a >> 128n, RESOLVE_MODE]).then((r) => (r[0] === 0n ? null : { sn: r[0], contract: r[1] === 1n, account: false }));
+    const p = this.starkCall(this.registry, SEL.resolveWith, [a & U128, a >> 128n, RESOLVE_MODE]).then((r) => (r[0] === 0n ? null : { sn: r[0], contract: r[1] === 1n, account: false, native: (r[2] ?? 0n) !== 0n }));
     this.cache.set(key, p);
     p.then((v) => { if (!v) this.cache.delete(key); }, () => this.cache.delete(key));
     return p;
@@ -301,12 +360,80 @@ export class StarknetEip1193 {
     // An address without code: the call succeeds with no data, as on the EVM.
     if (!t || !t.contract) return "0x";
     const data = fromHex(tx.data || tx.input || "0x");
+    if (t.native) return this.nativeCall(t.sn, data, blockId(block));
     try {
       const r = await this.starkCall(t.sn, SEL.call, F.evmCalldata(data), blockId(block));
       return toHex(F.evmResult(r));
     } catch (e) {
       throw this.revertError(e);
     }
+  }
+
+  // ---------------------------------------------------------- native tokens
+
+  /// The Starknet address an address argument of a native token call names:
+  /// the connected account, a registered contract or claimed account, else
+  /// (reads only) the address's own number. A send to an address with no
+  /// known Starknet address fails here, as the adapter fails closed
+  /// (rt::adapter::arg_address): the tokens would be lost.
+  async snOf(evm, strict) {
+    const r = await this.resolve(evm);
+    if (r) return r.sn;
+    if (strict) throw new ProviderRpcError(-32602, `${addrOut(low160(evm))} has no known Starknet address (an account other than the connected one); tokens sent to it would be lost`);
+    return low160(evm);
+  }
+
+  /// ERC20 call `data` on native token `sn`: the decoded function, its Cairo
+  /// entry point and Cairo calldata.
+  async nativeArgs(sn, data, sends) {
+    const sel = data.length >= 4 ? Number(bytesToBig(data.subarray(0, 4))) : -1;
+    const fn = NATIVE_FNS.get(sel);
+    if (!fn || fn[4] !== sends) return null;
+    const [name, entry, kinds, ret] = fn;
+    if (data.length < 4 + 32 * kinds.length) throw new ProviderRpcError(3, "execution reverted", "0x");
+    const args = [];
+    for (let k = 0; k < kinds.length; k++) {
+      const w = bytesToBig(data.subarray(4 + 32 * k, 36 + 32 * k));
+      if (kinds[k] === "a") {
+        if (w > LOW160) throw new ProviderRpcError(3, "execution reverted", "0x");
+        args.push(await this.snOf(w, sends));
+      } else {
+        args.push(w & U128, w >> 128n);
+      }
+    }
+    return { name, entry, args, ret };
+  }
+
+  /// eth_call of an ERC20 read on a native token, answered by the token.
+  async nativeCall(sn, data, block) {
+    const c = await this.nativeArgs(sn, data, false);
+    // Not a read this provider maps (or a send simulated with eth_call): no data, as a revert.
+    if (!c) throw new ProviderRpcError(3, "execution reverted", "0x");
+    let r;
+    try {
+      r = await this.starkCall(sn, F.snSelector(c.entry), c.args, block);
+    } catch (e) {
+      throw this.revertError(e);
+    }
+    if (c.ret === "str") return toHex(abiBytes(cairoString(r)));
+    if (c.ret === "u256") return toHex(word(r[0] + ((r[1] ?? 0n) << 128n)));
+    return toHex(word(r[0] ?? 0n));
+  }
+
+  /// The EVM log of a native token's Transfer or Approval event (keys
+  /// [selector, from, to] with data [low, high], or the older layout with
+  /// everything in data), with addresses as contracts see them; else null.
+  async nativeLog(ev, tokenEvm) {
+    const keys = ev.keys.map(BigInt);
+    const data = ev.data.map(BigInt);
+    const topic = keys[0] === BigInt(SEL.transferEvent) ? TOPIC_TRANSFER : keys[0] === BigInt(SEL.approvalEvent) ? TOPIC_APPROVAL : null;
+    if (topic === null) return null;
+    let a, b, v;
+    if (keys.length === 3 && data.length === 2) [a, b, v] = [keys[1], keys[2], data[0] + (data[1] << 128n)];
+    else if (keys.length === 1 && data.length === 4) [a, b, v] = [data[0], data[1], data[2] + (data[3] << 128n)];
+    else return null;
+    const [ea, eb] = await Promise.all([this.aliasOf(a), this.aliasOf(b)]);
+    return { address: addrOut(tokenEvm), topics: [topic, ea.evm, eb.evm].map(hash32), data: toHex(word(v)) };
   }
 
   /// The Starknet calls of an EVM transaction.
@@ -317,6 +444,12 @@ export class StarknetEip1193 {
     const data = fromHex(tx.data || tx.input || "0x");
     const value = tx.value ? BigInt(tx.value) : 0n;
     const to = F.hex64(t.sn);
+    if (t.native) {
+      if (value > 0n) throw new ProviderRpcError(-32602, `${tx.to} is a native Starknet token; it takes no value`);
+      const c = await this.nativeArgs(t.sn, data, true);
+      if (!c) throw new ProviderRpcError(-32602, `${tx.to} is a native Starknet token: only approve, transfer and transferFrom can be sent`);
+      return [{ contract_address: to, entry_point: c.entry, calldata: c.args.map(F.hex) }];
+    }
     if (value > 0n) {
       const token = await this.valueToken();
       if (!token) throw new ProviderRpcError(-32602, "the network's HdRegistry has no value token, so transactions cannot carry value");
@@ -447,7 +580,7 @@ export class StarknetEip1193 {
     for (let i = 0; i < evs.length; i++) {
       const a = await this.aliasOf(evs[i].from_address);
       if (!a.contract) continue;
-      const l = eventToLog(evs[i], a.evm);
+      const l = eventToLog(evs[i], a.evm) || (await this.nativeLog(evs[i], a.evm));
       if (!l) continue;
       logs.push({ ...l, blockHash, blockNumber: qty(rc.block_number), transactionHash: hash, transactionIndex: qty(index), logIndex: qty(i), removed: false });
     }
@@ -490,25 +623,30 @@ export class StarknetEip1193 {
       if (t === null) keys.push([], []);
       else keys.push([...new Set(t.map((v) => F.hex(v >> 128n)))], [...new Set(t.map((v) => F.hex(v & U128)))]);
     }
-    let targets = [null];
+    let targets = [{ sn: null, native: false }];
     if (f.address) {
       const list = Array.isArray(f.address) ? f.address : [f.address];
       targets = [];
       for (const a of list) {
         const r = await this.resolve(a);
-        if (r && r.contract) targets.push(r.sn);
+        if (r && r.contract) targets.push(r);
       }
       if (!targets.length) return [];
     }
+    // A native token's events are filtered by their Starknet name, then by
+    // the EVM topics once converted.
+    const t0 = topics[0] || [TOPIC_TRANSFER, TOPIC_APPROVAL];
+    const nativeKeys = [[...(t0.includes(TOPIC_TRANSFER) ? [SEL.transferEvent] : []), ...(t0.includes(TOPIC_APPROVAL) ? [SEL.approvalEvent] : [])]];
     const out = [];
-    for (const sn of targets) {
-      const evs = await this.events(sn, keys, from, to);
+    for (const t of targets) {
+      if (t.native && !nativeKeys[0].length) continue;
+      const evs = await this.events(t.sn, t.native ? nativeKeys : keys, from, to);
       for (const ev of evs) {
         if (blockHash && BigInt(ev.block_hash) !== BigInt(blockHash)) continue;
         if (!ev.block_hash) continue;
         const a = await this.aliasOf(ev.from_address);
         if (!a.contract) continue;
-        const l = eventToLog(ev, a.evm);
+        const l = t.native ? await this.nativeLog(ev, a.evm) : eventToLog(ev, a.evm);
         if (!l) continue;
         // Exact topic match: the keys filter matches high and low halves separately.
         if (topics.some((t, i) => t !== null && !(l.topics[i] !== undefined && t.includes(BigInt(l.topics[i]))))) continue;
