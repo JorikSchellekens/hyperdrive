@@ -670,7 +670,7 @@ pub(crate) fn assumptions_md(b: &pipeline::Built) -> String {
             }
         }
     }
-    let _ = writeln!(s, "\nTrusted: solc, the Yul parser, the Cairo printer, the Cairo compiler, the runtime library, the Starknet OS.");
+    let _ = writeln!(s, "\nTrusted: solc, the Yul parser, the Cairo compiler (running the printed Cairo as the proof models it), the runtime library, the Starknet OS.");
     s
 }
 

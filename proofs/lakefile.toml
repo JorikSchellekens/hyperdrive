@@ -3,3 +3,7 @@ defaultTargets = ["Hyperdrive"]
 
 [[lean_lib]]
 name = "Hyperdrive"
+
+[[lean_exe]]
+name = "hddiff"
+root = "Diff"

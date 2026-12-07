@@ -762,7 +762,8 @@ events of C match Y's Yul semantics, excluding gas. Out of gas is an allowed
 divergence. This holds under the profile's mapped assumptions.
 
 Trusted computing base, made explicit: solc (Solidity to Yul), the Yul
-parser, the Cairo-Core printer, the Cairo compiler, the runtime library's
+parser, the Cairo compiler (that it runs the printed Cairo as
+proofs/Hyperdrive/Surface.lean models it), the runtime library's
 conformance to its specs (tested, and specified in Lean over time), the
 Sierra-to-CASM compiler and the Starknet OS.
 
@@ -790,7 +791,7 @@ The lowering in Lean (`Hyperdrive.lowerS`) mirrors crates/hd-lower rule by
 rule, including the continue-wrapper (`let stop = loop { body; break false };
 if stop { break }`) used for loops whose body contains `continue`, since a
 Cairo `continue` would skip the `post` block. Name mangling, ANF temporaries
-and `?` propagation live in the trusted printer. Runtime builtins are
+and `?` propagation are proved in the printer proof (Surface.lean). Runtime builtins are
 proved against their specs as line-by-line transcriptions: the typed ABI
 (Abi*.lean), value transfers with rollback (Value.lean), the environment
 and call builtins (Env.lean) and the precompiles in Precompiles/ (routing,
@@ -799,6 +800,37 @@ sha256 and P256VERIFY). Still tested against revm, not proved: ecMul,
 the bn254 pairing, KZG and BLS12-381 and the ecdsa Straus circuits
 (generated field circuits that need curve and pairing theory beyond Lean
 core); sha256 and secp256k1/r1 are Starknet syscalls (trusted).
+
+The printer is proved (proofs/Hyperdrive/Surface.lean to Render.lean):
+Surface.lean models the Cairo fragment the printer emits (let, let mut,
+tuple lets, nested calls, `?` on `Result<_, Halt>`, loop/break, loops with
+a value, if/else-if chains) with big-step semantics in Cairo's evaluation
+order; Printer.lean transcribes `Lowerer` from Cairo-Core to it.
+
+- `Surface.print_ok`: a printed Cairo-Core statement runs as the statement
+  does: temporaries reproduce the right-to-left argument order, `?`
+  propagates a success halt as `Err`, a revert is a panic.
+- `Surface.printed_correct`, `Surface.program_printed_correct`: composed
+  with `lower_correct` / `program_correct`, Yul to printed Cairo is a
+  theorem, for whole programs at every call depth (functions printed
+  without `Result` provably never see an `Err`).
+- `Surface.text_injective`, `fnText_injective`, `text_not_reserved`,
+  `fn_not_reserved`, `text_ne_fn`: the mangling is injective and never
+  produces a Cairo keyword or a name the module binds.
+
+Still trusted: that the Cairo compiler runs the printed text as Surface.lean
+says (one flat variable map where Cairo scopes `let`s; the printer never
+reads a name out of its scope), and that the runtime functions are the
+oracle the theorems assume.
+
+Transcribed and differentially checked: Lower.lean + Printer.lean +
+Render.lean print 2,000 random Yul programs to the same Cairo text as
+crates/hd-lower (`cargo test -p hd-lower --test lean_diff`, about 7s;
+`HD_LEAN_DIFF_N` for more). Word.lean and Memory.lean run 8,500 random and
+edge cases against rt/word.cairo and rt/memory.cairo on the Cairo VM
+(`cargo test -p hd-cairo --test lean_diff`, about 13s; `HD_LEAN_DIFF_RT_N`,
+`HD_LEAN_DIFF_SEED`). Both use `proofs/Diff.lean` (`lake exe hddiff`); a
+new model gets a suite there.
 
 `hyperdrive prove` builds the embedded proof with `lake`, rejects `sorry` and
 non-standard axioms, and with a contract writes out/<Name>/CERTIFICATE.md:
@@ -910,6 +942,10 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       `hyperdrive run examples/Wallet.sol "fund{value: 5}()" "holdings()"`)
 - [x] M6 Lean: Yul semantics, Cairo-Core semantics, lowering proof, `prove`
       (try: `hyperdrive prove examples/Token.sol`)
+- [x] M6b printer proved (Surface.lean model of the printed Cairo, Yul to
+      printed Cairo for whole programs, mangling injective and unreserved);
+      transcriptions differentially checked (try: `cargo test -p hd-lower
+      --test lean_diff -- --nocapture`)
 - [x] M7 real code: every Osaka precompile (try:
       `hyperdrive test examples/Bls.scenario`; a KZG proof costs 926,977
       Cairo steps + 167,677 AddMod/MulMod ops, a two-pair bls12-381 pairing

@@ -24,3 +24,14 @@ import Hyperdrive.Precompiles.Blake2f
 import Hyperdrive.Precompiles.Ripemd
 import Hyperdrive.Precompiles.Bn254
 import Hyperdrive.Precompiles.Wrappers
+import Hyperdrive.Surface
+import Hyperdrive.Printer
+import Hyperdrive.PrinterProof
+import Hyperdrive.PrinterCond
+import Hyperdrive.PrinterCorrect
+import Hyperdrive.PrinterMain
+import Hyperdrive.PrinterSim
+import Hyperdrive.PrinterLower
+import Hyperdrive.PrinterQ
+import Hyperdrive.PrinterProgram
+import Hyperdrive.Render

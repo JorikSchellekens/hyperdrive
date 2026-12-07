@@ -359,8 +359,18 @@ the bn254 pairing, KZG and BLS12-381, the ecdsa circuits behind ecrecover
 and P256VERIFY), every example and the OpenZeppelin tests. The sha256 and
 secp256k1/r1 operations are Starknet syscalls (trusted).
 
-Trusted: solc, the Yul parser, the Cairo printer, the Cairo compiler, the
-Sierra-to-CASM compiler and the Starknet OS.
+- The Cairo printer: the printed Cairo runs as its Cairo-Core statement
+  (temporaries keep Yul's right-to-left order, `?` carries halts), and name
+  mangling is injective and avoids Cairo keywords and runtime names.
+
+Transcribed and differentially checked: the Lean lowering and printer print
+random Yul programs to the same text as the Rust compiler; the Lean word and
+memory models agree with the Cairo runtime on random and edge inputs
+(`cargo test -p hd-lower --test lean_diff`, `cargo test -p hd-cairo --test lean_diff`).
+
+Trusted: solc, the Yul parser, the Cairo compiler (that it runs the printed
+Cairo as the proof's model of it says), the Sierra-to-CASM compiler and the
+Starknet OS.
 
 Assumed, per contract: the mapped behaviours and acknowledged divergences
 listed in its certificate.

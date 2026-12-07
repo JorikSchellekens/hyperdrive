@@ -48,6 +48,18 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Precompiles/Ripemd.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Ripemd.lean")),
     ("Hyperdrive/Precompiles/Bn254.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Bn254.lean")),
     ("Hyperdrive/Precompiles/Wrappers.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Wrappers.lean")),
+    ("Hyperdrive/Surface.lean", include_str!("../../../../proofs/Hyperdrive/Surface.lean")),
+    ("Hyperdrive/Printer.lean", include_str!("../../../../proofs/Hyperdrive/Printer.lean")),
+    ("Hyperdrive/PrinterProof.lean", include_str!("../../../../proofs/Hyperdrive/PrinterProof.lean")),
+    ("Hyperdrive/PrinterCond.lean", include_str!("../../../../proofs/Hyperdrive/PrinterCond.lean")),
+    ("Hyperdrive/PrinterCorrect.lean", include_str!("../../../../proofs/Hyperdrive/PrinterCorrect.lean")),
+    ("Hyperdrive/PrinterMain.lean", include_str!("../../../../proofs/Hyperdrive/PrinterMain.lean")),
+    ("Hyperdrive/PrinterSim.lean", include_str!("../../../../proofs/Hyperdrive/PrinterSim.lean")),
+    ("Hyperdrive/PrinterLower.lean", include_str!("../../../../proofs/Hyperdrive/PrinterLower.lean")),
+    ("Hyperdrive/PrinterQ.lean", include_str!("../../../../proofs/Hyperdrive/PrinterQ.lean")),
+    ("Hyperdrive/PrinterProgram.lean", include_str!("../../../../proofs/Hyperdrive/PrinterProgram.lean")),
+    ("Hyperdrive/Render.lean", include_str!("../../../../proofs/Hyperdrive/Render.lean")),
+    ("Diff.lean", include_str!("../../../../proofs/Diff.lean")),
 ];
 
 /// The theorems the certificate rests on, with a one-line reading.
@@ -218,6 +230,27 @@ pub const THEOREMS: &[(&str, &str)] = &[
     ("PrecompileProof.Wrappers.ecrecover_guard", "ecrecover returns empty output exactly when the Yellow Paper says: v not in {27, 28}, or r or s outside [1, n)"),
     ("PrecompileProof.Wrappers.eth_address_eq", "ecrecover's output word is the low 160 bits of the keccak digest"),
     ("PrecompileProof.Wrappers.p256_guard", "P256VERIFY's input checks are EIP-7951's"),
+    (
+        "Surface.print_ok",
+        "the Cairo the printer emits for a Cairo-Core statement (mangled names, right-to-left temporaries, `?` on Result calls, loops, switch chains) runs as the Cairo-Core statement does, halts included",
+    ),
+    (
+        "Surface.printed_correct",
+        "every Yul execution is matched by its printed Cairo: same world, same outcome, Yul variables held in their mangled names",
+    ),
+    (
+        "Surface.printFun_correct",
+        "a printed function returns what its Cairo-Core function returns, or halts the same way (Err for a success halt, panic for a revert)",
+    ),
+    (
+        "Surface.program_printed_correct",
+        "Yul to printed Cairo for whole programs, at every call depth: functions printed without Result never see an Err",
+    ),
+    ("Surface.text_injective", "the name mangling is injective: distinct Yul variables and temporaries get distinct Cairo names"),
+    ("Surface.fnText_injective", "distinct Yul functions get distinct Cairo function names"),
+    ("Surface.text_not_reserved", "no mangled variable is a Cairo keyword or a name the emitted module binds"),
+    ("Surface.fn_not_reserved", "no mangled function is a Cairo keyword or a name the emitted module binds"),
+    ("Surface.text_ne_fn", "variables and functions never share a Cairo name"),
 ];
 
 /// Axioms a theorem may use: Lean's standard ones. `sorryAx` (an unfinished
@@ -329,7 +362,7 @@ pub fn run(file: Option<&Path>, opts: &Options) -> Result<()> {
     eprintln!();
 
     let Some(file) = file else {
-        ui::ok("the lowering and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins and the precompiles modexp, blake2f, ripemd160 and ecAdd are proved correct (no sorry, standard axioms only)");
+        ui::ok("the lowering, the Cairo printer and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins and the precompiles modexp, blake2f, ripemd160 and ecAdd are proved correct (no sorry, standard axioms only)");
         ui::hint("pass a contract to get its certificate: hyperdrive prove <file.sol>");
         return Ok(());
     };
@@ -391,13 +424,17 @@ fn certificate(b: &pipeline::Built, c: &Checked, opts: &Options) -> String {
     );
     let _ = writeln!(
         s,
-        "- The Rust lowering (crates/hd-lower) implements `Hyperdrive.lowerS`: written 1:1 with it, rule by rule."
+        "- The Rust lowering and printer (crates/hd-lower) implement `Hyperdrive.lowerS` and `Surface.printS`: written 1:1 \
+         with them, and differentially checked: random Yul programs print to the same Cairo text in Lean (Render.lean) and \
+         Rust (crates/hd-lower/tests/lean_diff.rs). The Word and Memory transcriptions are differentially checked against \
+         the Cairo runtime on the Cairo VM (crates/hd-cairo/tests/lean_diff.rs)."
     );
     let _ = writeln!(s, "\n## Trusted\n");
     let _ = writeln!(
         s,
-        "solc (Solidity to Yul), the Yul parser, the Cairo printer (name mangling, ANF temporaries, `?` propagation), \
-         the Cairo compiler and Sierra to CASM, the Starknet OS, and the Lean kernel. Cryptographic: the Keccak-f permutation \
+        "solc (Solidity to Yul), the Yul parser, the Cairo compiler (that it runs the printed surface fragment as \
+         proofs/Hyperdrive/Surface.lean models it: flat variables, tuple lets, `?`, loops with values; and the printed text \
+         as Render.lean renders it) and Sierra to CASM, the Starknet OS, and the Lean kernel. Cryptographic: the Keccak-f permutation \
          (Starknet's keccak syscall) and corelib's `u128_byte_reverse`, and Poseidon collision resistance (distinct storage \
          slots never share a Starknet address: `StorageProof.Injective`; with Poseidon mapping slots, A-SLOT-HASH: \
          `SlotsProof.Separated` for keccak256 and for rt::ctx::slot_hash). Platform: Starknet v0.13.4+ rolls back a failed \
