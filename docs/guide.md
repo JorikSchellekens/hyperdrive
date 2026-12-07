@@ -335,16 +335,17 @@ slots = "auto"           # "keccak": keep solc's keccak256 mapping slots (no Pos
 main = ["transfer(address,uint256)"]   # functions kept in the main class when a contract is split
 
 [precompiles]
-proved_g2 = false        # true: subgroup checks by [r] q = O and MAP_FP2_TO_G2 by [h_eff] (proved, dearer)
+proved_g2 = false        # true: subgroup checks by [r] q = O and MAP_FP2_TO_G2 by [h_eff] (dearer; both modes are proved)
 ```
 
 `[precompiles] proved_g2 = true` makes the bls12-381 and bn254 precompiles
 compute the definitions: G1MSM, G2MSM, PAIRING_CHECK, KZG point evaluation
 and the bn254 pairing (0x08) test [r] q = O for each point, and
-MAP_FP2_TO_G2 multiplies by h_eff. Both are proved in Lean with no
-hypothesis (see below). The default uses the endomorphism checks and the
-h(psi) cofactor clearing, whose equivalence with the definitions rests on
-cited theorems. Both modes give the EVM's results on the test vectors.
+MAP_FP2_TO_G2 multiplies by h_eff. The default uses the endomorphism
+checks and the h(psi) cofactor clearing. Both modes are proved in Lean
+with no hypothesis to compute the definitions (see below), so the proved
+mode is not needed for the proofs. Both modes give the EVM's results on
+the test vectors.
 Measured L2 gas (`hyperdrive bench`), default -> proved:
 
 | Call | Default | Proved |
@@ -437,22 +438,27 @@ Proved:
   psi and the endomorphism checks. The bls12-381 G2 operations (g2_add,
   g2_neg, the [|x|] chain, g2_mul, psi) are the group law of the twist,
   and map_g2's cofactor clearing is RFC 9380's h(psi)
-  (`BlsG2.clearG2_poly`); that this is [h_eff] Q is proved given two
-  stated hypotheses, psi's Frobenius relation and the twist's group
-  order (`clearG2_heff`).
-- The G2 subgroup checks are their reference tests: bls12-381 `in_g2`
-  is true exactly when psi(q) = [x] q (`G2SubBls.inG2_spec`), bn254
-  `in_subgroup` exactly when [x+1] q + psi([x] q) + psi^2([x] q) =
-  psi^3([2x] q) (`G2SubBn.inSubgroup_spec`). That these tests are
-  equivalent to order r is the cited papers' theorem, not proved here.
-- The proved mode (`[precompiles] proved_g2 = true`) needs neither the
-  cited theorems nor the two hypotheses: its subgroup checks are true
-  exactly when [r] q = O (`G1Bls.inG1R_iff`, `G2SubBls.inG2R_iff`,
+  (`BlsG2.clearG2_poly`), which is [h_eff] Q (`clearG2_heff`). psi's
+  Frobenius relation and the twist's group order, which that step
+  needs, are proved by kernel-checked certificates (`BlsG2.psiFrob`,
+  `BlsG2.orderE2`): E2(Fp2) is spanned by two points of known order and
+  has at most 2 p^2 + 1 points.
+- The default subgroup checks are true exactly when [r] q = O, the
+  definition: bls12-381 `in_g1` (`G1Bls.inG1_iff`) and `in_g2`
+  (`G2SubBls.inG2_iff`), bn254 `in_subgroup` (`G2SubBn.inSubgroup_iff`).
+  They are the endomorphism tests of Scott and El
+  Housni-Guillevic-Piellard (`G2SubBls.inG2_spec`,
+  `G2SubBn.inSubgroup_spec`), proved equivalent to order r here.
+  G2MSM's scalar multiplication (GLS, using psi(q) = [x] q) is [s] q on
+  G2 (`BlsG2.g2Smul_eq`).
+- The proved mode (`[precompiles] proved_g2 = true`) computes the
+  definitions directly: its subgroup checks are true exactly when
+  [r] q = O (`G1Bls.inG1R_iff`, `G2SubBls.inG2R_iff`,
   `G2SubBn.inSubgroupR_iff`; g1_add and g2_add are the group law and
   the double-and-add loop is [s] q), and its MAP_FP2_TO_G2 is [h_eff]
   of the isogeny's point, RFC 9380's clear_cofactor
-  (`BlsG2.mapG2Heff_some`). In both modes G2MSM's scalar multiplication
-  (GLS, using psi(q) = [x] q) is tested, not proved.
+  (`BlsG2.mapG2Heff_some`), the same point as the default's
+  (`BlsG2.mapG2Heff_eq_mapG2`).
 - The Miller loops (transcribed 1:1, and differentially tested against
   the Cairo: `cargo test -p hd-cairo --test pairing_diff`): after the
   final exponentiation the Cairo value equals the product of the

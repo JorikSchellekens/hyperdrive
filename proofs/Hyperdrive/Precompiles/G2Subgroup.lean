@@ -7,9 +7,10 @@ import Hyperdrive.Precompiles.Twist
 # The G2 subgroup checks implement their reference algorithms
 
 The spec of each check is the reference algorithm it implements, stated
-in the group of the twist (`EcModule.E`), not "q has order r": the
+in the group of the twist (`EcModule.E`), not "q has order r". The
 equivalence of each algorithm with membership in the order-r subgroup is
-a theorem of the papers cited in the runtime, not proved here.
+proved in SubgroupOrder.lean (`G2SubBls.inG2_iff`) and BnE2Order.lean
+(`G2SubBn.inSubgroup_iff`).
 
 bls12-381 (`runtime/rt/bls.cairo`, `in_g2`, Scott 2021): `inG2_spec`:
 when `g2_xmul q` succeeds, `in_g2(q)` is true exactly when psi(q) = [x] q

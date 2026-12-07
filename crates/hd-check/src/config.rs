@@ -47,8 +47,8 @@ pub struct Precompiles {
     /// evaluation and the bn254 pairing test [r]q = O, and MAP_FP2_TO_G2
     /// clears the cofactor by [h_eff]: the definitions, proved in Lean with
     /// no hypothesis. Default false: the endomorphism checks (Scott; El
-    /// Housni-Guillevic-Piellard) and the h(psi) clearing, cheaper, whose
-    /// equivalence with the definitions rests on cited theorems.
+    /// Housni-Guillevic-Piellard) and the h(psi) clearing, cheaper, also
+    /// proved in Lean with no hypothesis to compute the definitions.
     #[serde(default)]
     pub proved_g2: bool,
 }

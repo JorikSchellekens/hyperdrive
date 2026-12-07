@@ -599,7 +599,10 @@ bn254 pairing compute [r] q = O, and MAP_FP2_TO_G2 clears the cofactor by
 [h_eff], both with the double-and-add over g1_add/g2_add (proved with no
 hypothesis, section 5, M8m). The default keeps the endomorphism checks
 (Scott; El Housni-Guillevic-Piellard) and the h(psi) clearing, 1.2x to
-6.9x cheaper in L2 gas on the scenario calls that reach them (M8m). The precompile classes are shared, so
+6.9x cheaper in L2 gas on the scenario calls that reach them (M8m), and
+also proved with no hypothesis: the checks are true exactly when
+[r] q = O and the clearing is [h_eff] (M8n). The proved mode is no
+longer needed for the proofs. The precompile classes are shared, so
 the mode travels with each call: rt::precompile::call adds PROVED (2^128)
 to the address word.
 Contracts carry no precompile code: rt::precompile::call runs it by
@@ -1051,7 +1054,7 @@ whole, the Miller loop schedule, final exponentiations, cyclotomic and
 compressed squarings, square roots, subgroup tests, map to curve, the
 ecdsa Straus schedule); sha256 and secp256k1/r1 are Starknet syscalls
 (trusted). Later milestones (M8k, M8l, M8m) prove most of these loops;
-M8m lists what remains cited or hypothetical for each precompile mode.
+M8n proves the last cited theorems and hypotheses of both precompile modes.
 
 The printer is proved (proofs/Hyperdrive/Surface.lean to Render.lean):
 Surface.lean models the Cairo fragment the printer emits (let, let mut,
@@ -1319,10 +1322,9 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       are +, -, [|x|], [s] and psi on the twist E2 (associative:
       `assocT`); psi is an endomorphism with psi^4 - psi^2 + 1 = 0;
       map_g2's cofactor clearing is RFC 9380's h(psi) (`clearG2_poly`)
-      and equals [h_eff] Q (`clearG2_heff`) given two stated
-      hypotheses, PsiFrob (psi^2 - t psi + p = 0) and OrderE2
-      (h2 r kills E2(Fp2)): proving them needs the twisted Frobenius
-      and point counting. The reduction is a kernel-checked certificate
+      and equals [h_eff] Q (`clearG2_heff`) given PsiFrob
+      (psi^2 - t psi + p = 0) and OrderE2 (h2 r kills E2(Fp2)), both
+      proved by certificate in M8n. The reduction is a kernel-checked certificate
       in the ideal (X^2 - tX + p, X^4 - X^2 + 1, n); the Frobenius
       relation alone does not suffice. G2 subgroup checks
       (G2Subgroup): bls12-381 in_g2 is true exactly when
@@ -1330,7 +1332,7 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       [x+1] q + psi([x] q) + psi^2([x] q) = psi^3([2x] q) (El
       Housni-Guillevic-Piellard 2022), when their circuits succeed, and
       false when one fails. That these tests are equivalent to order r
-      is the papers' theorem, not proved here. Miller loops (Miller*: drivers
+      is proved in M8n. Miller loops (Miller*: drivers
       transcribed 1:1 and differentially tested by
       `cargo test -p hd-cairo --test pairing_diff`; untwisting bridge;
       after the final exponentiation equal to the textbook Miller
@@ -1360,13 +1362,12 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       `G2SubBn.g2Add_eq`), and `map_g2_heff` is [h_eff] of the
       isogeny's point, RFC 9380's clear_cofactor (`mapG2Heff_some`;
       `g2_mul_wide` over 256-bit limbs: `ProvedMode.mulWide_eq`).
-      `mapG2Heff_eq_mapG2`: both maps agree given PsiFrob and OrderE2.
-      The default mode is unchanged and still rests on the cited
-      equivalences (Scott's psi(q) = [x] q and El Housni-Guillevic-
-      Piellard's check are order r) and on PsiFrob and OrderE2 for
-      map_g2; the proved mode rests on none of them. G2MSM's GLS scalar
-      multiplication (g2_smul) uses psi(q) = [x] q in both modes and is
-      tested, not proved. Measured L2 gas, default -> proved
+      `mapG2Heff_eq_mapG2`: both maps agree (given PsiFrob and OrderE2
+      here; on every input since M8n). The default mode then still
+      rested on the cited equivalences (Scott's psi(q) = [x] q and El
+      Housni-Guillevic-Piellard's check are order r) and on PsiFrob and
+      OrderE2 for map_g2, and G2MSM's GLS scalar multiplication
+      (g2_smul) was tested, not proved; M8n proves all of them. Measured L2 gas, default -> proved
       (`hyperdrive bench examples/Bls.scenario examples/Pairing.scenario`
       and `hyperdrive bench tests/rt/proved`): MAP_FP2_TO_G2 10.35M ->
       68.4M (+561%), G1MSM one pair 5.23M -> 17.4M (+233%), G2MSM one
@@ -1385,6 +1386,31 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       their sums (bls12-381 G1 and G2, bn254 G2) and on map inputs, and
       checks equal outputs and [r] q = O as ark computes it (try:
       `hyperdrive prove`, `hyperdrive test tests/rt/proved`)
+- [x] M8n proofs, default precompile mode fully proved (2026-12-07): the
+      group orders are computed, not counted with Frobenius theory.
+      EcCount.lean: a point (x, y) has code 2 enc(x) + [y the larger
+      root], injective, so a curve over Fq has at most 2q + 1 points; a
+      coset lemma turns that bound into generation by one point
+      (`gen1`) or two independent points (`gen2`); orders follow from
+      prime factorizations (`order_of_cert`, Pocklington certificates
+      in GroupPrimes.lean) and scalar multiplications in Jacobian
+      coordinates that the kernel runs (`smulJ`, `decide +kernel`).
+      BlsE2Order.lean: E2(Fp2) is spanned by P1 (x = 2, order N / 299)
+      and P2 (order 299), so `orderE2` (h2 r kills E2) and `psiFrob`
+      (psi^2 + (|x| - 1) psi + p = 0) are theorems, and
+      `clearG2_heff`, `mapG2_some` and `mapG2Heff_eq_mapG2` have no
+      hypothesis. SubgroupOrder.lean: psi(q) = [x] q exactly when
+      [r] q = O (`BlsG2.psi_eig`, integer certificates), g2_xmul never
+      fails on order-r points, so bls12-381 `in_g2` is true exactly when
+      [r] q = O (`G2SubBls.inG2_iff`). BnE2Order.lean: the bn254 twist is
+      cyclic of order r (2p - r), so `in_subgroup` is true exactly when
+      [r] q = O (`G2SubBn.inSubgroup_iff`). G1Order.lean: phi^2 + phi +
+      1 = 0, the order-r points of G1 are the multiples of the
+      generator, so `in_g1` is true exactly when [r] p = O
+      (`G1Bls.inG1_iff`). G2Smul.lean: g2_smul (GLS, transcribed 1:1)
+      is [s] q for every q with [r] q = O and every s
+      (`BlsG2.g2Smul_eq`). The proved mode stays as an option; the
+      proofs no longer need it (try: `hyperdrive prove`)
 - [x] M9 deployable and cheaper: `hyperdrive bench` prices every call in
       Starknet L2 gas and checks class sizes; every example and the
       OpenZeppelin ERC20, ERC721, ERC1155, ERC4626, Governor, Timelock and

@@ -6,8 +6,10 @@ import Hyperdrive.Precompiles.BlsE2Order
 
 With hyperdrive.toml `[precompiles] proved_g2 = true` the bls12-381 and
 bn254 precompiles compute the definitions instead of the endomorphism
-shortcuts, with operations proved here to be the group law, so their
-correctness needs no cited theorem and no hypothesis:
+shortcuts, with operations proved here to be the group law. The default
+shortcuts are proved to the same statements too (SubgroupOrder.lean,
+BnE2Order.lean, G1Order.lean, BlsE2Order.lean), so the proofs do not
+need this mode:
 
 - `ProvedMode.mulLoop_eq`, `mul_eq`, `mulWide_eq`: the double-and-add
   loops of `g1_mul`, `g2_mul` and `g2_mul_wide`, over any encoding whose

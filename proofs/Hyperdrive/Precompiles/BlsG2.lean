@@ -29,13 +29,15 @@ Fp2 (`EcModule.E` with the field `F2fld`), with the affine law
 - `clearG2_poly`: `map_g2`'s tail (`BlsMapDriver.clearG2`, with these
   operations) is [x^2 - x - 1] Q + [x - 1] psi(Q) + [2] psi^2(Q) (x the
   negative BLS parameter), RFC 9380's h(psi).
-- `clearG2_heff`: it is [h_eff] Q, h_eff the RFC 9380 8.8.2 constant,
-  given the two facts named below. `mapG2_some`:
+- `clearG2_heff_of`: it is [h_eff] Q, h_eff the RFC 9380 8.8.2 constant,
+  given the two facts named below. `mapG2_some_of`:
   when the isogeny returns a point q (`mapIso2`, RFC 9380's iso_map of
   SWU(u), BlsMapDriver.lean), `map_g2` u is [h_eff] q.
 
-Two facts are hypotheses (not provable here without a theory of the
-Frobenius endomorphism and of point counting):
+Two facts are hypotheses here, and theorems in BlsE2Order.lean
+(`psiFrob`, `orderE2`, proved by kernel-checked certificates without
+Frobenius theory or point counting), which states `clearG2_heff` and
+`mapG2_some` with no hypothesis:
 
 - `PsiFrob`: psi satisfies the characteristic polynomial of the p-power
   Frobenius of E: psi^2 - t psi + p = 0 on E2 with t = x + 1 (psi is
@@ -860,7 +862,7 @@ def mapG2 (u : F2 Fp) : Option (G2 Fp) :=
 map_to_curve_simple_swu(u), `BlsMapDriver.mapIso2_spec`), and None (the
 identity) when the isogeny's denominator vanishes: RFC 9380's
 map_to_curve then clear_cofactor. Given `PsiFrob` and
-`OrderE2`. -/
+`OrderE2` (theorems in BlsE2Order.lean: `mapG2_some`). -/
 theorem mapG2_def (u : F2 Fp) : mapG2 u =
     (BlsMapDriver.mapIso2 u).bind fun q => BlsMapDriver.clearG2 g2Add g2Neg g2XmulAny psiOpt (some q) := rfl
 
