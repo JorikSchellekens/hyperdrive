@@ -752,6 +752,41 @@ Starknet Sepolia this way (PragmaOracle's price() read the live Pragma
 ETH/USD and STRK/USD medians on a devnet fork; Chainlink's Starknet proxies
 refuse reads from contracts not on their access list).
 
+Native tokens as ERC20s (decided 2026-12-07; the blocker above is fixed).
+The runtime recovers one account above 2^160 without any registry write:
+the transaction's account (`tx_info.account_contract_address`). When the
+registry resolves an alias to nothing and the alias equals that account's
+low 160 bits, rt::alias::resolve_adapter returns the account (it was
+`a` itself). The adapter's address arguments use a fixed lookup
+(rt::alias::resolve_account): registry `resolve_with` in mode 2, then the
+transaction's account, then the alias's own number if a contract is
+deployed there (`get_class_hash_at` nonzero), else none; on none a
+function that changes state reverts with `Error("hd: unknown account")`
+(fail closed: the tokens would be lost), a view reads the number. The fix
+lives in the adapter class and the runtime of new builds: the deployed
+registry is not upgradeable and needs no change, and deployed contracts
+(their rt::call already dispatches to adapters) need no redeploy, only the
+new adapter classes. Proofs (Registry.lean): `resolveTx_eq` (nothing
+changes for other aliases or accounts below 2^160, so the revm diffs see
+the same addresses), `resolve_tx_account` / `resolve_tx_default` (the
+transaction's account resolves back from the alias the contract sees,
+given A-ALIAS for its low bits), `adapter_sound` (the adapter passes on
+only the registered address, a registered contract with those low bits,
+the transaction's account with those low bits, or a deployed contract at
+exactly that number), `adapter_tx`, `adapter_registered`. A-ALIAS is
+unchanged; it now also covers the transaction's account. Limitation: an
+account that is neither the transaction's sender nor registered cannot be
+paid through an adapter (Morpho `borrow(..., receiver = someone else)`
+reverts). registry/native/sepolia.toml holds the STRK, ETH and USDC links
+for any project (`include` in hyperdrive.toml merges `[links]`); the
+site's EIP-1193 provider answers ERC20 reads of a native token from its
+entry points, sends approve/transfer/transferFrom to the token itself and
+turns its Transfer and Approval events into EVM logs. Tested: StarkAccount
+(diff against revm, a Starknet-sized `frank` account), the
+`native_vault_pulls_from_starknet_account` scenario, and
+crates/hyperdrive/tests/fork_native.rs on a devnet fork of Sepolia (the
+deployed Morpho Blue and PoolManager with real STRK and ETH).
+
 ### Value (implemented)
 The registry admin sets the network's value token once (`set_value_token`:
 ETH or STRK; the local runner deploys `HdValue`, a minimal ERC20). Value

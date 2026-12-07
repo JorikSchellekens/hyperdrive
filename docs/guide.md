@@ -307,6 +307,70 @@ default `erin` in arguments is her Ethereum address and `erin: ...` sends
 from her account's low 160 bits; with `ethereum_accounts = true` both are
 her Ethereum address.
 
+## Native tokens (STRK, ETH, USDC)
+
+Solidity contracts use Starknet's own STRK, ETH and USDC as ordinary
+ERC20s. `registry/native/sepolia.toml` holds the links (EVM alias = the
+token's low 160 bits, a generated adapter for `INativeERC20`):
+
+| Token | EVM address in Solidity | Starknet address | Decimals |
+|---|---|---|---|
+| STRK | 0xEe98Ffb20C31f5cD61d6AB07201858F4287C938d | 0x04718f5a...4287c938d | 18 |
+| ETH | 0xd3fCc84644dDD6b96F7C741B1562B82f9e004DC7 | 0x049d3657...f9e004dc7 | 18 |
+| USDC (Circle) | 0xAa2A86c848e9d392bb0E3e237C008674fEeD8343 | 0x0512feac...4feed8343 | 6 |
+
+Include it from your `hyperdrive.toml` (only its `[links]` are merged; an
+entry of your own with the same name wins):
+
+```toml
+include = ["../path/to/registry/native/sepolia.toml"]
+```
+
+Then `IERC20(0xEe98...938d).transferFrom(msg.sender, address(this), amt)`
+pulls STRK. The rules:
+
+- Approve the contract's Starknet address on the token itself (the
+  site's EIP-1193 provider does this when a dapp calls `approve` on the
+  token's EVM address). The contract's adapter calls the token's
+  `transfer_from`, so the token sees the contract as the spender.
+- An address argument becomes a Starknet address through the registry
+  (contracts, claimed accounts), else it is the transaction's account if
+  the low 160 bits match, else the number itself if a contract is
+  deployed there. Otherwise a transfer or approve reverts with
+  `hd: unknown account`: tokens sent to the alias's number would be lost.
+  So `msg.sender` (the user) can be paid and charged, a third account that
+  never registered cannot be paid. Views read such an address as is.
+- `balanceOf`, `allowance`, `totalSupply` and `decimals` read the token.
+  `name` and `symbol` return ByteArrays and are read by the provider, not
+  through the adapter.
+- The site reads the token's Transfer and Approval events as the EVM logs
+  of its alias.
+
+Proved in Lean (Registry.lean, `hyperdrive prove`): the adapter passes on
+only an address the registry, the transaction or a deployed contract ties
+to the alias (`adapter_sound`), and the transaction's account resolves back
+from its alias at any size (`resolve_tx_account`), assuming no one
+registered its low 160 bits as an alias (A-ALIAS).
+Measured cost (`hyperdrive bench`): a call that maps an unregistered
+account alias costs 17k to 18k more L2 gas than before (Bank `poke(dave)`
+622k -> 640k, Piggy `withdraw` 1574k -> 1591k); other calls change by
+under 1k.
+
+Setup on a network, as the registry admin (declares three adapter classes,
+links the aliases; no contract is redeployed):
+
+```sh
+hyperdrive deploy registry/native/src/NativeTokens.sol --network sepolia --account <admin> --dry-run
+```
+
+`crates/hyperdrive/tests/fork_native.rs` runs a Morpho Blue market (STRK
+collateral, ETH loan) and a Uniswap v4 ETH/STRK pool with the real tokens
+on a devnet fork of Sepolia:
+
+```sh
+cargo test -p hyperdrive --test fork_native -- --ignored --nocapture
+```
+
 ## hyperdrive.toml
 
 `hyperdrive.toml` sits at the project root (it is found from the compiled
