@@ -235,6 +235,15 @@
         }
       ]
     },
+    "morpho-adaptive-curve-irm": {
+      "address": "0x011ea04a87f01efefcd31c9b8d95744d8161f234557b4d11a361ea1b88f2c6be",
+      "evm_address": "0xE857646A2442396e7A7f131D1A57451baa30482F",
+      "class_hash": "0x07a7fc2e02496fc59b8a72a9df459bf49d773103efea821e4a2b4b1eb09aa980",
+      "deploy_tx": "0x05dbede38a16ff5afe1d352959adbd20cfb40febc84111345680794d261d3ecf",
+      "deploy_block": 19277112,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T10:02:04Z"
+    },
     "morpho-blue": {
       "address": "0x06e8176ed6f95fb241dd67418b6a0f0850fb43e48d73a885e1478960afa3253a",
       "evm_address": "0xbe4b1E3036602Ad28c41171383C0a34F28781A3e",
