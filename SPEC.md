@@ -1090,6 +1090,11 @@ compressed squarings, square roots, subgroup tests, map to curve, the
 ecdsa Straus schedule); sha256 and secp256k1/r1 are Starknet syscalls
 (trusted). Later milestones (M8k, M8l, M8m) prove most of these loops;
 M8n proves the last cited theorems and hypotheses of both precompile modes.
+M8o proves the remaining scalar multiplications (bls12-381 `g1_smul`,
+MAP_FP_TO_G1's clearing) and KZG end to end up to one hypothesis shared
+with both pairing checks: that the Miller loop's circuits and the Fp12
+inverse do not fail on valid inputs (tested). docs/guide.md has the
+table of theorems per precompile address.
 
 The printer is proved (proofs/Hyperdrive/Surface.lean to Render.lean):
 Surface.lean models the Cairo fragment the printer emits (let, let mut,
@@ -1446,6 +1451,26 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       is [s] q for every q with [r] q = O and every s
       (`BlsG2.g2Smul_eq`). The proved mode stays as an option; the
       proofs no longer need it (try: `hyperdrive prove`)
+- [x] M8o proofs, the last precompile scalar multiplications and KZG
+      (2026-12-07): G1Smul.lean: bls12-381 `g1_smul` (G1MSM, KZG; 4-bit
+      windows, `nibbles` over the u128 halves, the g1_mul fallback;
+      transcribed 1:1) is [s mod r] p for every point of the curve
+      (`G1Bls.g1Smul_mod`, `nibbles_spec`); the MSM loop bodies sum
+      s_i p_i over accepted records (`G1Bls.msm_fold`,
+      `BlsG2.msm_fold`); MAP_FP_TO_G1's clearing (g1_xmul plus the point)
+      is [h_eff] of the isogeny's point (`G1Bls.mapG1_some`). KzgEval.lean:
+      the constants g1_gen, g2_gen and tau_g2 from their u384 limbs, with
+      [r] G2 = [r] [tau]G2 = O by kernel computation (`gG2_r`, `gTau_r`);
+      the decompression (`decompress_none`, `decompress_some`, `big_rep`:
+      the y with the flag's sign, none when x^3 + 4 is not a square);
+      pmy = C - [y] G1, xmz = [tau]G2 - [z] G2 (`pmy_eq`, `xmz_eq`); and
+      `accepts_iff`: kzg accepts exactly when the product of the textbook
+      Miller values over (C - [y] G1, -G2) and (W, [tau - z] G2), to
+      (p^12 - 1)/r, is 1, given that the Miller loop's circuits and the
+      Fp12 inverse succeed (the remaining hypothesis of `bls_check` and
+      `bn_check`, tested). docs/guide.md lists every precompile entry
+      point with its theorems and remaining gap. `hyperdrive prove`: 23 min wall clock on this machine
+      (try: `hyperdrive prove`)
 - [x] M9 deployable and cheaper: `hyperdrive bench` prices every call in
       Starknet L2 gas and checks class sizes; every example and the
       OpenZeppelin ERC20, ERC721, ERC1155, ERC4626, Governor, Timelock and

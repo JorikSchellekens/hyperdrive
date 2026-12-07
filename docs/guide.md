@@ -552,9 +552,11 @@ Proved:
   (A-OUTLINE-RT is now only that the transcriptions match the runtime,
   which is differentially checked).
 
-Tested against revm, not proved: that the loops over those circuits
-compute what the EIPs ask, and every example and the OpenZeppelin tests. The sha256 and
-secp256k1/r1 operations are Starknet syscalls (trusted).
+Tested against revm, not proved: that the Miller loops' circuits and
+the Fp12 inverse of the final exponentiation never fail on valid
+pairing inputs (the hypotheses of `MillerFinal.bn_check` and
+`bls_check`), and every example and the OpenZeppelin tests. The sha256
+and secp256k1/r1 operations are Starknet syscalls (trusted).
 
 - The Cairo printer: the printed Cairo runs as its Cairo-Core statement
   (temporaries keep Yul's right-to-left order, `?` carries halts), and name
@@ -573,6 +575,47 @@ Starknet OS.
 
 Assumed, per contract: the mapped behaviours and acknowledged divergences
 listed in its certificate.
+
+Per precompile (default mode; the proved mode, `[precompiles] proved_g2
+= true`, swaps the subgroup checks for `G1Bls.inG1R_iff`,
+`G2SubBls.inG2R_iff`, `G2SubBn.inSubgroupR_iff` and MAP_FP2_TO_G2 for
+`BlsG2.mapG2Heff_some`). The routing to each routine is
+`Wrappers.route_eq`. The theorems are about the Lean transcriptions of
+the Cairo routines (written 1:1; the circuits are generated and checked
+fresh by `cargo test -p hd-cairo --test circuits_lean`). Where a row
+lists several theorems they cover the routine's steps in order; only
+ecAdd, modexp, blake2f and ripemd160 are stated as one theorem from
+input bytes to output bytes.
+
+| Address | Precompile | Theorems | Remaining gap |
+|---|---|---|---|
+| 0x01 | ECRECOVER | `Wrappers.ecrecover_guard`, `Wrappers.u1_eq`, `EcStraus.k1_mul2_eq`, `EcStraus.k1_gt_eq`, `EcStraus.k1_sel`, `Wrappers.eth_address_eq` | trusted: the secp256k1 syscalls (R from r and v; the fallback on an exceptional step), corelib `u256_inv_mod` and `u256_mul_mod_n`, the keccak syscall |
+| 0x02 | SHA256 | `Wrappers.sha256_out` | trusted: the sha256 syscall (the compression function) |
+| 0x03 | RIPEMD160 | `Ripemd.ripemd160_eq` | none |
+| 0x04 | IDENTITY | `Wrappers.identity_eq` | none |
+| 0x05 | MODEXP | `Modexp.modexp_eq` | moduli above 32 bytes are not supported (the call fails); length words and offsets must fit 32 bits |
+| 0x06 | ECADD | `Bn254.ecAdd_eq`, `Bn254.point_eq` | none |
+| 0x07 | ECMUL | `Guards.ecMul_eq`, `Guards.nibbles_eq`, `Guards.schedule_eq`, `EcScalar.Bn.g1smul_total` | none |
+| 0x08 | ECPAIRING | `Guards.Pairing.pairing_eq`, `G2SubBn.inSubgroup_iff`, `MillerFinal.bn_check` | `bn_check` assumes the Miller loop's circuits and the Fp12 inverse in `easy` succeed (tested, not proved) |
+| 0x09 | BLAKE2F | `Blake2f.blake2f_eq` | none |
+| 0x0a | KZG point evaluation | `Guards.Kzg.kzg_pre_eq`, `Guards.Kzg.compressed_eq`, `KzgProof.decompress_none`, `KzgProof.decompress_some`, `KzgProof.big_rep`, `G1Bls.inG1_iff`, `G1Bls.g1Smul_eq`, `BlsG2.g2Smul_eq`, `KzgProof.gG2_r`, `KzgProof.pmy_eq`, `KzgProof.xmz_eq`, `KzgProof.accepts_iff`, `Guards.Kzg.kzg_out` | `accepts_iff` assumes the Miller loop's circuits and the Fp12 inverse succeed (tested); trusted: the sha256 syscall |
+| 0x0b | G1ADD | `Guards.Bls.read_fp_eq`, `BlsTower.g1_curve_eq`, `G1Bls.g1Add_eq`, `Guards.Bls.push_fp_eq` | none |
+| 0x0c | G1MSM | `Guards.Bls.records_eq`, `G1Bls.inG1_iff`, `G1Bls.g1Smul_eq`, `G1Bls.msm_fold` | none |
+| 0x0d | G2ADD | `Guards.Bls.read_fp_eq`, `BlsTower.g2_curve_eq`, `BlsG2.g2Add_eq` | none |
+| 0x0e | G2MSM | `Guards.Bls.records_eq`, `G2SubBls.inG2_iff`, `BlsG2.g2Smul_eq`, `BlsG2.msm_fold` | none |
+| 0x0f | PAIRING_CHECK | `Guards.Bls.records_eq`, `G1Bls.inG1_iff`, `G2SubBls.inG2_iff`, `MillerFinal.bls_check` | `bls_check` assumes the Miller loop's circuits and the Fp12 inverse succeed (tested) |
+| 0x10 | MAP_FP_TO_G1 | `BlsMapDriver.mapSwu1_spec`, `BlsMapDriver.mapIso1_spec`, `G1Bls.mapG1_some` | none |
+| 0x11 | MAP_FP2_TO_G2 | `BlsMapDriver.mapSwu2_spec`, `BlsMapDriver.mapIso2_spec`, `BlsG2.mapG2_some`, `BlsG2.mapG2Heff_eq_mapG2` | none |
+| 0x100 | P256VERIFY | `Wrappers.p256_guard`, `EcStraus.r1_mul2_eq`, `EcStraus.r1_gt_eq`, `EcStraus.r1_sel` | trusted: the secp256r1 syscalls (Q's curve check; the fallback), corelib `u256_inv_mod` and `u256_mul_mod_n` |
+
+Every scalar multiplication the precompiles use is proved: `g1_smul`
+of ecMul (`EcScalar.Bn.g1smul_total`), bls12-381 `g1_smul`
+(`G1Bls.g1Smul_mod`), `g2_smul` (`BlsG2.g2Smul_eq`), `g1_mul`, `g2_mul`
+and `g2_mul_wide` (`ProvedMode.mul_eq`, `mulWide_eq`), the [|x|] chains
+`g1_xmul`, `g2_xmul` and `g2_xmul_any` (`G1Bls.g1Xmul_spec`,
+`BlsG2.g2Xmul_spec`, `BlsG2.g2XmulAny_eq`), bn254 `g2_xmul` and `g2_mul`
+(`G2SubBn.g2Xmul_spec`, `G2SubBn.g2Mul_eq`), and the ecdsa Straus loops
+(`EcStraus.k1_mul2_eq`, `r1_mul2_eq`).
 
 ## Limitations
 
