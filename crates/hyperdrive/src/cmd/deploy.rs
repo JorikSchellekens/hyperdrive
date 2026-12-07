@@ -6,6 +6,10 @@
 //! precompile classes (each step skipped when the chain already has it);
 //! then it declares the contract's classes (part classes of a split
 //! contract first) and deploys it with the Solidity constructor arguments.
+//! Native links (`[links] X = { native = "0x...", adapter = "IFace" }`) are
+//! set up in the deployment's transaction: the adapter class is declared,
+//! and the registry's `link` and `set_adapter` are called (as its admin)
+//! unless it already resolves the alias that way.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -434,6 +438,70 @@ fn class_labels(b: &crate::pipeline::Built) -> Result<Vec<(PathBuf, String)>> {
     Ok(labels)
 }
 
+/// A `[links]` entry with `native = "0x..."` that this build needs on the
+/// network: the registry must resolve `evm` to `native`, through the
+/// adapter class when there is one.
+struct NativeLink {
+    name: String,
+    evm: String,
+    alias_low: Felt,
+    alias_high: Felt,
+    native: Felt,
+    /// The adapter class (its label in out/, its hash).
+    adapter: Option<(String, Felt)>,
+}
+
+/// The native links `deploy` sets up: those with an adapter class in this
+/// build, and those the contract calls by address literal. `$value_token`
+/// links are for the local runner only.
+fn native_links(b: &crate::pipeline::Built) -> Result<Vec<NativeLink>> {
+    let mut out = Vec::new();
+    for (name, l) in &b.unit.config.links {
+        let Some(native) = l.native.as_deref() else { continue };
+        let built = b.adapters.iter().any(|(n, _)| n == name);
+        let used = b.report.findings.iter().any(|f| f.link.as_deref() == Some(name.as_str()));
+        if (!built && !used) || native.starts_with('$') {
+            continue;
+        }
+        let alias: U256 = l.evm.parse::<Address>().map_err(|e| anyhow!("link {name}: evm `{}`: {e}", l.evm))?.into_word().into();
+        let adapter = if built {
+            let ident = hd_lower::adapter::ident(name);
+            Some((ident.clone(), class_hash_of(&b.out_dir.join(format!("{ident}.contract_class.json")))?))
+        } else {
+            None
+        };
+        out.push(NativeLink {
+            name: name.clone(),
+            evm: l.evm.clone(),
+            alias_low: Felt::from((alias & U256::from(u128::MAX)).to::<u128>()),
+            alias_high: Felt::from((alias >> 128usize).to::<u128>()),
+            native: Felt::from_hex(native).map_err(|_| anyhow!("link {name}: native `{native}` is not a Starknet address"))?,
+            adapter,
+        });
+    }
+    Ok(out)
+}
+
+/// The registry calls that make `resolve(alias)` give the link's native
+/// contract and adapter, given what it gives now (`to`, `adapter`):
+/// `link` when the alias is free, `set_adapter` when the adapter differs.
+/// An alias already resolving elsewhere is an error (the registry never
+/// relinks).
+fn native_link_calls(n: &NativeLink, to: Felt, adapter: Felt) -> Result<Vec<(&'static str, Vec<Felt>)>> {
+    let mut calls = Vec::new();
+    if to == Felt::ZERO {
+        calls.push(("link", vec![n.alias_low, n.alias_high, n.native]));
+    } else if to != n.native {
+        bail!("link {}: the registry already resolves {} to {}, not {}", n.name, n.evm, hexf(to), hexf(n.native));
+    }
+    if let Some((_, h)) = &n.adapter
+        && *h != adapter
+    {
+        calls.push(("set_adapter", vec![n.alias_low, n.alias_high, *h]));
+    }
+    Ok(calls)
+}
+
 /// A contract class read from `out/`, ready to declare.
 struct ClassFile {
     label: String,
@@ -570,6 +638,23 @@ async fn deploy_async(b: &crate::pipeline::Built, children: &[crate::pipeline::B
             ui::row("register", cname, &format!("declare(selector(\"{cname}\"), {}) in the deployment's transaction", hexf(hash)));
             calls.push(Call { to: reg, selector: get_selector_from_name("declare")?, calldata: vec![key, hash] });
         }
+    }
+    // Native links: declare each adapter class and, as the registry admin,
+    // link the alias and set its adapter before the constructor runs.
+    let natives = native_links(b)?;
+    for n in &natives {
+        let have = net::call(&client, reg, "resolve", vec![n.alias_low, n.alias_high]).await.map_err(|e| anyhow!("registry resolve: {e}"))?;
+        let (to, adapter) = (have.first().copied().unwrap_or_default(), have.get(2).copied().unwrap_or_default());
+        let mut sent = Vec::new();
+        for (entry, cd) in native_link_calls(n, to, adapter)? {
+            sent.push(entry);
+            calls.push(Call { to: reg, selector: get_selector_from_name(entry)?, calldata: cd });
+        }
+        if let Some((ident, _)) = &n.adapter {
+            labels.insert(labels.len() - 1, (out.clone(), ident.clone()));
+        }
+        let status = if sent.is_empty() { "linked".to_string() } else { format!("{} in the deployment's transaction", sent.join(" + ")) };
+        ui::row("link", &n.name, &format!("{} -> {} ({status})", n.evm, hexf(n.native)));
     }
     calls.push(Call { to: UdcSelector::New.address(), selector: get_selector_from_name("deployContract")?, calldata: udc });
     let mut init_sig = None;
@@ -733,6 +818,8 @@ pub struct CallArgs<'a> {
     pub at: Option<&'a str>,
     /// For `invoke`.
     pub account: Option<AccountSpec<'a>>,
+    /// `invoke --dry-run`: simulate and estimate the fee, send nothing.
+    pub dry_run: bool,
 }
 
 /// `hyperdrive call` (read-only) and `hyperdrive invoke` (a transaction).
@@ -834,6 +921,13 @@ async fn call_async(abi: &JsonAbi, out: &Path, addr: hd_check::config::Addresses
         }
         Err(e) => return Err(tx_error(&sig, e)),
     };
+    if a.dry_run {
+        let e = acct.execute_v3(calls.clone()).estimate_fee().await.map_err(|e| anyhow!("{}", net::explain_revert(&format!("{e:?}"), &[abi])))?;
+        let data = hd_cairo::run::decode_bytes(ret.get(1..).unwrap_or_default()).unwrap_or_default();
+        ui::row(&sig, "->", &abi::fmt_return(&c.func, &data, &names));
+        ui::row("", "fee", &format!("estimated {} (dry run; nothing sent)", strk(e.overall_fee)));
+        return Ok(true);
+    }
     let sent = net::retry_stale(|| async { acct.execute_v3(calls.clone()).send().await }).await.map_err(|e| tx_error(&sig, e))?;
     let r = net::wait(&client, sent.transaction_hash).await.map_err(|e| anyhow!("{}", net::explain_revert(&e.to_string(), &[abi])))?;
     let data = hd_cairo::run::decode_bytes(ret.get(1..).unwrap_or_default()).unwrap_or_default();
@@ -854,4 +948,38 @@ fn find_result(inv: &FunctionInvocation, at: Felt) -> Option<Vec<Felt>> {
         return Some(inv.result.clone());
     }
     inv.calls.iter().find_map(|c| find_result(c, at))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn link(adapter: Option<u64>) -> NativeLink {
+        NativeLink {
+            name: "PRAGMA".into(),
+            evm: "0xaf622c848b2499b66b41d611bac95e13cfca131a".into(),
+            alias_low: Felt::from(1u64),
+            alias_high: Felt::from(2u64),
+            native: Felt::from(0x36u64),
+            adapter: adapter.map(|h| ("Adapter_PRAGMA".to_string(), Felt::from(h))),
+        }
+    }
+
+    #[test]
+    fn native_link_calls_only_what_is_missing() {
+        let names = |v: Vec<(&'static str, Vec<Felt>)>| v.into_iter().map(|(n, _)| n).collect::<Vec<&'static str>>();
+        // A free alias: link, then the adapter.
+        let c = native_link_calls(&link(Some(7)), Felt::ZERO, Felt::ZERO).unwrap();
+        assert_eq!(c[0].1, vec![Felt::from(1u64), Felt::from(2u64), Felt::from(0x36u64)]);
+        assert_eq!(c[1].1, vec![Felt::from(1u64), Felt::from(2u64), Felt::from(7u64)]);
+        assert_eq!(names(c), vec!["link", "set_adapter"]);
+        // Linked with this adapter: nothing to send.
+        assert!(native_link_calls(&link(Some(7)), Felt::from(0x36u64), Felt::from(7u64)).unwrap().is_empty());
+        // Linked with another adapter class (a rebuilt adapter): replace it.
+        assert_eq!(names(native_link_calls(&link(Some(7)), Felt::from(0x36u64), Felt::from(6u64)).unwrap()), vec!["set_adapter"]);
+        // A plain native link (speaks __evm_call): link only.
+        assert_eq!(names(native_link_calls(&link(None), Felt::ZERO, Felt::ZERO).unwrap()), vec!["link"]);
+        // The alias resolves to another contract: refuse.
+        assert!(native_link_calls(&link(Some(7)), Felt::from(0x99u64), Felt::ZERO).is_err());
+    }
 }

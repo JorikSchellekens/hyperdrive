@@ -9,6 +9,9 @@ configs/<slug>.toml   hyperdrive.toml per contract, generated from the catalog b
 scenarios/<slug>.scenario   optional differential test (calls, run on Cairo and revm; gives gas)
 state/<network>.json  what `hdreg deploy` / `hdreg attest` did on a network (git-tracked; devnet ignored)
 cairo/attestations.cairo    HdAttestations, the on-chain attestation registry
+oracles/              Morpho Blue oracles over native Starknet feeds (Pragma, Chainlink) through
+                      adapters, a test collateral token, their scenario, and
+                      morpho-market-sepolia.sh (deploys and sets up a Morpho market; --dry-run)
 SCHEMA.md             the data contract with the explorer site
 site/                 the explorer site (build.py)
 work/<slug>/          scratch: sources from Sourcify and the build (ignored)

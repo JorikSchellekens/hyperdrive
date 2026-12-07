@@ -291,6 +291,9 @@ Exits with 1 when a class exceeds Starknet's class size limit.")]
         /// Contract address (default: its last `deploy` on this network).
         #[arg(long)]
         at: Option<String>,
+        /// Simulate and estimate the fee; send nothing.
+        #[arg(long)]
+        dry_run: bool,
         #[command(flatten)]
         sel: Select,
     },
@@ -591,11 +594,11 @@ fn main() {
             }
         },
         Cmd::Call { file, call, net, at, sel } => {
-            let a = cmd::deploy::CallArgs { network: &net.network, call: &call, at: at.as_deref(), account: None };
+            let a = cmd::deploy::CallArgs { network: &net.network, call: &call, at: at.as_deref(), account: None, dry_run: false };
             cmd::deploy::call(&file, &sel.options(solc), a)
         }
-        Cmd::Invoke { file, call, net, acct, at, sel } => {
-            let a = cmd::deploy::CallArgs { network: &net.network, call: &call, at: at.as_deref(), account: Some(acct.spec()) };
+        Cmd::Invoke { file, call, net, acct, at, dry_run, sel } => {
+            let a = cmd::deploy::CallArgs { network: &net.network, call: &call, at: at.as_deref(), account: Some(acct.spec()), dry_run };
             cmd::deploy::call(&file, &sel.options(solc), a)
         }
     };

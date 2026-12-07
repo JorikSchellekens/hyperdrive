@@ -62,7 +62,8 @@ description = "Mints Uniswap v4 liquidity positions as ERC-721 tokens and change
 chain = 1
 address = "0xbD216513d74C8cf14cf4747E6AaA6420FF64ee9e"
 featured = false
-notes = "Over the class size limit with the deployed solc and without the typed ABI (survey); not deployable yet."
+notes = "Wired to the registry's PoolManager, Permit2 and WETH; unsubscribe gas limit 300,000 as on Ethereum (call gas arguments are ignored on Starknet); no token descriptor (address 0: tokenURI reverts) because the PositionDescriptor does not fit the class size limit."
+args = "$uniswap-v4-pool-manager, $uniswap-permit2, 300000, 0x0000000000000000000000000000000000000000, $weth9"
 [contract.acknowledge]
 HD0150 = "the notifier only checks gasleft() against unsubscribeGasLimit before calling a subscriber; on Starknet that floor is in Starknet gas units"
 HD0151 = "mint and permit deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
@@ -81,7 +82,8 @@ description = "Uniswap's swap router: runs a list of commands across Uniswap v2,
 chain = 1
 address = "0x66a9893cc07d91d95644aedd05d03f95e1dba8af"
 featured = false
-notes = "Over the class size limit (survey); not deployable yet."
+notes = "Wired to the registry's Permit2, WETH, v4 PoolManager and v4 PositionManager; the Uniswap v2 and v3 factories, their init code hashes and the v3 position manager are 0 (no v2 or v3 on Starknet), so only v4, Permit2, WETH and sweep/transfer commands are usable."
+args = "($uniswap-permit2, $weth9, 0x0000000000000000000000000000000000000000, 0x0000000000000000000000000000000000000000, 0x0000000000000000000000000000000000000000000000000000000000000000, 0x0000000000000000000000000000000000000000000000000000000000000000, $uniswap-v4-pool-manager, 0x0000000000000000000000000000000000000000, $uniswap-v4-position-manager)"
 [contract.acknowledge]
 HD0151 = "the execute deadline is Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
 [contract.survey]
@@ -1130,3 +1132,68 @@ name = "CreateX"
 contract = "CreateX"
 solc = "0.8.23"
 why = "the CREATE/CREATE2/CREATE3 factory used for deterministic deployments"
+
+[[contract]]
+slug = "uniswap-v4-position-descriptor"
+name = "PositionDescriptor"
+protocol = "Uniswap v4"
+kind = "dex"
+description = "Renders the token URI (on-chain SVG and JSON) of Uniswap v4 position NFTs."
+chain = 1
+address = "0xb5b6d1BA9D3C85d3e94331341c1C880B22E3F144"
+featured = false
+notes = "Implementation behind Ethereum's proxy 0xd1428ba554f4c8450b763a0b2040a4935c63f06c; it has no initializer, so it works deployed alone. Args: the registry's PoolManager, WETH, native currency label ETH (the network's value token). Does not fit: tokenURI with the SVG code it reaches is one class of 127,297 CASM felts, and solc's optimizer inlined that code into few Yul functions, so outlining finds nothing to move. From solc's unoptimized Yul (`hyperdrive build --unoptimized`) it splits and outlines into 3 classes (28,428 + 72,111 + 66,234 CASM felts), which the catalog cannot select yet."
+args = "$uniswap-v4-pool-manager, $weth9, 0x4554480000000000000000000000000000000000000000000000000000000000"
+
+[[contract]]
+slug = "uniswap-v4-state-view"
+name = "StateView"
+protocol = "Uniswap v4"
+kind = "dex"
+description = "Reads Uniswap v4 pool state (prices, ticks, liquidity, fee growth) from the PoolManager's storage for off-chain clients."
+chain = 1
+address = "0x7fFE42C4a5DEeA5b0feC41C94C136Cf115597227"
+featured = false
+notes = "Reads the registry's PoolManager."
+args = "$uniswap-v4-pool-manager"
+
+[[contract]]
+slug = "uniswap-v4-quoter"
+name = "V4Quoter"
+protocol = "Uniswap v4"
+kind = "dex"
+description = "Quotes Uniswap v4 swaps by simulating them in the PoolManager and reverting with the result."
+chain = 1
+address = "0x52F0E24D1c21C8A0cB1e5a5dD6198556BD9E1203"
+featured = false
+notes = "Quotes against the registry's PoolManager. Quotes revert inside unlock and are caught (Starknet v0.13.4 or later rolls back a failed call); gasEstimate is always 0."
+args = "$uniswap-v4-pool-manager"
+[contract.acknowledge]
+HD0150 = "gasEstimate is gasleft() before minus after; gasleft() is a constant on Starknet, so gasEstimate is always 0 (informational only; the quoted amounts are unaffected)"
+
+[[contract]]
+slug = "morpho-adaptive-curve-irm"
+name = "AdaptiveCurveIrm"
+protocol = "Morpho"
+kind = "lending"
+description = "Morpho Blue's interest rate model: the rate follows utilization on a curve whose level adapts toward 90% utilization over time."
+chain = 1
+address = "0x870aC11D48B15DB9a138Cf899d20F13F79Ba00BC"
+featured = false
+notes = "The rate model for the registry's Morpho Blue (constructor: the Morpho address). Morpho's owner enables it with enableIrm."
+args = "$morpho-blue"
+[contract.acknowledge]
+HD0151 = "the rate at target adapts over elapsed Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+
+[[contract]]
+slug = "weth9"
+name = "WETH"
+protocol = "Wrapped Ether"
+kind = "token"
+description = "Wraps the network's value token one to one as an ERC-20 (deposit and withdraw), the WETH that Uniswap's periphery takes."
+chain = 534352
+address = "0x5300000000000000000000000000000000000004"
+featured = false
+notes = "Ethereum's WETH9 is solc 0.4.19, before solc's via-IR pipeline, so it cannot be built. This is Scroll's WETH (chain 534352, solc 0.8.16, OpenZeppelin ERC20Permit): the same deposit/withdraw/Deposit/Withdrawal interface. It wraps the network's value token (ETH on Starknet Sepolia)."
+[contract.acknowledge]
+HD0151 = "permit deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"

@@ -719,11 +719,26 @@ class the calling contract runs with `library_call_syscall`, so the native
 contract sees the calling contract as caller; it decodes the EVM calldata
 of an interface function, calls the snake_case Cairo entry point
 (`balanceOf` -> `balance_of`) and ABI-encodes the result. Types: uint8 to
-uint256, bool, address (aliases map to Starknet addresses both ways). The
-registry admin calls `link(alias, native)` and `set_adapter(alias, class)`.
+uint256, bool, address (aliases map to Starknet addresses both ways), and
+bytes32 as a result type for a returned felt252 (a Chainlink round id; not
+an argument type, since a bytes32 can exceed the field). The
+registry admin calls `link(alias, native)` and `set_adapter(alias, class)`;
+`hyperdrive deploy` does both in the deployment's transaction (as the
+registry admin) and declares the adapter class, for every native link the
+build has an adapter for or calls, unless `resolve(alias)` already gives
+that contract and adapter (an alias resolving elsewhere stops the deploy).
+An account seen at its low 160 bits does not resolve back to its Starknet
+address (only registered contracts, links and claimed Ethereum addresses
+do), so a native token cannot `transfer_from` an account through an
+adapter: a Morpho market cannot pull STRK collateral from an account this
+way (measured on a devnet fork of Sepolia: "transferFrom reverted").
 Native links have no EVM twin, so `diff` refuses them; `hyperdrive run`
 exercises them (locally `native = "$value_token"` is the runner's token).
 `build` prints the registry calls and ASSUMPTIONS.md lists each link.
+registry/oracles holds Morpho Blue oracles reading Pragma and Chainlink on
+Starknet Sepolia this way (PragmaOracle's price() read the live Pragma
+ETH/USD and STRK/USD medians on a devnet fork; Chainlink's Starknet proxies
+refuse reads from contracts not on their access list).
 
 ### Value (implemented)
 The registry admin sets the network's value token once (`set_value_token`:

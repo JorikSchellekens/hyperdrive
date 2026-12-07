@@ -152,7 +152,7 @@ pub fn build(file: &Path, opts: &Options) -> Result<pipeline::Built> {
                 l.evm
             )),
             (None, Some(n)) if l.adapter.is_some() => ui::hint(&format!(
-                "link {name}: as the registry admin call link({}, {n}), declare {} and call set_adapter({}, <its class hash>)",
+                "link {name}: `hyperdrive deploy` (as the registry admin) calls link({}, {n}), declares {} and calls set_adapter({}, <its class hash>)",
                 l.evm,
                 hd_lower::adapter::ident(name),
                 l.evm

@@ -1,0 +1,18 @@
+# Morpho Blue oracles for Starknet Sepolia that read native Starknet price
+# feeds through hyperdrive adapters, a test collateral token, and their
+# differential test (Oracles.scenario, against mock feeds).
+#
+# `hyperdrive deploy src/PragmaOracle.sol` (as the HdRegistry admin)
+# declares the adapter class and links the alias in the deployment's
+# transaction, skipping what the registry already has. The aliases are the
+# low 160 bits of the native contracts' Starknet addresses; the oracles take
+# them as constructor arguments.
+
+[acknowledge]
+HD0151 = "the staleness check compares Unix-second timestamps (the feed's update time and the block's); Starknet block timestamps are Unix seconds, only the block cadence differs"
+
+[links]
+# Pragma oracle (get_data_median), Starknet Sepolia.
+PRAGMA = { evm = "0xaf622c848b2499b66b41d611bac95e13cfca131a", native = "0x036031daa264c24520b11d93af622c848b2499b66b41d611bac95e13cfca131a", adapter = "IPragmaOracle" }
+# Chainlink ETH/USD price feed proxy (latest_round_data), Starknet Sepolia.
+CHAINLINK_ETH_USD = { evm = "0x5733729e57f7d1f7e54da679474e73db4ecaad44", native = "0x0228128e84cdfc51003505dd5733729e57f7d1f7e54da679474e73db4ecaad44", adapter = "IStarknetAggregator" }

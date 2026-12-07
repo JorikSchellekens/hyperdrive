@@ -7,7 +7,8 @@
 //! an interface function, calls the native entry point of the same name in
 //! snake_case (`balanceOf` -> `balance_of`) with Cairo-serialized arguments,
 //! and ABI-encodes the result. Types: uint8..uint256, bool, address (alias
-//! <-> Starknet address through the registry). Tested, not proven.
+//! <-> Starknet address through the registry), and bytes32 as a result
+//! type for a returned felt252. Tested, not proven.
 
 use std::fmt::Write as _;
 
@@ -86,6 +87,13 @@ pub fn lower_adapter(link: &str, iface: &str, functions: &[Function]) -> Result<
         let _ = writeln!(dispatch, "        let mut out: Array<u256> = array![];");
         let _ = writeln!(dispatch, "        let mut i: u32 = 0;");
         for t in &f.outputs {
+            // A returned felt252 (a Chainlink round id, a short string) reads
+            // as bytes32: the felt's value as one word. Not an argument type:
+            // a bytes32 argument can exceed the field.
+            if t == "bytes32" {
+                let _ = writeln!(dispatch, "        rt::adapter::ret_small(ret, ref i, ref out);");
+                continue;
+            }
             let line = match ty(t).map_err(|e| anyhow::anyhow!("{iface}.{}: {e}", f.name))? {
                 Ty::U256 => "rt::adapter::ret_u256(ret, ref i, ref out);".to_string(),
                 Ty::Small(_) => "rt::adapter::ret_small(ret, ref i, ref out);".to_string(),
@@ -145,5 +153,15 @@ mod tests {
     fn rejects_unsupported_types() {
         let f = Function { name: "f".into(), inputs: vec!["string".into()], outputs: vec![] };
         assert!(lower_adapter("X", "I", &[f]).is_err());
+        let f = Function { name: "f".into(), inputs: vec!["bytes32".into()], outputs: vec![] };
+        assert!(lower_adapter("X", "I", &[f]).is_err(), "bytes32 can exceed a felt: not an argument");
+    }
+
+    #[test]
+    fn bytes32_results_are_one_felt() {
+        let f = Function { name: "latestRoundData".into(), inputs: vec![], outputs: vec!["bytes32".into(), "uint128".into(), "uint64".into()] };
+        let src = lower_adapter("FEED", "IFeed", &[f]).unwrap().source;
+        assert!(src.contains("selector!(\"latest_round_data\")"));
+        assert_eq!(src.matches("rt::adapter::ret_small(ret, ref i, ref out);").count(), 3);
     }
 }

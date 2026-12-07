@@ -213,6 +213,7 @@ TOML
 hyperdrive deploy src/Counter.sol --network sepolia --account me --args 5 --dry-run
 hyperdrive deploy src/Counter.sol --network sepolia --account me --args 5
 hyperdrive call src/Counter.sol "count()" --network sepolia
+hyperdrive invoke src/Counter.sol "add(10)" --network sepolia --account me --dry-run
 hyperdrive invoke src/Counter.sol "add(10)" --network sepolia --account me
 ```
 
@@ -220,6 +221,10 @@ The first deploy on a network also deploys the alias registry (HdRegistry)
 and declares the shared classes (precompiles, the typed ABI codec); later
 deploys reuse them, and networks.toml records where they are. Each deploy is
 recorded in `out/<Name>/deployments.json`, which `call` and `invoke` read.
+A native link with an adapter (`[links]`, below) is set up by the deploy
+itself: the adapter class is declared and, from the registry admin's
+account, the alias is linked in the deployment's transaction.
+`invoke --dry-run` simulates the call and prints its fee estimate.
 `--network devnet` talks to a local `starknet-devnet --seed 0`, with
 `--account devnet`.
 
