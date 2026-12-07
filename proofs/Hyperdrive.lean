@@ -23,6 +23,7 @@ import Hyperdrive.Precompiles.Modexp
 import Hyperdrive.Precompiles.Blake2f
 import Hyperdrive.Precompiles.Ripemd
 import Hyperdrive.Precompiles.Prime
+import Hyperdrive.Precompiles.PrimeCerts
 import Hyperdrive.Precompiles.Bn254
 import Hyperdrive.Precompiles.Guards
 import Hyperdrive.Precompiles.Wrappers
