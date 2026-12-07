@@ -83,6 +83,9 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Precompiles/MillerFp12.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/MillerFp12.lean")),
     ("Hyperdrive/Precompiles/MillerFinal.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/MillerFinal.lean")),
     ("MillerDiff.lean", include_str!("../../../../proofs/MillerDiff.lean")),
+    ("Hyperdrive/Precompiles/EcGroup.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/EcGroup.lean")),
+    ("Hyperdrive/Precompiles/EcScalar.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/EcScalar.lean")),
+    ("Hyperdrive/Precompiles/EcStraus.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/EcStraus.lean")),
     ("Hyperdrive/Surface.lean", include_str!("../../../../proofs/Hyperdrive/Surface.lean")),
     ("Hyperdrive/Printer.lean", include_str!("../../../../proofs/Hyperdrive/Printer.lean")),
     ("Hyperdrive/PrinterProof.lean", include_str!("../../../../proofs/Hyperdrive/PrinterProof.lean")),
@@ -1001,6 +1004,74 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "EIP-2537 / KZG: the same for bls12-381 with f_{|x|,Q}(P)",
     ),
     (
+        "PrecompileProof.EcGroup.add_on",
+        "the affine chord-tangent law over a field maps points of y^2 = x^3 + a x + b (O included) to points of the curve",
+    ),
+    (
+        "PrecompileProof.EcGroup.add_comm",
+        "the affine chord-tangent law is commutative",
+    ),
+    (
+        "PrecompileProof.EcGroup.add_neg",
+        "P + (-P) = O",
+    ),
+    (
+        "PrecompileProof.EcGroup.add_chord_of",
+        "the chord by any slope l with l (x2 - x1) = y2 - y1, x1 != x2, is the group law's sum",
+    ),
+    (
+        "PrecompileProof.EcGroup.add_dbl_of",
+        "the tangent by any slope l with l 2y = 3x^2 + a, 2y != 0, is the group law's doubling",
+    ),
+    (
+        "PrecompileProof.EcGroup.smul_add",
+        "given associativity, (m + n) P = m P + n P",
+    ),
+    (
+        "PrecompileProof.EcScalar.Bn.g1_dbl_add",
+        "the bn254 g1_dbl circuit, when it succeeds, is the group law's doubling",
+    ),
+    (
+        "PrecompileProof.EcScalar.Bn.g1_add_add",
+        "the bn254 g1_add circuit, when it succeeds, is the group law's sum",
+    ),
+    (
+        "PrecompileProof.EcScalar.Bn.g1smul_eq",
+        "given associativity, ecMul's window loop g1_smul (transcribed 1:1) returns (s mod r) P when its circuits succeed",
+    ),
+    (
+        "PrecompileProof.EcStraus.lin_add",
+        "given associativity and commutativity, (u G + v Q) + (u' G + v' Q) = (u + u') G + (v + v') Q",
+    ),
+    (
+        "PrecompileProof.EcStraus.run_eq",
+        "given associativity, the ecdsa Straus loop (transcribed 1:1) returns u1 G + u2 Q when no circuit fails, and None exactly when u1 = u2 = 0",
+    ),
+    (
+        "PrecompileProof.EcStraus.k1_G",
+        "the secp256k1 table of the Cairo runtime starts at the SEC 2 generator",
+    ),
+    (
+        "PrecompileProof.EcStraus.k1_gt_eq",
+        "the secp256k1 table of the Cairo runtime holds j G at index j - 1 (kernel-checked slope certificates)",
+    ),
+    (
+        "PrecompileProof.EcStraus.k1_mul2_eq",
+        "given associativity, k1_mul2 (ecrecover) returns u1 G + u2 Q on secp256k1 when no circuit fails",
+    ),
+    (
+        "PrecompileProof.EcStraus.r1_G",
+        "the secp256r1 table of the Cairo runtime starts at the SEC 2 generator",
+    ),
+    (
+        "PrecompileProof.EcStraus.r1_gt_eq",
+        "the secp256r1 table of the Cairo runtime holds j G at index j - 1",
+    ),
+    (
+        "PrecompileProof.EcStraus.r1_mul2_eq",
+        "given associativity, r1_mul2 (P256VERIFY) returns u1 G + u2 Q on secp256r1 when no circuit fails",
+    ),
+    (
         "PrecompileProof.Guards.ecMul_eq",
         "precompile 0x07 ecMul fails exactly on EIP-196's invalid points, returns infinity for infinity or a scalar 0 mod r, and otherwise gives the scalar circuit the point and s mod r",
     ),
@@ -1511,6 +1582,7 @@ pub fn run(file: Option<&Path>, opts: &Options) -> Result<()> {
         ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the ecdsa curve steps, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
         ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the final exponentiations of both curves (Fp12 inverse, cyclotomic and Karabina squarings, exp_x), the bls12-381 hash-to-curve maps (SWU, isogenies, square roots, psi) against RFC 9380, the ecdsa curve steps, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
         ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the Miller loops of both curves (transcribed, differentially tested, equal to the textbook Miller functions after the final exponentiation), the final exponentiations of both curves (Fp12 inverse, cyclotomic and Karabina squarings, exp_x), the bls12-381 hash-to-curve maps (SWU, isogenies, square roots, psi) against RFC 9380, the ecdsa curve steps, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
+        ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the Miller loops of both curves (transcribed, differentially tested, equal to the textbook Miller functions after the final exponentiation), the final exponentiations of both curves (Fp12 inverse, cyclotomic and Karabina squarings, exp_x), the bls12-381 hash-to-curve maps (SWU, isogenies, square roots, psi) against RFC 9380, the ecdsa curve steps, the scalar-multiplication loops of ecMul and of ecrecover/P256VERIFY (u G + v Q, given associativity of the group law, a stated hypothesis), and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
         ui::hint("pass a contract to get its certificate: hyperdrive prove <file.sol>");
         return Ok(());
     };

@@ -413,6 +413,15 @@ Proved:
   NAF of 6u + 2 with the two Frobenius lines; bls12-381: f_{|x|,Q}(P)),
   so `final_exp(miller(pairs)) = 1` is EIP-197's and EIP-2537's pairing
   check (`MillerFinal.bn_check`, `bls_check`).
+- Scalar multiplication, given associativity of the affine group law
+  (`EcGroup.Assoc`, a stated hypothesis, not proved: the case analysis
+  works, but the kernel's check of its generic cases takes minutes per
+  case): ecMul's window loop returns (s mod r) P, and the ecdsa Straus
+  loop of ecrecover and P256VERIFY returns u1 G + u2 Q, whenever their
+  circuits succeed (both transcribed 1:1; the constant tables j G match
+  the Cairo, `cargo test -p hd-cairo --test ecdsa_gtable`, and are
+  checked by the kernel). The group law's closure and commutativity are
+  proved.
 - Outlining's frame invariants hold for the memory, calldata, code,
   returndata, keccak256 and halt builtins (the other builtins are
   assumed to keep them: A-OUTLINE-RT).
@@ -422,8 +431,9 @@ Proved:
   which is differentially checked).
 
 Tested against revm, not proved: that the loops over those circuits
-compute what the EIPs ask (scalar multiplication as a whole, subgroup
-tests, cofactor clearing, the ecdsa Straus schedule), and every example and the OpenZeppelin tests. The sha256 and
+compute what the EIPs ask (associativity of the group law, that the
+scalar loops never hit an exceptional case, subgroup tests, cofactor
+clearing), and every example and the OpenZeppelin tests. The sha256 and
 secp256k1/r1 operations are Starknet syscalls (trusted).
 
 - The Cairo printer: the printed Cairo runs as its Cairo-Core statement
