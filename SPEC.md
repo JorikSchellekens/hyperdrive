@@ -1299,7 +1299,12 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       `cargo test -p hd-cairo --test final_diff`) equal f^((p^12-1)/r)
       (bls12-381: its cube); bls12-381
       hash-to-curve (BlsMap*: SWU, isogenies, sqrt, psi, endomorphism
-      checks) proved against RFC 9380. Miller loops (Miller*: drivers
+      checks) proved against RFC 9380; the Cairo sgn0/sgn0_f2 on u384
+      limbs equal the model's on reduced values (`sgn0_rep`,
+      `sgn0F2_rep`), and every u384 reaching them is reduced (read_fp's
+      guard, zero(), and the circuit outputs, which the corelib's
+      U96LimbsLtGuarantee checks to be below the modulus: trusted, as
+      in Circuit.lean). Miller loops (Miller*: drivers
       transcribed 1:1 and differentially tested by
       `cargo test -p hd-cairo --test pairing_diff`; untwisting bridge;
       after the final exponentiation equal to the textbook Miller

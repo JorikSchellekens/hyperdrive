@@ -883,6 +883,42 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "map_g2's tail, with group operations as parameters, is RFC 9380 G.3 clear_cofactor step for step",
     ),
     (
+        "PrecompileProof.BlsMapDriver.sgn0_rep",
+        "on reduced u384 limbs the Cairo sgn0 (low word of from_u384, mod 2) equals the model's sgn0 on Fp",
+    ),
+    (
+        "PrecompileProof.BlsMapDriver.sgn0F2_rep",
+        "on reduced u384 limbs the Cairo sgn0_f2 equals the model's sgn0F2 (RFC 9380 4.1, m = 2)",
+    ),
+    (
+        "PrecompileProof.BlsMapDriver.zero_rep",
+        "on reduced u384 limbs the limbwise test v == zero() holds exactly when the Fp value is 0",
+    ),
+    (
+        "PrecompileProof.BlsMapDriver.fromU384_ok",
+        "from_u384 on reduced limbs does not panic: hi fits u128 and lo fits u256",
+    ),
+    (
+        "PrecompileProof.BlsMapDriver.read_fp_rep",
+        "an input accepted by read_fp is handed to the drivers as the reduced u384 of its value",
+    ),
+    (
+        "PrecompileProof.BlsMapDriver.rep_zero",
+        "zero() is the reduced u384 of 0",
+    ),
+    (
+        "PrecompileProof.BlsMapDriver.sign1_rep",
+        "map_g1's sign choice sgn0(u) != sgn0(y) on reduced limbs is the model's",
+    ),
+    (
+        "PrecompileProof.BlsMapDriver.sign2_rep",
+        "map_g2's sign choice sgn0_f2(u) != sgn0_f2(y) on reduced limbs is the model's",
+    ),
+    (
+        "PrecompileProof.BlsMapDriver.sgn0_unreduced",
+        "a u384 holding v + p would give the opposite sgn0, so reducedness is needed",
+    ),
+    (
         "PrecompileProof.BnMiller.miller_rel",
         "the bn254 Miller driver, transcribed 1:1, maps related steps to related runs (one text, three monads)",
     ),

@@ -1,4 +1,5 @@
 import Hyperdrive.Precompiles.BlsMap
+import Hyperdrive.Precompiles.Guards
 
 /-!
 # MAP_FP_TO_G1 and MAP_FP2_TO_G2 up to the cofactor clearing, against RFC 9380
@@ -9,8 +10,13 @@ The drivers `map_g1`, `map_g2`, `f2_sqrt`, `sgn0`, `sgn0_f2` of
 projections; `.unwrap()` is `getD 0`, shown never to meet None):
 
 - `sgn0`, `sgn0F2`: parity of the canonical representative; for Fp2
-  sign_0 OR (zero_0 AND sign_1), RFC 9380 4.1. (The Cairo reads the low
-  half of a reduced u384; the model reads `val`.)
+  sign_0 OR (zero_0 AND sign_1), RFC 9380 4.1. The Cairo reads the low
+  word of the u384 limbs (`Rt.sgn0`, `Rt.sgn0F2`); `sgn0_rep`,
+  `sgn0F2_rep`, `zero_rep`: on reduced limbs (`Rep`) these and
+  `== zero()` equal the model's. Every u384 reaching them is reduced:
+  the input by the `read_fp` guard (`read_fp_rep`), `zero()`
+  (`rep_zero`), circuit outputs by the trusted `get_output` fact of
+  Circuit.lean. `sgn0_unreduced`: an unreduced u384 would flip the sign.
 - `f2Sqrt`: `f2_sqrt`. `f2Sqrt_sound`: a returned y has y^2 = v.
   `f2Sqrt_complete`: it returns a root whenever N(v) = a^2 + b^2 is a
   square in Fp; `f2Sqrt_some_iff`: it returns Some exactly when v is a
@@ -635,6 +641,128 @@ psi2 formula (c x, -y) on affine points). -/
 theorem clearG2_rfc {P : Type} (add : P → P → P) (neg : P → P) (xmul psi : P → P) (q : P) :
     clearG2 add neg xmul psi q = clearRfc add neg (fun p => neg (xmul p)) psi (fun p => psi (psi p)) q := rfl
 
+
+
+/-! ## `sgn0` and `== zero()` on the u384 limbs
+
+The model's `sgn0` reads `v.val`; the Cairo `sgn0(v: u384)` reads
+`from_u384(v).1 % 2` (`Guards.Bls.Rt.fromU384` on the four limbs), and
+`sgn0_f2` compares `v.a == zero()` with the derived limbwise equality.
+They agree exactly when the limbs hold the canonical representative:
+`Rep x v` (each limb below 2^96, value `v.val` < p). Every u384 that
+reaches `sgn0`/`sgn0_f2` in `map_g1`, `map_g2` (and every `== zero()` in
+them and in `f2_sqrt`) is either
+
+- the input u, from `read_fp`: `read_fp_rep` (Rep by the `read_fp` guard);
+- `zero()`: `rep_zero`;
+- a circuit output (`fp_sqrt`, `f2_im`): Rep by the trusted corelib fact of
+  Circuit.lean (`get_output` returns the reduced residue: corelib's
+  `get_circuit_output` returns the u384 with a `U96LimbsLtGuarantee<4>`
+  that it is below the modulus, verified with RangeCheck96 when dropped).
+
+So no runtime change is needed. `sgn0_unreduced` shows the hypothesis is
+needed: a u384 holding v + p has the other parity. -/
+
+set_option exponentiation.threshold 300
+
+/-- The four limbs `(limb0, limb1, limb2, limb3)` of a u384. -/
+abbrev Limbs := Nat × Nat × Nat × Nat
+
+/-- The limbs x are the canonical (reduced) representation of v. -/
+def Rep (x : Limbs) (v : Fp) : Prop :=
+  x.1 < 2 ^ 96 ∧ x.2.1 < 2 ^ 96 ∧ x.2.2.1 < 2 ^ 96 ∧ x.2.2.2 < 2 ^ 96 ∧ Guards.Bls.limbsVal x = v.val
+
+namespace Rt
+
+/-- Cairo `sgn0(v)`: `let (_, lo) = from_u384(v); lo % 2 == 1`. -/
+def sgn0 (x : Limbs) : Bool := (Guards.Bls.Rt.fromU384 x).2 % 2 == 1
+
+/-- Cairo `sgn0_f2(v)`: `sgn0(v.a) || (v.a == zero() && sgn0(v.b))`. -/
+def sgn0F2 (a b : Limbs) : Bool := sgn0 a || (a == (0, 0, 0, 0) && sgn0 b)
+
+end Rt
+
+theorem fromU384_lo_mod2 (x : Limbs) :
+    (Guards.Bls.Rt.fromU384 x).2 % 2 = Guards.Bls.limbsVal x % 2 := by
+  obtain ⟨a, b, c, d⟩ := x
+  simp only [Guards.Bls.Rt.fromU384, Guards.Bls.limbsVal, Nat.reducePow]
+  omega
+
+/-- `from_u384` on reduced limbs does not panic: lo fits u256 (no overflow
+in its u256 arithmetic) and hi fits u128 (`try_into().unwrap()`). -/
+theorem fromU384_ok {x : Limbs} {v : Fp} (h : Rep x v) :
+    (Guards.Bls.Rt.fromU384 x).1 < 2 ^ 128 ∧ (Guards.Bls.Rt.fromU384 x).2 < 2 ^ 256 := by
+  obtain ⟨a, b, c, d⟩ := x
+  obtain ⟨ha, hb, hc, hd, -⟩ := h
+  simp only [Guards.Bls.Rt.fromU384, Nat.reducePow] at *
+  omega
+
+/-- On reduced limbs the Cairo `sgn0` is the model's `sgn0`. -/
+theorem sgn0_rep {x : Limbs} {v : Fp} (h : Rep x v) : Rt.sgn0 x = sgn0 v := by
+  unfold Rt.sgn0 sgn0
+  rw [fromU384_lo_mod2, h.2.2.2.2]
+
+/-- On reduced limbs `x == zero()` is `v = 0`. -/
+theorem zero_rep {x : Limbs} {v : Fp} (h : Rep x v) : (x == (0, 0, 0, 0)) = decide (v = 0) := by
+  obtain ⟨a, b, c, d⟩ := x
+  have hv := h.2.2.2.2
+  simp only [Guards.Bls.limbsVal] at hv
+  have e : v = 0 ↔ v.val = 0 := ⟨fun h => by rw [h]; rfl, fun h => Fin.ext h⟩
+  apply Bool.eq_iff_iff.mpr
+  simp only [beq_iff_eq, decide_eq_true_eq, Prod.mk.injEq, e]
+  omega
+
+/-- On reduced limbs the Cairo `sgn0_f2` is the model's `sgn0F2`. -/
+theorem sgn0F2_rep {a b : Limbs} {va vb : Fp} (ha : Rep a va) (hb : Rep b vb) :
+    Rt.sgn0F2 a b = sgn0F2 ⟨va, vb⟩ := by
+  unfold Rt.sgn0F2 sgn0F2
+  rw [sgn0_rep ha, sgn0_rep hb, zero_rep ha]
+
+/-- `zero()` is the reduced representation of 0. -/
+theorem rep_zero : Rep (0, 0, 0, 0) 0 := by
+  refine ⟨by decide, by decide, by decide, by decide, rfl⟩
+
+/-- `read_fp` (accepted words hi, lo: `fpBad` false) returns
+`to_u384(hi.low, lo)`, the reduced representation of hi * 2^256 + lo. -/
+theorem read_fp_rep (hi lo : Nat) (hh : hi < 2 ^ 256) (hl : lo < 2 ^ 256)
+    (hok : Guards.Bls.Rt.fpBad hi lo = false) :
+    ∃ v : Fp, Rep (Guards.Bls.Rt.toU384 (hi % 2 ^ 128) lo) v ∧ v.val = hi * 2 ^ 256 + lo := by
+  have hlt := (Guards.Bls.read_fp_eq hi lo hh hl).mp hok
+  have hp : Guards.Kzg.BLS_P = blsP := by decide
+  rw [hp] at hlt
+  have hhi : hi % 2 ^ 128 = hi := by
+    apply Nat.mod_eq_of_lt
+    apply Classical.byContradiction; intro c
+    have : 2 ^ 128 * 2 ^ 256 ≤ hi * 2 ^ 256 := Nat.mul_le_mul_right _ (by omega)
+    have : blsP < 2 ^ 128 * 2 ^ 256 := by decide
+    omega
+  obtain ⟨h0, h1, h2, h3, hv⟩ := Guards.Bls.to_u384_eq (hi % 2 ^ 128) lo (Nat.mod_lt _ (by decide)) hl
+  rw [hhi] at hv h0 h1 h2 h3 ⊢
+  exact ⟨⟨hi * 2 ^ 256 + lo, hlt⟩, ⟨h0, h1, h2, h3, hv⟩, rfl⟩
+
+/-- `map_g1`'s sign choice `sgn0(u) != sgn0(y)` on reduced limbs is the
+model's (`pick1`). -/
+theorem sign1_rep {xu xy : Limbs} {u y : Fp} (hu : Rep xu u) (hy : Rep xy y) :
+    (Rt.sgn0 xu != Rt.sgn0 xy) = (sgn0 u != sgn0 y) := by
+  rw [sgn0_rep hu, sgn0_rep hy]
+
+/-- `map_g2`'s sign choice `sgn0_f2(u) != sgn0_f2(y)` on reduced limbs is
+the model's (`pick2`). -/
+theorem sign2_rep {ua ub ya yb : Limbs} {u y : F2 Fp} (hua : Rep ua u.a) (hub : Rep ub u.b)
+    (hya : Rep ya y.a) (hyb : Rep yb y.b) :
+    (Rt.sgn0F2 ua ub != Rt.sgn0F2 ya yb) = (sgn0F2 u != sgn0F2 y) := by
+  rw [sgn0F2_rep hua hub, sgn0F2_rep hya hyb]
+
+/-- The hypothesis is needed: limbs holding v + p (a u384 congruent to v
+but not reduced) give the other parity, as p is odd. -/
+theorem sgn0_unreduced (x : Limbs) (v : Fp) (h : Guards.Bls.limbsVal x = v.val + blsP) :
+    Rt.sgn0 x ≠ sgn0 v := by
+  unfold Rt.sgn0 sgn0
+  rw [fromU384_lo_mod2, h]
+  have hp : blsP % 2 = 1 := by decide
+  have key : (v.val + blsP) % 2 ≠ v.val % 2 := by omega
+  revert key
+  cases Nat.mod_two_eq_zero_or_one v.val <;> cases Nat.mod_two_eq_zero_or_one (v.val + blsP) <;> simp_all
 
 end
 
