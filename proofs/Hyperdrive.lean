@@ -38,6 +38,9 @@ import Hyperdrive.Precompiles.BnTower
 import Hyperdrive.Precompiles.BlsRef
 import Hyperdrive.Precompiles.BlsTower
 import Hyperdrive.Precompiles.EcdsaCurve
+import Hyperdrive.Ring
+import Hyperdrive.Precompiles.Field
+import Hyperdrive.Precompiles.Twist
 import Hyperdrive.Surface
 import Hyperdrive.Printer
 import Hyperdrive.PrinterProof

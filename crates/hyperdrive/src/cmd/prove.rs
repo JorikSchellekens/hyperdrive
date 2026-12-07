@@ -62,6 +62,9 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Precompiles/BlsRef.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/BlsRef.lean")),
     ("Hyperdrive/Precompiles/BlsTower.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/BlsTower.lean")),
     ("Hyperdrive/Precompiles/EcdsaCurve.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/EcdsaCurve.lean")),
+    ("Hyperdrive/Ring.lean", include_str!("../../../../proofs/Hyperdrive/Ring.lean")),
+    ("Hyperdrive/Precompiles/Field.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Field.lean")),
+    ("Hyperdrive/Precompiles/Twist.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Twist.lean")),
     ("Hyperdrive/Surface.lean", include_str!("../../../../proofs/Hyperdrive/Surface.lean")),
     ("Hyperdrive/Printer.lean", include_str!("../../../../proofs/Hyperdrive/Printer.lean")),
     ("Hyperdrive/PrinterProof.lean", include_str!("../../../../proofs/Hyperdrive/PrinterProof.lean")),
@@ -636,6 +639,30 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "an ecdsa chord step maps two points of y^2 = x^3 + a x + b to a point of the curve",
     ),
     (
+        "PrecompileProof.Twist.tangent_closure_ring",
+        "in every commutative ring the affine tangent rule maps a point of y^2 = x^3 + b to a point of the curve (ideal-membership certificate checked by a reflective ring normalizer)",
+    ),
+    (
+        "PrecompileProof.Twist.chord_closure_ring",
+        "in every commutative ring the affine chord rule maps two points of y^2 = x^3 + b with x2 - x1 invertible to a point of the curve",
+    ),
+    (
+        "PrecompileProof.BnTwist.miller_dbl_on_twist",
+        "a bn254 Miller doubling step keeps T on the twist y^2 = x^3 + 3/(9 + u)",
+    ),
+    (
+        "PrecompileProof.BnTwist.miller_add_on_twist",
+        "a bn254 Miller addition step keeps T on the twist (T and Q on the twist)",
+    ),
+    (
+        "PrecompileProof.BlsTwist.miller_dbl_on_twist",
+        "a bls12-381 Miller doubling step keeps T on the twist y^2 = x^3 + 4 (1 + u)",
+    ),
+    (
+        "PrecompileProof.BlsTwist.miller_add_on_twist",
+        "a bls12-381 Miller addition step keeps T on the twist (T and Q on the twist)",
+    ),
+    (
         "PrecompileProof.Guards.ecMul_eq",
         "precompile 0x07 ecMul fails exactly on EIP-196's invalid points, returns infinity for infinity or a scalar 0 mod r, and otherwise gives the scalar circuit the point and s mod r",
     ),
@@ -1143,6 +1170,7 @@ pub fn run(file: Option<&Path>, opts: &Options) -> Result<()> {
 
     let Some(file) = file else {
         ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting (with its dispatcher value resolution) and outlining (with the frame invariants of every builtin), library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps, the ecdsa curve steps, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
+        ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the ecdsa curve steps, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
         ui::hint("pass a contract to get its certificate: hyperdrive prove <file.sol>");
         return Ok(());
     };

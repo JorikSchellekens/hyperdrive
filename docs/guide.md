@@ -393,7 +393,9 @@ Proved:
   field's operations, the G1 doubling and addition circuits are the
   chord-tangent rules and keep points on the curve, and each Miller
   doubling and addition step is the tangent or chord rule on the twist
-  times the line through the point; the ecdsa circuits behind ecrecover
+  times the line through the point and keeps the point on the twist (a
+  ring identity over Fp2, checked by a reflective commutative-ring
+  normalizer, proofs/Hyperdrive/Ring.lean); the ecdsa circuits behind ecrecover
   and P256VERIFY are chains of chord and tangent steps that keep points on
   the curve. The base fields of bn254, bls12-381, secp256k1 and secp256r1
   are proved prime.

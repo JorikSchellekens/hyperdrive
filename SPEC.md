@@ -1272,6 +1272,12 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       (OutlineEnv.lean `full_good`, `outline_correct_env`); new `pure`
       and `frame` lean_diff suites, and `builtins_match_lean` for the
       lowering's builtin set (try: `hyperdrive prove`)
+      steps with curve closure, Miller doubling and addition steps (and
+      that they keep T on the twist: `Twist.lean`, ring identities over
+      Fp2 checked by the reflective normalizer `ring_eq`/`lin_comb` of
+      `Ring.lean`), and the ecdsa steps proved against their algebraic
+      specs; bls12-381, secp256k1 and secp256r1 base fields proved prime
+      (try: `hyperdrive prove`)
 - [x] M9 deployable and cheaper: `hyperdrive bench` prices every call in
       Starknet L2 gas and checks class sizes; every example and the
       OpenZeppelin ERC20, ERC721, ERC1155, ERC4626, Governor, Timelock and
