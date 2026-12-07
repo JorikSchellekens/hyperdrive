@@ -385,15 +385,25 @@ Proved:
   ecrecover, sha256, P256VERIFY, ecMul, ecPairing, KZG point evaluation
   and the BLS12-381 precompiles check and encode their inputs and outputs
   as the EIPs say.
+- The modular-arithmetic circuits (transcribed gate by gate from
+  rt/pairing.cairo, rt/bls.cairo and rt/precompile.cairo): for bn254 and
+  bls12-381, the Fp12 product, conjugation and Frobenius are the tower
+  field's operations, the G1 doubling and addition circuits are the
+  chord-tangent rules and keep points on the curve, and each Miller
+  doubling and addition step is the tangent or chord rule on the twist
+  times the line through the point; the ecdsa circuits behind ecrecover
+  and P256VERIFY are chains of chord and tangent steps that keep points on
+  the curve. The base fields of bn254, bls12-381, secp256k1 and secp256r1
+  are proved prime.
 - Outlining's frame invariants hold for the memory, calldata, code,
   returndata, keccak256 and halt builtins (the other builtins are
   assumed to keep them: A-OUTLINE-RT).
 
-Tested against revm, not proved: the field and curve circuits behind
-ecMul, the bn254 pairing, KZG and BLS12-381 (scalar multiplication,
-Miller loops, final exponentiation, square roots, subgroup tests, map to
-curve), the ecdsa circuits behind ecrecover and P256VERIFY, every example
-and the OpenZeppelin tests. The sha256 and
+Tested against revm, not proved: that the loops over those circuits
+compute what the EIPs ask (scalar multiplication as a whole, the Miller
+loop schedule, final exponentiation, cyclotomic and compressed squarings,
+square roots, subgroup tests, map to curve, the ecdsa Straus schedule),
+and every example and the OpenZeppelin tests. The sha256 and
 secp256k1/r1 operations are Starknet syscalls (trusted).
 
 - The Cairo printer: the printed Cairo runs as its Cairo-Core statement

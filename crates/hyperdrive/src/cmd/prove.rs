@@ -47,9 +47,21 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Precompiles/Blake2f.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Blake2f.lean")),
     ("Hyperdrive/Precompiles/Ripemd.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Ripemd.lean")),
     ("Hyperdrive/Precompiles/Prime.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Prime.lean")),
+    ("Hyperdrive/Precompiles/PrimeCerts.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/PrimeCerts.lean")),
     ("Hyperdrive/Precompiles/Bn254.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Bn254.lean")),
     ("Hyperdrive/Precompiles/Guards.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Guards.lean")),
     ("Hyperdrive/Precompiles/Wrappers.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Wrappers.lean")),
+    ("Hyperdrive/Precompiles/Circuit.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Circuit.lean")),
+    ("Hyperdrive/Precompiles/CircuitRef.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/CircuitRef.lean")),
+    ("Hyperdrive/Precompiles/Tower.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Tower.lean")),
+    ("Hyperdrive/Precompiles/Circuits/Bn254.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Circuits/Bn254.lean")),
+    ("Hyperdrive/Precompiles/Circuits/Bls.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Circuits/Bls.lean")),
+    ("Hyperdrive/Precompiles/Circuits/Ecdsa.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Circuits/Ecdsa.lean")),
+    ("Hyperdrive/Precompiles/BnRef.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/BnRef.lean")),
+    ("Hyperdrive/Precompiles/BnTower.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/BnTower.lean")),
+    ("Hyperdrive/Precompiles/BlsRef.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/BlsRef.lean")),
+    ("Hyperdrive/Precompiles/BlsTower.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/BlsTower.lean")),
+    ("Hyperdrive/Precompiles/EcdsaCurve.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/EcdsaCurve.lean")),
     ("Hyperdrive/Surface.lean", include_str!("../../../../proofs/Hyperdrive/Surface.lean")),
     ("Hyperdrive/Printer.lean", include_str!("../../../../proofs/Hyperdrive/Printer.lean")),
     ("Hyperdrive/PrinterProof.lean", include_str!("../../../../proofs/Hyperdrive/PrinterProof.lean")),
@@ -476,6 +488,162 @@ pub const THEOREMS: &[(&str, &str)] = &[
     (
         "PrecompileProof.Prime.bn254_r_prime",
         "the bn254 group order r is prime (Pocklington certificate, checked by the kernel)",
+    ),
+    (
+        "PrecompileProof.Prime.bls12_p_prime",
+        "the bls12-381 base field modulus p is prime (Pocklington certificate, checked by the kernel)",
+    ),
+    (
+        "PrecompileProof.Prime.secp256k1_p_prime",
+        "the secp256k1 base field modulus p is prime (Pocklington certificate, checked by the kernel)",
+    ),
+    (
+        "PrecompileProof.Prime.secp256r1_p_prime",
+        "the secp256r1 base field modulus p is prime (Pocklington certificate, checked by the kernel)",
+    ),
+    (
+        "PrecompileProof.BnTower.mul12_eq",
+        "bn254 pairing circuit `mul12` (transcribed from rt/pairing.cairo) is the product of Fp12 = Fp2[w]/(w^6 - (9 + u)), Fp2 = Fp[u]/(u^2 + 1)",
+    ),
+    (
+        "PrecompileProof.BnTower.conj12_eq",
+        "bn254 `conj12` is w -> -w on Fp12",
+    ),
+    (
+        "PrecompileProof.BnTower.frob12_eq",
+        "bn254 `frob12` maps c_i w^i to conj(c_i) gamma_i w^i",
+    ),
+    (
+        "PrecompileProof.BnTower.gamma_eq",
+        "bn254 Frobenius constants: gamma_i = (9 + u)^(i (p - 1)/6) for i = 1..5",
+    ),
+    (
+        "PrecompileProof.BnTower.b2_eq",
+        "bn254 twist constant: b2 (9 + u) = 3",
+    ),
+    (
+        "PrecompileProof.BnTower.g2_curve_eq",
+        "bn254 `g2_curve` computes y^2 - x^3 - b2 over Fp2",
+    ),
+    (
+        "PrecompileProof.BnTower.miller_prep_eq",
+        "bn254 `miller_prep` returns 1/y and -x/y when y is nonzero",
+    ),
+    (
+        "PrecompileProof.BnTower.g1_dbl_eq",
+        "bn254 `g1_dbl` is the affine tangent rule (slope l with l 2y = 3x^2) when it does not panic",
+    ),
+    (
+        "PrecompileProof.BnTower.g1_add_eq",
+        "bn254 `g1_add` is the affine chord rule (slope l with l (x2 - x1) = y2 - y1) when it does not panic",
+    ),
+    (
+        "PrecompileProof.BnTower.g1_dbl4_comp",
+        "bn254 `g1_dbl4` is four `g1_dbl` steps and succeeds exactly when each does",
+    ),
+    (
+        "PrecompileProof.BnTower.miller_dbl_eq",
+        "bn254 Miller doubling step: T doubles by the tangent rule over Fp2 and f becomes f times the tangent line at P (1 + l pb w + (l x_T - y_T) pa w^3)",
+    ),
+    (
+        "PrecompileProof.BnTower.miller_dbl_sq_eq",
+        "bn254 Miller doubling step with squaring: f becomes f^2 times the tangent line",
+    ),
+    (
+        "PrecompileProof.BnTower.miller_add_eq",
+        "bn254 Miller addition step: T + Q by the chord rule over Fp2 and f times the chord line",
+    ),
+    (
+        "PrecompileProof.BnTower.g1_dbl_on_curve",
+        "bn254 `g1_dbl` maps points of y^2 = x^3 + 3 to points of the curve",
+    ),
+    (
+        "PrecompileProof.BnTower.g1_add_on_curve",
+        "bn254 `g1_add` maps two points of y^2 = x^3 + 3 to a point of the curve",
+    ),
+    (
+        "PrecompileProof.BlsTower.mul12_eq",
+        "bls12-381 `mul12` (transcribed from rt/bls.cairo) is the product of Fp12 = Fp2[w]/(w^6 - (1 + u))",
+    ),
+    (
+        "PrecompileProof.BlsTower.conj12_eq",
+        "bls12-381 `conj12` is w -> -w on Fp12",
+    ),
+    (
+        "PrecompileProof.BlsTower.frob12_eq",
+        "bls12-381 `frob12` maps c_i w^i to conj(c_i) gamma_i w^i",
+    ),
+    (
+        "PrecompileProof.BlsTower.gamma_eq",
+        "bls12-381 Frobenius constants: gamma_i = (1 + u)^(i (p - 1)/6) for i = 1..5",
+    ),
+    (
+        "PrecompileProof.BlsTower.b2_eq",
+        "bls12-381 twist constant: b2 = 4 (1 + u)",
+    ),
+    (
+        "PrecompileProof.BlsTower.g2_curve_eq",
+        "bls12-381 `g2_curve` computes y^2 - x^3 - b2 over Fp2",
+    ),
+    (
+        "PrecompileProof.BlsTower.miller_prep_eq",
+        "bls12-381 `miller_prep` returns 1/y and -x/y when y is nonzero",
+    ),
+    (
+        "PrecompileProof.BlsTower.g1_d1_eq",
+        "bls12-381 `g1_d1` is the affine tangent rule on y^2 = x^3 + 4 when it succeeds",
+    ),
+    (
+        "PrecompileProof.BlsTower.g1_d0a_eq",
+        "bls12-381 `g1_d0a` is the affine chord rule when it succeeds",
+    ),
+    (
+        "PrecompileProof.BlsTower.g1_d1_on_curve",
+        "bls12-381 `g1_d1` maps points of y^2 = x^3 + 4 to points of the curve",
+    ),
+    (
+        "PrecompileProof.BlsTower.g1_d0a_on_curve",
+        "bls12-381 `g1_d0a` maps two points of y^2 = x^3 + 4 to a point of the curve",
+    ),
+    (
+        "PrecompileProof.BlsTower.miller_dbl_eq",
+        "bls12-381 Miller doubling step: T doubles by the tangent rule over Fp2 and f becomes f times the M-type tangent line at P",
+    ),
+    (
+        "PrecompileProof.BlsTower.miller_dbl_sq_eq",
+        "bls12-381 Miller doubling step with squaring: f becomes f^2 times the tangent line",
+    ),
+    (
+        "PrecompileProof.BlsTower.miller_add_eq",
+        "bls12-381 Miller addition step: T + Q by the chord rule over Fp2 and f times the chord line",
+    ),
+    (
+        "PrecompileProof.EcdsaCurve.k1_dbl4_add2_comp",
+        "secp256k1 Straus step `k1_dbl4_add2` is four tangent steps and two chord steps, and succeeds exactly when each step does (likewise `k1_dbl`, `k1_add`, `k1_dbl4`, `k1_dbl4_add`)",
+    ),
+    (
+        "PrecompileProof.EcdsaCurve.r1_dbl4_add2_comp",
+        "secp256r1 Straus step `r1_dbl4_add2` is four tangent steps (a = -3) and two chord steps, and succeeds exactly when each step does (likewise the other r1 circuits)",
+    ),
+    (
+        "PrecompileProof.EcdsaCurve.r1_a_eq",
+        "the secp256r1 circuits' curve coefficient is a = -3",
+    ),
+    (
+        "PrecompileProof.EcdsaCurve.dbl_spec",
+        "an ecdsa tangent step that succeeds has slope l with l 2y = 3x^2 + a and returns (l^2 - 2x, l (x - x3) - y)",
+    ),
+    (
+        "PrecompileProof.EcdsaCurve.add_spec",
+        "an ecdsa chord step that succeeds has slope l with l (x2 - x1) = y2 - y1 and returns (l^2 - x1 - x2, l (x1 - x3) - y1)",
+    ),
+    (
+        "PrecompileProof.EcdsaCurve.dbl_on_curve",
+        "an ecdsa tangent step maps points of y^2 = x^3 + a x + b to points of the curve",
+    ),
+    (
+        "PrecompileProof.EcdsaCurve.add_on_curve",
+        "an ecdsa chord step maps two points of y^2 = x^3 + a x + b to a point of the curve",
     ),
     (
         "PrecompileProof.Guards.ecMul_eq",
@@ -965,6 +1133,7 @@ pub fn run(file: Option<&Path>, opts: &Options) -> Result<()> {
 
     let Some(file) = file else {
         ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
+        ui::ok("the passes before the lowering, the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps, the ecdsa curve steps, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
         ui::hint("pass a contract to get its certificate: hyperdrive prove <file.sol>");
         return Ok(());
     };
@@ -1018,7 +1187,7 @@ fn certificate(b: &pipeline::Built, c: &Checked, opts: &Options) -> String {
     let _ = writeln!(
         s,
         "- Runtime builtins other than those proved above (call frames and their state rollback, create, the registry, the typed ABI, \
-         value transfers, the environment builtins, the precompile routing, modexp, blake2f, ripemd160, ecAdd and the precompile input guards) \
+         value transfers, the environment builtins, the precompile routing, modexp, blake2f, ripemd160, ecAdd, the precompile input guards and the single circuit steps of the curve precompiles) \
          agree with the EVM: \
          differential tests against revm (`hyperdrive test`, `hyperdrive diff`). The runtime proofs are over line-by-line \
          transcriptions of rt/word.cairo, rt/memory.cairo and the keccak and storage parts of rt/ctx.cairo and rt/env.cairo \

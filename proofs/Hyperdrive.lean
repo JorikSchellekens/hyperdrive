@@ -27,6 +27,17 @@ import Hyperdrive.Precompiles.PrimeCerts
 import Hyperdrive.Precompiles.Bn254
 import Hyperdrive.Precompiles.Guards
 import Hyperdrive.Precompiles.Wrappers
+import Hyperdrive.Precompiles.Circuit
+import Hyperdrive.Precompiles.CircuitRef
+import Hyperdrive.Precompiles.Tower
+import Hyperdrive.Precompiles.Circuits.Bn254
+import Hyperdrive.Precompiles.Circuits.Bls
+import Hyperdrive.Precompiles.Circuits.Ecdsa
+import Hyperdrive.Precompiles.BnRef
+import Hyperdrive.Precompiles.BnTower
+import Hyperdrive.Precompiles.BlsRef
+import Hyperdrive.Precompiles.BlsTower
+import Hyperdrive.Precompiles.EcdsaCurve
 import Hyperdrive.Surface
 import Hyperdrive.Printer
 import Hyperdrive.PrinterProof
