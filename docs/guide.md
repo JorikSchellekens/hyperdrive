@@ -413,7 +413,12 @@ Proved:
   so each result is 1 exactly when f^((p^12 - 1)/r) is. The bls12-381
   hash-to-curve maps are RFC 9380's: simplified SWU over Fp and Fp2, the
   11- and 3-isogenies (onto the curve and the twist), the square roots,
-  psi and the endomorphism checks.
+  psi and the endomorphism checks. The bls12-381 G2 operations (g2_add,
+  g2_neg, the [|x|] chain, g2_mul, psi) are the group law of the twist,
+  and map_g2's cofactor clearing is RFC 9380's h(psi)
+  (`BlsG2.clearG2_poly`); that this is [h_eff] Q is proved given two
+  stated hypotheses, psi's Frobenius relation and the twist's group
+  order (`clearG2_heff`).
 - The Miller loops (transcribed 1:1, and differentially tested against
   the Cairo: `cargo test -p hd-cairo --test pairing_diff`): after the
   final exponentiation the Cairo value equals the product of the
@@ -444,7 +449,7 @@ Proved:
   which is differentially checked).
 
 Tested against revm, not proved: that the loops over those circuits
-compute what the EIPs ask (subgroup tests, cofactor clearing), and every example and the OpenZeppelin tests. The sha256 and
+compute what the EIPs ask (subgroup tests), and every example and the OpenZeppelin tests. The sha256 and
 secp256k1/r1 operations are Starknet syscalls (trusted).
 
 - The Cairo printer: the printed Cairo runs as its Cairo-Core statement

@@ -1304,7 +1304,17 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       `sgn0F2_rep`), and every u384 reaching them is reduced (read_fp's
       guard, zero(), and the circuit outputs, which the corelib's
       U96LimbsLtGuarantee checks to be below the modulus: trusted, as
-      in Circuit.lean). Miller loops (Miller*: drivers
+      in Circuit.lean). bls12-381 G2 (EcModule, BlsG2): g2_add,
+      g2_neg, g2_xmul, g2_mul, g2_xmul_any and psi_opt (transcribed 1:1)
+      are +, -, [|x|], [s] and psi on the twist E2 (associative:
+      `assocT`); psi is an endomorphism with psi^4 - psi^2 + 1 = 0;
+      map_g2's cofactor clearing is RFC 9380's h(psi) (`clearG2_poly`)
+      and equals [h_eff] Q (`clearG2_heff`) given two stated
+      hypotheses, PsiFrob (psi^2 - t psi + p = 0) and OrderE2
+      (h2 r kills E2(Fp2)): proving them needs the twisted Frobenius
+      and point counting. The reduction is a kernel-checked certificate
+      in the ideal (X^2 - tX + p, X^4 - X^2 + 1, n); the Frobenius
+      relation alone does not suffice. Miller loops (Miller*: drivers
       transcribed 1:1 and differentially tested by
       `cargo test -p hd-cairo --test pairing_diff`; untwisting bridge;
       after the final exponentiation equal to the textbook Miller

@@ -64,6 +64,8 @@ import Hyperdrive.Precompiles.EcAssoc
 import Hyperdrive.Precompiles.EcScalar
 import Hyperdrive.Precompiles.EcStraus
 import Hyperdrive.Precompiles.EcOrder
+import Hyperdrive.Precompiles.EcModule
+import Hyperdrive.Precompiles.BlsG2
 import Hyperdrive.Surface
 import Hyperdrive.Printer
 import Hyperdrive.PrinterProof

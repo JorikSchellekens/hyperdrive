@@ -90,6 +90,8 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Precompiles/EcScalar.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/EcScalar.lean")),
     ("Hyperdrive/Precompiles/EcStraus.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/EcStraus.lean")),
     ("Hyperdrive/Precompiles/EcOrder.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/EcOrder.lean")),
+    ("Hyperdrive/Precompiles/EcModule.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/EcModule.lean")),
+    ("Hyperdrive/Precompiles/BlsG2.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/BlsG2.lean")),
     ("Hyperdrive/Surface.lean", include_str!("../../../../proofs/Hyperdrive/Surface.lean")),
     ("Hyperdrive/Printer.lean", include_str!("../../../../proofs/Hyperdrive/Printer.lean")),
     ("Hyperdrive/PrinterProof.lean", include_str!("../../../../proofs/Hyperdrive/PrinterProof.lean")),
@@ -919,6 +921,54 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "a u384 holding v + p would give the opposite sgn0, so reducedness is needed",
     ),
     (
+        "PrecompileProof.BlsG2.g2Add_eq",
+        "bls12-381 g2_add (1:1 over the circuits) is the group law of the twist E2 for every pair of points",
+    ),
+    (
+        "PrecompileProof.BlsG2.g2Neg_eq",
+        "bls12-381 g2_neg is negation on E2",
+    ),
+    (
+        "PrecompileProof.BlsG2.assocT",
+        "the group law of the twist E2 over Fp2 is associative (E2 is nonsingular)",
+    ),
+    (
+        "PrecompileProof.BlsG2.g2Xmul_spec",
+        "bls12-381 g2_xmul returns [|x|] q when its circuits succeed",
+    ),
+    (
+        "PrecompileProof.BlsG2.g2Mul_eq",
+        "bls12-381 g2_mul q s is [s] q for s < 2^256",
+    ),
+    (
+        "PrecompileProof.BlsG2.g2XmulAny_eq",
+        "bls12-381 g2_xmul_any is [|x|] q on every point of E2",
+    ),
+    (
+        "PrecompileProof.BlsG2.psiOpt_eq",
+        "bls12-381 psi_opt is psi (x, y) -> (conj(x) c1, conj(y) c2) on E2",
+    ),
+    (
+        "PrecompileProof.BlsG2.psiE_add",
+        "psi is a group endomorphism of E2",
+    ),
+    (
+        "PrecompileProof.BlsG2.psi4",
+        "psi^4 - psi^2 + 1 = 0 on E2",
+    ),
+    (
+        "PrecompileProof.BlsG2.clearG2_poly",
+        "map_g2's cofactor clearing is RFC 9380's h(psi): [x^2 - x - 1] Q + [x - 1] psi(Q) + [2] psi^2(Q)",
+    ),
+    (
+        "PrecompileProof.BlsG2.clearG2_heff",
+        "map_g2's cofactor clearing is [h_eff] Q, given PsiFrob (psi^2 - t psi + p = 0) and OrderE2 (#E2(Fp2) kills E2), two stated hypotheses",
+    ),
+    (
+        "PrecompileProof.BlsG2.mapG2_some",
+        "map_g2(u) is [h_eff] of the isogeny's point, given PsiFrob and OrderE2",
+    ),
+    (
         "PrecompileProof.BnMiller.miller_rel",
         "the bn254 Miller driver, transcribed 1:1, maps related steps to related runs (one text, three monads)",
     ),
@@ -1604,7 +1654,7 @@ pub fn run(file: Option<&Path>, opts: &Options) -> Result<()> {
     eprintln!();
 
     let Some(file) = file else {
-        ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting (with its dispatcher value resolution) and outlining (with the frame invariants of every builtin), library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the Miller loops of both curves (transcribed, differentially tested, equal to the textbook Miller functions after the final exponentiation), the final exponentiations of both curves (Fp12 inverse, cyclotomic and Karabina squarings, exp_x), the bls12-381 hash-to-curve maps (SWU, isogenies, square roots, psi) against RFC 9380, the ecdsa curve steps, the scalar-multiplication loops of ecMul (never exceptional for points of order r) and of ecrecover/P256VERIFY (u G + v Q, with the syscall fallback on exceptional steps), the associativity of the affine group law on nonsingular curves, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
+        ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting (with its dispatcher value resolution) and outlining (with the frame invariants of every builtin), library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the Miller loops of both curves (transcribed, differentially tested, equal to the textbook Miller functions after the final exponentiation), the final exponentiations of both curves (Fp12 inverse, cyclotomic and Karabina squarings, exp_x), the bls12-381 hash-to-curve maps (SWU, isogenies, square roots, psi) against RFC 9380, the bls12-381 G2 operations as the twist's group law and map_g2's cofactor clearing as h(psi) (as [h_eff] given the twist's Frobenius relation and group order, stated hypotheses), the ecdsa curve steps, the scalar-multiplication loops of ecMul (never exceptional for points of order r) and of ecrecover/P256VERIFY (u G + v Q, with the syscall fallback on exceptional steps), the associativity of the affine group law on nonsingular curves, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
         ui::hint("pass a contract to get its certificate: hyperdrive prove <file.sol>");
         return Ok(());
     };
