@@ -50,6 +50,16 @@ pub struct Unit {
     /// ABI of every contract and interface solc saw, by name (for adapters).
     pub abis: BTreeMap<String, serde_json::Value>,
     pub unoptimized: bool,
+    /// solc could not generate EVM code for this compile ("stack too
+    /// deep"; hd_solc `Output::evm_code_skipped`): the Yul is complete, but
+    /// there is no EVM bytecode to compare against on revm.
+    pub evm_code_skipped: Option<String>,
+}
+
+/// A contract with code (not an interface or abstract contract). Without
+/// EVM code generation (hd_solc `evm_code_skipped`) only its Yul says so.
+fn has_code(c: &hd_solc::Contract) -> bool {
+    !c.bytecode.is_empty() || !c.ir.trim().is_empty()
 }
 
 impl Unit {
@@ -136,8 +146,8 @@ pub fn load(path: &Path, opts: &Options) -> Result<Unit> {
             let stem = path.file_stem().unwrap_or_default().to_string_lossy();
             in_file
                 .iter()
-                .find(|c| c.name == stem && !c.bytecode.is_empty())
-                .or_else(|| in_file.iter().rev().find(|c| !c.bytecode.is_empty()))
+                .find(|c| c.name == stem && has_code(c))
+                .or_else(|| in_file.iter().rev().find(|c| has_code(c) && !c.is_library()))
                 .cloned()
                 .with_context(|| format!("no deployable contract in {name}"))?
         }
@@ -155,11 +165,12 @@ pub fn load(path: &Path, opts: &Options) -> Result<Unit> {
     let yul_text = if opts.unoptimized { contract.ir.clone() } else { contract.ir_optimized.clone() };
     let yul = parse_yul(&yul_text)?;
     // Deployable contracts of the file first, then imported ones.
-    let mut deployable: Vec<hd_solc::Contract> = in_file.into_iter().filter(|c| !c.bytecode.is_empty()).collect();
-    deployable.extend(out.contracts.iter().filter(|c| c.file != name && !c.bytecode.is_empty()).cloned());
+    let mut deployable: Vec<hd_solc::Contract> = in_file.into_iter().filter(has_code).collect();
+    deployable.extend(out.contracts.iter().filter(|c| c.file != name && has_code(c)).cloned());
 
     let abis = out.contracts.iter().map(|c| (c.name.clone(), c.abi.clone())).collect();
-    Ok(Unit { root, config, config_path, sources, contract, yul, yul_text, deployable, abis, unoptimized: opts.unoptimized })
+    let evm_code_skipped = out.evm_code_skipped.clone();
+    Ok(Unit { root, config, config_path, sources, contract, yul, yul_text, deployable, abis, unoptimized: opts.unoptimized, evm_code_skipped })
 }
 
 /// solc's output for a file, compiled once per process: `test` loads each

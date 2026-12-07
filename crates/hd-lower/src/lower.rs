@@ -752,7 +752,11 @@ impl<'a> Lowerer<'a> {
             "delegatecall" => format!("rt::call::delegatecall(ref ctx, {})", (0..6).map(a).collect::<Vec<_>>().join(", ")),
             "call" => format!("rt::call::call(ref ctx, {})", (0..7).map(a).collect::<Vec<_>>().join(", ")),
             "staticcall" => format!("rt::call::staticcall(ref ctx, {})", (0..6).map(a).collect::<Vec<_>>().join(", ")),
-            "extcodesize" | "balance" => env(n, 1),
+            "extcodesize" | "extcodehash" | "balance" => env(n, 1),
+            // HD0142: zero bytes (no hyperdrive contract has EVM bytecode).
+            "extcodecopy" => format!("rt::ctx::extcodecopy(ref ctx, {}, {}, {}, {})", a(0), a(1), a(2), a(3)),
+            // HD0155: the block hash BLOCKHASH_LAG blocks back.
+            "prevrandao" | "difficulty" => "rt::env::prevrandao()".into(),
             "selfbalance" => env(n, 0),
             "callvalue" => ctxf(n, 0),
             // The frame remembers its caller's alias (rt::env::caller).

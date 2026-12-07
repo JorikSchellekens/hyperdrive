@@ -168,6 +168,15 @@ pub fn delegatecall(ref ctx: Ctx, g: u256, a: u256, i: u256, isz: u256, o: u256,
     expand(ref ctx, i, isz, o, osz);
     let input = ctx::read(ref ctx, i, isz);
     let target = a & 0xffffffffffffffffffffffffffffffffffffffff;
+    // A linked library (crate::libs): its class, embedded at build time,
+    // runs by library call. No instance exists; the frame's code owner is
+    // LIBRARY_OWNER + its alias, which is what its `library_deploy_address`
+    // immutable reads (rt::env::loadimmutable).
+    let lib = crate::libs::class_of(target);
+    if lib != 0 {
+        let target_felt: felt252 = target.try_into().unwrap();
+        return run_delegate(ref ctx, lib.try_into().unwrap(), super::env::LIBRARY_OWNER + target_felt, @input, o, osz);
+    }
     if super::precompile::is_precompile(target) {
         match super::precompile::call(target, @input) {
             Some(out) => {
@@ -187,11 +196,18 @@ pub fn delegatecall(ref ctx: Ctx, g: u256, a: u256, i: u256, isz: u256, o: u256,
         return 1;
     }
     let class = get_class_hash_at_syscall(addr.try_into().unwrap()).unwrap_syscall();
+    run_delegate(ref ctx, class, addr, @input, o, osz)
+}
+
+/// Run `class`'s `__evm_delegatecall` on this storage with this frame's
+/// value and static flag, `owner` as the code owner (whose immutables the
+/// code reads); its return or revert data become returndata.
+fn run_delegate(ref ctx: Ctx, class: starknet::ClassHash, owner: felt252, input: @bytes::Bytes, o: u256, osz: u256) -> u256 {
     write_slot(NS_DELEGATE, 0, 1);
     write_slot(NS_DELEGATE, 1, ctx.f.value);
     write_slot(NS_DELEGATE, 2, if ctx.f.is_static { 1 } else { 0 });
-    write_slot(NS_DELEGATE, 3, addr.into());
-    let enc = bytes::to_felts(@input);
+    write_slot(NS_DELEGATE, 3, owner.into());
+    let enc = bytes::to_felts(input);
     let mut args = array![enc.len().into()];
     args.append_span(enc.span());
     let (ok, data) = decode(library_call_syscall(class, selector!("__evm_delegatecall"), args.span()));

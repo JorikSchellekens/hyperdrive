@@ -128,6 +128,11 @@ impl Evm {
         block.timestamp = U256::from(t);
         block.number = U256::from(n);
         block.basefee = 0;
+        // PREVRANDAO (and DIFFICULTY) is what hyperdrive's rt::env::prevrandao
+        // gives on the runner's Starknet: the hash of block n - 10, else 0.
+        let r = if n >= 10 { test_block_hash(n - 10) } else { [0u8; 32] };
+        block.prevrandao = Some(r.into());
+        block.difficulty = U256::from_be_bytes(r);
         // BLOCKHASH sees the hashes the local Starknet runner gives
         // get_block_hash_syscall (hd_lower's TEST_BLOCK_HASH_FACTOR).
         let hashes = &mut self.evm.ctx.journaled_state.database.cache.block_hashes;

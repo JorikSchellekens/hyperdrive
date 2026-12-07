@@ -84,6 +84,16 @@ pub fn build(file: &Path, opts: &Options) -> Result<pipeline::Built> {
         std::fs::write(b.out_dir.join(format!("{ident}.compiled_contract_class.json")), &art.casm_json)?;
         ui::row("adapter", link, &ui::tilde(&b.out_dir.join(format!("{ident}.contract_class.json"))));
     }
+    // Linked library classes (declared, never deployed): their class
+    // hashes are embedded in the classes that call them.
+    for l in &b.libraries {
+        for c in &l.classes {
+            anyhow::ensure!(c.casm_len <= LIMIT, "library class {} is {} CASM felts, over Starknet's {LIMIT}-felt class size limit", c.name, c.casm_len);
+            std::fs::write(b.out_dir.join(format!("{}.contract_class.json", c.name)), &c.sierra_json)?;
+            std::fs::write(b.out_dir.join(format!("{}.compiled_contract_class.json", c.name)), &c.casm_json)?;
+            ui::row("library", &c.name, &format!("{:#x} ({} CASM felts)", c.class_hash, c.casm_len));
+        }
+    }
     let assumptions = b.out_dir.join("ASSUMPTIONS.md");
     std::fs::write(&assumptions, assumptions_md(&b))?;
 
@@ -188,11 +198,17 @@ const LIMIT: usize = 81_920;
 /// it by selector (hd_lower::split) until every class fits, writing the
 /// part classes and `split.json`. Returns the main class.
 fn build_fitting(file: &Path, opts: &Options) -> Result<(pipeline::Built, hd_cairo::compile::ContractArtifacts)> {
-    use hd_lower::split::{self, Plan};
     let fname = file.file_name().unwrap_or_default().to_string_lossy();
     ui::step("Compiling", &format!("{fname} with solc {} (via Yul)", opts.solc));
     // solc runs once; every split round lowers the same unit again.
     let unit = crate::project::load(file, opts)?;
+    fit_unit(unit)
+}
+
+/// [`build_fitting`] for a loaded unit (a contract, or a linked library:
+/// pipeline::link_libraries).
+pub(crate) fn fit_unit(unit: crate::project::Unit) -> Result<(pipeline::Built, hd_cairo::compile::ContractArtifacts)> {
+    use hd_lower::split::{self, Plan};
     // Start unsplit: a plan from an earlier build may no longer be needed.
     let plan_file = pipeline::split_path(&unit);
     let _ = std::fs::remove_file(&plan_file);
@@ -645,6 +661,14 @@ pub(crate) fn assumptions_md(b: &pipeline::Built) -> String {
             s,
             "- A-OUTLINE-RT: Yul functions {} run in outline classes (split.json `outline`), by library call on the caller's frame. Proved (Lean `OutlineProof.outline_correct`): the frame round trip and the stub give the same results, frame, world and halts as a local call, and the keccak256 cache need not travel. Assumed: the runtime builtins keep rt's frame invariants (memory zero from msize on, msize grows, calldata, code, static flag, value and code owner fixed, 256-bit results) and only keccak256 touches its content-keyed cache; the library call and embedded hashes as in A-SPLIT-HASH. Tested against revm (tests/rt/Outline.sol).",
             fns.join(", ")
+        );
+    }
+    if !b.libraries.is_empty() {
+        let libs: Vec<String> = b.libraries.iter().map(|l| format!("{} (class {:#x})", l.name, l.class_hash)).collect();
+        let _ = writeln!(
+            s,
+            "- A-LIBRARY: linked libraries {} are their own classes, run by library call (DELEGATECALL semantics: this contract's storage, address, caller and value); each library's address is the low 160 bits of its class hash, and no contract alias equals one of them. The library classes declared on the network are the ones whose class hashes are embedded here. Tested against revm with the library code at those addresses (tests/rt/libraries).",
+            libs.join(", ")
         );
     }
     let mut seen = std::collections::BTreeSet::new();

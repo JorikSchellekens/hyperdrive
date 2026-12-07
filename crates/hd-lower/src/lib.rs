@@ -4,6 +4,7 @@ pub mod adapter;
 pub mod contract;
 pub mod fold;
 pub mod halts;
+pub mod link;
 pub mod lower;
 pub mod memfwd;
 pub mod outline;
@@ -14,4 +15,4 @@ pub mod slots;
 pub mod split;
 pub mod typed;
 
-pub use contract::{Lowered, lower_contract, lower_contract_split, lower_contract_typed, project_files};
+pub use contract::{LinkedLib, Lowered, lower_contract, lower_contract_split, lower_contract_typed, project_files, project_files_linked};

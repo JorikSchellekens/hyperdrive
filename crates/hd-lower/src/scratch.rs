@@ -95,6 +95,7 @@ fn no_mem_read(name: &str) -> bool {
             | "calldataload" | "calldatasize" | "calldatacopy" | "codecopy" | "datacopy" | "returndatacopy"
             | "returndatasize" | "codesize" | "callvalue" | "caller" | "address" | "origin" | "timestamp" | "number"
             | "chainid" | "coinbase" | "gas" | "gaslimit" | "basefee" | "gasprice" | "blobbasefee" | "blobhash" | "blockhash"
+            | "prevrandao" | "difficulty" | "extcodehash" | "extcodecopy"
             | "selfbalance" | "balance" | "extcodesize" | "stop" | "invalid" | "selfdestruct" | "memoryguard"
             | "datasize" | "dataoffset" | "loadimmutable" | "setimmutable" | "linkersymbol"
     ) || matches!(name, crate::slots::SLOT_HASH_WORDS | crate::slots::SLOT_HASH_WORD)

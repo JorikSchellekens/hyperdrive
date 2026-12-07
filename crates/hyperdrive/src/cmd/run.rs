@@ -963,6 +963,12 @@ pub fn execute(file: &Path, opts: &Options, args: &RunArgs) -> Result<Stats> {
     let steps = crate::validate::parse(args.steps, args.ctor_args)?;
     // `quiet` runs (test, bench) only read the in-memory project.
     let built = pipeline::lower_to(file, opts, true, true, !args.quiet, args.diff && !args.bench)?;
+    if let (true, Some(why)) = (args.diff, &built.unit.evm_code_skipped) {
+        bail!(
+            "solc {} could not generate EVM code for this file ({why}), so there is nothing to run on revm; hyperdrive compiled the Yul, so `run` and `build` work, `diff` and `test` do not",
+            opts.solc
+        );
+    }
     let abis = built
         .contracts
         .iter()
@@ -993,6 +999,20 @@ pub fn execute(file: &Path, opts: &Options, args: &RunArgs) -> Result<Stats> {
         stats: Stats::default(),
         placer: None,
     };
+    // Linked libraries: on revm, the library's code at the address that
+    // stands for its class (hd_lower::link), as solc's linker would have
+    // it; on Starknet the class is all there is.
+    if let Some(e) = eng.evm.as_mut() {
+        for l in &built.libraries {
+            let (file, name) = l.fq.rsplit_once(':').unwrap_or(("", &l.fq));
+            let c = built.unit.deployable.iter().find(|c| c.name == name && c.file == file).with_context(|| format!("no EVM code for library {}", l.fq))?;
+            let deployer = hd_evm::address(0x11b);
+            match e.deploy(deployer, &c.bytecode, &[])? {
+                Ok((a, _)) => e.relocate(a, Address::from(l.alias))?,
+                Err(o) => bail!("deploying library {} on revm failed: {o:?}", l.fq),
+            }
+        }
+    }
     // Contracts are the low 160 bits of their Starknet address: revm
     // creates them there too, so every address agrees on both chains.
     if built.unit.config.addresses.starknet_aliases() {

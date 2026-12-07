@@ -335,7 +335,9 @@ async fn starknet_names(client: &Client, reg: Option<Felt>, args: &str, addr: hd
     for tok in args.split(|c: char| !c.is_ascii_alphanumeric()) {
         let Some(hex) = tok.strip_prefix("0x") else { continue };
         let Ok(v) = U256::from_str_radix(hex, 16) else { continue };
-        if v.bit_len() <= 160 {
+        // Starknet addresses are below 2^251; a longer literal is some
+        // other word (a bytes32 argument, say), left to the ABI encoder.
+        if v.bit_len() <= 160 || v.bit_len() > 251 {
             continue;
         }
         let felt = Felt::from_hex(tok).map_err(|_| anyhow!("`{tok}` is not a Starknet address"))?;
@@ -393,6 +395,15 @@ fn class_labels(b: &crate::pipeline::Built) -> Result<Vec<(PathBuf, String)>> {
     let name = &b.unit.contract.name;
     let out = &b.out_dir;
     let mut labels = Vec::new();
+    // Linked library classes (dependencies first): never deployed, run by
+    // library call at the class hashes embedded in their callers.
+    for c in b.libraries.iter().flat_map(|l| l.classes.iter().skip(1).chain(l.classes.first())) {
+        let h = class_hash_of(&out.join(format!("{}.contract_class.json", c.name)))?;
+        if h != c.class_hash {
+            bail!("library class {} hashes to {} but the build embeds {:#x}; rebuild", c.name, hexf(h), c.class_hash);
+        }
+        labels.push((out.clone(), c.name.clone()));
+    }
     if let Some(plan) = std::fs::read_to_string(crate::pipeline::split_path(&b.unit)).ok().and_then(|t| hd_lower::split::Plan::from_json(&t))
         && plan.is_split()
     {

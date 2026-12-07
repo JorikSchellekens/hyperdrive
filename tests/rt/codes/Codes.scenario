@@ -1,0 +1,17 @@
+# extcodecopy, extcodehash and prevrandao where Starknet and the EVM agree
+# (accounts have no code; prevrandao is the block hash 10 back on both of
+# the runner's chains).
+deploy
+is7702(bob)
+is7702(0x000000000000000000000000000000000000dEaD)
+codeOf(bob)
+copy(bob, 0, 40)
+copy(0x000000000000000000000000000000000000dEaD, 7, 3)
+record(carol)
+senderHash()
+bob: senderHasNoCode()
+randao()                 # block 1: 0 on both
+roll 300
+randao()
+roll 5000
+randao()

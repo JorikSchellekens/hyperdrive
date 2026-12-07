@@ -218,6 +218,21 @@ pub fn codecopy(ref ctx: Ctx, t: u256, f: u256, s: u256) {
     memory::copy_from_bytes(ref ctx.mem, off32(t), @ctx.f.code, src_off, len)
 }
 
+/// extcodecopy(a, t, f, s) (HD0142, divergent). Spec: writes s zero bytes
+/// at memory[t..t+s] (expanding memory as the EVM does). For an address
+/// that is not a hyperdrive contract this is the EVM's result: it has no
+/// code (extcodesize gives 0, HD0140) and bytes past the end of code read
+/// as zero. A hyperdrive contract has a Starknet class, not EVM bytecode:
+/// its code reads as zeros too (where the EVM copies its bytecode).
+#[inline(never)]
+pub fn extcodecopy(ref ctx: Ctx, a: u256, t: u256, f: u256, s: u256) {
+    let _ = a;
+    let _ = f;
+    let len = off32(s);
+    if len == 0 { return; }
+    memory::copy_from_bytes(ref ctx.mem, off32(t), @bytes::empty(), 0, len)
+}
+
 /// datasize / dataoffset of any object: 0 (see `Ctx::code`).
 pub fn datasize() -> u256 {
     0

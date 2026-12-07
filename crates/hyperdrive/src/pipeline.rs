@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use hd_check::Report;
 use indicatif::{ProgressBar, ProgressStyle};
 
@@ -30,6 +30,184 @@ pub struct Built {
     pub slots: hd_lower::slots::Analysis,
     /// Some compiled contract hashes storage slots with Poseidon (HD0123).
     pub any_poseidon: bool,
+    /// Linked external libraries, dependencies first.
+    pub libraries: Vec<Library>,
+}
+
+/// A linked external library built as its own class (no instance:
+/// callers reach it by library call, see hd_lower::link). Like a contract
+/// it may be split into several classes to fit the class size limit.
+#[derive(Clone)]
+pub struct Library {
+    /// `file:Lib`, as in solc's link references.
+    pub fq: String,
+    pub name: String,
+    pub alias: [u8; 20],
+    /// The hash of its main class (the one its callers run).
+    pub class_hash: starknet_types_core::felt::Felt,
+    /// Its classes, main first, then its split classes.
+    pub classes: Vec<LibClass>,
+    /// Its main module, for the local runner's crate.
+    pub lowered: hd_lower::Lowered,
+}
+
+/// One class of a library: Sierra as declared (ABI `[]`, like split part
+/// classes, so the hash does not depend on the declaring tool) and CASM.
+#[derive(Clone)]
+pub struct LibClass {
+    pub name: String,
+    pub class_hash: starknet_types_core::felt::Felt,
+    pub sierra_json: String,
+    pub casm_json: String,
+    pub casm_len: usize,
+}
+
+impl Library {
+    /// Cairo identifier of its contract module.
+    pub fn ident(&self) -> String {
+        self.name.replace('$', "_S")
+    }
+}
+
+/// Libraries built in this process, by (file:Lib, Yul, keccak forced):
+/// every split round of the calling contract lowers it again.
+type LibKey = (String, String, bool);
+static LIBRARIES: std::sync::Mutex<Vec<(LibKey, Library)>> = std::sync::Mutex::new(Vec::new());
+
+/// Build every library `contracts` link (transitively), dependencies
+/// first, each as its own class (split like a contract when it is over the
+/// class size limit) in its own crate, whose `crate::libs` table holds the
+/// classes of its own dependencies. Code that shares storage by
+/// delegatecall must agree on the storage slot mode (A-SLOT-MODE): when the
+/// contracts and libraries disagree (a library given storage pointers
+/// keeps keccak slots, HD0125), all of them keep keccak slots.
+fn link_libraries(unit: &Unit, contracts: &[Unit], analyses: &mut [hd_lower::slots::Analysis]) -> Result<Vec<Library>> {
+    use hd_lower::slots::Mode;
+    use std::collections::{BTreeMap, BTreeSet};
+    let find = |fq: &str| -> Result<hd_solc::Contract> {
+        let (file, name) = fq.rsplit_once(':').unwrap_or(("", fq));
+        unit.deployable
+            .iter()
+            .find(|c| c.name == name && c.file == file)
+            .cloned()
+            .with_context(|| format!("library {fq} is linked, but solc produced no code for it"))
+    };
+    // Every library reachable from the contracts, with its unit and mode.
+    let mut todo: Vec<String> = contracts.iter().flat_map(linked).collect();
+    let mut libs: BTreeMap<String, (Unit, Mode, Vec<String>)> = BTreeMap::new();
+    while let Some(fq) = todo.pop() {
+        if libs.contains_key(&fq) {
+            continue;
+        }
+        let mut u = unit.focus(&find(&fq)?)?;
+        // Reached only by delegatecall: no typed Starknet entry points.
+        u.config.abi.typed = false;
+        let mode = if u.config.storage.slots == hd_check::config::SlotsSetting::Keccak {
+            hd_lower::slots::analyze_off(&u.yul).mode
+        } else {
+            hd_lower::slots::analyze(&u.yul).mode
+        };
+        let deps = linked(&u);
+        todo.extend(deps.iter().cloned());
+        libs.insert(fq, (u, mode, deps));
+    }
+    if libs.is_empty() {
+        return Ok(Vec::new());
+    }
+    let modes: BTreeSet<u8> = analyses.iter().map(|a| a.mode).chain(libs.values().map(|l| l.1)).filter(|m| *m != Mode::Neutral).map(Mode::marker).collect();
+    if modes.len() > 1 {
+        ui::step("Storage", "keccak256 slots for the contract and its libraries: they share storage by delegatecall and a library is given storage slots");
+        for (a, u) in analyses.iter_mut().zip(contracts) {
+            *a = hd_lower::slots::analyze_off(&u.yul);
+        }
+        for l in libs.values_mut() {
+            l.0.config.storage.slots = hd_check::config::SlotsSetting::Keccak;
+        }
+    }
+    // Dependencies first.
+    type Libs = BTreeMap<String, (Unit, hd_lower::slots::Mode, Vec<String>)>;
+    fn visit(fq: &str, libs: &Libs, order: &mut Vec<String>, stack: &mut Vec<String>) -> Result<()> {
+        if order.iter().any(|o| o == fq) {
+            return Ok(());
+        }
+        if stack.iter().any(|s| s == fq) {
+            bail!("linked libraries call each other in a cycle: {} -> {fq}", stack.join(" -> "));
+        }
+        stack.push(fq.to_string());
+        for d in &libs[fq].2 {
+            visit(d, libs, order, stack)?;
+        }
+        stack.pop();
+        order.push(fq.to_string());
+        Ok(())
+    }
+    let mut order: Vec<String> = Vec::new();
+    for fq in libs.keys() {
+        visit(fq, &libs, &mut order, &mut Vec::new())?;
+    }
+    let mut built: Vec<Library> = Vec::new();
+    for fq in &order {
+        let u = &libs[fq].0;
+        let key = (fq.clone(), u.yul_text.clone(), u.config.storage.slots == hd_check::config::SlotsSetting::Keccak);
+        let memo = LIBRARIES.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|(k, _)| *k == key).map(|(_, l)| l.clone());
+        let lib = match memo {
+            Some(l) => l,
+            None => {
+                let l = build_library(fq, u)?;
+                LIBRARIES.lock().unwrap_or_else(|e| e.into_inner()).push((key, l.clone()));
+                l
+            }
+        };
+        built.push(lib);
+    }
+    Ok(built)
+}
+
+/// The libraries `u` calls: its Yul's `linkersymbol`s that solc's link
+/// references list. Unoptimized Yul also evaluates `L` in `L.f(x)` for an
+/// internal library function (dead code the optimizer removes), which no
+/// EVM code links; without EVM code (hd_solc `evm_code_skipped`) every
+/// symbol counts.
+fn linked(u: &Unit) -> Vec<String> {
+    let all = hd_lower::link::symbols(&u.yul);
+    if u.contract.bytecode.is_empty() && u.contract.deployed_bytecode.is_empty() {
+        return all;
+    }
+    let refs = u.contract.libraries();
+    all.into_iter().filter(|s| refs.contains(s)).collect()
+}
+
+/// Build one library like a contract (its own linked libraries included,
+/// through [`lower_unit`]), split when over the class size limit; every
+/// class is declared with the ABI `[]`.
+fn build_library(fq: &str, u: &Unit) -> Result<Library> {
+    let was = ui::is_quiet();
+    ui::set_quiet(true);
+    let fitted = crate::cmd::build::fit_unit(u.clone());
+    ui::set_quiet(was);
+    let (b, art) = fitted.with_context(|| format!("building library {fq}"))?;
+    let ident = u.contract.name.replace('$', "_S");
+    let declared = |name: &str, sierra: &str, casm: String, casm_len: usize| -> Result<LibClass> {
+        let sierra_json = abi_class_declared(sierra)?;
+        let class_hash = hd_cairo::class_hash::sierra_class_hash(&sierra_json, "[]")?;
+        Ok(LibClass { name: name.to_string(), class_hash, sierra_json, casm_json: casm, casm_len })
+    };
+    let mut classes = vec![declared(&ident, &art.sierra_json, art.casm_json.clone(), art.casm_len)?];
+    if let Some(plan) = std::fs::read_to_string(split_path(&b.unit)).ok().and_then(|t| hd_lower::split::Plan::from_json(&t))
+        && plan.is_split()
+    {
+        for n in plan.class_names(&ident) {
+            let sierra = std::fs::read_to_string(b.out_dir.join(format!("{n}.contract_class.json")))?;
+            let casm = std::fs::read_to_string(b.out_dir.join(format!("{n}.compiled_contract_class.json")))?;
+            let len = serde_json::from_str::<serde_json::Value>(&casm)?["bytecode"].as_array().map(Vec::len).unwrap_or(0);
+            classes.push(declared(&n, &sierra, casm, len)?);
+        }
+    }
+    let class_hash = classes[0].class_hash;
+    let alias = hd_lower::link::alias_of(&class_hash.to_bytes_be());
+    let sizes: Vec<String> = classes.iter().map(|c| c.casm_len.to_string()).collect();
+    ui::step("Linked", &format!("library {} as class {class_hash:#x} ({} CASM felts)", u.contract.name, sizes.join(" + ")));
+    Ok(Library { fq: fq.to_string(), name: u.contract.name.clone(), alias, class_hash, classes, lowered: b.lowered })
 }
 
 /// Ensure the Cairo corelib is available, with a progress bar on first use.
@@ -122,7 +300,7 @@ pub fn lower_unit(unit: Unit, with_harness: bool, all: bool, write: bool, trace:
     let mut contracts = vec![unit.clone()];
     let mut analyses = vec![report.slots.clone().expect("check runs the slot analysis")];
     if all {
-        for c in unit.deployable.iter().filter(|c| c.name != unit.contract.name) {
+        for c in unit.deployable.iter().filter(|c| c.name != unit.contract.name && !c.is_library()) {
             let u = unit.focus(c)?;
             let r = check(&u)?;
             analyses.push(r.slots.clone().expect("check runs the slot analysis"));
@@ -131,6 +309,19 @@ pub fn lower_unit(unit: Unit, with_harness: bool, all: bool, write: bool, trace:
     }
 
     let corelib = corelib()?;
+    // Linked external libraries: each its own class (crate::libs).
+    let libraries = link_libraries(&unit, &contracts, &mut analyses)?;
+    let addresses: std::collections::BTreeMap<String, [u8; 20]> = libraries.iter().map(|l| (l.fq.clone(), l.alias)).collect();
+    // solc's linker writes the library addresses into the EVM code too
+    // (revm runs it; `new` embeds a child's creation code).
+    let mut unit = unit;
+    let link_code = |c: &mut hd_solc::Contract| c.link(&|n: &str| addresses.get(n).copied());
+    link_code(&mut unit.contract);
+    unit.deployable.iter_mut().for_each(link_code);
+    for u in &mut contracts {
+        link_code(&mut u.contract);
+        u.deployable.iter_mut().for_each(link_code);
+    }
     let abi_class = if contracts.iter().any(|u| u.config.abi.typed) { format!("{:#x}", abi_class_hash(&corelib)?) } else { "0".into() };
     let bytecode: std::collections::BTreeMap<String, Vec<u8>> =
         unit.deployable.iter().map(|c| (c.name.clone(), c.bytecode.clone())).collect();
@@ -139,7 +330,7 @@ pub fn lower_unit(unit: Unit, with_harness: bool, all: bool, write: bool, trace:
             .iter()
             .zip(&analyses)
             .map(|(u, a)| {
-                let yul = hd_lower::slots::rewrite(&u.yul, a);
+                let yul = hd_lower::link::apply(&hd_lower::slots::rewrite(&u.yul, a), &addresses);
                 let abi = u.config.abi.typed.then_some((&u.contract.abi, abi_class.as_str(), u.config.addresses.mode()));
                 hd_lower::lower_contract_typed(&u.contract.name, &yul, &bytecode, &split_plan(u), a.mode, abi)
             })
@@ -167,7 +358,21 @@ pub fn lower_unit(unit: Unit, with_harness: bool, all: bool, write: bool, trace:
     }
     let out_dir = unit.root.join("out").join(&unit.contract.name);
     let cairo_dir = out_dir.join("cairo");
-    let project = hd_cairo::Project { name: "hd_out".into(), files: hd_lower::project_files(&lowered_all, with_harness, trace, unit.config.addresses.mode()) };
+    // The local runner holds the library classes in the same crate (its
+    // class hashes are Cairo's test hashes); a deployed class embeds the
+    // hashes of the library classes built on their own.
+    let mut table = Vec::new();
+    for l in &libraries {
+        let test_path = with_harness.then(|| format!("crate::{}::{}", l.lowered.module, l.ident()));
+        if with_harness {
+            lowered_all.push(l.lowered.clone());
+        }
+        table.push(hd_lower::LinkedLib { alias: l.alias, class_hash: format!("{:#x}", l.class_hash), test_path });
+    }
+    let project = hd_cairo::Project {
+        name: "hd_out".into(),
+        files: hd_lower::project_files_linked(&lowered_all, with_harness, trace, unit.config.addresses.mode(), &table),
+    };
     if write {
         std::fs::create_dir_all(&cairo_dir)?;
         project.write(&cairo_dir)?;
@@ -186,7 +391,7 @@ pub fn lower_unit(unit: Unit, with_harness: bool, all: bool, write: bool, trace:
     }
     let any_poseidon = analyses.iter().any(|a| a.mode == hd_lower::slots::Mode::Poseidon);
     let slots = analyses.swap_remove(0);
-    Ok(Built { unit, report, lowered, contracts, out_dir, corelib, adapters, project, slots, any_poseidon })
+    Ok(Built { unit, report, lowered, contracts, out_dir, corelib, adapters, project, slots, any_poseidon, libraries })
 }
 
 /// One line on the storage slot mode, and the note (HD0124/HD0125) that
@@ -255,7 +460,8 @@ pub fn infra_project() -> hd_cairo::Project {
     // The shared classes do not depend on the address mode (HdAbi reads the
     // calling contract's mode from its storage: rt::alias::alias_of_stored).
     files.push(("addr_mode.cairo".into(), hd_lower::contract::addr_mode(1)));
-    files.push(("lib.cairo".into(), "//! Generated by hyperdrive.\n\npub mod rt;\npub mod registry;\npub mod value_token;\npub mod precompiles;\npub mod slot_trace;\npub mod addr_mode;\n".into()));
+    files.push(("lib.cairo".into(), "//! Generated by hyperdrive.\n\npub mod rt;\npub mod registry;\npub mod value_token;\npub mod precompiles;\npub mod slot_trace;\npub mod addr_mode;\npub mod libs;\n".into()));
+    files.push(("libs.cairo".into(), hd_lower::contract::libs_module(&[])));
     hd_cairo::Project { name: "hd_out".into(), files }
 }
 

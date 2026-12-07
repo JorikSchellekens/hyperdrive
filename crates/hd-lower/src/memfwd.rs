@@ -100,7 +100,8 @@ fn no_mem_write(name: &str) -> bool {
             | "clz" | "keccak256" | "pop" | "mload" | "msize" | "sload" | "sstore" | "tload" | "tstore"
             | "calldataload" | "calldatasize" | "returndatasize" | "codesize" | "callvalue" | "caller" | "address"
             | "origin" | "timestamp" | "number" | "chainid" | "coinbase" | "gas" | "gaslimit" | "basefee"
-            | "gasprice" | "blobbasefee" | "blobhash" | "blockhash" | "selfbalance" | "balance" | "extcodesize" | "log0" | "log1"
+            | "gasprice" | "blobbasefee" | "blobhash" | "blockhash" | "prevrandao" | "difficulty" | "selfbalance" | "balance"
+            | "extcodesize" | "extcodehash" | "log0" | "log1"
             | "log2" | "log3" | "log4" | "return" | "revert" | "stop" | "invalid" | "selfdestruct" | "memoryguard"
             | "datasize" | "dataoffset" | "loadimmutable" | "setimmutable" | "linkersymbol" | "create" | "create2"
     ) || matches!(name, crate::slots::SLOT_HASH | crate::slots::SLOT_HASH_WORDS | crate::slots::SLOT_HASH_WORD)
@@ -119,6 +120,7 @@ fn builtin_writes(name: &str, a: &[Expr]) -> Writes {
         ("mstore", 2) => r(0, None),
         ("mstore8", 2) => lit(&a[0]).and_then(|p| Some(vec![(p, p.checked_add(U256::from(1))?)])),
         ("calldatacopy" | "codecopy" | "datacopy" | "returndatacopy" | "mcopy", 3) => r(0, Some(2)),
+        ("extcodecopy", 4) => r(1, Some(3)),
         ("call", 7) => r(5, Some(6)),
         ("staticcall" | "delegatecall", 6) => r(4, Some(5)),
         _ if no_mem_write(name) => Some(Vec::new()),

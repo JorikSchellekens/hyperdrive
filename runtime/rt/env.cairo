@@ -178,12 +178,25 @@ pub fn setimmutable(name: felt252, v: u256) {
     write_slot('hd.immutable', name.into(), v)
 }
 
+/// Code owner of a frame running a linked library's class (rt::call,
+/// crate::libs): LIBRARY_OWNER + the library's alias. Starknet addresses
+/// are below 2^251, so no contract address has this form.
+pub const LIBRARY_OWNER: felt252 = 0x800000000000000000000000000000000000000000000000000000000000000;
+
 /// loadimmutable(name): this contract's immutable, or in a delegatecall
-/// frame the immutable of the contract whose code runs.
+/// frame the immutable of the contract whose code runs. A linked library
+/// has no instance: its only immutable, `library_deploy_address` (solc's
+/// guard against direct calls; libraries cannot declare state, immutables
+/// included), is its alias, the address its callers delegatecall.
 #[inline(never)]
 pub fn loadimmutable(ref ctx: super::Ctx, name: felt252) -> u256 {
     if ctx.f.code_owner == 0 {
         return read_slot('hd.immutable', name.into());
+    }
+    let owner: u256 = ctx.f.code_owner.into();
+    let lib_owner: u256 = LIBRARY_OWNER.into();
+    if owner >= lib_owner {
+        return owner - lib_owner;
     }
     let ret = starknet::syscalls::call_contract_syscall(
         ctx.f.code_owner.try_into().unwrap(), selector!("__hd_immutable"), array![name].span(),
@@ -298,10 +311,42 @@ pub fn selfbalance() -> u256 {
 
 /// extcodesize(a): 1 if a is the alias of a registered hyperdrive contract,
 /// else 0 (HD0140). Callers only ever compare it with 0.
+/// A linked library's alias (crate::libs) counts as a contract: solc checks
+/// a library's code size before calling it.
 #[inline(never)]
 pub fn extcodesize(a: u256) -> u256 {
+    if crate::libs::class_of(a) != 0 {
+        return 1;
+    }
     let (_, is_contract) = super::alias::resolve(a);
     if is_contract { 1 } else { 0 }
+}
+
+/// keccak256 of the empty byte string: the EVM's EXTCODEHASH of an
+/// existing account without code.
+pub const KECCAK_EMPTY: u256 = 0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470;
+
+/// extcodehash(a) (HD0141). Spec: an address that is not a hyperdrive
+/// contract has no code (as extcodesize says, HD0140), and its hash is the
+/// EVM's hash of an existing account without code, keccak256(""); the EVM
+/// gives 0 instead for an account that never existed (no nonce, balance or
+/// code), which Starknet cannot tell apart. A hyperdrive contract (or a
+/// linked library's alias, crate::libs) has a Starknet class, not EVM
+/// bytecode: its hash is its class hash, never equal to an EVM code hash.
+#[inline(never)]
+pub fn extcodehash(a: u256) -> u256 {
+    let target = a & 0xffffffffffffffffffffffffffffffffffffffff;
+    let lib = crate::libs::class_of(target);
+    if lib != 0 {
+        return lib.into();
+    }
+    let (addr, is_contract) = super::alias::resolve(target);
+    if !is_contract {
+        return KECCAK_EMPTY;
+    }
+    let class = starknet::syscalls::get_class_hash_at_syscall(addr.try_into().unwrap()).unwrap_syscall();
+    let h: felt252 = class.into();
+    h.into()
 }
 
 // ---- block context (HD0151, HD0152, HD0154) -----------------------------
@@ -351,6 +396,25 @@ pub fn blockhash(n: u256) -> u256 {
     // n < c < 2^64.
     let n64: u64 = n.try_into().unwrap();
     match starknet::syscalls::get_block_hash_syscall(n64) {
+        Ok(h) => h.into(),
+        Err(_) => 0,
+    }
+}
+
+/// prevrandao() / difficulty() (HD0155, divergent). Spec: the Starknet
+/// block hash of block c - BLOCKHASH_LAG (c the current block number), the
+/// newest block whose hash get_block_hash_syscall serves, as a word; 0
+/// while c < BLOCKHASH_LAG. Like the EVM's PREVRANDAO it is fixed before
+/// the block, public, changes every block and can be influenced by the
+/// block producer (here the sequencer): it is not a source of randomness on
+/// either chain. Its value never equals the EVM's.
+#[inline(never)]
+pub fn prevrandao() -> u256 {
+    let c: u64 = get_execution_info().block_info.block_number;
+    if c < BLOCKHASH_LAG {
+        return 0;
+    }
+    match starknet::syscalls::get_block_hash_syscall(c - BLOCKHASH_LAG) {
         Ok(h) => h.into(),
         Err(_) => 0,
     }

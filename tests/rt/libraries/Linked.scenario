@@ -1,0 +1,15 @@
+# Linked external libraries: Counting and Doubling are their own classes,
+# run by library call on Linked's storage (delegatecall semantics).
+deploy
+bump(5)
+bob: bump(7)
+countOf(alice)
+countOf(bob)
+total()
+bump(1001)               # the library's custom error reaches the caller
+bumpTwice(3)             # Counting calls Doubling, another linked library
+countOf(alice)
+last()
+capped(500)              # an internal library next to linked ones
+frame()
+libraryHasCode()

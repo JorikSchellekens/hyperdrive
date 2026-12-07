@@ -161,6 +161,12 @@ pub struct Contract {
     /// Creation bytecode compiled via the same IR pipeline (for revm).
     pub bytecode: Vec<u8>,
     pub deployed_bytecode: Vec<u8>,
+    /// Unlinked external libraries in `bytecode`: (`file:Library`, byte
+    /// offsets of its 20-byte address). The placeholders read as zeros
+    /// until [`Contract::link`] writes the addresses.
+    pub link_refs: Vec<(String, Vec<usize>)>,
+    /// The same for `deployed_bytecode`.
+    pub deployed_link_refs: Vec<(String, Vec<usize>)>,
     /// `"transfer(address,uint256)" -> "a9059cbb"`.
     pub method_identifiers: BTreeMap<String, String>,
 }
@@ -179,6 +185,9 @@ pub struct Output {
     pub errors: Vec<SolcError>,
     /// Source unit ids as used in `@src <id>:start:end` comments.
     pub source_ids: BTreeMap<u32, String>,
+    /// solc could not generate EVM code ("stack too deep"; the message):
+    /// the output has the Yul IR but no bytecode.
+    pub evm_code_skipped: Option<String>,
 }
 
 impl Output {
@@ -268,6 +277,7 @@ impl Solc {
                 "outputSelection": { "*": { "*": [
                     "abi", "ir", "irOptimized",
                     "evm.bytecode.object", "evm.deployedBytecode.object",
+                    "evm.bytecode.linkReferences", "evm.deployedBytecode.linkReferences",
                     "evm.methodIdentifiers"
                 ] } }
             }
@@ -276,6 +286,22 @@ impl Solc {
         if let Some(v) = evm_version {
             input["settings"]["evmVersion"] = json!(v);
         }
+        let out = self.standard_json(&input, args)?;
+        let Some(deep) = out.errors.iter().find(|e| e.severity == "error" && is_stack_too_deep(e)).map(|e| e.message.clone()) else {
+            return Ok(out);
+        };
+        // EVM code generation ran out of stack slots ("stack too deep"),
+        // which the IR pipeline of older solc releases cannot always avoid.
+        // hyperdrive compiles the Yul, not the EVM code: ask for the IR
+        // without EVM code generation. Contracts then have no EVM bytecode
+        // (no revm comparison, no `new` of them); `evm_code_skipped` says so.
+        input["settings"]["outputSelection"] = json!({ "*": { "*": ["abi", "ir", "irOptimized", "evm.methodIdentifiers"] } });
+        let mut ir = self.standard_json(&input, args)?;
+        ir.evm_code_skipped = Some(deep);
+        Ok(ir)
+    }
+
+    fn standard_json(&self, input: &Value, args: &[String]) -> Result<Output> {
         let mut child = Command::new(&self.path)
             .arg("--standard-json")
             .args(args)
@@ -290,6 +316,73 @@ impl Solc {
             bail!("solc failed: {}", String::from_utf8_lossy(&out.stderr));
         }
         parse_output(&serde_json::from_slice(&out.stdout).context("parsing solc output")?)
+    }
+}
+
+/// solc's "stack too deep" in EVM code generation (a YulException or
+/// StackTooDeepError), as opposed to an error in the source.
+fn is_stack_too_deep(e: &SolcError) -> bool {
+    e.message.contains("too deep") && (e.formatted.contains("YulException") || e.formatted.contains("StackTooDeep") || e.message.contains("stack"))
+}
+
+/// Bytecode hex with solc's library placeholders (`__$<34 hex>$__`, 40
+/// characters standing for a 20-byte address) read as zero bytes.
+fn unlinked_hex(s: &str) -> Vec<u8> {
+    let b = s.as_bytes();
+    let mut t = String::with_capacity(s.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i..].starts_with(b"__") && i + 40 <= b.len() {
+            t.push_str(&"0".repeat(40));
+            i += 40;
+        } else {
+            t.push(b[i] as char);
+            i += 1;
+        }
+    }
+    hex::decode(t).unwrap_or_default()
+}
+
+/// solc's `linkReferences`: { file: { Library: [{ start, length }] } }.
+fn link_refs(v: &Value) -> Vec<(String, Vec<usize>)> {
+    let mut out = Vec::new();
+    for (file, libs) in v.as_object().into_iter().flatten() {
+        for (name, refs) in libs.as_object().into_iter().flatten() {
+            let offs = refs.as_array().into_iter().flatten().filter_map(|r| r["start"].as_u64().map(|x| x as usize)).collect();
+            out.push((format!("{file}:{name}"), offs));
+        }
+    }
+    out
+}
+
+impl Contract {
+    /// Unlinked libraries of the creation or the runtime code (`file:Library`).
+    pub fn libraries(&self) -> Vec<String> {
+        let mut v: Vec<String> = self.link_refs.iter().chain(&self.deployed_link_refs).map(|(n, _)| n.clone()).collect();
+        v.sort();
+        v.dedup();
+        v
+    }
+
+    /// Write library addresses into the bytecode, as solc's linker does
+    /// (`address` gives the address of a `file:Library`; unknown ones stay 0).
+    pub fn link(&mut self, address: &dyn Fn(&str) -> Option<[u8; 20]>) {
+        for (code, refs) in [(&mut self.bytecode, &self.link_refs), (&mut self.deployed_bytecode, &self.deployed_link_refs)] {
+            for (lib, offs) in refs {
+                let Some(a) = address(lib) else { continue };
+                for &o in offs {
+                    if o + 20 <= code.len() {
+                        code[o..o + 20].copy_from_slice(&a);
+                    }
+                }
+            }
+        }
+    }
+
+    /// A library's code: its runtime guards state-changing functions
+    /// against direct calls with the address it was deployed at.
+    pub fn is_library(&self) -> bool {
+        self.ir.contains("\"library_deploy_address\"")
     }
 }
 
@@ -320,7 +413,7 @@ fn parse_output(v: &Value) -> Result<Output> {
     if let Some(files) = v["contracts"].as_object() {
         for (file, cs) in files {
             for (name, c) in cs.as_object().into_iter().flatten() {
-                let hexbytes = |p: &str| hex::decode(c.pointer(p).and_then(Value::as_str).unwrap_or("")).unwrap_or_default();
+                let hexbytes = |p: &str| unlinked_hex(c.pointer(p).and_then(Value::as_str).unwrap_or(""));
                 contracts.push(Contract {
                     file: file.clone(),
                     name: name.clone(),
@@ -329,6 +422,8 @@ fn parse_output(v: &Value) -> Result<Output> {
                     ir_optimized: c["irOptimized"].as_str().unwrap_or_default().to_string(),
                     bytecode: hexbytes("/evm/bytecode/object"),
                     deployed_bytecode: hexbytes("/evm/deployedBytecode/object"),
+                    link_refs: link_refs(&c["evm"]["bytecode"]["linkReferences"]),
+                    deployed_link_refs: link_refs(&c["evm"]["deployedBytecode"]["linkReferences"]),
                     method_identifiers: c["evm"]["methodIdentifiers"]
                         .as_object()
                         .map(|m| m.iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or_default().to_string())).collect())
@@ -337,12 +432,21 @@ fn parse_output(v: &Value) -> Result<Output> {
             }
         }
     }
-    Ok(Output { contracts, errors, source_ids })
+    Ok(Output { contracts, errors, source_ids, evm_code_skipped: None })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn placeholders_read_as_zeros() {
+        let code = unlinked_hex("6001__$0123456789abcdef0123456789abcdef01$__6002");
+        assert_eq!(code.len(), 2 + 20 + 2);
+        assert_eq!(&code[..2], &[0x60, 0x01]);
+        assert!(code[2..22].iter().all(|b| *b == 0));
+        assert_eq!(&code[22..], &[0x60, 0x02]);
+    }
 
     #[test]
     fn include_path_from_0_8_8() {

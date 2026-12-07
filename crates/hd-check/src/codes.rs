@@ -177,14 +177,23 @@ codes! {
          contracts, or to decide whether to call a receiver hook, treats such callers as EOAs. \
          solc's own check before a call to msg.sender is HD0140, not this.";
     EXTCODEHASH = "HD0141", Divergent,
-        "extcodehash returns a Starknet class hash",
-        "acknowledge if you only compare against zero",
-        "extcodehash(a) returns the class hash deployed at a. It is non-zero exactly when code \
-         exists, but its value never equals an EVM code hash.";
-    EXTCODECOPY = "HD0142", Blocked,
-        "extcodecopy cannot read EVM bytecode on Starknet",
-        "remove bytecode introspection",
-        "There is no EVM bytecode to copy on Starknet.";
+        "extcodehash returns a Starknet class hash for a contract, keccak256(\"\") otherwise",
+        "acknowledge if you only tell contracts from accounts, or compare against zero or keccak256(\"\")",
+        "extcodehash(a) returns the class hash deployed at a when a is a hyperdrive contract (or a \
+         linked library), which never equals an EVM code hash. Any other address has no code (as \
+         extcodesize says, HD0140) and returns keccak256(\"\"), the EVM's hash of an existing \
+         account without code; the EVM returns 0 instead for an address that never had a nonce, \
+         balance or code, which Starknet cannot tell apart.";
+    EXTCODECOPY = "HD0142", Divergent,
+        "extcodecopy reads zero bytes: hyperdrive contracts have no EVM bytecode",
+        "acknowledge if only accounts' code is read (EIP-7702 prefix checks, `code.length`), or if a contract's code is only compared with a prefix no contract has",
+        "extcodecopy(a, t, f, n) (and `a.code`) writes n zero bytes at t. For an address that is \
+         not a hyperdrive contract this is the EVM's result: it has no code (extcodesize gives 0, \
+         HD0140), and bytes past the end of code read as zero, so `a.code` is empty. A hyperdrive \
+         contract has a Starknet class, not EVM bytecode: extcodesize gives 1 and its code reads \
+         as one zero byte, where the EVM copies its bytecode. Serving solc's deployed bytecode \
+         instead would put the EVM code into every class (measured in SPEC.md) and still differ \
+         for immutables.";
     GAS = "HD0150", Divergent,
         "gasleft() returns a fixed value (2^64 - 1), not remaining gas",
         "acknowledge, or remove logic that depends on exact gas amounts",
@@ -213,10 +222,14 @@ codes! {
         "acknowledge; these return fixed values",
         "coinbase returns the sequencer address alias; gaslimit, basefee, gasprice, blobbasefee \
          and blobhash return 0.";
-    RANDOMNESS = "HD0155", Blocked,
-        "block.prevrandao / difficulty has no Starknet equivalent",
-        "use an oracle (for example a VRF) instead",
-        "There is no protocol randomness on Starknet.";
+    RANDOMNESS = "HD0155", Divergent,
+        "block.prevrandao / difficulty is the Starknet block hash 10 blocks back",
+        "acknowledge if the value is only reported or mixed with other entropy; use an oracle (for example a VRF) for randomness",
+        "Starknet has no protocol randomness. prevrandao() and difficulty() return the hash of \
+         block number - 10, the newest block whose hash Starknet serves (0 in the first 10 \
+         blocks), as a number. Like the EVM's PREVRANDAO it is known before the block, public, \
+         different in every block and open to influence by the block producer (the \
+         sequencer); it is not randomness on either chain. Its value never equals the EVM's.";
     CALL = "HD0160", Mapped,
         "external call routed through the alias registry",
         "target addresses resolve through aliases or link symbols in hyperdrive.toml",
@@ -310,12 +323,15 @@ codes! {
          alias (`deploy Contract(...) as x at NAME` in a scenario), `native = \"0x...\"` points \
          it at an existing Starknet contract that speaks `__evm_call`.";
     LIBRARY = "HD0171", Mapped,
-        "linked library address resolved through the alias registry",
-        "deploy the library first; its alias is registered under the library name",
-        "An external library's address (`linkersymbol(\"path:Lib\")`) is looked up in the \
-         alias registry under the library's name. `hyperdrive run` and scenarios register \
-         every deployed contract under its name, so `deploy Lib()` before the contract that \
-         uses it.";
+        "linked external library: its own class, run by library call",
+        "no action needed; declare the library classes `build` lists (`hyperdrive deploy` does)",
+        "An external library (`linkersymbol(\"path:Lib\")`, called by delegatecall) is built as \
+         its own class, and its address is the low 160 bits of that class hash. The calling \
+         class embeds the class hash: a delegatecall to that address runs the library's class \
+         by library call, on the caller's storage, at the caller's address, with its caller \
+         and value (as DELEGATECALL does), so no instance is deployed. Assumption A-LIBRARY: \
+         no contract alias equals a library's address. A library the build does not link \
+         (outside the compiled sources) is looked up in the alias registry by name.";
     CODE_INTROSPECTION = "HD0180", Blocked,
         "runtime code introspection (codecopy/codesize/data*) is not supported",
         "move constant data into storage or calldata",

@@ -174,8 +174,9 @@ pass. The rest:
   `ERC721ForbiddenBatchMint()`.
 - Base64 (2) and P256 (2): `vm.toBase64` and `vm.signP256` are not
   supported yet; the tests fail and name them.
-- Clones does not compile: its test reads bytecode with `extcodecopy`
-  (HD0142). The ERC4626 property tests compile but take too long on the
+- Clones: its test reads a clone's bytecode with `extcodecopy` (HD0142,
+  divergent): a hyperdrive contract's code reads as zero bytes, so those
+  checks cannot match the EVM. The ERC4626 property tests compile but take too long on the
   debug build to finish here.
 
 ## Scenarios
@@ -243,6 +244,9 @@ still works: `invoke` checks for a revert with a fee estimate instead.
 | Events | Starknet events: topics in the keys, data in the data |
 | `call`, `staticcall` | Calls between hyperdrive contracts, with EVM return and revert data |
 | `delegatecall` | The target's class runs on the caller's storage (library call); proxies work |
+| Linked libraries | Each library is its own class; calls to it run that class by library call on the caller's storage. `deploy` declares it, nothing is deployed |
+| `a.code`, `extcodehash` | An address without a hyperdrive contract has no code (empty, keccak256("")); a contract's code is not EVM bytecode (HD0141, HD0142) |
+| `block.prevrandao` | The Starknet block hash 10 blocks back: not randomness (HD0155) |
 | `new`, `create2` | Deploys the child's declared class at the address CREATE or CREATE2 would give it |
 | Native Cairo contracts | A link with `adapter = "IFace"` calls them through a generated adapter |
 | Precompiles | Every Osaka precompile, with the EVM's results: ecrecover, sha256, ripemd160, identity, modexp, bn254, blake2f, KZG point evaluation, bls12-381, P256VERIFY |

@@ -91,6 +91,10 @@ pub fn run(a: VerifyArgs) -> Result<bool> {
     };
     let layout = sourcify::layout(&v, &dir, &config)?;
     let solc = a.build_solc.unwrap_or(&v.solc).to_string();
+    // A build with another solc (never a verification): sources pinned to
+    // the deployed version (`pragma solidity 0.8.9;`) would refuse it, so
+    // exact pins become `^` pins in the laid-out copy.
+    let relaxed = if solc != v.solc { relax_pragmas(&v, &dir)? } else { Vec::new() };
     let inputs = Inputs::new(&config, &solc, v.evm_version(), &v.remappings, &v.compilation_target(), v.source_hashes());
     ui::row("sourcify", &format!("{:?}", v.matched).to_lowercase(), &format!("{} with solc {}, {} sources", v.compilation_target(), v.solc, v.sources.len()));
     ui::row("project", "", &ui::tilde(&dir));
@@ -127,7 +131,7 @@ pub fn run(a: VerifyArgs) -> Result<bool> {
             "remappings": inputs.remappings,
         },
         "check": Value::Null,
-        "build": { "ok": false, "error": Value::Null, "solc": solc },
+        "build": { "ok": false, "error": Value::Null, "solc": solc, "pragmas_relaxed": relaxed },
         "starknet": Value::Null,
         "attestation": Value::Null,
     });
@@ -138,7 +142,7 @@ pub fn run(a: VerifyArgs) -> Result<bool> {
         ui::row("solc", &solc, &format!("instead of the deployed {}: a build, not a verification", v.solc));
     }
     let opts = Options { solc: &solc, contract: Some(&layout.contract), unoptimized: false };
-    let built = check_and_build(&v, &file, &opts, &mut report);
+    let built = check_and_build(&file, &opts, &mut report);
     let classes: Vec<(String, Felt)> = report["build"]["classes"]
         .as_array()
         .map(|cs| cs.iter().filter_map(|c| Some((c["name"].as_str()?.to_string(), Felt::from_hex(c["class_hash"].as_str()?).ok()?))).collect())
@@ -208,17 +212,46 @@ pub fn run(a: VerifyArgs) -> Result<bool> {
     Ok(matches!(verdict, "match" | "built"))
 }
 
+/// In the laid-out sources, turn exact version pins (`pragma solidity
+/// 0.8.9;` or `=0.8.9`) into `^0.8.9`, so a newer 0.8 solc accepts them.
+/// Returns the files changed. Only for `--build-solc` builds.
+fn relax_pragmas(v: &Verified, dir: &Path) -> Result<Vec<String>> {
+    let mut changed = Vec::new();
+    for name in v.sources.keys() {
+        let p = dir.join(sourcify::source_path(name)?);
+        let text = std::fs::read_to_string(&p)?;
+        let out = relax_pragma_text(&text);
+        if out != text {
+            std::fs::write(&p, out)?;
+            changed.push(name.clone());
+        }
+    }
+    Ok(changed)
+}
+
+fn relax_pragma_text(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for line in text.split_inclusive('\n') {
+        let t = line.trim_start();
+        let pin = t.strip_prefix("pragma solidity").and_then(|r| r.trim().strip_suffix(';').map(str::trim)).map(|r| r.trim_start_matches('=').trim());
+        match pin {
+            Some(ver) if !ver.is_empty() && ver.chars().all(|c| c.is_ascii_digit() || c == '.') => {
+                let indent = &line[..line.len() - t.len()];
+                let nl = if line.ends_with('\n') { "\n" } else { "" };
+                out.push_str(&format!("{indent}pragma solidity ^{ver};{nl}"));
+            }
+            _ => out.push_str(line),
+        }
+    }
+    out
+}
+
 fn hex_bytes(s: &str) -> Result<Vec<u8>> {
     Ok(alloy_primitives::hex::decode(s.trim_start_matches("0x"))?)
 }
 
 /// Check and build into `report["check"]` and `report["build"]`; true when built.
-fn check_and_build(v: &Verified, file: &Path, opts: &Options, report: &mut Value) -> bool {
-    let libs = v.libraries();
-    if !libs.is_empty() {
-        report["build"]["error"] = json!(format!("linked external libraries ({}) are not supported by verify yet", libs.join(", ")));
-        return false;
-    }
+fn check_and_build(file: &Path, opts: &Options, report: &mut Value) -> bool {
     let unit = match crate::project::load(file, opts) {
         Ok(u) => u,
         Err(e) => {
@@ -229,6 +262,9 @@ fn check_and_build(v: &Verified, file: &Path, opts: &Options, report: &mut Value
     let rep = hd_check::check(&unit.yul, &unit.config);
     report["check"] = check_json(&unit, &rep);
     report["build"]["typed"] = json!(unit.config.abi.typed);
+    // solc could not generate EVM code (stack too deep): the classes come
+    // from its complete Yul, but no scenario can run against revm.
+    report["build"]["evm_code_skipped"] = json!(unit.evm_code_skipped);
     // The address mode (hyperdrive.toml `[addresses]`): how the contract maps
     // Starknet addresses to 160-bit ones; explorers need it to show them.
     report["build"]["addresses"] = json!({
@@ -351,6 +387,18 @@ fn classes_json(b: &crate::pipeline::Built) -> Result<(Vec<Value>, Vec<Value>)> 
         let mut c = one(n)?;
         c["role"] = json!(role);
         classes.push(c);
+    }
+    // Linked libraries: their own classes, declared and run by library call.
+    for l in &b.libraries {
+        for (i, lc) in l.classes.iter().enumerate() {
+            let mut c = one(&lc.name)?;
+            c["role"] = json!(if i == 0 { "library" } else { "library part" });
+            c["library"] = json!(l.fq);
+            if i == 0 {
+                c["alias"] = json!(format!("0x{}", alloy_primitives::hex::encode(l.alias)));
+            }
+            classes.push(c);
+        }
     }
     let mut infra = Vec::new();
     for n in std::iter::once("HdRegistry").chain(hd_lower::runtime::PRECOMPILE_CLASSES.iter().map(|(i, _, _)| *i)) {
@@ -482,6 +530,12 @@ fn human(r: &Value) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn relaxes_exact_pins_only() {
+        let t = "// x\npragma solidity 0.8.9;\n  pragma solidity =0.8.4;\npragma solidity ^0.8.0;\npragma solidity >=0.8.0 <0.9.0;\n";
+        assert_eq!(super::relax_pragma_text(t), "// x\npragma solidity ^0.8.9;\n  pragma solidity ^0.8.4;\npragma solidity ^0.8.0;\npragma solidity >=0.8.0 <0.9.0;\n");
+    }
+
     #[test]
     fn parses_assumptions() {
         let md = "# T\n\n- A-ALIAS: contracts are registered.\n- HD0110 (mapped): value is an ERC20\n\nTrusted: solc.";

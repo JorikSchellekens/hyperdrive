@@ -586,8 +586,7 @@ semantics (EIP-6780): the balance moves to the beneficiary and the frame
 stops; a contract created in the same transaction (its creation tx hash is
 recorded) would be deleted on the EVM, which Starknet cannot do, so that
 case fails the transaction. `callcode` (HD0167, deprecated since
-EIP-7 and unreachable from Solidity outside assembly) is not supported. External library addresses (`linkersymbol`, HD0171)
-resolve through the registry by library name. `block.chainid` is the
+EIP-7 and unreachable from Solidity outside assembly) is not supported. `block.chainid` is the
 Starknet chain id; the local runner and revm both use `'SN_LOCAL'` so
 EIP-712 domains agree in `diff`.
 
@@ -601,6 +600,53 @@ external call cannot forge `msg.value` through it. Immutables in the
 delegated frame are the target's, as on the EVM where they are part of its
 code: the frame records the target's address and reads them through its
 `__hd_immutable` entry point.
+
+Linked external libraries (implemented, HD0171; hd-lower `link.rs`,
+`pipeline::link_libraries`): a library with external functions, which
+solc calls by DELEGATECALL at an address the linker writes into the code
+(`linkersymbol("file:Lib")` in Yul), is built as its own class, and as
+several classes when over the class size limit (the same splitting as a
+contract). Its address is the low 160 bits of its main class hash, and a
+Yul -> Yul pass replaces `linkersymbol` by that literal, as solc's linker
+writes the address into EVM code (the expression is constant for the
+whole execution, so behaviour is unchanged given that value). The
+generated `crate::libs` table maps each library address to its class
+hash: `rt::call::delegatecall` runs that class by library call (no
+instance, nothing to deploy or register: `hyperdrive deploy` only
+declares the library classes, dependencies first), with the frame's code
+owner set to 2^251 + the library address, which is what the library's only
+immutable, `library_deploy_address` (solc's guard against direct calls),
+reads; `extcodesize` counts the address as code. Each library's own
+libraries are in its own table, so library class hashes are fixed before
+their callers embed them. Code that shares storage must agree on the slot
+mode (A-SLOT-MODE): a library given storage pointers keeps keccak slots
+(HD0125), so the contract and all its libraries then keep keccak slots.
+Assumption A-LIBRARY: no contract alias equals a library address (a
+160-bit collision). `diff` places each library's EVM code at the same
+address on revm (tests/rt/libraries). Libraries outside the compiled
+sources keep the earlier mechanism: the registry's alias for the name.
+Verification covers library classes: `verify` lists them (role
+`library`), their hashes enter the attested classes hash, and
+`--starknet` checks they are declared.
+
+Code and randomness of other accounts (HD0141, HD0142, HD0155; divergent,
+acknowledgeable): an address that is not a hyperdrive contract has no
+code, as extcodesize already says (HD0140): `extcodecopy` writes zero
+bytes (the EVM's result for an account without code, so `a.code` is
+empty) and `extcodehash` gives keccak256("") (the EVM gives 0 instead for
+an address that never had a nonce, balance or code). A hyperdrive contract
+has no EVM bytecode: its code reads as one zero byte and its hash is its
+class hash. Serving solc's deployed bytecode instead was measured with the
+`new Child` embedding, the same constant-bytes mechanism: 4,742 more
+bytes of embedded EVM code cost 994 more CASM felts (0.21 per byte), so a
+contract at the EVM's 24,576-byte code limit would carry about 5,150
+felts (extrapolated), 6% of the class limit, in every class, and its
+immutables would still differ; not done. `prevrandao`/`difficulty` is
+the Starknet block hash of block number - 10 (the newest block
+get_block_hash_syscall serves; 0 before block 10): public, fixed before
+the block, different in every block and open to the sequencer's
+influence, as PREVRANDAO is to the proposer's; never randomness. The
+runner's revm uses the same value (tests/rt/codes).
 
 `create` and `create2` (implemented, rt/create.cairo): each contract
 embeds the EVM creation code of the contracts it creates, so `datacopy` of
@@ -1295,6 +1341,22 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       contract. Try on a devnet (registry/README.md): `hdreg deploy --all
       --network http://127.0.0.1:5090/rpc --account devnet`: 38 of 50
       build, 34 deploy and answer a view call, 4 are marked undeployable.
+      Remaining survey contracts (2026-12-07): Aave v3 Pool builds with
+      its five linked libraries as their own classes (10 classes; its
+      scenario matches revm; deployed on a devnet, mintToTreasury runs
+      PoolLogic by library call); Odos Router v2 and Safe4337Module build
+      with their deployed solc from IR-only output; Lido's queue builds
+      with solc 0.8.17 (0.8.9 to 0.8.16 crash in IR codegen); Across,
+      Multicall3 and CreateX build with HD0142/HD0155 acknowledged. The
+      ENS set (registry, fallback registry, ReverseRegistrar,
+      BaseRegistrar, price oracle, NameWrapper) is in the catalog, with
+      `setup` calls handing addr.reverse to the ReverseRegistrar; the
+      controller deploys. sUSDS deploys against UsdsJoin (0.8.21) whose
+      Vat is the Ethereum address with no contract (Maker's Vat is
+      0.5.12). Still not deployable: sDAI (DaiJoin, Vat, Pot, Dai are all
+      solc 0.5.12, before solc's via-IR pipeline), Lido's queue (wstETH
+      0.6.12, stETH 0.4.24) and Comet (AssetList's constructor is 97,570
+      CASM felts; constructors are not split).
       (d) Explorer site on a subdomain of mempoolsurfer.com, for developers
       bringing a protocol over and for users judging a deployment: clean,
       simple, beautiful. Per contract: source, both addresses, the `check`

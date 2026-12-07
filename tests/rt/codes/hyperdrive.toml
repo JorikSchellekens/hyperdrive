@@ -1,0 +1,6 @@
+[acknowledge]
+HD0141 = "only accounts' code hashes are read, which are keccak256(\"\") on both chains"
+HD0142 = "only accounts' code is read, which is empty on both chains"
+HD0143 = "the test reads code of accounts on purpose"
+HD0151 = "the test sets block numbers explicitly"
+HD0155 = "the test compares prevrandao with the runner's block hashes on both chains"
