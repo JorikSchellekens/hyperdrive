@@ -1265,7 +1265,7 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       the ecdsa steps proved against their algebraic specs; bls12-381,
       secp256k1 and secp256r1 base fields proved prime (try:
       `hyperdrive prove`)
-- [x] M8k proofs, A-OUTLINE-RT for every builtin: the other 71
+- [x] M8l proofs, A-OUTLINE-RT for every builtin: the other 71
       builtins the lowering accepts transcribed from runtime/rt with
       Starknet as an arbitrary world step; all 91 keep the frame
       invariants and are independent of sound keccak caches
