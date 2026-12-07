@@ -495,6 +495,28 @@ dl.evargs dd { margin: 0; min-width: 0; }
 .rawlog code { word-break: break-all; font-size: 11.5px; }
 .factions .btn[hidden] { display: none; }
 
+/* apps */
+.app #app-wallet { margin-top: 24px; }
+.apanel { margin-top: 28px; min-width: 0; }
+.apanel h2 { font-size: 17px; margin-bottom: 12px; }
+.aforms { align-items: start; }
+.aforms.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.app .tiles { gap: 0; background: var(--surface); }
+.app .tile { margin: 0 -1px -1px 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.aforms .apanel { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 16px 18px; margin-top: 20px; }
+.aforms .apanel h2 { font-size: 15px; }
+.fform.arow { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: end; margin-top: 12px; }
+.fform.arow .factions { padding-bottom: 6px; }
+.fld label .lnk { margin-left: auto; }
+.txlist { display: grid; gap: 8px; }
+.txlist:empty::before { content: "None yet."; color: var(--text-3); font-size: 13px; }
+.txlist .tx .note { margin-top: 6px; }
+.apanel .table, #provider .table { overflow-x: auto; }
+.apanel .table td, .apanel .table th { vertical-align: top; }
+.apanel tr.sel td { background: var(--bg-2); }
+.nftids { margin-top: 12px; }
+.callout.applink a { margin-right: 14px; font-weight: 550; }
+
 @media (max-width: 960px) {
   .layout, .strip { grid-template-columns: minmax(0, 1fr); }
   .toc { display: none; }
@@ -510,7 +532,7 @@ dl.evargs dd { margin: 0; min-width: 0; }
   .hero { padding: 56px 0 48px; }
   .lead { font-size: 16.5px; }
   .stats, .tiers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .grid4, .grid2, .legend, .chains, .flow, .strip { grid-template-columns: minmax(0, 1fr); }
+  .grid4, .grid2, .aforms.g3, .legend, .chains, .flow, .strip { grid-template-columns: minmax(0, 1fr); }
   .flow li::after { display: none; }
   .split { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .alist li { grid-template-columns: minmax(0, 1fr); gap: 4px; }

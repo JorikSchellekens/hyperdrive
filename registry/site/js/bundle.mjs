@@ -2,8 +2,8 @@
 //
 //   cd registry/site/js && npm ci && npm run bundle
 //
-// Writes registry/site/static/x/ (explorer entry + lazily loaded chunks, ES
-// modules) and registry/site/static/devsigner.js (dev builds only, see
+// Writes registry/site/static/x/ (explorer and apps entries + lazily loaded
+// chunks, ES modules) and registry/site/static/devsigner.js (dev builds only, see
 // build.py --dev-signer). The outputs are committed, so building the site
 // needs only Python.
 
@@ -20,7 +20,7 @@ const common = { bundle: true, minify: !process.env.HD_DEBUG, target: ["es2020"]
 
 await build({
   ...common,
-  entryPoints: { explorer: "src/explorer.js" },
+  entryPoints: { explorer: "src/explorer.js", apps: "src/apps.js" },
   outdir: out,
   format: "esm",
   splitting: true,

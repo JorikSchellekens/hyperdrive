@@ -1,19 +1,21 @@
 {
   "name": "hyperdrive-registry-explorer",
   "private": true,
-  "description": "Browser code of the registry explorer. `npm run bundle` writes registry/site/static/explorer.js (and devsigner.js).",
+  "description": "Browser code of the registry explorer and apps. `npm run bundle` writes registry/site/static/x/ (and devsigner.js).",
   "type": "module",
   "scripts": {
     "bundle": "node bundle.mjs",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "test:live": "node test/eip1193-live.mjs",
+    "test:apps": "node test/apps-e2e.mjs"
   },
   "dependencies": {
     "@noble/hashes": "2.4.0",
-    "@starknet-io/get-starknet-core": "6.1.0"
+    "@starknet-io/get-starknet-core": "6.1.0",
+    "ethers": "6.17.0"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
-    "ethers": "6.17.0",
     "playwright-core": "1.65.2",
     "starknet": "10.8.0"
   }
