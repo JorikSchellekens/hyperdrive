@@ -1,4 +1,5 @@
 import Hyperdrive.Pipeline.Sim
+import Hyperdrive.Pipeline.Fix
 
 /-!
 # Which functions need `Result` (`crates/hd-lower/src/halts.rs`)
@@ -297,5 +298,268 @@ theorem no_success_halt {B : Oracle St H} {succ : H → Prop} (hB : SuccessHalts
   rcases this with ⟨h1, _⟩ | h1
   · rw [hf] at h1; cases h1
   · exact hnot h1
+
+/-! ## The bound suffices, and Rust's loop computes the same set
+
+`resultFns` runs `|fns| + 1` rounds and falls back when the result is not
+closed. `resultIter_closed`: after `|fns|` rounds or more it is closed
+(every round that is not closed adds a function of `fns`, and there are
+`|fns|` of them), so the fallback never runs (`resultFns_eq`).
+
+Rust's `result_functions` iterates a `BTreeMap` from name to the calls of
+its body, adding to the set in place, until a round adds nothing.
+`rustResult` transcribes it over any list `calls` holding the same
+(name, calls) entries as `fns`, in any order, with `fuel` rounds at most.
+`result_functions_eq`: with more fuel than entries (halts.rs bounds its
+loop by `|fns| + 1` rounds), it has exactly the members of `resultFns`:
+both are the least set closed under the rule. -/
+
+/-- The rule, over (name, calls) entries: a function calling a success halt
+or a member is a member. -/
+def ClosedR (rules : List (Name × List Name)) (S : List Name) : Prop :=
+  ∀ f cs, (f, cs) ∈ rules → (∃ c ∈ cs, c ∈ successHalts ∨ c ∈ S) → f ∈ S
+
+/-- Every member is in every closed set. -/
+def LeastR (rules : List (Name × List Name)) (S : List Name) : Prop :=
+  ∀ T, ClosedR rules T → ∀ f ∈ S, f ∈ T
+
+def rulesOf (fns : List (Name × FunDef)) : List (Name × List Name) :=
+  fns.map fun nf => (nf.1, callsL nf.2.body)
+
+theorem resultIter_itr (fns : List (Name × FunDef)) :
+    ∀ k, resultIter fns k = Fix.itr (resultStep fns) k []
+  | 0 => rfl
+  | k + 1 => by simp only [resultIter, Fix.itr, resultIter_itr fns k]
+
+theorem mem_resultStep {fns : List (Name × FunDef)} {R : List Name} {f : Name} :
+    f ∈ resultStep fns R ↔ f ∈ R ∨ ∃ fd, (f, fd) ∈ fns ∧ f ∉ R ∧
+      ∃ c ∈ callsL fd.body, c ∈ successHalts ∨ c ∈ R := by
+  simp only [resultStep, List.mem_append, List.mem_map, List.mem_filter, Bool.and_eq_true,
+    Bool.not_eq_true', List.contains_iff_mem, List.any_eq_true, Bool.or_eq_true]
+  constructor
+  · rintro (h | ⟨⟨g, fd⟩, ⟨hm, hn, c, hc, hh⟩, rfl⟩)
+    · exact Or.inl h
+    · refine Or.inr ⟨fd, hm, ?_, c, hc, ?_⟩
+      · simpa using hn
+      · simpa using hh
+  · rintro (h | ⟨fd, hm, hn, c, hc, hh⟩)
+    · exact Or.inl h
+    · exact Or.inr ⟨(f, fd), ⟨hm, by simpa using hn, c, hc, by simpa using hh⟩, rfl⟩
+
+theorem closedB_iff {fns : List (Name × FunDef)} {R : List Name} :
+    closedB fns R = true ↔
+      ∀ f fd, (f, fd) ∈ fns → (∃ c ∈ callsL fd.body, c ∈ successHalts ∨ c ∈ R) → f ∈ R := by
+  simp only [closedB, List.all_eq_true, Bool.or_eq_true, List.contains_iff_mem, Bool.not_eq_true',
+    List.any_eq_false]
+  constructor
+  · intro h f fd hm ⟨c, hc, hh⟩
+    rcases h _ hm with h1 | h1
+    · simpa using h1
+    · exfalso
+      have := h1 c hc
+      simp only [not_or] at this
+      rcases hh with hh | hh
+      · exact this.1 (by simpa using hh)
+      · exact this.2 (by simpa using hh)
+  · intro h ⟨f, fd⟩ hm
+    by_cases hf : f ∈ R
+    · exact Or.inl (by simpa using hf)
+    · refine Or.inr fun c hc => ?_
+      have : ¬ (c ∈ successHalts ∨ c ∈ R) := fun hh => hf (h f fd hm ⟨c, hc, hh⟩)
+      simp only [not_or] at this
+      simp [this.1, this.2]
+
+theorem resultStep_closed {fns : List (Name × FunDef)} {R : List Name} (h : closedB fns R = true) :
+    resultStep fns R = R := by
+  have hf := closedB_iff.1 h
+  unfold resultStep
+  rw [List.filter_eq_nil_iff.2]
+  · simp
+  · intro ⟨f, fd⟩ hm
+    simp only [Bool.and_eq_true, Bool.not_eq_true', List.contains_iff_mem, List.any_eq_true,
+      Bool.or_eq_true, not_and]
+    intro hn ⟨c, hc, hh⟩
+    have := hf f fd hm ⟨c, hc, by simpa using hh⟩
+    simp_all
+
+/-- **The bound suffices.** From `|fns|` rounds on, the iteration is closed. -/
+theorem resultIter_closed (fns : List (Name × FunDef)) :
+    ∀ m, fns.length ≤ m → closedB fns (resultIter fns m) = true := by
+  intro m hm
+  rw [resultIter_itr]
+  apply Fix.stable_after (resultStep fns) (fun R => closedB fns R = true)
+    (fun R => fns.countP fun nf => R.contains nf.1) fns.length [] _ _ _ m hm
+  · intro R hR
+    apply Fix.countP_lt
+    · intro nf _ h
+      simp only [List.contains_iff_mem] at h ⊢
+      exact mem_resultStep.2 (Or.inl h)
+    · have : ¬ ∀ f fd, (f, fd) ∈ fns → (∃ c ∈ callsL fd.body, c ∈ successHalts ∨ c ∈ R) → f ∈ R :=
+        fun h => hR (closedB_iff.2 h)
+      simp only [Classical.not_forall] at this
+      obtain ⟨f, fd, hm, hc, hn⟩ := this
+      refine ⟨(f, fd), hm, by simpa using hn, ?_⟩
+      simp only [List.contains_iff_mem]
+      exact mem_resultStep.2 (Or.inr ⟨fd, hm, hn, hc⟩)
+  · intro _
+    exact List.countP_le_length
+  · intro R hR
+    show closedB fns (resultStep fns R) = true
+    rw [resultStep_closed hR]
+    exact hR
+
+/-- The fallback of `resultFns` never runs. -/
+theorem resultFns_eq (fns : List (Name × FunDef)) : resultFns fns = resultIter fns (fns.length + 1) := by
+  unfold resultFns
+  simp only [resultIter_closed fns _ (Nat.le_succ _), ↓reduceIte]
+
+theorem resultIter_least (fns : List (Name × FunDef)) : ∀ k, LeastR (rulesOf fns) (resultIter fns k)
+  | 0 => fun _ _ f hf => absurd hf List.not_mem_nil
+  | k + 1 => by
+    intro T hT f hf
+    simp only [resultIter] at hf
+    rcases mem_resultStep.1 hf with h | ⟨fd, hm, _, c, hc, hh⟩
+    · exact resultIter_least fns k T hT f h
+    · refine hT f (callsL fd.body) (List.mem_map.2 ⟨(f, fd), hm, rfl⟩) ⟨c, hc, ?_⟩
+      rcases hh with hh | hh
+      · exact Or.inl hh
+      · exact Or.inr (resultIter_least fns k T hT c hh)
+
+theorem resultFns_closedR (fns : List (Name × FunDef)) : ClosedR (rulesOf fns) (resultFns fns) := by
+  intro f cs hm hc
+  simp only [rulesOf, List.mem_map] at hm
+  obtain ⟨⟨g, fd⟩, hg, he⟩ := hm
+  cases he
+  rw [resultFns_eq] at hc ⊢
+  exact closedB_iff.1 (resultIter_closed fns _ (Nat.le_succ _)) _ fd hg hc
+
+/-- The body of a round of Rust's loop. -/
+def rustBody (acc : List Name × Bool) (fc : Name × List Name) : List Name × Bool :=
+  if !acc.1.contains fc.1 && fc.2.any (fun c => successHalts.contains c || acc.1.contains c)
+  then (fc.1 :: acc.1, true) else acc
+
+/-- One round of Rust's loop: each entry in turn, inserting into the set in
+place; the flag is `changed`. -/
+def rustRound (calls : List (Name × List Name)) (set : List Name) : List Name × Bool :=
+  calls.foldl rustBody (set, false)
+
+/-- `result_functions`: rounds until one changes nothing, at most `fuel`. -/
+def rustResult (calls : List (Name × List Name)) (fuel : Nat) : List Name :=
+  Fix.loop (rustRound calls) fuel []
+
+/-- What a round does, entry by entry, from an accumulator: it keeps a
+property `P` that insertions keep, only grows the set, stays changed once
+changed, changes nothing (and then the set is closed under the entries) when
+it reports no change, and adds an entry's name when it reports one. -/
+theorem rustRound_go (P : List Name → Prop) (rules : List (Name × List Name))
+    (hs : ∀ S f cs, P S → (f, cs) ∈ rules → (∃ c ∈ cs, c ∈ successHalts ∨ c ∈ S) → P (f :: S)) :
+    ∀ (l : List (Name × List Name)) (acc : List Name × Bool), (∀ x ∈ l, x ∈ rules) → P acc.1 →
+      P (l.foldl rustBody acc).1 ∧ (∀ g, g ∈ acc.1 → g ∈ (l.foldl rustBody acc).1) ∧
+      (acc.2 = true → (l.foldl rustBody acc).2 = true) ∧
+      ((l.foldl rustBody acc).2 = false → l.foldl rustBody acc = acc ∧
+        ∀ f cs, (f, cs) ∈ l → (∃ c ∈ cs, c ∈ successHalts ∨ c ∈ acc.1) → f ∈ acc.1) ∧
+      (acc.2 = false → (l.foldl rustBody acc).2 = true →
+        ∃ f cs, (f, cs) ∈ rules ∧ f ∉ acc.1 ∧ f ∈ (l.foldl rustBody acc).1)
+  | [], acc, _, hp => by
+    simp only [List.foldl]
+    refine ⟨hp, fun _ h => h, id, fun _ => ⟨by first | rfl | trivial, fun _ _ h => absurd h List.not_mem_nil⟩, ?_⟩
+    intro h1 h2; rw [h1] at h2; cases h2
+  | (f, cs) :: l, acc, hl, hp => by
+    simp only [List.foldl]
+    by_cases hc : (!acc.1.contains f && cs.any (fun c => successHalts.contains c || acc.1.contains c)) = true
+    · have hb : rustBody acc (f, cs) = (f :: acc.1, true) := by simp only [rustBody, hc, ↓reduceIte]
+      rw [hb]
+      simp only [Bool.and_eq_true, Bool.not_eq_true', List.contains_iff_mem, List.any_eq_true,
+        Bool.or_eq_true] at hc
+      have hf : f ∉ acc.1 := by simpa using hc.1
+      obtain ⟨c, hcm, hh⟩ := hc.2
+      have hP : P (f :: acc.1) := hs acc.1 f cs hp (hl _ List.mem_cons_self)
+        ⟨c, hcm, by simpa using hh⟩
+      obtain ⟨h1, h2, h3, _, _⟩ := rustRound_go P rules hs l (f :: acc.1, true)
+        (fun x hx => hl x (List.mem_cons_of_mem _ hx)) hP
+      have ht := h3 rfl
+      refine ⟨h1, fun g hg => h2 g (List.mem_cons_of_mem _ hg), fun _ => ht, fun hr => ?_, ?_⟩
+      · rw [ht] at hr; cases hr
+      · intro _ _
+        exact ⟨f, cs, hl _ List.mem_cons_self, hf, h2 f List.mem_cons_self⟩
+    · have hb : rustBody acc (f, cs) = acc := by simp only [rustBody, hc, Bool.false_eq_true, ↓reduceIte]
+      rw [hb]
+      obtain ⟨h1, h2, h3, h4, h5⟩ := rustRound_go P rules hs l acc
+        (fun x hx => hl x (List.mem_cons_of_mem _ hx)) hp
+      refine ⟨h1, h2, h3, fun hr => ⟨(h4 hr).1, ?_⟩, h5⟩
+      intro g gs hm hgs
+      rcases List.mem_cons.1 hm with he | hm
+      · cases he
+        simp only [Bool.and_eq_true, Bool.not_eq_true', List.contains_iff_mem, List.any_eq_true,
+          Bool.or_eq_true, not_and] at hc
+        apply Classical.byContradiction
+        intro hn
+        obtain ⟨c, hcm, hh⟩ := hgs
+        exact hc (by simpa using hn) ⟨c, hcm, by simpa using hh⟩
+      · exact (h4 hr).2 g gs hm hgs
+
+theorem rustRound_same (calls : List (Name × List Name)) (S : List Name) (h : (rustRound calls S).2 = false) :
+    (rustRound calls S).1 = S ∧ ClosedR calls S := by
+  obtain ⟨_, _, _, h4, _⟩ := rustRound_go (fun _ => True) calls (fun _ _ _ _ _ _ => trivial) calls (S, false)
+    (fun _ h => h) trivial
+  obtain ⟨he, hc⟩ := h4 h
+  exact ⟨by unfold rustRound; rw [he], hc⟩
+
+theorem rustRound_least (calls : List (Name × List Name)) (S : List Name) (hS : LeastR calls S) :
+    LeastR calls (rustRound calls S).1 :=
+  (rustRound_go (LeastR calls) calls
+    (fun S f cs hS hm hc T hT g hg => by
+      rcases List.mem_cons.1 hg with rfl | hg
+      · obtain ⟨c, hcm, hh⟩ := hc
+        exact hT g cs hm ⟨c, hcm, hh.imp id (hS T hT c)⟩
+      · exact hS T hT g hg) calls (S, false) (fun _ h => h) hS).1
+
+theorem rustRound_grows (calls : List (Name × List Name)) (S : List Name) :
+    (∀ g ∈ S, g ∈ (rustRound calls S).1) ∧ ((rustRound calls S).2 = true →
+      ∃ f cs, (f, cs) ∈ calls ∧ f ∉ S ∧ f ∈ (rustRound calls S).1) := by
+  obtain ⟨_, h2, _, _, h5⟩ := rustRound_go (fun _ => True) calls (fun _ _ _ _ _ _ => trivial) calls (S, false)
+    (fun _ h => h) trivial
+  exact ⟨h2, h5 rfl⟩
+
+theorem closedR_congr {r r' : List (Name × List Name)} (h : ∀ x, x ∈ r ↔ x ∈ r') {S : List Name}
+    (hc : ClosedR r S) : ClosedR r' S := fun f cs hm => hc f cs ((h _).2 hm)
+
+theorem leastR_congr {r r' : List (Name × List Name)} (h : ∀ x, x ∈ r ↔ x ∈ r') {S : List Name}
+    (hc : LeastR r S) : LeastR r' S := fun T hT => hc T (closedR_congr (fun x => (h x).symm) hT)
+
+/-- **Rust's loop computes `resultFns`.** For any list of (name, calls)
+entries with the same members as `fns`' (the `BTreeMap`, in any order) and
+more rounds than entries, Rust's early-exit loop stops at a round that adds
+nothing, and its set has exactly the members of `resultFns`. -/
+theorem result_functions_eq (fns : List (Name × FunDef)) (calls : List (Name × List Name))
+    (hc : ∀ x, x ∈ calls ↔ x ∈ rulesOf fns) (fuel : Nat) (hf : calls.length < fuel) :
+    ∀ f, f ∈ rustResult calls fuel ↔ f ∈ resultFns fns := by
+  have inv : ∀ k, LeastR calls (Fix.itr (fun S => (rustRound calls S).1) k []) := by
+    intro k
+    induction k with
+    | zero => exact fun _ _ f hf => absurd hf List.not_mem_nil
+    | succ k ih => exact rustRound_least calls _ ih
+  obtain ⟨k, _, hk, hl⟩ := Fix.loop_stable (rustRound calls) (fun S => calls.countP fun x => S.contains x.1)
+    calls.length []
+    (fun S h => (rustRound_same calls S h).1)
+    (fun S h => by
+      obtain ⟨hsub, hnew⟩ := rustRound_grows calls S
+      obtain ⟨f, cs, hm, hn, hin⟩ := hnew h
+      apply Fix.countP_lt
+      · intro x _ hx
+        simp only [List.contains_iff_mem] at hx ⊢
+        exact hsub _ hx
+      · exact ⟨(f, cs), hm, by simpa using hn, by simpa using hin⟩)
+    (fun _ => List.countP_le_length)
+  unfold rustResult
+  rw [hl fuel hf]
+  have hcl := (rustRound_same calls _ hk).2
+  intro f
+  constructor
+  · intro h
+    exact leastR_congr hc (inv k) _ (resultFns_closedR fns) f h
+  · intro h
+    rw [resultFns_eq] at h
+    exact resultIter_least fns _ _ (closedR_congr hc hcl) f h
 
 end Hyperdrive.PipelineProof

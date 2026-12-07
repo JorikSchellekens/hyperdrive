@@ -909,22 +909,61 @@ What is proved (proofs/, Lean 4 core, no Mathlib, no `sorry`):
   free pointer gate); runs of the rewritten program match the original's
   with final states equal except on bytes 0..63, given builtins that read
   only their S1 bytes (`ScratchHyp`, grounded for mload/mstore in the byte
-  model). Lean runs the summary iteration a bounded number of rounds and
-  skips the pass if that is not a fixed point (`convB`); that bound is not
-  proved sufficient.
+  model). The summary rounds reach a fixed point within their bounds
+  (128 * |fns| + 1 for gen/thru, 64 * |fns| + 1 for exit sets), so the
+  `convB` check always passes (`tabsOf_conv`, `scratchProg_eq`), and
+  scratch.rs's early-exit loops, bounded the same way, return the same
+  summaries on the 64 scratch bytes (`genRust_eq`, `exitRust_eq`).
   `PipelineProof.memfwd_correct`: memfwd.rs transcribed (facts along
   control flow M1-M4, write summaries, call-site entry facts M5 checked by
   `entryOK`, slot hashes M6, fresh stores M7 with proved-fresh names);
   the rewritten program has the same runs and final states, given the
   builtins' memory laws (`Laws`: mload/mstore/frame proved for mload and
   mstore in a byte model with msize; frame for the other writing builtins,
-  halts never returning, `memoryguard(x) = x` and H-M6 assumed).
+  halts never returning, `memoryguard(x) = x` and H-M6 assumed). The
+  write summary rounds reach a fixed point within 33 * |fns| + 1 rounds,
+  so `summOK` always passes, and memfwd.rs's loop (bounded by
+  34 * (|fns| + 1)) returns the same summaries (`summaries_eq`,
+  `summaries_rust`). M5: memfwd.rs iterates `entryStep` as Lean does (from
+  no facts, |fns| + 1 times or to a fixed point; fresh names numbered in
+  function order) and runs the same `entryOK` check; at a fixed point the
+  check passes (`entryOK_of_fix`, `entries_fix`). Residual: that the
+  iteration reaches a fixed point within |fns| + 1 rounds is not proved
+  (it does when no cycle of calls links functions with entry facts;
+  otherwise the check may fail and the pass uses no entry facts, which is
+  sound). halts.rs: the rounds close within |fns| rounds and Rust's loop
+  (BTreeMap order, in place, bounded by |fns| + 1) returns the same set
+  (`resultIter_closed`, `result_functions_eq`). Generic argument:
+  `Fix.stable_after`.
   `PipelineProof.passes_correct` / `pipeline_correct`: `passes::run` for
   any number of rounds, then the lowering, matches every run of the input
-  Yul, final states equal except on scratch bytes 0..63. Hypothesis: each
-  intermediate program is well formed for its pass (`PipeWF`: Yul scoping,
-  reserved builtin names, the free pointer setup); that the passes
-  preserve this is not proved.
+  Yul, final states equal except on scratch bytes 0..63, with no
+  well-formedness hypothesis: each pass runs only when its input passes
+  wf.rs's check (Yul scoping without shadowing, no function named like a
+  builtin the passes treat specially, the free pointer setup calling no
+  user function), transcribed in Pipeline/WF.lean and proved to imply each
+  pass's hypothesis (`scS_sound`, `wfB_foldOK`, `wfB_memfwd`,
+  `scratchB_wf`), and is skipped otherwise (`foldG`, `memfwdG`,
+  `scratchG`). The lowering runs the check, plus distinct function names,
+  on the parsed Yul and fails the build when it does not hold; debug
+  builds report a skipped pass. That the passes preserve well-formedness
+  is not proved (the check makes it unnecessary; no skip occurs on the
+  test corpus).
+  `PipelineProof.Builtins` (Pipeline/Builtins.lean) derives the pass
+  hypotheses from the runtime transcriptions: `foldPure_of_rt` (FoldPure
+  in full: the 17 folded builtins are their rt/word.cairo transcriptions),
+  `successHalts_of_lift`, `laws_of_lift`, `table_ni` and
+  `scratchHyp_of_lift` on byte states `LSt W` (memory packed in u128
+  chunks), and `pipeline_correct_rt`, `pipeline_correct` with these
+  derived. Residue, with reasons: builtins without a transcription
+  (calls, `create*`, `log*`, `sstore`, `datacopy`, `selfdestruct`, `pop`,
+  `hd.slot_hash*`) keep their part of each hypothesis as a field;
+  `Laws.mload` says mload returns a value, but the runtime's mload halts
+  out of gas at offsets of 2^31 or more, so that halt is left out of the
+  oracle (`LiftRt`; `mload_rt` states the law that holds with it);
+  keccak256's input model is abstract and needs `InpLocal` (it hashes the
+  bytes it reads); ScratchHyp is proved only on byte states `LSt W`, not
+  on the frame `Ctx W`.
 - `SlotsProof.slot_hashing_preserves_storage`: running the same storage
   operation sequence on slots c + o / keccak(m) + o and on c + o /
   P(m') + o reads the same words, if both hash regions are separated

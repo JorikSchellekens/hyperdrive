@@ -173,57 +173,145 @@ pub fn forward_object(o: &Object) -> Object {
         tally(&f.body, Some(f.name.name.clone()), &mut sites);
     }
     let writes = summaries(&fns);
-    let mut entry: HashMap<String, Vec<Facts>> = HashMap::new();
     // Functions whose entry facts come from their call sites: not directly
-    // recursive (indirect recursion falls back to no facts below).
+    // recursive.
     let unique: HashSet<String> = sites
         .iter()
         .filter(|(f, s)| !s.iter().any(|o| o.as_deref() == Some(f.as_str())))
         .map(|(f, _)| f.clone())
         .collect();
 
-    // Fresh names continue after those of earlier rounds.
-    let printed = hd_yul::print_block(&o.code);
-    let fresh = printed
-        .match_indices(FRESH)
-        .filter_map(|(i, _)| printed[i + FRESH.len()..].split(|c: char| !c.is_ascii_digit()).next()?.parse::<usize>().ok())
+    // Fresh names continue after those of earlier rounds (`freshStart`: past
+    // every identifier `_hd_w<digits>..`).
+    let mut names = Vec::new();
+    names_in_block(&o.code, &mut names);
+    let fresh = names
+        .iter()
+        .filter_map(|n| n.strip_prefix(FRESH)?.split(|c: char| !c.is_ascii_digit()).next()?.parse::<usize>().ok())
         .max()
         .map_or(0, |m| m + 1);
-    let mut fw = Fw { writes: &writes, unique: &unique, entry: &mut entry, assigned: HashSet::new(), scopes: Vec::new(), fresh };
-    fw.assigned = assigned_vars(&o.code);
-    let code = fw.block(&o.code, Facts::default()).0;
 
-    // Functions after all their callers, so the facts at every call are known.
-    let mut done: HashMap<String, Block> = HashMap::new();
-    let mut pending: Vec<&FunctionDef> = fns.clone();
-    while !pending.is_empty() {
-        let ready = pending.iter().position(|f| {
-            !unique.contains(&f.name.name)
-                || sites[&f.name.name].iter().all(|o| o.as_ref().is_none_or(|c| done.contains_key(c)))
-        });
-        // A cycle of callers: start one of them without facts.
-        let i = ready.unwrap_or(0);
-        let f = pending.remove(i);
-        let n = &f.name.name;
-        let start = match (ready, fw.entry.get(n)) {
-            // Every call site was reached: the facts that hold at all of them.
-            (Some(_), Some(at)) if unique.contains(n) && at.len() == sites[n].len() => {
-                let mut m = at[0].clone();
-                for x in &at[1..] {
-                    m.meet(x);
+    // One rewrite of the code, then of every function in order, from entry
+    // facts `e` (Lean `memfwdWith`): the code, the bodies, and the literal
+    // facts recorded at each call of a unique function.
+    type Run = (Block, HashMap<String, Block>, HashMap<String, Vec<Facts>>);
+    let run = |e: &HashMap<String, Facts>| -> Run {
+        let mut entry: HashMap<String, Vec<Facts>> = HashMap::new();
+        let mut fw = Fw { writes: &writes, unique: &unique, entry: &mut entry, assigned: assigned_vars(&o.code), scopes: Vec::new(), fresh };
+        let code = fw.block(&o.code, Facts::default()).0;
+        let mut done: HashMap<String, Block> = HashMap::new();
+        for f in &fns {
+            fw.assigned = assigned_vars(&f.body);
+            fw.scopes.clear();
+            let start = e.get(&f.name.name).cloned().unwrap_or_default();
+            let (body, _) = fw.block(&f.body, start);
+            done.insert(f.name.name.clone(), body);
+        }
+        (code, done, entry)
+    };
+    // M5 (`entryStep`): a unique function whose every call site was reached
+    // starts with the literal facts common to all of them. Absent: none.
+    let step = |at: &HashMap<String, Vec<Facts>>| -> HashMap<String, Facts> {
+        let mut e = HashMap::new();
+        for f in &fns {
+            let n = &f.name.name;
+            if let Some(v) = at.get(n) {
+                if unique.contains(n) && v.len() == sites[n].len() && !v.is_empty() {
+                    let mut m = v[0].clone();
+                    for x in &v[1..] {
+                        m.meet(x);
+                    }
+                    let m = m.literals();
+                    if !m.0.is_empty() {
+                        e.insert(n.clone(), m);
+                    }
                 }
-                m
             }
-            _ => Facts::default(),
-        };
-        fw.assigned = assigned_vars(&f.body);
-        fw.scopes.clear();
-        let (body, _) = fw.block(&f.body, start);
-        done.insert(f.name.name.clone(), body);
+        }
+        e
+    };
+    // Entry facts: `entryStep` from none, `fns + 1` times or until a fixed
+    // point (`entries`); every later round would repeat it.
+    let mut e: HashMap<String, Facts> = HashMap::new();
+    let mut out = run(&e);
+    for _ in 0..=fns.len() {
+        let e2 = step(&out.2);
+        if e2 == e {
+            break;
+        }
+        e = e2;
+        out = run(&e);
+    }
+    // `entryOK`: the facts hold at every recorded call (always so at a fixed
+    // point, `entryOK_of_fix`); otherwise none.
+    let ok = out.2.iter().all(|(g, at)| match e.get(g) {
+        Some(eg) => at.iter().all(|fa| eg.0.iter().all(|(o, x)| fa.0.get(o) == Some(x))),
+        None => true,
+    }) && e.iter().all(|(g, eg)| unique.contains(g) && eg.0.values().all(|x| lit(x).is_some()));
+    if !ok {
+        out = run(&HashMap::new());
     }
     let mut o = o.clone();
-    o.code = replace_bodies(&code, &done);
+    o.code = replace_bodies(&out.0, &out.1);
     o
+}
+
+/// Every identifier of a block (`namesL`): variables, called functions,
+/// function names, parameters and return variables.
+fn names_in_block(b: &Block, out: &mut Vec<String>) {
+    fn expr(e: &Expr, out: &mut Vec<String>) {
+        match e {
+            Expr::Ident(i) => out.push(i.name.clone()),
+            Expr::Call { name, args, .. } => {
+                out.push(name.name.clone());
+                for a in args {
+                    expr(a, out);
+                }
+            }
+            Expr::Lit(_) => {}
+        }
+    }
+    for s in &b.stmts {
+        match s {
+            Stmt::Function(f) => {
+                out.push(f.name.name.clone());
+                out.extend(f.params.iter().chain(&f.returns).map(|x| x.name.clone()));
+                names_in_block(&f.body, out);
+            }
+            Stmt::Block(b) => names_in_block(b, out),
+            Stmt::Let { vars, value, .. } => {
+                out.extend(vars.iter().map(|x| x.name.clone()));
+                if let Some(e) = value {
+                    expr(e, out);
+                }
+            }
+            Stmt::Assign { vars, value, .. } => {
+                out.extend(vars.iter().map(|x| x.name.clone()));
+                expr(value, out);
+            }
+            Stmt::Expr(e) => expr(e, out),
+            Stmt::If { cond, body, .. } => {
+                expr(cond, out);
+                names_in_block(body, out);
+            }
+            Stmt::Switch { expr: e, cases, default, .. } => {
+                expr(e, out);
+                for c in cases {
+                    names_in_block(&c.body, out);
+                }
+                if let Some(d) = default {
+                    names_in_block(d, out);
+                }
+            }
+            Stmt::For { init, cond, post, body, .. } => {
+                names_in_block(init, out);
+                expr(cond, out);
+                names_in_block(post, out);
+                names_in_block(body, out);
+            }
+            Stmt::Break(_) | Stmt::Continue(_) | Stmt::Leave(_) => {}
+        }
+    }
 }
 
 fn replace_bodies(b: &Block, done: &HashMap<String, Block>) -> Block {
@@ -352,7 +440,10 @@ fn calls_in_block(b: &Block, out: &mut Vec<String>) {
 /// What each user function may write (fixed point over the call graph).
 fn summaries(fns: &[&FunctionDef]) -> HashMap<String, Writes> {
     let mut w: HashMap<String, Writes> = fns.iter().map(|f| (f.name.name.clone(), Some(Vec::new()))).collect();
-    loop {
+    // A summary grows at most 33 times (up to 32 ranges, then None), so a
+    // round that changes nothing comes within 33 * fns + 1 rounds; Lean runs
+    // this many (`MemFwd.summaries_eq`, `summaries_rust`).
+    for _ in 0..34 * (fns.len() + 1) {
         let mut changed = false;
         for f in fns {
             let mut acc: Writes = Some(Vec::new());
@@ -368,9 +459,10 @@ fn summaries(fns: &[&FunctionDef]) -> HashMap<String, Writes> {
             }
         }
         if !changed {
-            return w;
+            break;
         }
     }
+    w
 }
 
 fn expr_writes(e: &Expr, w: &HashMap<String, Writes>, acc: &mut Writes) {

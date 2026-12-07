@@ -40,6 +40,9 @@ pub fn lower_object(o: &Object) -> Result<String> {
 /// `__hd_outlined_<i>(ref ctx, args) -> Result<Span<u256>, Halt>` for each
 /// function of `entries`. Every other function is lowered as usual.
 pub fn lower_object_with(o: &Object, stubs: &BTreeMap<String, (usize, usize)>, entries: &[String]) -> Result<String> {
+    // The passes' proofs need well-scoped Yul without functions named like
+    // builtins (crate::wf, proved sufficient in Pipeline/WF.lean).
+    crate::wf::check_input(o)?;
     let o = &crate::passes::run(o);
     let mut fns: Vec<&FunctionDef> = Vec::new();
     collect_functions(&o.code, &mut fns);

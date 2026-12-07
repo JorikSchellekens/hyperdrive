@@ -43,9 +43,12 @@ import Hyperdrive.Outline
 import Hyperdrive.OutlineRt
 import Hyperdrive.Link
 import Hyperdrive.Pipeline.Sim
+import Hyperdrive.Pipeline.Fix
 import Hyperdrive.Pipeline.Fold
 import Hyperdrive.Pipeline.Halts
 import Hyperdrive.Pipeline.Cond
 import Hyperdrive.Pipeline.Scratch
 import Hyperdrive.Pipeline.MemFwd
+import Hyperdrive.Pipeline.WF
 import Hyperdrive.Pipeline.Passes
+import Hyperdrive.Pipeline.Builtins

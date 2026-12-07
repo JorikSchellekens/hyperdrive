@@ -14,5 +14,6 @@ pub mod scratch;
 pub mod slots;
 pub mod split;
 pub mod typed;
+pub mod wf;
 
 pub use contract::{LinkedLib, Lowered, lower_contract, lower_contract_split, lower_contract_typed, project_files, project_files_linked};

@@ -364,6 +364,17 @@ Proved:
   condition shortcuts of the lowering, the analysis that lets functions
   which cannot halt successfully drop `Result`, memory forwarding and dead
   scratch store elimination, and all of them composed with the lowering.
+  Their fixed-point loops (halts, write summaries, scratch summaries) are
+  proved to finish within their round bounds and to return what the Rust
+  loops return. Each pass runs only when its input passes a
+  well-formedness check (Yul scoping, no function named like a builtin,
+  the free pointer setup), proved to imply what the pass needs; the build
+  fails when solc's Yul does not pass it.
+  The builtin properties the passes rely on (folded builtins are pure,
+  which builtins halt successfully, memory laws, which bytes a builtin
+  reads and writes) are proved from the runtime transcriptions; they stay
+  assumed for builtins without a transcription, for keccak256's input
+  model, and for mload's out-of-gas halt at offsets of 2^31 or more.
 
 - The typed ABI: the codec (HdAbi) and the static fast path write exactly
   solc's ABI encoding of the arguments and read results back into their

@@ -1,4 +1,5 @@
 import Hyperdrive.Pipeline.Sim
+import Hyperdrive.Pipeline.Fix
 import Hyperdrive.Memory
 
 /-!
@@ -17,10 +18,14 @@ break/continue stack, innermost first). A loop head is `iter F 2`, where
 `F` is the round of `An::loop_head`: Rust's loop returns the first head
 `h` with `F h ⊆ h` (`rustLoop`); `loopHead_post` shows that `iter F 2` is
 such a head and `rustLoop_eq` that Rust's loop returns exactly it. `rwL` is
-`rewrite_block`. The summaries are least fixed points computed by rounds
-(`tabsOf`); the pass runs (`scratchProg`) when the code starts with
-`mstore(64, ..)` (`sfp`, S-setup) and the summaries are post-fixed points
-(`conv`, a decidable check: what Rust's loops end with).
+`rewrite_block`. The summaries are least fixed points computed by a bounded
+number of rounds (`tabsOf`); the pass runs (`scratchProg`) when the code
+starts with `mstore(64, ..)` (`sfp`, S-setup). The bound is proved: the
+summaries pass `convB` (post-fixed points: what Rust's loops end with) for
+every program (`tabsOf_conv`, so `scratchProg_eq`: the check in
+`scratchProg` never falls back), and Rust's early-exit loops (`genRust`,
+`exitRust`) return the same summaries on the 64 scratch bytes
+(`genRust_eq`, `exitRust_eq`).
 
 Proof. States are `MSt R`: memory bytes plus everything else. `Agree L`
 relates states that agree on everything except scratch bytes not in `L`.
@@ -1957,8 +1962,8 @@ def exitRound (isFn : Name → Bool) (g t : Name → Live) (fns : List (Name × 
   fns.foldl (fun e q => lorF e (colL ⟨isFn, g, t, e⟩ ⟨e q.1, []⟩ q.2.body (e q.1))) e1
 
 /-- The summaries. Rust iterates each loop until nothing changes; masks only
-grow and have 64 bits per entry, so these round counts are enough (that
-bound is not proved here: `convB` checks the result, see `scratchProg`). -/
+grow and have 64 bits per entry, so these round counts are enough: proved
+below (`tabsOf_conv`, `genRust_eq`, `exitRust_eq`). -/
 def tabsOf (p : Program) : Tab :=
   let isFn := fun f => (p.fs f).isSome
   let gt := iterN (genRound isFn p.fns) (128 * p.fns.length + 1) (lzero, lzero)
@@ -1966,9 +1971,9 @@ def tabsOf (p : Program) : Tab :=
   ⟨isFn, gt.1, gt.2, e⟩
 
 /-- **The pass** (`eliminate_object`): when the code starts with solc's free
-memory pointer setup, rewrite with the summaries. The Lean transcription
-also requires the computed summaries to pass `convB`, which Rust's loops
-guarantee by running to a fixed point. -/
+memory pointer setup, rewrite with the summaries. The `convB` test is what
+`scratch_correct` uses; it always passes (`tabsOf_conv`), so this is
+exactly `eliminate_object` (`scratchProg_eq`). -/
 def scratchProg (p : Program) : Program :=
   if sfp p.code && convB (tabsOf p) p then scratchWith (tabsOf p) p else p
 
@@ -2085,5 +2090,969 @@ theorem mstore_kills (p v : Nat) (L : Live) (s s' : MSt R) (h : Agree (lminus L 
       · right
         simp only [lminus, ha, span, Bool.true_and, Bool.not_eq_true', decide_eq_false_iff_not]
         omega
+
+open Hyperdrive.PipelineProof
+
+/-! ## The round bounds suffice
+
+`tabsOf` runs a fixed number of rounds; Rust's loops run until a round
+changes nothing. Both reach the same summaries: a round is a monotone
+function of its input, byte by byte, so the summaries only grow, and a
+round that changes a byte below 64 raises the number of set (function,
+byte) pairs, which is at most 128 per function (gen and thru) or 64 (exit).
+`genRust` / `exitRust` transcribe Rust's early-exit loops (`u64` masks:
+bytes 64 and up are cut off, `low`); `genRust_eq` / `exitRust_eq` show they
+return `tabsOf`'s summaries on the 64 scratch bytes, and `tabsOf_conv` that
+those pass `convB`, so the check in `scratchProg` never fails
+(`scratchProg_eq`). -/
+
+/-! ### Monotonicity in the summaries, byte by byte -/
+
+/-- Byte `i` of `T`'s gen and thru summaries within `T'`'s, same functions
+(the exit summaries are not consulted by the analysis). -/
+def TLeAt (i : Nat) (T T' : Tab) : Prop :=
+  (∀ f, T.isFn f = T'.isFn f) ∧ (∀ f, LeAt i (T.gen f) (T'.gen f)) ∧ (∀ f, LeAt i (T.thru f) (T'.thru f))
+
+theorem land_at2 {i : Nat} {a b a' b' : Live} (h1 : LeAt i a a') (h2 : LeAt i b b') :
+    LeAt i (land a b) (land a' b') := by
+  unfold LeAt land at *
+  intro h
+  simp only [Bool.and_eq_true] at h ⊢
+  exact ⟨h1 h.1, h2 h.2⟩
+
+theorem callAT_at {i : Nat} {T T' : Tab} (hT : TLeAt i T T') (f : Name) (a : List (Option Nat)) {l l' : Live}
+    (h : LeAt i l l') : LeAt i (callA T f a l) (callA T' f a l') := by
+  unfold callA
+  rw [hT.1 f]
+  split
+  · exact lor_at (hT.2.1 f) (land_at2 h (hT.2.2 f))
+  · split
+    · exact refl_at _ _
+    · exact lor_at (lminus_at h) (refl_at _ _)
+
+mutual
+theorem monoT_expr (i : Nat) {T T' : Tab} (hT : TLeAt i T T') : ∀ (e : Expr) (l l' : Live), LeAt i l l' →
+    LeAt i (exprA T e l) (exprA T' e l')
+  | .lit _, _, _, h => h
+  | .var _, _, _, h => h
+  | .call f args, l, l', h => by
+    simp only [exprA]
+    exact monoT_args i hT args _ _ (callAT_at hT f _ h)
+theorem monoT_args (i : Nat) {T T' : Tab} (hT : TLeAt i T T') : ∀ (es : List Expr) (l l' : Live), LeAt i l l' →
+    LeAt i (argsA T es l) (argsA T' es l')
+  | [], _, _, h => h
+  | a :: as, l, l', h => by
+    simp only [argsA]
+    exact monoT_args i hT as _ _ (monoT_expr i hT a l l' h)
+end
+
+mutual
+theorem monoT_stmt (i : Nat) {T T' : Tab} (hT : TLeAt i T T') : ∀ (s : Stmt) (c c' : Ctx) (l l' : Live),
+    CtxLeAt i c c' → LeAt i l l' → LeAt i (stmtA T c s l) (stmtA T' c' s l')
+  | .block ss, c, c', l, l', hc, hl => by simp only [stmtA]; exact monoT_block i hT ss c c' l l' hc hl
+  | .letv _ (some e), _, _, l, l', _, hl => by simp only [stmtA]; exact monoT_expr i hT e l l' hl
+  | .letv _ none, _, _, _, _, _, hl => by simp only [stmtA]; exact hl
+  | .assign _ e, _, _, l, l', _, hl => by simp only [stmtA]; exact monoT_expr i hT e l l' hl
+  | .expr e, _, _, l, l', _, hl => by simp only [stmtA]; exact monoT_expr i hT e l l' hl
+  | .if_ cnd b, c, c', l, l', hc, hl => by
+    simp only [stmtA]
+    exact monoT_expr i hT cnd _ _ (lor_at hl (monoT_block i hT b c c' l l' hc hl))
+  | .switch e cs d, c, c', l, l', hc, hl => by
+    simp only [stmtA]
+    apply monoT_expr i hT e
+    refine lor_at (lor_at ?_ (monoT_cases i hT cs c c' l l' hc hl)) (monoT_opt i hT d c c' l l' hc hl)
+    cases d
+    · exact hl
+    · exact refl_at _ _
+  | .for_ init cnd post body, c, c', l, l', hc, hl => by
+    simp only [stmtA]
+    apply monoT_block i hT init c c' _ _ hc
+    apply iter_at
+    intro h h' hh
+    have hp := monoT_block i hT post c c' h h' hc hh
+    exact monoT_expr i hT cnd _ _ (lor_at hl (monoT_block i hT body _ _ _ _ (push_at hc hl hp) hp))
+  | .loop_ cnd post body, c, c', l, l', hc, hl => by
+    simp only [stmtA]
+    apply iter_at
+    intro h h' hh
+    have hp := monoT_block i hT post c c' h h' hc hh
+    exact monoT_expr i hT cnd _ _ (lor_at hl (monoT_block i hT body _ _ _ _ (push_at hc hl hp) hp))
+  | .brk, _, _, _, _, hc, _ => by simp only [stmtA]; exact brkT_at hc.2
+  | .cont, _, _, _, _, hc, _ => by simp only [stmtA]; exact contT_at hc.2
+  | .leave, _, _, _, _, hc, _ => by simp only [stmtA]; exact hc.1
+theorem monoT_block (i : Nat) {T T' : Tab} (hT : TLeAt i T T') : ∀ (ss : List Stmt) (c c' : Ctx) (l l' : Live),
+    CtxLeAt i c c' → LeAt i l l' → LeAt i (blockA T c ss l) (blockA T' c' ss l')
+  | [], _, _, _, _, _, hl => hl
+  | s :: ss, c, c', l, l', hc, hl => by
+    simp only [blockA]
+    exact monoT_stmt i hT s c c' _ _ hc (monoT_block i hT ss c c' l l' hc hl)
+theorem monoT_cases (i : Nat) {T T' : Tab} (hT : TLeAt i T T') : ∀ (cs : List (Word × List Stmt)) (c c' : Ctx)
+    (l l' : Live), CtxLeAt i c c' → LeAt i l l' → LeAt i (casesA T c cs l) (casesA T' c' cs l')
+  | [], _, _, _, _, _, _ => refl_at _ _
+  | (_, b) :: cs, c, c', l, l', hc, hl => by
+    simp only [casesA]
+    exact lor_at (monoT_block i hT b c c' l l' hc hl) (monoT_cases i hT cs c c' l l' hc hl)
+theorem monoT_opt (i : Nat) {T T' : Tab} (hT : TLeAt i T T') : ∀ (d : Option (List Stmt)) (c c' : Ctx)
+    (l l' : Live), CtxLeAt i c c' → LeAt i l l' → LeAt i (optA T c d l) (optA T' c' d l')
+  | none, _, _, _, _, _, _ => refl_at _ _
+  | some b, c, c', l, l', hc, hl => by
+    simp only [optA]
+    exact monoT_block i hT b c c' l l' hc hl
+end
+
+theorem loopHeadT_at (i : Nat) {T T' : Tab} (hT : TLeAt i T T') (cnd : Expr) (post body : List Stmt)
+    {c c' : Ctx} {l l' : Live} (hc : CtxLeAt i c c') (hl : LeAt i l l') :
+    LeAt i (loopHead T c cnd post body l) (loopHead T' c' cnd post body l') := by
+  apply iter_at
+  intro h h' hh
+  have hp := monoT_block i hT post c c' h h' hc hh
+  exact monoT_expr i hT cnd _ _ (lor_at hl (monoT_block i hT body _ _ _ _ (push_at hc hl hp) hp))
+
+/-! ### The exit collection, byte by byte -/
+
+theorem lorF_at {i : Nat} {a b a' b' : Name → Live} {g : Name} (h1 : LeAt i (a g) (a' g))
+    (h2 : LeAt i (b g) (b' g)) : LeAt i (lorF a b g) (lorF a' b' g) := lor_at h1 h2
+
+mutual
+theorem monoC_expr (i : Nat) {T T' : Tab} (hT : TLeAt i T T') : ∀ (e : Expr) (l l' : Live) (g : Name),
+    LeAt i l l' → LeAt i (colE T e l g) (colE T' e l' g)
+  | .lit _, _, _, _, _ => refl_at _ _
+  | .var _, _, _, _, _ => refl_at _ _
+  | .call f args, l, l', g, h => by
+    simp only [colE]
+    refine lorF_at ?_ (monoC_args i hT args _ _ g (callAT_at hT f _ h))
+    rw [hT.1 f]
+    split
+    · unfold single
+      split
+      · exact h
+      · exact refl_at _ _
+    · exact refl_at _ _
+theorem monoC_args (i : Nat) {T T' : Tab} (hT : TLeAt i T T') : ∀ (es : List Expr) (l l' : Live) (g : Name),
+    LeAt i l l' → LeAt i (colArgs T es l g) (colArgs T' es l' g)
+  | [], _, _, _, _ => refl_at _ _
+  | a :: as, l, l', g, h => by
+    simp only [colArgs]
+    exact lorF_at (monoC_expr i hT a l l' g h) (monoC_args i hT as _ _ g (monoT_expr i hT a l l' h))
+end
+
+mutual
+theorem monoC_stmt (i : Nat) {T T' : Tab} (hT : TLeAt i T T') : ∀ (s : Stmt) (c c' : Ctx) (l l' : Live) (g : Name),
+    CtxLeAt i c c' → LeAt i l l' → LeAt i (colS T c s l g) (colS T' c' s l' g)
+  | .block ss, c, c', l, l', g, hc, hl => by simp only [colS]; exact monoC_block i hT ss c c' l l' g hc hl
+  | .letv _ (some e), _, _, l, l', g, _, hl => by simp only [colS]; exact monoC_expr i hT e l l' g hl
+  | .letv _ none, _, _, _, _, _, _, _ => by simp only [colS]; exact refl_at _ _
+  | .assign _ e, _, _, l, l', g, _, hl => by simp only [colS]; exact monoC_expr i hT e l l' g hl
+  | .expr e, _, _, l, l', g, _, hl => by simp only [colS]; exact monoC_expr i hT e l l' g hl
+  | .if_ cnd b, c, c', l, l', g, hc, hl => by
+    simp only [colS]
+    exact lorF_at (monoC_expr i hT cnd _ _ g (lor_at hl (monoT_block i hT b c c' l l' hc hl)))
+      (monoC_block i hT b c c' l l' g hc hl)
+  | .switch e cs d, c, c', l, l', g, hc, hl => by
+    simp only [colS]
+    have hd : LeAt i (if d.isSome then L0 else l) (if d.isSome then L0 else l') := by
+      cases d
+      · exact hl
+      · exact refl_at _ _
+    exact lorF_at (lorF_at (monoC_expr i hT e _ _ g (lor_at (lor_at hd (monoT_cases i hT cs c c' l l' hc hl))
+      (monoT_opt i hT d c c' l l' hc hl))) (monoC_cases i hT cs c c' l l' g hc hl))
+      (monoC_opt i hT d c c' l l' g hc hl)
+  | .for_ init cnd post body, c, c', l, l', g, hc, hl => by
+    simp only [colS]
+    have hh := loopHeadT_at i hT cnd post body hc hl
+    have hp := monoT_block i hT post c c' _ _ hc hh
+    exact lorF_at (lorF_at (lorF_at (monoC_block i hT init c c' _ _ g hc hh)
+      (monoC_expr i hT cnd _ _ g (lor_at hl (monoT_block i hT body _ _ _ _ (push_at hc hl hp) hp))))
+      (monoC_block i hT post c c' _ _ g hc hh)) (monoC_block i hT body _ _ _ _ g (push_at hc hl hp) hp)
+  | .loop_ cnd post body, c, c', l, l', g, hc, hl => by
+    simp only [colS]
+    have hh := loopHeadT_at i hT cnd post body hc hl
+    have hp := monoT_block i hT post c c' _ _ hc hh
+    exact lorF_at (lorF_at
+      (monoC_expr i hT cnd _ _ g (lor_at hl (monoT_block i hT body _ _ _ _ (push_at hc hl hp) hp)))
+      (monoC_block i hT post c c' _ _ g hc hh)) (monoC_block i hT body _ _ _ _ g (push_at hc hl hp) hp)
+  | .brk, _, _, _, _, _, _, _ => by simp only [colS]; exact refl_at _ _
+  | .cont, _, _, _, _, _, _, _ => by simp only [colS]; exact refl_at _ _
+  | .leave, _, _, _, _, _, _, _ => by simp only [colS]; exact refl_at _ _
+theorem monoC_block (i : Nat) {T T' : Tab} (hT : TLeAt i T T') : ∀ (ss : List Stmt) (c c' : Ctx) (l l' : Live)
+    (g : Name), CtxLeAt i c c' → LeAt i l l' → LeAt i (colL T c ss l g) (colL T' c' ss l' g)
+  | [], _, _, _, _, _, _, _ => refl_at _ _
+  | s :: ss, c, c', l, l', g, hc, hl => by
+    simp only [colL]
+    exact lorF_at (monoC_stmt i hT s c c' _ _ g hc (monoT_block i hT ss c c' l l' hc hl))
+      (monoC_block i hT ss c c' l l' g hc hl)
+theorem monoC_cases (i : Nat) {T T' : Tab} (hT : TLeAt i T T') : ∀ (cs : List (Word × List Stmt)) (c c' : Ctx)
+    (l l' : Live) (g : Name), CtxLeAt i c c' → LeAt i l l' → LeAt i (colCases T c cs l g) (colCases T' c' cs l' g)
+  | [], _, _, _, _, _, _, _ => refl_at _ _
+  | (_, b) :: cs, c, c', l, l', g, hc, hl => by
+    simp only [colCases]
+    exact lorF_at (monoC_block i hT b c c' l l' g hc hl) (monoC_cases i hT cs c c' l l' g hc hl)
+theorem monoC_opt (i : Nat) {T T' : Tab} (hT : TLeAt i T T') : ∀ (d : Option (List Stmt)) (c c' : Ctx)
+    (l l' : Live) (g : Name), CtxLeAt i c c' → LeAt i l l' → LeAt i (colOpt T c d l g) (colOpt T' c' d l' g)
+  | none, _, _, _, _, _, _, _ => refl_at _ _
+  | some b, c, c', l, l', g, hc, hl => by
+    simp only [colOpt]
+    exact monoC_block i hT b c c' l l' g hc hl
+end
+
+
+/-- Only functions are collected. -/
+theorem single_zero {f g : Name} {l : Live} (h : g ≠ f) (i : Nat) : single f l g i = false := by
+  simp [single, h, L0]
+
+mutual
+theorem colE_zero (T : Tab) {f : Name} (hf : T.isFn f = false) : ∀ (e : Expr) (l : Live) (i : Nat),
+    colE T e l f i = false
+  | .lit _, _, _ => rfl
+  | .var _, _, _ => rfl
+  | .call g args, l, i => by
+    have ha := colArgs_zero T hf args (callA T g (args.map litOf) l) i
+    simp only [colE, lorF, lor, ha, Bool.or_false]
+    by_cases hg : T.isFn g = true
+    · have hgf : f ≠ g := fun h => by subst h; rw [hf] at hg; cases hg
+      simp only [hg, ite_true]
+      exact single_zero hgf i
+    · simp only [hg]; rfl
+theorem colArgs_zero (T : Tab) {f : Name} (hf : T.isFn f = false) : ∀ (es : List Expr) (l : Live) (i : Nat),
+    colArgs T es l f i = false
+  | [], _, _ => rfl
+  | a :: as, l, i => by
+    simp only [colArgs, lorF, lor, colE_zero T hf a l i, colArgs_zero T hf as (exprA T a l) i, Bool.or_false]
+end
+
+mutual
+theorem colS_zero (T : Tab) {f : Name} (hf : T.isFn f = false) : ∀ (s : Stmt) (c : Ctx) (l : Live) (i : Nat),
+    colS T c s l f i = false
+  | .block ss, c, l, i => by simp only [colS]; exact colL_zero T hf ss c l i
+  | .letv _ (some e), _, l, i => by simp only [colS]; exact colE_zero T hf e l i
+  | .letv _ none, _, _, _ => rfl
+  | .assign _ e, _, l, i => by simp only [colS]; exact colE_zero T hf e l i
+  | .expr e, _, l, i => by simp only [colS]; exact colE_zero T hf e l i
+  | .if_ cnd b, c, l, i => by
+    simp only [colS, lorF, lor, colE_zero T hf cnd _ i, colL_zero T hf b c l i, Bool.or_false]
+  | .switch e cs d, c, l, i => by
+    simp only [colS, lorF, lor, colE_zero T hf e _ i, colCases_zero T hf cs c l i, colOpt_zero T hf d c l i,
+      Bool.or_false]
+  | .for_ init cnd post body, c, l, i => by
+    simp only [colS, lorF, lor, colE_zero T hf cnd _ i, colL_zero T hf init c _ i, colL_zero T hf post c _ i,
+      colL_zero T hf body _ _ i, Bool.or_false]
+  | .loop_ cnd post body, c, l, i => by
+    simp only [colS, lorF, lor, colE_zero T hf cnd _ i, colL_zero T hf post c _ i,
+      colL_zero T hf body _ _ i, Bool.or_false]
+  | .brk, _, _, _ => rfl
+  | .cont, _, _, _ => rfl
+  | .leave, _, _, _ => rfl
+theorem colL_zero (T : Tab) {f : Name} (hf : T.isFn f = false) : ∀ (ss : List Stmt) (c : Ctx) (l : Live) (i : Nat),
+    colL T c ss l f i = false
+  | [], _, _, _ => rfl
+  | s :: ss, c, l, i => by
+    simp only [colL, lorF, lor, colS_zero T hf s c _ i, colL_zero T hf ss c l i, Bool.or_false]
+theorem colCases_zero (T : Tab) {f : Name} (hf : T.isFn f = false) : ∀ (cs : List (Word × List Stmt)) (c : Ctx)
+    (l : Live) (i : Nat), colCases T c cs l f i = false
+  | [], _, _, _ => rfl
+  | (_, b) :: cs, c, l, i => by
+    simp only [colCases, lorF, lor, colL_zero T hf b c l i, colCases_zero T hf cs c l i, Bool.or_false]
+theorem colOpt_zero (T : Tab) {f : Name} (hf : T.isFn f = false) : ∀ (d : Option (List Stmt)) (c : Ctx)
+    (l : Live) (i : Nat), colOpt T c d l f i = false
+  | none, _, _, _ => rfl
+  | some b, c, l, i => by simp only [colOpt]; exact colL_zero T hf b c l i
+end
+
+/-! ### Call sites from the collection -/
+
+theorem le_lorF_l {a b : Name → Live} {g : Name} {e : Live} (h : Le (lorF a b g) e) : Le (a g) e :=
+  le_trans' (le_lor_left _ _) h
+
+theorem le_lorF_r {a b : Name → Live} {g : Name} {e : Live} (h : Le (lorF a b g) e) : Le (b g) e :=
+  le_trans' (le_lor_right _ _) h
+
+/-- Within: every collected call site's bytes are within its callee's exit set. -/
+def ColIn (T : Tab) (x : Name → Live) : Prop := ∀ g, T.isFn g = true → Le (x g) (T.exit g)
+
+theorem colIn_l {T : Tab} {a b : Name → Live} (h : ColIn T (lorF a b)) : ColIn T a :=
+  fun g hg => le_lorF_l (h g hg)
+
+theorem colIn_r {T : Tab} {a b : Name → Live} (h : ColIn T (lorF a b)) : ColIn T b :=
+  fun g hg => le_lorF_r (h g hg)
+
+mutual
+/-- `sitesX` holds when the collection `colX` is within the exit sets
+(`sitesS` and `colS` walk the same statements with the same liveness). -/
+theorem sitesE_of (T : Tab) : ∀ (e : Expr) (l : Live), ColIn T (colE T e l) → sitesE T e l = true
+  | .lit _, _, _ => rfl
+  | .var _, _, _ => rfl
+  | .call f args, l, h => by
+    simp only [colE] at h
+    simp only [sitesE, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true']
+    refine ⟨?_, sitesArgs_of T args _ (colIn_r h)⟩
+    cases hf : T.isFn f
+    · exact Or.inl rfl
+    · refine Or.inr ((leB_iff _ _).2 ?_)
+      have := colIn_l h f hf
+      simp only [hf, ite_true, single] at this
+      exact this
+theorem sitesArgs_of (T : Tab) : ∀ (es : List Expr) (l : Live), ColIn T (colArgs T es l) → sitesArgs T es l = true
+  | [], _, _ => rfl
+  | a :: as, l, h => by
+    simp only [colArgs] at h
+    simp only [sitesArgs, Bool.and_eq_true]
+    exact ⟨sitesE_of T a l (colIn_l h), sitesArgs_of T as _ (colIn_r h)⟩
+end
+
+mutual
+theorem sitesS_of (T : Tab) : ∀ (s : Stmt) (c : Ctx) (l : Live), ColIn T (colS T c s l) → sitesS T c s l = true
+  | .block ss, c, l, h => by simp only [colS] at h; simp only [sitesS]; exact sitesL_of T ss c l h
+  | .letv _ (some e), _, l, h => by simp only [colS] at h; simp only [sitesS]; exact sitesE_of T e l h
+  | .letv _ none, _, _, _ => rfl
+  | .assign _ e, _, l, h => by simp only [colS] at h; simp only [sitesS]; exact sitesE_of T e l h
+  | .expr e, _, l, h => by simp only [colS] at h; simp only [sitesS]; exact sitesE_of T e l h
+  | .if_ cnd b, c, l, h => by
+    simp only [colS] at h
+    simp only [sitesS, Bool.and_eq_true]
+    exact ⟨sitesE_of T cnd _ (colIn_l h), sitesL_of T b c l (colIn_r h)⟩
+  | .switch e cs d, c, l, h => by
+    simp only [colS] at h
+    simp only [sitesS, Bool.and_eq_true]
+    exact ⟨⟨sitesE_of T e _ (colIn_l (colIn_l h)), sitesCases_of T cs c l (colIn_r (colIn_l h))⟩,
+      sitesOpt_of T d c l (colIn_r h)⟩
+  | .for_ init cnd post body, c, l, h => by
+    simp only [colS] at h
+    simp only [sitesS, Bool.and_eq_true]
+    exact ⟨⟨⟨sitesL_of T init c _ (colIn_l (colIn_l (colIn_l h))),
+      sitesE_of T cnd _ (colIn_r (colIn_l (colIn_l h)))⟩, sitesL_of T post c _ (colIn_r (colIn_l h))⟩,
+      sitesL_of T body _ _ (colIn_r h)⟩
+  | .loop_ cnd post body, c, l, h => by
+    simp only [colS] at h
+    simp only [sitesS, Bool.and_eq_true]
+    exact ⟨⟨sitesE_of T cnd _ (colIn_l (colIn_l h)), sitesL_of T post c _ (colIn_r (colIn_l h))⟩,
+      sitesL_of T body _ _ (colIn_r h)⟩
+  | .brk, _, _, _ => rfl
+  | .cont, _, _, _ => rfl
+  | .leave, _, _, _ => rfl
+theorem sitesL_of (T : Tab) : ∀ (ss : List Stmt) (c : Ctx) (l : Live), ColIn T (colL T c ss l) →
+    sitesL T c ss l = true
+  | [], _, _, _ => rfl
+  | s :: ss, c, l, h => by
+    simp only [colL] at h
+    simp only [sitesL, Bool.and_eq_true]
+    exact ⟨sitesS_of T s c _ (colIn_l h), sitesL_of T ss c l (colIn_r h)⟩
+theorem sitesCases_of (T : Tab) : ∀ (cs : List (Word × List Stmt)) (c : Ctx) (l : Live),
+    ColIn T (colCases T c cs l) → sitesCases T c cs l = true
+  | [], _, _, _ => rfl
+  | (_, b) :: cs, c, l, h => by
+    simp only [colCases] at h
+    simp only [sitesCases, Bool.and_eq_true]
+    exact ⟨sitesL_of T b c l (colIn_l h), sitesCases_of T cs c l (colIn_r h)⟩
+theorem sitesOpt_of (T : Tab) : ∀ (d : Option (List Stmt)) (c : Ctx) (l : Live),
+    ColIn T (colOpt T c d l) → sitesOpt T c d l = true
+  | none, _, _, _ => rfl
+  | some b, c, l, h => by simp only [colOpt] at h; simp only [sitesOpt]; exact sitesL_of T b c l h
+end
+
+
+/-! ### Tables of masks -/
+
+/-- A `u64`: bytes 64 and up cut off. -/
+def low (v : Live) : Live := fun i => decide (i < 64) && v i
+
+/-- Every bit of every entry of `a` is in `b`. -/
+def FLe (a b : Name → Live) : Prop := ∀ f i, a f i = true → b f i = true
+
+/-- Equal on the 64 scratch bytes. -/
+def Eq64 (a b : Live) : Prop := ∀ i, i < 64 → a i = b i
+
+/-- Every entry equal on the 64 scratch bytes. -/
+def FEq (a b : Name → Live) : Prop := ∀ f, Eq64 (a f) (b f)
+
+theorem fle_refl (a : Name → Live) : FLe a a := fun _ _ h => h
+
+theorem fle_trans {a b c : Name → Live} (h1 : FLe a b) (h2 : FLe b c) : FLe a c :=
+  fun f i h => h2 f i (h1 f i h)
+
+theorem feq_refl (a : Name → Live) : FEq a a := fun _ _ _ => rfl
+
+theorem feq_symm {a b : Name → Live} (h : FEq a b) : FEq b a := fun f i hi => (h f i hi).symm
+
+theorem feq_trans {a b c : Name → Live} (h1 : FEq a b) (h2 : FEq b c) : FEq a c :=
+  fun f i hi => (h1 f i hi).trans (h2 f i hi)
+
+theorem le_of_eq64 {a b c : Live} (h1 : Le a b) (h2 : Eq64 b c) : Le a c :=
+  fun i hi h => (h2 i hi) ▸ h1 i hi h
+
+theorem bool_eq_of {a b : Bool} (h1 : a = true → b = true) (h2 : b = true → a = true) : a = b := by
+  cases a <;> cases b <;> simp_all
+
+theorem low_eq64 (v : Live) : Eq64 (low v) v := fun i hi => by simp [low, hi]
+
+theorem not_leB {a b : Live} (h : leB a b = false) : ∃ i, i < 64 ∧ a i = true ∧ b i = false := by
+  apply Classical.byContradiction
+  intro hn
+  have : Le a b := by
+    intro i hi ha
+    cases hb : b i
+    · exact absurd ⟨i, hi, ha, hb⟩ hn
+    · rfl
+  rw [(leB_iff a b).2 this] at h
+  cases h
+
+theorem updL_grow (t : Name → Live) (f : Name) (v : Live) : FLe t (updL t f v) := by
+  intro g i h
+  unfold updL
+  split
+  · rename_i hg
+    subst hg
+    simp [lor, h]
+  · exact h
+
+theorem updL_hit (t : Name → Live) (f : Name) {v : Live} {i : Nat} (h : v i = true) : updL t f v f i = true := by
+  simp [updL, lor, h]
+
+theorem updL_same {t : Name → Live} {f : Name} {v : Live} (h : leB v (t f) = true) : updL t f (low v) = t := by
+  funext g i
+  unfold updL
+  split
+  · rename_i hg
+    subst hg
+    have := (leB_iff _ _).1 h
+    simp only [lor, low]
+    by_cases hi : i < 64
+    · cases hv : v i
+      · simp
+      · simp [this i hi hv]
+    · simp [hi]
+  · rfl
+
+theorem updL_feq {a b : Name → Live} {v w : Live} (f : Name) (h : FEq a b) (hv : Eq64 v w) :
+    FEq (updL a f v) (updL b f w) := by
+  intro g i hi
+  unfold updL
+  split
+  · simp only [lor, h f i hi, hv i hi]
+  · exact h g i hi
+
+/-- The gen/thru summaries agree on byte `i`: the analyses with them agree
+there. -/
+theorem tleAt_of_feq {isFn : Name → Bool} {g t g' t' E E' : Name → Live} (h1 : FEq g g') (h2 : FEq t t')
+    {i : Nat} (hi : i < 64) : TLeAt i ⟨isFn, g, t, E⟩ ⟨isFn, g', t', E'⟩ :=
+  ⟨fun _ => rfl, fun f h => by show g' f i = true; rw [← h1 f i hi]; exact h,
+    fun f h => by show t' f i = true; rw [← h2 f i hi]; exact h⟩
+
+theorem tleAt_of_fle {isFn : Name → Bool} {g t g' t' E E' : Name → Live} (h1 : FLe g g') (h2 : FLe t t')
+    (i : Nat) : TLeAt i ⟨isFn, g, t, E⟩ ⟨isFn, g', t', E'⟩ :=
+  ⟨fun _ => rfl, fun f => h1 f i, fun f => h2 f i⟩
+
+theorem ctx_at (i : Nat) {a b : Live} (h : LeAt i a b) : CtxLeAt i ⟨a, []⟩ ⟨b, []⟩ := ⟨h, trivial⟩
+
+theorem blockA_eq64 {isFn : Name → Bool} {g t g' t' E E' : Name → Live} (h1 : FEq g g') (h2 : FEq t t')
+    (ss : List Stmt) (c : Ctx) (l : Live) :
+    Eq64 (blockA ⟨isFn, g, t, E⟩ c ss l) (blockA ⟨isFn, g', t', E'⟩ c ss l) := by
+  intro i hi
+  have hc : CtxLeAt i c c := ⟨refl_at _ _, brk_refl i _⟩
+  exact bool_eq_of (monoT_block i (tleAt_of_feq h1 h2 hi) ss c c l l hc (refl_at _ _))
+    (monoT_block i (tleAt_of_feq (feq_symm h1) (feq_symm h2) hi) ss c c l l hc (refl_at _ _))
+
+theorem colL_eq64 {isFn : Name → Bool} {g t g' t' E E' : Name → Live} (h1 : FEq g g') (h2 : FEq t t')
+    (ss : List Stmt) {a b : Live} (hab : Eq64 a b) (l l' : Live) (hl : Eq64 l l') (f : Name) :
+    Eq64 (colL ⟨isFn, g, t, E⟩ ⟨a, []⟩ ss l f) (colL ⟨isFn, g', t', E'⟩ ⟨b, []⟩ ss l' f) := by
+  intro i hi
+  exact bool_eq_of
+    (monoC_block i (tleAt_of_feq h1 h2 hi) ss _ _ l l' f (ctx_at i (fun h => (hab i hi) ▸ h))
+      (fun h => (hl i hi) ▸ h))
+    (monoC_block i (tleAt_of_feq (feq_symm h1) (feq_symm h2) hi) ss _ _ l' l f
+      (ctx_at i (fun h => (hab i hi).symm ▸ h)) (fun h => (hl i hi).symm ▸ h))
+
+/-! ### Counting set bytes -/
+
+/-- The number of set scratch bytes. -/
+def cnt (v : Live) : Nat := (List.range 64).countP v
+
+theorem cnt_le (v : Live) : cnt v ≤ 64 := by
+  have := List.countP_le_length (p := v) (l := List.range 64)
+  simpa [cnt] using this
+
+theorem cnt_mono {a b : Live} (h : ∀ i, a i = true → b i = true) : cnt a ≤ cnt b :=
+  Fix.countP_le _ (fun i _ => h i)
+
+theorem cnt_lt {a b : Live} (h : ∀ i, a i = true → b i = true) {i : Nat} (hi : i < 64) (ha : a i = false)
+    (hb : b i = true) : cnt a < cnt b :=
+  Fix.countP_lt _ (fun i _ => h i) ⟨i, List.mem_range.2 hi, ha, hb⟩
+
+/-- The generic argument: a Rust loop `step` whose rounds track rounds `G`
+up to `Rel` (`hsim`), and which a potential bounded by `bound` shows to stop
+(`hlt`), returns, for any fuel above `bound`, a fixed point of its round
+related to every `G` iterate from `bound` rounds on. -/
+theorem loop_sim {α β : Type} (step : α → α × Bool) (G : β → β) (Rel : α → β → Prop) (pot : α → Nat)
+    (bound : Nat) (x0 : α) (y0 : β) (h0 : Rel x0 y0) (hsim : ∀ x y, Rel x y → Rel (step x).1 (G y))
+    (hsame : ∀ x, (step x).2 = false → (step x).1 = x)
+    (hlt : ∀ x, (step x).2 = true → pot x < pot (step x).1) (hb : ∀ x, pot x ≤ bound) :
+    ∃ z, (step z).1 = z ∧ (∀ fuel, bound < fuel → Fix.loop step fuel x0 = z) ∧
+      ∀ m, bound ≤ m → Rel z (Fix.itr G m y0) := by
+  obtain ⟨k, hk, hf, hl⟩ := Fix.loop_stable step pot bound x0 hsame hlt (fun _ => hb _)
+  refine ⟨Fix.itr (fun y => (step y).1) k x0, hsame _ hf, hl, ?_⟩
+  have hrel : ∀ m, Rel (Fix.itr (fun y => (step y).1) m x0) (Fix.itr G m y0) := by
+    intro m
+    induction m with
+    | zero => exact h0
+    | succ m ih => exact hsim _ _ ih
+  have hfix : ∀ j, Fix.itr (fun y => (step y).1) (k + j) x0 = Fix.itr (fun y => (step y).1) k x0 := by
+    intro j
+    induction j with
+    | zero => rfl
+    | succ j ih =>
+      show (step (Fix.itr (fun y => (step y).1) (k + j) x0)).1 = _
+      rw [ih]
+      exact hsame _ hf
+  intro m hm
+  obtain ⟨j, rfl⟩ : ∃ j, m = k + j := ⟨m - k, by omega⟩
+  have := hrel (k + j)
+  rwa [hfix j] at this
+
+theorem iterN_eq {α : Type} (f : α → α) : ∀ (k : Nat) (a : α), iterN f k a = Fix.itr f k a
+  | 0, _ => rfl
+  | k + 1, a => by
+    rw [Fix.itr_succ']
+    exact iterN_eq f k (f a)
+
+/-! ### The gen/thru loop -/
+
+/-- One function of a `genRound` round. -/
+def genF (isFn : Name → Bool) (gt : (Name → Live) × (Name → Live)) (q : Name × FunDef) :
+    (Name → Live) × (Name → Live) :=
+  (updL gt.1 q.1 (blockA ⟨isFn, gt.1, gt.2, lzero⟩ ⟨L0, []⟩ q.2.body L0),
+    updL gt.2 q.1 (blockA ⟨isFn, gt.1, gt.2, lzero⟩ ⟨LAll, []⟩ q.2.body LAll))
+
+theorem genRound_eq (isFn : Name → Bool) (fns : List (Name × FunDef)) (gt : (Name → Live) × (Name → Live)) :
+    genRound isFn fns gt = fns.foldl (genF isFn) gt := rfl
+
+/-- One function of Rust's gen/thru loop: analyse the body with nothing and
+with everything live at its exits, `*e |= v` both, and set `changed` when a
+mask gains a bit. -/
+def genStepF (isFn : Name → Bool) (acc : ((Name → Live) × (Name → Live)) × Bool) (q : Name × FunDef) :
+    ((Name → Live) × (Name → Live)) × Bool :=
+  let T : Tab := ⟨isFn, acc.1.1, acc.1.2, lzero⟩
+  let g := blockA T ⟨L0, []⟩ q.2.body L0
+  let t := blockA T ⟨LAll, []⟩ q.2.body LAll
+  ((updL acc.1.1 q.1 (low g), updL acc.1.2 q.1 (low t)), acc.2 || !leB g (acc.1.1 q.1) || !leB t (acc.1.2 q.1))
+
+/-- One round of Rust's gen/thru loop, with its `changed` flag. -/
+def genStep (isFn : Name → Bool) (fns : List (Name × FunDef)) (gt : (Name → Live) × (Name → Live)) :
+    ((Name → Live) × (Name → Live)) × Bool :=
+  fns.foldl (genStepF isFn) (gt, false)
+
+/-- The functions of `p`. -/
+def isFnP (p : Program) : Name → Bool := fun f => (p.fs f).isSome
+
+/-- **Rust's gen/thru loop** (`loop { a.changed = false; .. if !a.changed
+{ break } }` from all-zero summaries), with `fuel` rounds at most. -/
+def genRust (p : Program) (fuel : Nat) : (Name → Live) × (Name → Live) :=
+  Fix.loop (genStep (isFnP p) p.fns) fuel (lzero, lzero)
+
+theorem genStep_grow (isFn : Name → Bool) :
+    ∀ (l : List (Name × FunDef)) (acc : ((Name → Live) × (Name → Live)) × Bool),
+    FLe acc.1.1 (l.foldl (genStepF isFn) acc).1.1 ∧ FLe acc.1.2 (l.foldl (genStepF isFn) acc).1.2
+  | [], _ => ⟨fle_refl _, fle_refl _⟩
+  | q :: l, acc => by
+    have ih := genStep_grow isFn l (genStepF isFn acc q)
+    exact ⟨fle_trans (updL_grow _ _ _) ih.1, fle_trans (updL_grow _ _ _) ih.2⟩
+
+theorem genStep_same (isFn : Name → Bool) :
+    ∀ (l : List (Name × FunDef)) (acc : ((Name → Live) × (Name → Live)) × Bool),
+    (l.foldl (genStepF isFn) acc).2 = false → acc.2 = false ∧ (l.foldl (genStepF isFn) acc).1 = acc.1
+  | [], _, h => ⟨h, rfl⟩
+  | q :: l, acc, h => by
+    obtain ⟨h1, h2⟩ := genStep_same isFn l _ h
+    simp only [genStepF, Bool.or_eq_false_iff, Bool.not_eq_false'] at h1
+    refine ⟨h1.1.1, ?_⟩
+    rw [List.foldl_cons, h2]
+    show (updL acc.1.1 q.1 _, updL acc.1.2 q.1 _) = acc.1
+    rw [updL_same h1.1.2, updL_same h1.2]
+
+theorem genStep_gain (isFn : Name → Bool) :
+    ∀ (l : List (Name × FunDef)) (acc : ((Name → Live) × (Name → Live)) × Bool),
+    (l.foldl (genStepF isFn) acc).2 = true → acc.2 = true ∨ ∃ q ∈ l, ∃ i, i < 64 ∧
+      ((acc.1.1 q.1 i = false ∧ (l.foldl (genStepF isFn) acc).1.1 q.1 i = true) ∨
+        (acc.1.2 q.1 i = false ∧ (l.foldl (genStepF isFn) acc).1.2 q.1 i = true))
+  | [], _, h => Or.inl h
+  | q :: l, acc, h => by
+    have hg := genStep_grow isFn l (genStepF isFn acc q)
+    rcases genStep_gain isFn l _ h with h1 | ⟨q', hq', i, hi, h2⟩
+    · simp only [genStepF, Bool.or_eq_true, Bool.not_eq_true'] at h1
+      rcases h1 with (h1 | h1) | h1
+      · exact Or.inl h1
+      · obtain ⟨i, hi, hgi, hai⟩ := not_leB h1
+        refine Or.inr ⟨q, List.mem_cons_self, i, hi, Or.inl ⟨hai, hg.1 q.1 i ?_⟩⟩
+        exact updL_hit _ _ (by simp [low, hi, hgi])
+      · obtain ⟨i, hi, hgi, hai⟩ := not_leB h1
+        refine Or.inr ⟨q, List.mem_cons_self, i, hi, Or.inr ⟨hai, hg.2 q.1 i ?_⟩⟩
+        exact updL_hit _ _ (by simp [low, hi, hgi])
+    · refine Or.inr ⟨q', List.mem_cons_of_mem _ hq', i, hi, ?_⟩
+      rcases h2 with ⟨h2, h3⟩ | ⟨h2, h3⟩
+      · refine Or.inl ⟨?_, h3⟩
+        cases ha : acc.1.1 q'.1 i
+        · rfl
+        · have h4 : (genStepF isFn acc q).1.1 q'.1 i = true := updL_grow acc.1.1 q.1 _ q'.1 i ha
+          rw [h2] at h4; cases h4
+      · refine Or.inr ⟨?_, h3⟩
+        cases ha : acc.1.2 q'.1 i
+        · rfl
+        · have h4 : (genStepF isFn acc q).1.2 q'.1 i = true := updL_grow acc.1.2 q.1 _ q'.1 i ha
+          rw [h2] at h4; cases h4
+
+theorem genStep_sim (isFn : Name → Bool) :
+    ∀ (l : List (Name × FunDef)) (acc : ((Name → Live) × (Name → Live)) × Bool)
+    (y : (Name → Live) × (Name → Live)), FEq acc.1.1 y.1 → FEq acc.1.2 y.2 →
+    FEq (l.foldl (genStepF isFn) acc).1.1 (l.foldl (genF isFn) y).1 ∧
+      FEq (l.foldl (genStepF isFn) acc).1.2 (l.foldl (genF isFn) y).2
+  | [], _, _, h1, h2 => ⟨h1, h2⟩
+  | q :: l, acc, y, h1, h2 => by
+    apply genStep_sim isFn l
+    · exact updL_feq q.1 h1 (fun i hi => (low_eq64 _ i hi).trans (blockA_eq64 h1 h2 q.2.body _ _ i hi))
+    · exact updL_feq q.1 h2 (fun i hi => (low_eq64 _ i hi).trans (blockA_eq64 h1 h2 q.2.body _ _ i hi))
+
+theorem genF_grow (isFn : Name → Bool) : ∀ (l : List (Name × FunDef)) (y : (Name → Live) × (Name → Live)),
+    FLe y.1 (l.foldl (genF isFn) y).1 ∧ FLe y.2 (l.foldl (genF isFn) y).2
+  | [], _ => ⟨fle_refl _, fle_refl _⟩
+  | q :: l, y => by
+    have ih := genF_grow isFn l (genF isFn y q)
+    exact ⟨fle_trans (updL_grow _ _ _) ih.1, fle_trans (updL_grow _ _ _) ih.2⟩
+
+/-- Inside a round each body is analysed with summaries at least the
+round's input, so its result is within the round's output. -/
+theorem genF_post (isFn : Name → Bool) (E : Name → Live) (x : (Name → Live) × (Name → Live)) :
+    ∀ (l : List (Name × FunDef)) (y : (Name → Live) × (Name → Live)), FLe x.1 y.1 → FLe x.2 y.2 → ∀ q ∈ l,
+      Le (blockA ⟨isFn, x.1, x.2, E⟩ ⟨L0, []⟩ q.2.body L0) ((l.foldl (genF isFn) y).1 q.1) ∧
+      Le (blockA ⟨isFn, x.1, x.2, E⟩ ⟨LAll, []⟩ q.2.body LAll) ((l.foldl (genF isFn) y).2 q.1)
+  | [], _, _, _, _, hq => absurd hq List.not_mem_nil
+  | q :: l, y, h1, h2, q', hq' => by
+    rcases List.mem_cons.1 hq' with h | hq'
+    · subst h
+      have hg := genF_grow isFn l (genF isFn y q')
+      have hT := tleAt_of_fle (isFn := isFn) (E := E) (E' := lzero) h1 h2
+      constructor
+      · intro i _ hb
+        apply hg.1 q'.1 i
+        exact updL_hit _ _ (monoT_block i (hT i) q'.2.body _ _ L0 L0 (ctx_at i (refl_at _ _)) (refl_at _ _) hb)
+      · intro i _ hb
+        apply hg.2 q'.1 i
+        exact updL_hit _ _
+          (monoT_block i (hT i) q'.2.body _ _ LAll LAll (ctx_at i (refl_at _ _)) (refl_at _ _) hb)
+    · exact genF_post isFn E x l _ (fle_trans h1 (updL_grow _ _ _)) (fle_trans h2 (updL_grow _ _ _)) q' hq'
+
+/-- The potential of the gen/thru loop: set (function entry, byte) pairs. -/
+def potG (fns : List (Name × FunDef)) (x : (Name → Live) × (Name → Live)) : Nat :=
+  Fix.sumL (fun q => cnt (x.1 q.1) + cnt (x.2 q.1)) fns
+
+/-- The gen/thru loop stops within `128 * |fns|` rounds at a fixed point
+that agrees with every later `genRound` iterate. -/
+theorem gen_fix (isFn : Name → Bool) (fns : List (Name × FunDef)) :
+    ∃ z, (genStep isFn fns z).1 = z ∧
+      (∀ fuel, 128 * fns.length < fuel → Fix.loop (genStep isFn fns) fuel (lzero, lzero) = z) ∧
+      ∀ m, 128 * fns.length ≤ m → FEq z.1 (Fix.itr (genRound isFn fns) m (lzero, lzero)).1 ∧
+        FEq z.2 (Fix.itr (genRound isFn fns) m (lzero, lzero)).2 := by
+  apply loop_sim (genStep isFn fns) (genRound isFn fns) (fun x y => FEq x.1 y.1 ∧ FEq x.2 y.2) (potG fns)
+  · exact ⟨feq_refl _, feq_refl _⟩
+  · intro x y h
+    exact genStep_sim isFn fns (x, false) y h.1 h.2
+  · intro x h
+    exact (genStep_same isFn fns (x, false) h).2
+  · intro x h
+    rcases genStep_gain isFn fns (x, false) h with h | ⟨q, hq, i, hi, hgain⟩
+    · cases h
+    · have hg := genStep_grow isFn fns (x, false)
+      apply Fix.sumL_lt
+      · intro q' _
+        exact Nat.add_le_add (cnt_mono (hg.1 q'.1)) (cnt_mono (hg.2 q'.1))
+      · refine ⟨q, hq, ?_⟩
+        rcases hgain with ⟨ha, hb⟩ | ⟨ha, hb⟩
+        · exact Nat.add_lt_add_of_lt_of_le (cnt_lt (hg.1 q.1) hi ha hb) (cnt_mono (hg.2 q.1))
+        · exact Nat.add_lt_add_of_le_of_lt (cnt_mono (hg.1 q.1)) (cnt_lt (hg.2 q.1) hi ha hb)
+  · intro x
+    apply Fix.sumL_bound
+    intro q _
+    have := cnt_le (x.1 q.1)
+    have := cnt_le (x.2 q.1)
+    omega
+
+
+theorem genStep_round_sim (isFn : Name → Bool) (fns : List (Name × FunDef)) {x y : (Name → Live) × (Name → Live)}
+    (h1 : FEq x.1 y.1) (h2 : FEq x.2 y.2) :
+    FEq (genStep isFn fns x).1.1 (genRound isFn fns y).1 ∧ FEq (genStep isFn fns x).1.2 (genRound isFn fns y).2 :=
+  genStep_sim isFn fns (x, false) y h1 h2
+
+/-! ### The exit loop -/
+
+/-- One function of an `exitRound` round. -/
+def exitF (isFn : Name → Bool) (g t : Name → Live) (e : Name → Live) (q : Name × FunDef) : Name → Live :=
+  lorF e (colL ⟨isFn, g, t, e⟩ ⟨e q.1, []⟩ q.2.body (e q.1))
+
+theorem exitRound_eq (isFn : Name → Bool) (g t : Name → Live) (fns : List (Name × FunDef)) (code : List Stmt)
+    (e : Name → Live) :
+    exitRound isFn g t fns code e = fns.foldl (exitF isFn g t) (lorF e (colL ⟨isFn, g, t, e⟩ ⟨L0, []⟩ code L0)) :=
+  rfl
+
+/-- `*x |= live` at every call site collected in `c`, as `u64`s. -/
+def addLow (e c : Name → Live) : Name → Live := fun f => lor (e f) (low (c f))
+
+/-- Some collected call site adds a bit to its callee's exit set (Rust's
+`changed`). -/
+def anyGain (fns : List (Name × FunDef)) (c e : Name → Live) : Bool := fns.any (fun q => !leB (c q.1) (e q.1))
+
+/-- One function of Rust's exit loop: analyse the body with its current exit
+set, recording call sites. -/
+def exitStepF (isFn : Name → Bool) (g t : Name → Live) (fns : List (Name × FunDef)) (acc : (Name → Live) × Bool)
+    (q : Name × FunDef) : (Name → Live) × Bool :=
+  let c := colL ⟨isFn, g, t, acc.1⟩ ⟨acc.1 q.1, []⟩ q.2.body (acc.1 q.1)
+  (addLow acc.1 c, acc.2 || anyGain fns c acc.1)
+
+/-- One round of Rust's exit loop: the code with nothing live after it, then
+each function, with its `changed` flag. -/
+def exitStep (isFn : Name → Bool) (g t : Name → Live) (fns : List (Name × FunDef)) (code : List Stmt)
+    (e : Name → Live) : (Name → Live) × Bool :=
+  let c := colL ⟨isFn, g, t, e⟩ ⟨L0, []⟩ code L0
+  fns.foldl (exitStepF isFn g t fns) (addLow e c, anyGain fns c e)
+
+/-- **Rust's exit loop** from all-zero exit sets, with the gen/thru
+summaries `g`, `t`, and `fuel` rounds at most. -/
+def exitRust (p : Program) (g t : Name → Live) (fuel : Nat) : Name → Live :=
+  Fix.loop (exitStep (isFnP p) g t p.fns p.code) fuel lzero
+
+theorem addLow_grow (e c : Name → Live) : FLe e (addLow e c) := fun f i h => by simp [addLow, lor, h]
+
+theorem addLow_hit (e c : Name → Live) {f : Name} {i : Nat} (hi : i < 64) (h : c f i = true) :
+    addLow e c f i = true := by
+  simp [addLow, lor, low, hi, h]
+
+theorem addLow_same {isFn : Name → Bool} {fns : List (Name × FunDef)} {c e : Name → Live}
+    (hfn : ∀ f, isFn f = true → ∃ q ∈ fns, q.1 = f) (hc : ∀ f, isFn f = false → ∀ i, c f i = false)
+    (h : anyGain fns c e = false) : addLow e c = e := by
+  funext f i
+  simp only [addLow, lor, low]
+  cases hf : isFn f
+  · simp [hc f hf i]
+  · obtain ⟨q, hq, rfl⟩ := hfn f hf
+    have h1 : leB (c q.1) (e q.1) = true := by
+      have := List.any_eq_false.1 h q hq
+      simpa using this
+    by_cases hi : i < 64
+    · cases hv : c q.1 i
+      · simp
+      · simp [(leB_iff _ _).1 h1 i hi hv]
+    · simp [hi]
+
+theorem anyGain_true {fns : List (Name × FunDef)} {c e : Name → Live} (h : anyGain fns c e = true) :
+    ∃ q ∈ fns, ∃ i, i < 64 ∧ c q.1 i = true ∧ e q.1 i = false := by
+  obtain ⟨q, hq, h⟩ := List.any_eq_true.1 h
+  have : leB (c q.1) (e q.1) = false := by simpa using h
+  obtain ⟨i, hi, h1, h2⟩ := not_leB this
+  exact ⟨q, hq, i, hi, h1, h2⟩
+
+theorem exitStep_grow (isFn : Name → Bool) (g t : Name → Live) (fns : List (Name × FunDef)) :
+    ∀ (l : List (Name × FunDef)) (acc : (Name → Live) × Bool),
+    FLe acc.1 (l.foldl (exitStepF isFn g t fns) acc).1
+  | [], _ => fle_refl _
+  | q :: l, acc => fle_trans (addLow_grow _ _) (exitStep_grow isFn g t fns l (exitStepF isFn g t fns acc q))
+
+theorem exitStep_same (isFn : Name → Bool) (g t : Name → Live) (fns : List (Name × FunDef))
+    (hfn : ∀ f, isFn f = true → ∃ q ∈ fns, q.1 = f) :
+    ∀ (l : List (Name × FunDef)) (acc : (Name → Live) × Bool),
+    (l.foldl (exitStepF isFn g t fns) acc).2 = false → acc.2 = false ∧ (l.foldl (exitStepF isFn g t fns) acc).1 = acc.1
+  | [], _, h => ⟨h, rfl⟩
+  | q :: l, acc, h => by
+    obtain ⟨h1, h2⟩ := exitStep_same isFn g t fns hfn l _ h
+    simp only [exitStepF, Bool.or_eq_false_iff] at h1
+    refine ⟨h1.1, ?_⟩
+    rw [List.foldl_cons, h2]
+    exact addLow_same hfn (fun f hf i => colL_zero ⟨isFn, g, t, acc.1⟩ hf q.2.body _ _ i) h1.2
+
+theorem exitStep_gain (isFn : Name → Bool) (g t : Name → Live) (fns : List (Name × FunDef)) :
+    ∀ (l : List (Name × FunDef)) (acc : (Name → Live) × Bool),
+    (l.foldl (exitStepF isFn g t fns) acc).2 = true → acc.2 = true ∨ ∃ q ∈ fns, ∃ i, i < 64 ∧
+      acc.1 q.1 i = false ∧ (l.foldl (exitStepF isFn g t fns) acc).1 q.1 i = true
+  | [], _, h => Or.inl h
+  | q :: l, acc, h => by
+    have hg := exitStep_grow isFn g t fns l (exitStepF isFn g t fns acc q)
+    rcases exitStep_gain isFn g t fns l _ h with h1 | ⟨q', hq', i, hi, h2, h3⟩
+    · simp only [exitStepF, Bool.or_eq_true] at h1
+      rcases h1 with h1 | h1
+      · exact Or.inl h1
+      · obtain ⟨q', hq', i, hi, hc, ha⟩ := anyGain_true h1
+        exact Or.inr ⟨q', hq', i, hi, ha, hg q'.1 i (addLow_hit _ _ hi hc)⟩
+    · refine Or.inr ⟨q', hq', i, hi, ?_, h3⟩
+      cases ha : acc.1 q'.1 i
+      · rfl
+      · have h4 : (exitStepF isFn g t fns acc q).1 q'.1 i = true := addLow_grow acc.1 _ q'.1 i ha
+        rw [h2] at h4; cases h4
+
+theorem exitStep_sim (isFn : Name → Bool) {g t g' t' : Name → Live} (hg : FEq g g') (ht : FEq t t')
+    (fns : List (Name × FunDef)) : ∀ (l : List (Name × FunDef)) (acc : (Name → Live) × Bool) (y : Name → Live),
+    FEq acc.1 y → FEq (l.foldl (exitStepF isFn g t fns) acc).1 (l.foldl (exitF isFn g' t') y)
+  | [], _, _, h => h
+  | q :: l, acc, y, h => by
+    apply exitStep_sim isFn hg ht fns l
+    intro f i hi
+    show (acc.1 f i || low _ i) = (y f i || _)
+    rw [h f i hi, low_eq64 _ i hi, colL_eq64 hg ht q.2.body (h q.1) _ _ (h q.1) f i hi]
+
+theorem exitStep_round_sim (isFn : Name → Bool) {g t g' t' : Name → Live} (hg : FEq g g') (ht : FEq t t')
+    (fns : List (Name × FunDef)) (code : List Stmt) {x y : Name → Live} (h : FEq x y) :
+    FEq (exitStep isFn g t fns code x).1 (exitRound isFn g' t' fns code y) := by
+  apply exitStep_sim isFn hg ht fns fns
+  intro f i hi
+  show (x f i || low _ i) = (y f i || _)
+  rw [h f i hi, low_eq64 _ i hi, colL_eq64 hg ht code (fun _ _ => rfl) _ _ (fun _ _ => rfl) f i hi]
+
+theorem exitF_grow (isFn : Name → Bool) (g t : Name → Live) :
+    ∀ (l : List (Name × FunDef)) (y : Name → Live), FLe y (l.foldl (exitF isFn g t) y)
+  | [], _ => fle_refl _
+  | q :: l, y => fle_trans (fun f i h => by simp [exitF, lorF, lor, h]) (exitF_grow isFn g t l (exitF isFn g t y q))
+
+/-- Inside a round each body is analysed with exit sets at least the
+round's input, so its call sites are within the round's output. -/
+theorem exitF_post (isFn : Name → Bool) (g t E x : Name → Live) :
+    ∀ (l : List (Name × FunDef)) (y : Name → Live), FLe x y → ∀ q ∈ l, ∀ f,
+      Le (colL ⟨isFn, g, t, E⟩ ⟨x q.1, []⟩ q.2.body (x q.1) f) ((l.foldl (exitF isFn g t) y) f)
+  | [], _, _, _, hq => absurd hq List.not_mem_nil
+  | q :: l, y, h, q', hq' => by
+    rcases List.mem_cons.1 hq' with hh | hq'
+    · subst hh
+      intro f i _ hb
+      apply exitF_grow isFn g t l (exitF isFn g t y q') f i
+      have := monoC_block i (tleAt_of_fle (isFn := isFn) (E := E) (E' := y) (fle_refl g) (fle_refl t) i)
+        q'.2.body _ _ _ _ f (ctx_at i (h q'.1 i)) (h q'.1 i) hb
+      simp [exitF, lorF, lor, this]
+    · exact exitF_post isFn g t E x l _ (fle_trans h (exitF_grow isFn g t [q] y)) q' hq'
+
+/-- The potential of the exit loop: set (function entry, byte) pairs. -/
+def potE (fns : List (Name × FunDef)) (e : Name → Live) : Nat := Fix.sumL (fun q => cnt (e q.1)) fns
+
+/-- The exit loop stops within `64 * |fns|` rounds at a fixed point that
+agrees with every later `exitRound` iterate (on summaries agreeing with
+its own). -/
+theorem exit_fix (isFn : Name → Bool) (fns : List (Name × FunDef)) (code : List Stmt) {g t g' t' : Name → Live}
+    (hfn : ∀ f, isFn f = true → ∃ q ∈ fns, q.1 = f) (hg : FEq g g') (ht : FEq t t') :
+    ∃ z, (exitStep isFn g t fns code z).1 = z ∧
+      (∀ fuel, 64 * fns.length < fuel → Fix.loop (exitStep isFn g t fns code) fuel lzero = z) ∧
+      ∀ m, 64 * fns.length ≤ m → FEq z (Fix.itr (exitRound isFn g' t' fns code) m lzero) := by
+  apply loop_sim (exitStep isFn g t fns code) (exitRound isFn g' t' fns code) FEq (potE fns)
+  · exact feq_refl _
+  · intro x y h
+    exact exitStep_round_sim isFn hg ht fns code h
+  · intro x h
+    obtain ⟨h1, h2⟩ := exitStep_same isFn g t fns hfn fns _ h
+    rw [exitStep, h2]
+    exact addLow_same hfn (fun f hf i => colL_zero ⟨isFn, g, t, x⟩ hf code _ _ i) h1
+  · intro x h
+    have hg0 := exitStep_grow isFn g t fns fns
+      (addLow x (colL ⟨isFn, g, t, x⟩ ⟨L0, []⟩ code L0), anyGain fns (colL ⟨isFn, g, t, x⟩ ⟨L0, []⟩ code L0) x)
+    have hgrow : FLe x (exitStep isFn g t fns code x).1 := fle_trans (addLow_grow _ _) hg0
+    have hw : ∃ q ∈ fns, ∃ i, i < 64 ∧ x q.1 i = false ∧ (exitStep isFn g t fns code x).1 q.1 i = true := by
+      rcases exitStep_gain isFn g t fns fns _ h with h1 | ⟨q, hq, i, hi, h2, h3⟩
+      · obtain ⟨q, hq, i, hi, hc, ha⟩ := anyGain_true h1
+        exact ⟨q, hq, i, hi, ha, hg0 q.1 i (addLow_hit _ _ hi hc)⟩
+      · refine ⟨q, hq, i, hi, ?_, h3⟩
+        cases ha : x q.1 i
+        · rfl
+        · have h4 : addLow x (colL ⟨isFn, g, t, x⟩ ⟨L0, []⟩ code L0) q.1 i = true := addLow_grow _ _ q.1 i ha
+          exact ((Bool.eq_false_iff.1 h2) h4).elim
+    obtain ⟨q, hq, i, hi, ha, hb⟩ := hw
+    exact Fix.sumL_lt fns (fun q' _ => cnt_mono (hgrow q'.1)) ⟨q, hq, cnt_lt (hgrow q.1) hi ha hb⟩
+  · intro x
+    exact Fix.sumL_bound fns (fun q _ => cnt_le (x q.1))
+
+/-! ### The results -/
+
+theorem lookup_some_mem {l : List (Name × FunDef)} {f : Name} (h : (l.lookup f).isSome = true) :
+    ∃ q ∈ l, q.1 = f := by
+  cases hl : l.lookup f with
+  | none => rw [hl] at h; cases h
+  | some fd => exact ⟨(f, fd), lookup_mem hl, rfl⟩
+
+theorem isFnP_mem (p : Program) : ∀ f, isFnP p f = true → ∃ q ∈ p.fns, q.1 = f :=
+  fun _ h => lookup_some_mem h
+
+/-- `tabsOf`'s gen/thru summaries. -/
+def gtOf (p : Program) : (Name → Live) × (Name → Live) :=
+  Fix.itr (genRound (isFnP p) p.fns) (128 * p.fns.length + 1) (lzero, lzero)
+
+/-- `tabsOf`'s exit summaries. -/
+def exOf (p : Program) : Name → Live :=
+  Fix.itr (exitRound (isFnP p) (gtOf p).1 (gtOf p).2 p.fns p.code) (64 * p.fns.length + 1) lzero
+
+theorem tabsOf_eq (p : Program) : tabsOf p = ⟨isFnP p, (gtOf p).1, (gtOf p).2, exOf p⟩ := by
+  simp only [tabsOf, gtOf, exOf, iterN_eq]
+  rfl
+
+/-- **Rust's gen/thru loop gives `tabsOf`'s summaries.** With more than
+`128 * |fns|` rounds of fuel it stops (a round changes nothing) with the
+gen and thru summaries of `tabsOf` on the 64 scratch bytes. -/
+theorem genRust_eq (p : Program) (fuel : Nat) (h : 128 * p.fns.length < fuel) :
+    FEq (genRust p fuel).1 (tabsOf p).gen ∧ FEq (genRust p fuel).2 (tabsOf p).thru := by
+  obtain ⟨z, _, hl, hr⟩ := gen_fix (isFnP p) p.fns
+  rw [tabsOf_eq]
+  simp only [genRust]
+  rw [hl fuel h]
+  exact hr _ (by omega)
+
+/-- **Rust's exit loop gives `tabsOf`'s exit summaries.** Run after the
+gen/thru loop, with more than `64 * |fns|` rounds of fuel it stops with
+`tabsOf`'s exit sets on the 64 scratch bytes. -/
+theorem exitRust_eq (p : Program) (fuel fuel' : Nat) (h : 128 * p.fns.length < fuel)
+    (h' : 64 * p.fns.length < fuel') :
+    FEq (exitRust p (genRust p fuel).1 (genRust p fuel).2 fuel') (tabsOf p).exit := by
+  have hg := genRust_eq p fuel h
+  rw [tabsOf_eq] at hg ⊢
+  obtain ⟨z, _, hl, hr⟩ := exit_fix (isFnP p) p.fns p.code (isFnP_mem p) hg.1 hg.2
+  simp only [exitRust]
+  rw [hl fuel' h']
+  exact hr _ (by omega)
+
+/-- `tabsOf`'s gen/thru summaries are stable: one more round adds no byte. -/
+theorem gtOf_stable (p : Program) :
+    FEq (genRound (isFnP p) p.fns (gtOf p)).1 (gtOf p).1 ∧ FEq (genRound (isFnP p) p.fns (gtOf p)).2 (gtOf p).2 := by
+  obtain ⟨z, hz, _, hr⟩ := gen_fix (isFnP p) p.fns
+  have h1 := hr (128 * p.fns.length + 1) (by omega)
+  have h2 := genStep_round_sim (isFnP p) p.fns h1.1 h1.2
+  rw [hz] at h2
+  exact ⟨feq_trans (feq_symm h2.1) h1.1, feq_trans (feq_symm h2.2) h1.2⟩
+
+/-- `tabsOf`'s exit summaries are stable: one more round adds no byte. -/
+theorem exOf_stable (p : Program) :
+    FEq (exitRound (isFnP p) (gtOf p).1 (gtOf p).2 p.fns p.code (exOf p)) (exOf p) := by
+  obtain ⟨z, hz, _, hr⟩ := exit_fix (isFnP p) p.fns p.code (isFnP_mem p) (feq_refl (gtOf p).1)
+    (feq_refl (gtOf p).2)
+  have h1 := hr (64 * p.fns.length + 1) (by omega)
+  have h2 := exitStep_round_sim (isFnP p) (feq_refl (gtOf p).1) (feq_refl (gtOf p).2) p.fns p.code h1
+  rw [hz] at h2
+  exact feq_trans (feq_symm h2) h1
+
+/-- **The summaries converge.** `tabsOf`'s summaries pass `convB`: per
+function gen and thru are post-fixed points of its body, and every call
+site is followed by bytes within its callee's exit set. -/
+theorem tabsOf_conv (p : Program) : convB (tabsOf p) p = true := by
+  have hgs := gtOf_stable p
+  have hes := exOf_stable p
+  let y0 := lorF (exOf p) (colL ⟨isFnP p, (gtOf p).1, (gtOf p).2, exOf p⟩ ⟨L0, []⟩ p.code L0)
+  have hy0 : FLe (exOf p) y0 := fun f i h => by simp [y0, lorF, lor, h]
+  rw [tabsOf_eq]
+  simp only [convB, Bool.and_eq_true, List.all_eq_true]
+  refine ⟨fun q hq => ?_, ?_⟩
+  · simp only [convFn, Bool.and_eq_true]
+    have hpost := genF_post (isFnP p) (exOf p) (gtOf p) p.fns (gtOf p) (fle_refl _) (fle_refl _) q hq
+    refine ⟨⟨(leB_iff _ _).2 (le_of_eq64 hpost.1 (hgs.1 q.1)), (leB_iff _ _).2 (le_of_eq64 hpost.2 (hgs.2 q.1))⟩, ?_⟩
+    apply sitesL_of
+    intro f _
+    exact le_of_eq64 (exitF_post (isFnP p) (gtOf p).1 (gtOf p).2 (exOf p) (exOf p) p.fns y0 hy0 q hq f) (hes f)
+  · apply sitesL_of
+    intro f _
+    refine le_of_eq64 ?_ (hes f)
+    intro i _ hb
+    apply exitF_grow (isFnP p) (gtOf p).1 (gtOf p).2 p.fns y0 f i
+    simp [y0, lorF, lor, hb]
+
+/-- **The fallback is dead.** `scratchProg` is Rust's `eliminate_object`:
+rewrite with the summaries whenever the code starts with `mstore(64, ..)`. -/
+theorem scratchProg_eq (p : Program) : scratchProg p = if sfp p.code then scratchWith (tabsOf p) p else p := by
+  unfold scratchProg
+  rw [tabsOf_conv, Bool.and_true]
 
 end Hyperdrive.ScratchProof

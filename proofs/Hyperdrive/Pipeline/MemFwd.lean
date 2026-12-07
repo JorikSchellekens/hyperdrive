@@ -1,4 +1,5 @@
 import Hyperdrive.Pipeline.Sim
+import Hyperdrive.Pipeline.Fix
 import Hyperdrive.Passes
 
 /-!
@@ -24,8 +25,12 @@ memory with msize, so the abstraction is grounded.
 Summaries (a post-fixed point, `summOK`) and entry facts (`entryOK`: every
 recorded call site contains them) are computed, then checked; when a check
 fails the pass falls back to "writes anything" and "no entry facts", so
-correctness rests on the checks alone. M7's fresh names are proved fresh
-(`freshOK_freshName`).
+correctness rests on the checks alone. The summary check always passes
+(`summaries_eq`: the rounds reach a fixed point within their bound, and
+`summaries_rust`: memfwd.rs's loop returns the same summaries); the entry
+check passes whenever the entry iteration reaches a fixed point within its
+bound (`entryOK_of_fix`, `entries_fix`). M7's fresh names are proved
+fresh (`freshOK_freshName`).
 
 Structure of the proof:
 - `fwE_sim`: expressions (facts read, M1/M2/M6/memoryguard rewrites).
@@ -601,12 +606,235 @@ def summIter (p : Program) : Nat → (Name → Writes) → (Name → Writes)
 def summOK (p : Program) (S : Name → Writes) : Bool :=
   p.fns.all (fun q => wle (blockW (userOf p) S q.2.body (some [])) (S q.1))
 
-/-- `summaries`: the fixed point of the rounds (each function's summary only
-grows, so the iteration bound is never reached in practice); if the check
-fails, every function may write anything. -/
+/-- `summaries`: the fixed point of the rounds; if the check fails, every
+function may write anything (never: `summaries_eq`). -/
 def summaries (p : Program) : Name → Writes :=
   let S := summIter p (34 * (p.fns.length + 1)) (fun _ => some [])
   if summOK p S then S else fun _ => none
+
+/-! ### The summary bound
+
+Rust's `summaries` loops until a round changes nothing. `summaries_eq`:
+within `33 * |fns| + 1` rounds a round changes nothing (a summary is at
+most 32 ranges or `none`, and a change adds a range or makes it `none`), so
+the check `summOK` always passes and the fallback never runs;
+`summaries_rust`: Rust's loop with more fuel than that (memfwd.rs bounds it
+by `34 * (|fns| + 1)` rounds) returns the same summaries. -/
+
+/-- A summary's height: its number of ranges, 33 for `none`. -/
+def wpot : Writes → Nat
+  | none => 33
+  | some l => l.length
+
+/-- Summaries have at most 32 ranges. -/
+def WInv (S : Name → Writes) : Prop := ∀ g l, S g = some l → l.length ≤ 32
+
+theorem foldl_add_prefix : ∀ (y x : List Range),
+    ∃ e, y.foldl (fun acc r => if acc.contains r then acc else acc ++ [r]) x = x ++ e
+  | [], x => ⟨[], by simp⟩
+  | r :: y, x => by
+    simp only [List.foldl]
+    split
+    · exact foldl_add_prefix y x
+    · obtain ⟨e, he⟩ := foldl_add_prefix y (x ++ [r])
+      exact ⟨[r] ++ e, by rw [he, List.append_assoc]⟩
+
+theorem foldl_add_mem : ∀ (y x : List Range), ∀ r ∈ y,
+    r ∈ y.foldl (fun acc r => if acc.contains r then acc else acc ++ [r]) x
+  | [], _, _, h => absurd h List.not_mem_nil
+  | a :: y, x, r, h => by
+    simp only [List.foldl]
+    rcases List.mem_cons.1 h with rfl | h
+    · split
+      · rename_i hc
+        obtain ⟨e, he⟩ := foldl_add_prefix y x
+        rw [he]; exact List.mem_append_left _ (by simpa using hc)
+      · obtain ⟨e, he⟩ := foldl_add_prefix y (x ++ [r])
+        rw [he]; simp
+    · split
+      · exact foldl_add_mem y x r h
+      · exact foldl_add_mem y _ r h
+
+theorem joinW_inv (w a : Writes) : ∀ l, joinW w a = some l → l.length ≤ 32 := by
+  intro l h
+  cases a with
+  | none => cases w <;> simp [joinW] at h
+  | some y =>
+    cases w with
+    | none => simp [joinW] at h
+    | some x =>
+      simp only [joinW] at h
+      split at h
+      · cases h
+      · cases h; omega
+
+theorem joinW_ge (w a : Writes) (hw : ∀ l, w = some l → l.length ≤ 32) : wpot w ≤ wpot (joinW w a) := by
+  cases a with
+  | none => cases w with
+    | none => simp [joinW, wpot]
+    | some x => have := hw x rfl; simp only [joinW, wpot]; omega
+  | some y =>
+    cases w with
+    | none => simp [joinW, wpot]
+    | some x =>
+      have := hw x rfl
+      simp only [joinW]
+      split
+      · simp only [wpot]; omega
+      · obtain ⟨e, he⟩ := foldl_add_prefix y x
+        simp only [wpot, he, List.length_append]; omega
+
+theorem joinW_gt (w a : Writes) (hw : ∀ l, w = some l → l.length ≤ 32) (hne : joinW w a ≠ w) :
+    wpot w < wpot (joinW w a) := by
+  cases a with
+  | none => cases w with
+    | none => simp [joinW] at hne
+    | some x => have := hw x rfl; simp only [joinW, wpot]; omega
+  | some y =>
+    cases w with
+    | none => simp [joinW] at hne
+    | some x =>
+      have := hw x rfl
+      simp only [joinW] at hne ⊢
+      split
+      · simp only [wpot]; omega
+      · rename_i hz
+        simp only [hz, ↓reduceIte] at hne
+        obtain ⟨e, he⟩ := foldl_add_prefix y x
+        rw [he] at hne ⊢
+        cases e with
+        | nil => simp at hne
+        | cons _ _ => simp only [wpot, List.length_append, List.length_cons]; omega
+
+theorem wle_refl : ∀ w : Writes, wle w w = true
+  | none => rfl
+  | some x => by simp [wle]
+
+theorem joinW_fix (w a : Writes) (h : joinW w a = w) : wle a w = true := by
+  cases w with
+  | none => cases a <;> rfl
+  | some x =>
+    cases a with
+    | none => simp [joinW] at h
+    | some y =>
+      simp only [joinW] at h
+      split at h
+      · cases h
+      · have heq := Option.some.inj h
+        simp only [wle, List.all_eq_true, List.contains_iff_mem]
+        intro r hr
+        have := foldl_add_mem y x r hr
+        rw [heq] at this
+        simpa using this
+
+theorem summRound_spec (p : Program) : ∀ (l : List (Name × FunDef)) (S : Name → Writes), WInv S →
+    WInv (summRound p S l).1 ∧ (∀ h, wpot (S h) ≤ wpot ((summRound p S l).1 h)) ∧
+    ((summRound p S l).2 = true → ∃ q ∈ l, wpot (S q.1) < wpot ((summRound p S l).1 q.1)) ∧
+    ((summRound p S l).2 = false → (summRound p S l).1 = S ∧
+      ∀ q ∈ l, wle (blockW (userOf p) S q.2.body (some [])) (S q.1) = true)
+  | [], S, hS => by
+    simp only [summRound]
+    exact ⟨hS, fun _ => Nat.le_refl _, by simp, by simp⟩
+  | (g, fd) :: rest, S, hS => by
+    simp only [summRound]
+    split
+    · rename_i h1
+      split
+      · rename_i h2
+        have hne : joinW (S g) (blockW (userOf p) S fd.body (some [])) ≠ S g := by simpa using h2
+        let S1 : Name → Writes := fun h => if h = g then joinW (S g) (blockW (userOf p) S fd.body (some [])) else S h
+        have hS1 : WInv S1 := by
+          intro h l hl
+          by_cases hh : h = g
+          · simp only [S1, hh, ↓reduceIte] at hl; exact joinW_inv _ _ l hl
+          · simp only [S1, hh, ↓reduceIte] at hl; exact hS h l hl
+        have ge1 : ∀ h, wpot (S h) ≤ wpot (S1 h) := by
+          intro h
+          by_cases hh : h = g
+          · subst hh; simp only [S1, ↓reduceIte]; exact joinW_ge _ _ (hS h)
+          · simp only [S1, hh, ↓reduceIte]; exact Nat.le_refl _
+        obtain ⟨i1, i2, _, _⟩ := summRound_spec p rest S1 hS1
+        refine ⟨i1, fun h => Nat.le_trans (ge1 h) (i2 h), fun _ => ⟨(g, fd), List.mem_cons_self, ?_⟩,
+          fun h => by cases h⟩
+        have := joinW_gt _ _ (hS g) hne
+        have h3 := i2 g
+        simp only [S1, ↓reduceIte] at h3
+        exact Nat.lt_of_lt_of_le this h3
+      · rename_i h2
+        have heq : joinW (S g) (blockW (userOf p) S fd.body (some [])) = S g := by simpa using h2
+        obtain ⟨i1, i2, i3, i4⟩ := summRound_spec p rest S hS
+        refine ⟨i1, i2, fun h => ?_, fun h => ⟨(i4 h).1, ?_⟩⟩
+        · obtain ⟨q, hq, hlt⟩ := i3 h
+          exact ⟨q, List.mem_cons_of_mem _ hq, hlt⟩
+        · intro q hq
+          rcases List.mem_cons.1 hq with rfl | hq
+          · exact joinW_fix _ _ heq
+          · exact (i4 h).2 q hq
+    · rename_i h1
+      have heq : blockW (userOf p) S fd.body (some []) = S g := by simpa using h1
+      obtain ⟨i1, i2, i3, i4⟩ := summRound_spec p rest S hS
+      refine ⟨i1, i2, fun h => ?_, fun h => ⟨(i4 h).1, ?_⟩⟩
+      · obtain ⟨q, hq, hlt⟩ := i3 h
+        exact ⟨q, List.mem_cons_of_mem _ hq, hlt⟩
+      · intro q hq
+        rcases List.mem_cons.1 hq with rfl | hq
+        · simp only; rw [heq]; exact wle_refl _
+        · exact (i4 h).2 q hq
+
+theorem summIter_loop (p : Program) : ∀ k S, summIter p k S = Fix.loop (fun S => summRound p S p.fns) k S
+  | 0, _ => rfl
+  | k + 1, S => by
+    simp only [summIter, Fix.loop]
+    split
+    · exact summIter_loop p k _
+    · rfl
+
+theorem summ_stable (p : Program) :
+    ∃ k, (summRound p (Fix.itr (fun S => (summRound p S p.fns).1) k (fun _ => some [])) p.fns).2 = false ∧
+      ∀ fuel, 33 * p.fns.length < fuel →
+        summIter p fuel (fun _ => some []) = Fix.itr (fun S => (summRound p S p.fns).1) k (fun _ => some []) := by
+  obtain ⟨k, _, hk, hl⟩ := Fix.loop_stable_inv (fun S => summRound p S p.fns) WInv
+    (fun S => Fix.sumL (fun q => wpot (S q.1)) p.fns) (33 * p.fns.length) (fun _ => some [])
+    (fun _ l h => by cases h; simp)
+    (fun S h => (summRound_spec p p.fns S h).1)
+    (fun S h hf => ((summRound_spec p p.fns S h).2.2.2 hf).1)
+    (fun S h hc => by
+      obtain ⟨_, i2, i3, _⟩ := summRound_spec p p.fns S h
+      exact Fix.sumL_lt p.fns (fun q _ => i2 q.1) (i3 hc))
+    (fun S h => Fix.sumL_bound p.fns (fun q _ => by
+      cases hq : S q.1 with
+      | none => simp [wpot]
+      | some l => have := h q.1 l hq; simp only [wpot]; omega))
+  exact ⟨k, hk, fun fuel hf => by rw [summIter_loop]; exact hl fuel hf⟩
+
+theorem summOK_of_stable (p : Program) (S : Name → Writes) (h : (summRound p S p.fns).2 = false) (hS : WInv S) :
+    summOK p S = true := by
+  have := ((summRound_spec p p.fns S hS).2.2.2 h).2
+  simp only [summOK, List.all_eq_true]
+  exact this
+
+theorem itr_winv (p : Program) : ∀ k, WInv (Fix.itr (fun S => (summRound p S p.fns).1) k (fun _ => some []))
+  | 0 => fun _ l h => by cases h; simp
+  | k + 1 => (summRound_spec p p.fns _ (itr_winv p k)).1
+
+/-- **The summary bound suffices.** The check after the rounds always
+passes, so `summaries` is the iteration itself. -/
+theorem summaries_eq (p : Program) :
+    summaries p = summIter p (34 * (p.fns.length + 1)) (fun _ => some []) := by
+  obtain ⟨k, hk, hl⟩ := summ_stable p
+  have hf : 33 * p.fns.length < 34 * (p.fns.length + 1) := by omega
+  have hok : summOK p (summIter p (34 * (p.fns.length + 1)) (fun _ => some [])) = true := by
+    rw [hl _ hf]; exact summOK_of_stable p _ hk (itr_winv p k)
+  unfold summaries
+  simp only [hok, ↓reduceIte]
+
+/-- **Rust's loop computes `summaries`.** memfwd.rs's `summaries`, rounds
+until one changes nothing, returns the same summaries for any bound on its
+rounds above `33 * |fns|`. -/
+theorem summaries_rust (p : Program) (fuel : Nat) (hf : 33 * p.fns.length < fuel) :
+    summIter p fuel (fun _ => some []) = summaries p := by
+  obtain ⟨k, _, hl⟩ := summ_stable p
+  rw [summaries_eq, hl fuel hf, hl _ (by omega)]
 
 def meetAll : List Facts → Facts
   | [] => []
@@ -617,7 +845,7 @@ unique function, when every one of them was reached. -/
 def entryStep (fresh : Nat → Name) (c0 : Nat) (S : Name → Writes) (p : Program) (E : Name → Facts) :
     Name → Facts := fun g =>
   let at_ := ((memfwdWith fresh c0 S (uniqOf p) E p).2.filter (fun q => q.1 == g)).map (·.2)
-  if uniqOf p g && at_.length == (allCalls p).count g && at_.length > 0 then meetAll at_ else []
+  if uniqOf p g && at_.length == (allCalls p).count g && at_.length > 0 then lits (meetAll at_) else []
 
 def entryIter (fresh : Nat → Name) (c0 : Nat) (S : Name → Writes) (p : Program) :
     Nat → (Name → Facts) → (Name → Facts)
@@ -630,8 +858,9 @@ def entryOK (fresh : Nat → Name) (c0 : Nat) (S : Name → Writes) (p : Program
   (memfwdWith fresh c0 S (uniqOf p) E p).2.all (fun q => (E q.1).all (fun x => q.2.contains x)) &&
     p.fns.all (fun q => (E q.1).all (fun x => isLitAtom x.2) && (uniqOf p q.1 || (E q.1).isEmpty))
 
-/-- M5: entry facts by iterating `entryStep` from none (callers before
-callees reach memfwd.rs's values), kept if valid, else none. -/
+/-- M5: entry facts by iterating `entryStep` from none, `|fns| + 1` times
+(memfwd.rs stops early at a fixed point, which every later round repeats:
+`entryIter_fix`), kept if valid, else none. -/
 def entries (fresh : Nat → Name) (c0 : Nat) (S : Name → Writes) (p : Program) : Name → Facts :=
   let E := entryIter fresh c0 S p (p.fns.length + 1) (fun _ => [])
   if entryOK fresh c0 S p E then E else fun _ => []
@@ -3623,6 +3852,93 @@ theorem names_fn {p : Program} {g : Name} {fd : FunDef} (hm : (g, fd) ∈ p.fns)
   · exact Or.inr (Or.inl (Or.inl h))
   · exact Or.inr (Or.inl (Or.inr h))
   · exact Or.inr (Or.inr h)
+
+/-! ### Entry facts at a fixed point
+
+memfwd.rs iterates `entryStep` from no facts until a round changes nothing,
+at most `|fns| + 1` times, as `entries` does (`entryIter_fix`: at a fixed
+point every later round repeats it). `entryOK_of_fix`: at a fixed point the
+check `entryOK` passes, so `entries` is the fixed point whenever the
+iteration reaches one within its bound. -/
+
+theorem entryIter_fix (fresh : Nat → Name) (c0 : Nat) (S : Name → Writes) (p : Program)
+    {E : Name → Facts} (h : entryStep fresh c0 S p E = E) : ∀ k, entryIter fresh c0 S p k E = E
+  | 0 => rfl
+  | k + 1 => by simp only [entryIter, h]; exact entryIter_fix fresh c0 S p h k
+
+theorem foldl_meet_mem : ∀ (fs : List Facts) (f : Facts) (x : Word × Atom),
+    x ∈ fs.foldl meet f → x ∈ f ∧ ∀ g ∈ fs, x ∈ g
+  | [], _, _, h => ⟨h, fun _ hg => absurd hg List.not_mem_nil⟩
+  | g :: fs, f, x, h => by
+    simp only [List.foldl] at h
+    obtain ⟨h1, h2⟩ := foldl_meet_mem fs (meet f g) x h
+    obtain ⟨h3, h4⟩ := mem_meet h1
+    refine ⟨h3, fun g' hg => ?_⟩
+    rcases List.mem_cons.1 hg with rfl | hg
+    · exact h4
+    · exact h2 g' hg
+
+theorem meetAll_mem {l : List Facts} {x : Word × Atom} (h : x ∈ meetAll l) : ∀ g ∈ l, x ∈ g := by
+  cases l with
+  | nil => intro _ hg; exact absurd hg List.not_mem_nil
+  | cons f fs =>
+    obtain ⟨h1, h2⟩ := foldl_meet_mem fs f x h
+    intro g hg
+    rcases List.mem_cons.1 hg with rfl | hg
+    · exact h1
+    · exact h2 g hg
+
+/-- **At a fixed point the entry check passes.** -/
+theorem entryOK_of_fix (fresh : Nat → Name) (c0 : Nat) (S : Name → Writes) (p : Program)
+    {E : Name → Facts} (h : entryStep fresh c0 S p E = E) : entryOK fresh c0 S p E = true := by
+  have hE : ∀ g, E g = entryStep fresh c0 S p E g := fun g => by rw [h]
+  simp only [entryOK, Bool.and_eq_true, List.all_eq_true]
+  refine ⟨fun q hq x hx => ?_, fun q _ => ⟨fun x hx => ?_, ?_⟩⟩
+  · rw [hE] at hx
+    simp only [entryStep] at hx
+    split at hx
+    · have hm := (mem_lits hx).1
+      have := meetAll_mem hm q.2 (List.mem_map.2 ⟨q, List.mem_filter.2 ⟨hq, by simp⟩, rfl⟩)
+      simpa using this
+    · exact absurd hx List.not_mem_nil
+  · rw [hE] at hx
+    simp only [entryStep] at hx
+    split at hx
+    · exact (mem_lits hx).2
+    · exact absurd hx List.not_mem_nil
+  · rw [hE]
+    simp only [entryStep]
+    split
+    · rename_i hc
+      simp only [Bool.and_eq_true] at hc
+      simp [hc.1.1]
+    · simp
+
+/-- `entries` is the iteration's fixed point whenever one is reached within
+the bound. -/
+theorem entries_fix (fresh : Nat → Name) (c0 : Nat) (S : Name → Writes) (p : Program) {k : Nat}
+    (hk : k ≤ p.fns.length + 1)
+    (h : entryStep fresh c0 S p (entryIter fresh c0 S p k (fun _ => [])) = entryIter fresh c0 S p k (fun _ => [])) :
+    entries fresh c0 S p = entryIter fresh c0 S p k (fun _ => []) := by
+  have hsplit : ∀ m, entryIter fresh c0 S p (k + m) (fun _ => []) =
+      entryIter fresh c0 S p m (entryIter fresh c0 S p k (fun _ => [])) := by
+    intro m
+    have gen : ∀ k (E : Name → Facts), entryIter fresh c0 S p (k + m) E =
+        entryIter fresh c0 S p m (entryIter fresh c0 S p k E) := by
+      intro k
+      induction k with
+      | zero => intro E; simp [entryIter]
+      | succ k ih =>
+        intro E
+        rw [show k + 1 + m = (k + m) + 1 by omega]
+        simp only [entryIter]
+        exact ih _
+    exact gen k _
+  have he : entryIter fresh c0 S p (p.fns.length + 1) (fun _ => []) = entryIter fresh c0 S p k (fun _ => []) := by
+    obtain ⟨m, hm⟩ : ∃ m, p.fns.length + 1 = k + m := ⟨p.fns.length + 1 - k, by omega⟩
+    rw [hm, hsplit, entryIter_fix fresh c0 S p h]
+  unfold entries
+  simp only [he, entryOK_of_fix fresh c0 S p h, ↓reduceIte]
 
 theorem entries_ok (fresh : Nat → Name) (c0 : Nat) (S : Name → Writes) (p : Program) :
     SitesOK (entries fresh c0 S p) (memfwdWith fresh c0 S (uniqOf p) (entries fresh c0 S p) p).2 ∧

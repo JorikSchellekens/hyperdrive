@@ -81,7 +81,9 @@ pub fn result_functions(fns: &[&FunctionDef]) -> HashSet<String> {
         calls.insert(f.name.name.as_str(), v);
     }
     let mut set: HashSet<String> = HashSet::new();
-    loop {
+    // Every round but the last adds a function, so `calls.len() + 1` rounds
+    // reach the fixed point (Lean: `PipelineProof.result_functions_eq`).
+    for _ in 0..=calls.len() {
         let mut changed = false;
         for (f, cs) in &calls {
             if !set.contains(*f) && cs.iter().any(|c| is_success_halt(c) || set.contains(c)) {
@@ -90,9 +92,10 @@ pub fn result_functions(fns: &[&FunctionDef]) -> HashSet<String> {
             }
         }
         if !changed {
-            return set;
+            break;
         }
     }
+    set
 }
 
 #[cfg(test)]
@@ -108,5 +111,24 @@ mod tests {
         let fns: Vec<&FunctionDef> = o.code.stmts.iter().filter_map(|s| if let Stmt::Function(f) = s { Some(f) } else { None }).collect();
         let s = result_functions(&fns);
         assert!(!s.contains("a") && s.contains("b") && s.contains("c") && !s.contains("d"), "{s:?}");
+    }
+
+    /// The worst case for the round bound: a chain whose callers sort before
+    /// their callees, so each round adds one function.
+    #[test]
+    fn chain_reaches_fixed_point() {
+        let n = 40;
+        let mut src = String::from("object \"t\" { code { ");
+        for i in 0..n {
+            let body = if i + 1 == n { "return(0, 0)".to_string() } else { format!("f{:02}()", i + 1) };
+            src.push_str(&format!("function f{i:02}() {{ {body} }} "));
+        }
+        src.push_str("function g() { revert(0, 0) } } }");
+        let o = hd_yul::parse_object(&src).unwrap();
+        let fns: Vec<&FunctionDef> =
+            o.code.stmts.iter().filter_map(|s| if let Stmt::Function(f) = s { Some(f) } else { None }).collect();
+        let s = result_functions(&fns);
+        assert_eq!(s.len(), n, "{s:?}");
+        assert!(!s.contains("g"));
     }
 }

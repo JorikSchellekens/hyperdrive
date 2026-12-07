@@ -2,6 +2,11 @@
 //! separate from it and individually justified in its own module, so the
 //! lowering itself stays syntax-directed (and its Lean proof unchanged).
 //!
+//! Each pass runs only when its input passes the well-formedness check its
+//! proof needs (crate::wf; Lean: Pipeline/Passes.lean `foldG`, `memfwdG`,
+//! `scratchG`). The lowering checks the parsed Yul first and fails the build
+//! when it is not well formed, so the first pass always runs.
+//!
 //! `HD_NO_OPT=fold,memfwd,scratch` (or `all`) switches passes off, for measuring what
 //! each one pays.
 
@@ -14,6 +19,30 @@ fn enabled(pass: &str) -> bool {
     }
 }
 
+/// A pass whose input fails its check is skipped (sound, but it would mean a
+/// pass does not preserve well-formedness: say so in debug builds).
+fn skipped(pass: &str, o: &Object) -> Object {
+    if cfg!(debug_assertions) {
+        eprintln!("hd: the input of {pass} in object {} fails its well-formedness check; pass skipped", o.name);
+    }
+    o.clone()
+}
+
+/// `foldG`
+fn fold(o: &Object) -> Object {
+    if crate::wf::pass_ok(o) { crate::fold::fold_object(o) } else { skipped("fold", o) }
+}
+
+/// `memfwdG`
+fn memfwd(o: &Object) -> Object {
+    if crate::wf::pass_ok(o) { crate::memfwd::forward_object(o) } else { skipped("memfwd", o) }
+}
+
+/// `scratchG`
+fn scratch(o: &Object) -> Object {
+    if crate::wf::scratch_ok(o) { crate::scratch::eliminate_object(o) } else { skipped("scratch", o) }
+}
+
 /// Run the enabled passes on one object's code (not its nested objects).
 pub fn run(o: &Object) -> Object {
     let mut o = o.clone();
@@ -23,22 +52,22 @@ pub fn run(o: &Object) -> Object {
     for _ in 0..3 {
         let before = o.code.clone();
         if enabled("fold") {
-            o = crate::fold::fold_object(&o);
+            o = fold(&o);
         }
         if enabled("memfwd") {
-            o = crate::memfwd::forward_object(&o);
+            o = memfwd(&o);
         }
         if o.code == before {
             break;
         }
     }
     if enabled("fold") {
-        o = crate::fold::fold_object(&o);
+        o = fold(&o);
     }
     // After forwarding has turned slot hashes of known words into
     // `hd.slot_hash_words`, the scratch stores that fed them may be dead.
     if enabled("scratch") {
-        o = crate::scratch::eliminate_object(&o);
+        o = scratch(&o);
     }
     o
 }

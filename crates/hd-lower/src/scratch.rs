@@ -160,8 +160,9 @@ pub fn eliminate_object(o: &Object) -> Object {
     // gen the body analysed with nothing live at its exits and thru (a
     // superset of gen) with everything live there. The analysis is a
     // gen/kill one, so this is exact; both are least fixed points (they
-    // only grow, 64 bits per function).
-    loop {
+    // only grow, 64 bits per function). A round that changes nothing comes
+    // within 128 * fns + 1 rounds (Lean: `ScratchProof.genRust_eq`).
+    for _ in 0..=128 * fns.len() {
         a.changed = false;
         for f in &fns {
             let n = &f.name.name;
@@ -184,7 +185,8 @@ pub fn eliminate_object(o: &Object) -> Object {
     // Then what is live after each function's call sites (its exits), for
     // rewriting its body.
     a.track_exit = true;
-    loop {
+    // Within 64 * fns + 1 rounds (`ScratchProof.exitRust_eq`).
+    for _ in 0..=64 * fns.len() {
         a.changed = false;
         a.cur_exit = 0;
         a.block(&o.code, 0);

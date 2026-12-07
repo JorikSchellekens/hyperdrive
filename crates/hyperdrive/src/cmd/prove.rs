@@ -68,12 +68,15 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/OutlineRt.lean", include_str!("../../../../proofs/Hyperdrive/OutlineRt.lean")),
     ("Hyperdrive/Link.lean", include_str!("../../../../proofs/Hyperdrive/Link.lean")),
     ("Hyperdrive/Pipeline/Sim.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Sim.lean")),
+    ("Hyperdrive/Pipeline/Fix.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Fix.lean")),
     ("Hyperdrive/Pipeline/Fold.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Fold.lean")),
     ("Hyperdrive/Pipeline/Halts.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Halts.lean")),
     ("Hyperdrive/Pipeline/Cond.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Cond.lean")),
     ("Hyperdrive/Pipeline/Scratch.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Scratch.lean")),
     ("Hyperdrive/Pipeline/MemFwd.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/MemFwd.lean")),
+    ("Hyperdrive/Pipeline/WF.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/WF.lean")),
     ("Hyperdrive/Pipeline/Passes.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Passes.lean")),
+    ("Hyperdrive/Pipeline/Builtins.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Builtins.lean")),
 ];
 
 /// The theorems the certificate rests on, with a one-line reading.
@@ -699,6 +702,18 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "a function the halts analysis lowers without Result never ends in a successful halt, so dropping `?` at its call sites changes no execution",
     ),
     (
+        "PipelineProof.Fix.stable_after",
+        "fixed-point bounds: a round that is not stable raises a potential bounded by `bound`, and stability persists, so every iterate from `bound` on is stable (used for halts, memfwd summaries, scratch summaries)",
+    ),
+    (
+        "PipelineProof.resultIter_closed",
+        "halts: the analysis' rounds reach a closed set within |fns| rounds (each round that is not closed adds a function), so resultFns' fallback never runs",
+    ),
+    (
+        "PipelineProof.result_functions_eq",
+        "halts.rs `result_functions` as written (BTreeMap order, in-place rounds, early exit, bounded by |fns| + 1 rounds) has exactly the members of resultFns: both are the least closed set",
+    ),
+    (
         "PipelineProof.cond_correct",
         "Lowerer::cond (lt/gt/eq as native comparisons, iszero as is_zero or a negated comparison) computes exactly `c != 0` of the Yul condition, or its halt",
     ),
@@ -725,6 +740,18 @@ pub const THEOREMS: &[(&str, &str)] = &[
     (
         "ScratchProof.loopHead_rust",
         "scratch: Rust's early-exit loop_head computes the loop head fixed point the proof uses",
+    ),
+    (
+        "ScratchProof.scratchProg_eq",
+        "scratch: the bounded summary rounds always pass the convB check (tabsOf_conv), so the pass is exactly scratch.rs eliminate_object: rewrite when the code starts with the free pointer setup",
+    ),
+    (
+        "ScratchProof.genRust_eq",
+        "scratch.rs gen/thru loop as written (in-place rounds until no u64 mask changes, bounded by 128 * |fns| + 1) returns tabsOf's gen and thru on the 64 scratch bytes",
+    ),
+    (
+        "ScratchProof.exitRust_eq",
+        "scratch.rs exit loop as written (bounded by 64 * |fns| + 1) returns tabsOf's exit sets on the 64 scratch bytes",
     ),
     (
         "ScratchProof.drop_sim",
@@ -755,6 +782,18 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "memfwd: a user call writes only inside its write summary, at every call depth",
     ),
     (
+        "PipelineProof.MemFwd.summaries_eq",
+        "memfwd: the summary rounds reach a post-fixed point within 33 * |fns| + 1 rounds (a summary grows at most 33 times), so the summOK check always passes and its fallback never runs",
+    ),
+    (
+        "PipelineProof.MemFwd.summaries_rust",
+        "memfwd.rs `summaries` as written (in-place rounds until none changes, bounded by 34 * (|fns| + 1)) returns exactly `summaries`",
+    ),
+    (
+        "PipelineProof.MemFwd.entryOK_of_fix",
+        "memfwd M5: at a fixed point of the entry fact iteration the entryOK check passes, so entries is that fixed point whenever the |fns| + 1 rounds reach one (entries_fix); memfwd.rs runs the same iteration and check",
+    ),
+    (
         "PipelineProof.MemFwd.freshOK_freshName",
         "memfwd M7: the introduced names _hd_w<k> are distinct and not already used by the program",
     ),
@@ -767,12 +806,52 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "memfwd laws in the byte model: after mstore(o, v) the word at o is v",
     ),
     (
+        "PipelineProof.scS_sound",
+        "wf.rs scoping check (transcribed) implies Yul scoping as both folding and forwarding state it: reads and assignments in scope, no shadowing",
+    ),
+    (
+        "PipelineProof.wfB_foldOK",
+        "wf.rs check implies what folding needs: well-scoped code and bodies, no function named like a folded builtin",
+    ),
+    (
+        "PipelineProof.wfB_memfwd",
+        "wf.rs check implies what forwarding needs (MemFwd.WF): scoping and no function named like a reserved builtin",
+    ),
+    (
+        "PipelineProof.scratchB_wf",
+        "wf.rs scratch check implies what scratch elimination needs (ScratchProof.WF): mstore and pop not user functions, free pointer setup calling no user function",
+    ),
+    (
         "PipelineProof.passes_correct",
-        "passes::run (fold and forward k rounds, fold, dead scratch stores) yields a program whose runs match the input's, final states equal except on scratch bytes, given well-formed intermediates",
+        "passes::run (fold and forward k rounds, fold, dead scratch stores, each run when wf.rs's check of its input passes) yields a program whose runs match the input's, final states equal except on scratch bytes, for every input program",
     ),
     (
         "PipelineProof.pipeline_correct",
-        "passes::run followed by the lowering: every run of the input Yul is matched by the lowered Cairo-Core program, same outcome and halting reason",
+        "passes::run followed by the lowering: every run of the input Yul is matched by the lowered Cairo-Core program, same outcome and halting reason, with no well-formedness hypothesis",
+    ),
+    (
+        "PipelineProof.Builtins.foldPure_of_rt",
+        "FoldPure (the 17 folded builtins are pure and fold to fold.rs's values) holds when each is its rt/word.cairo transcription on 256-bit arguments",
+    ),
+    (
+        "PipelineProof.Builtins.successHalts_of_lift",
+        "SuccessHalts (halts.rs's successHalts list is complete) holds when the 20 transcribed builtins are their transcriptions and no untranscribed builtin but selfdestruct halts successfully",
+    ),
+    (
+        "PipelineProof.Builtins.laws_of_lift",
+        "MemFwd.Laws (mload, mstore and the frame laws memfwd.rs relies on) holds on byte states when the transcribed builtins are their transcriptions (mload's out-of-gas halt at offsets of 2^31 or more left out)",
+    ),
+    (
+        "PipelineProof.Builtins.table_ni",
+        "every transcribed builtin reads only the bytes scratch.rs counts as read, and writes the bytes it counts as killed the same way in any two runs (keccak256 given that its input is the bytes it reads)",
+    ),
+    (
+        "PipelineProof.Builtins.scratchHyp_of_lift",
+        "ScratchProof.ScratchHyp (noninterference of the builtins, as scratch.rs's read and kill sets say) holds on byte states when the transcribed builtins are their transcriptions",
+    ),
+    (
+        "PipelineProof.Builtins.pipeline_correct_rt",
+        "pipeline_correct on the runtime frame with FoldPure, Laws and ScratchHyp derived from the transcriptions: only untranscribed builtins, keccak256's input model and mload's out-of-gas halt remain assumed",
     ),
 ];
 
@@ -885,7 +964,7 @@ pub fn run(file: Option<&Path>, opts: &Options) -> Result<()> {
     eprintln!();
 
     let Some(file) = file else {
-        ui::ok("the passes before the lowering, the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
+        ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
         ui::hint("pass a contract to get its certificate: hyperdrive prove <file.sol>");
         return Ok(());
     };
