@@ -78,26 +78,59 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "lower_correct",
         "every Yul statement execution is matched by its Cairo-Core lowering: same final state, corresponding outcome (normal, break, continue, leave, halt)",
     ),
-    ("call_correct", "a lowered function returns what the Yul function returns, or halts the same way"),
+    (
+        "call_correct",
+        "a lowered function returns what the Yul function returns, or halts the same way",
+    ),
     (
         "program_correct",
         "for a whole program of user functions over any builtin semantics, Yul executions are simulated by the lowered program at every call depth",
     ),
     ("WordProof.sub_eq", "runtime `sub` is the EVM's subtraction mod 2^256"),
-    ("WordProof.not_eq", "runtime `not` (complementing both 128-bit halves) is the EVM's bitwise not"),
-    ("WordProof.slt_eq", "runtime `slt` (sign bits from the high half) is the EVM's signed less-than"),
-    ("WordProof.sdiv_eq", "runtime `sdiv` is the EVM's signed division, truncating, with -2^255 / -1 = -2^255"),
-    ("WordProof.smod_eq", "runtime `smod` is the EVM's signed remainder (sign of the dividend)"),
+    (
+        "WordProof.not_eq",
+        "runtime `not` (complementing both 128-bit halves) is the EVM's bitwise not",
+    ),
+    (
+        "WordProof.slt_eq",
+        "runtime `slt` (sign bits from the high half) is the EVM's signed less-than",
+    ),
+    (
+        "WordProof.sdiv_eq",
+        "runtime `sdiv` is the EVM's signed division, truncating, with -2^255 / -1 = -2^255",
+    ),
+    (
+        "WordProof.smod_eq",
+        "runtime `smod` is the EVM's signed remainder (sign of the dividend)",
+    ),
     ("WordProof.exp_eq", "runtime `exp` (square and multiply) is x^y mod 2^256"),
     ("WordProof.addmod_eq", "runtime `addmod` (without overflow) is (x + y) mod n"),
     ("WordProof.shl_eq", "runtime `shl` (on the 128-bit halves) is the EVM's shift left"),
-    ("WordProof.shr_eq", "runtime `shr` (on the 128-bit halves) is the EVM's logical shift right"),
-    ("WordProof.sar_eq", "runtime `sar` (via complements) is the EVM's arithmetic shift right (floor division)"),
+    (
+        "WordProof.shr_eq",
+        "runtime `shr` (on the 128-bit halves) is the EVM's logical shift right",
+    ),
+    (
+        "WordProof.sar_eq",
+        "runtime `sar` (via complements) is the EVM's arithmetic shift right (floor division)",
+    ),
     ("WordProof.byte_eq", "runtime `byte` is the EVM's byte extraction"),
-    ("WordProof.signextend_eq", "runtime `signextend` (bit masks) reads the low 8(i+1) bits as a signed number"),
-    ("MemoryProof.load_eq", "runtime `mload` over 16-byte chunks reads the EVM's 32 bytes, at aligned and unaligned offsets"),
-    ("MemoryProof.store_eq", "after runtime `mstore`, every memory byte is the EVM's: the 32 written, all others unchanged"),
-    ("MemoryProof.storeByte_eq", "runtime `mstore8` / single-byte stores change exactly the addressed byte"),
+    (
+        "WordProof.signextend_eq",
+        "runtime `signextend` (bit masks) reads the low 8(i+1) bits as a signed number",
+    ),
+    (
+        "MemoryProof.load_eq",
+        "runtime `mload` over 16-byte chunks reads the EVM's 32 bytes, at aligned and unaligned offsets",
+    ),
+    (
+        "MemoryProof.store_eq",
+        "after runtime `mstore`, every memory byte is the EVM's: the 32 written, all others unchanged",
+    ),
+    (
+        "MemoryProof.storeByte_eq",
+        "runtime `mstore8` / single-byte stores change exactly the addressed byte",
+    ),
     (
         "MemoryProof.copy_eq",
         "runtime `copy_from_bytes` (calldatacopy, codecopy, returndatacopy, mcopy), head bytes, whole-chunk windows at any source alignment and tail bytes, writes the source bytes (zero past its end) and nothing else",
@@ -110,11 +143,23 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "KeccakProof.keccak_input_eq",
         "runtime `keccak256` packs exactly memory[p..p+n], in order, into the keccak syscall's little-endian u64 words (byte-reversed 16-byte chunks)",
     ),
-    ("KeccakProof.input_u64", "every packed keccak input word fits in a u64, and the last partial word in its byte count"),
+    (
+        "KeccakProof.input_u64",
+        "every packed keccak input word fits in a u64, and the last partial word in its byte count",
+    ),
     ("KeccakProof.digest_eq", "the digest's byte reversal yields the EVM's big-endian word"),
-    ("PassesProof.fold_call", "constant folding: a pure builtin applied to literals evaluates exactly like the literal of its value"),
-    ("PassesProof.mload_mstore", "memory forwarding: mload(o) right after mstore(o, v) returns v"),
-    ("PassesProof.mload_frame", "memory forwarding: a write that leaves bytes [o, o + 32) alone does not change mload(o)"),
+    (
+        "PassesProof.fold_call",
+        "constant folding: a pure builtin applied to literals evaluates exactly like the literal of its value",
+    ),
+    (
+        "PassesProof.mload_mstore",
+        "memory forwarding: mload(o) right after mstore(o, v) returns v",
+    ),
+    (
+        "PassesProof.mload_frame",
+        "memory forwarding: a write that leaves bytes [o, o + 32) alone does not change mload(o)",
+    ),
     (
         "KeccakProof.cache_eq",
         "runtime `keccak256`'s per-frame digest cache returns the digest of the current input and stays sound, given an injective cache key",
@@ -123,9 +168,15 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "StorageProof.write_eq",
         "runtime `sstore`/`tstore` (one felt per word below 2^251, a tag and two felts above) update exactly one EVM word, given injective slot addresses",
     ),
-    ("StorageProof.decode_encode", "`read_slot` decodes what `write_slot` encoded, for every 256-bit word"),
+    (
+        "StorageProof.decode_encode",
+        "`read_slot` decodes what `write_slot` encoded, for every 256-bit word",
+    ),
     ("StorageProof.fresh", "fresh Starknet storage reads as the EVM's all-zero storage"),
-    ("StorageProof.fresh_wf", "fresh Starknet storage is well formed (felts below P, every tag followed by a u128)"),
+    (
+        "StorageProof.fresh_wf",
+        "fresh Starknet storage is well formed (felts below P, every tag followed by a u128)",
+    ),
     (
         "StorageProof.write_wf",
         "every stored felt is below P and `write_slot` keeps storage well formed, so `sload`'s u128 conversion never fails",
@@ -134,9 +185,18 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "BoundaryProof.decode_eq",
         "calldata, return data, revert data and event data decode to exactly the sender's bytes, zero past their length",
     ),
-    ("BoundaryProof.topic_eq", "event topics split into (high, low) felts recombine exactly"),
-    ("MemoryProof.pow2_128_eq", "the runtime's `pow2_128` (a constant table) is 2^s for every s < 128"),
-    ("RegistryProof.register_ok", "`register` and `claim` keep the alias registry consistent: every alias resolves back to its address"),
+    (
+        "BoundaryProof.topic_eq",
+        "event topics split into (high, low) felts recombine exactly",
+    ),
+    (
+        "MemoryProof.pow2_128_eq",
+        "the runtime's `pow2_128` (a constant table) is 2^s for every s < 128",
+    ),
+    (
+        "RegistryProof.register_ok",
+        "`register` and `claim` keep the alias registry consistent: every alias resolves back to its address",
+    ),
     ("RegistryProof.link_ok", "`link` keeps the alias registry consistent"),
     ("RegistryProof.alias_injective", "two registered addresses never share an alias"),
     (
@@ -155,90 +215,270 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "RegistryProof.resolve_registered",
         "resolving the alias of a registered contract or account gives it back (msg.sender, address(this))",
     ),
-    ("CreateProof.create_rlp", "the CREATE preimage is the Yellow Paper's RLP([sender, nonce]) for every 64-bit nonce"),
-    ("CreateProof.create2_layout", "the CREATE2 preimage is EIP-1014's 0xff ++ sender ++ salt ++ inithash"),
-    ("CreateProof.BE_minimal", "nonces are encoded big-endian without leading zeros, as RLP requires"),
+    (
+        "CreateProof.create_rlp",
+        "the CREATE preimage is the Yellow Paper's RLP([sender, nonce]) for every 64-bit nonce",
+    ),
+    (
+        "CreateProof.create2_layout",
+        "the CREATE2 preimage is EIP-1014's 0xff ++ sender ++ salt ++ inithash",
+    ),
+    (
+        "CreateProof.BE_minimal",
+        "nonces are encoded big-endian without leading zeros, as RLP requires",
+    ),
     (
         "CreateProof.create_nonce",
         "a CREATE advances the creator's EVM nonce by one whether the constructor succeeds or reverts, with the EVM's address and return data",
     ),
-    ("CreateProof.init_twice", "the deferred Solidity constructor (`__hd_init`) runs at most once"),
+    (
+        "CreateProof.init_twice",
+        "the deferred Solidity constructor (`__hd_init`) runs at most once",
+    ),
     (
         "FramesProof.call_outcome",
         "a callee's return, revert or halt reaches the caller as the EVM's success flag and return data, byte for byte",
     ),
-    ("FramesProof.rollback", "a failed call leaves the world as the EVM does, under Starknet's inner-call revert"),
-    ("FramesProof.value_call", "a call with value moves exactly the EVM's balances and leaves no token approval behind"),
+    (
+        "FramesProof.rollback",
+        "a failed call leaves the world as the EVM does, under Starknet's inner-call revert",
+    ),
+    (
+        "FramesProof.value_call",
+        "a call with value moves exactly the EVM's balances and leaves no token approval behind",
+    ),
     (
         "SlotsProof.slot_hashing_preserves_storage",
         "the slot hashing pass (keccak256 mapping slots renamed to Poseidon slots) reads and leaves the same storage words, given separated hash regions on both sides (A-SLOT-HASH)",
     ),
-    ("SlotsProof.poseidon_small_consts", "Poseidon slots (at or above 2^255) never meet a constant slot below 2^255"),
-    ("AbiProof.put_spec", "typed ABI `put`: the buffer gains exactly the n big-endian bytes of v, and its u128 chunks never overflow"),
+    (
+        "SlotsProof.poseidon_small_consts",
+        "Poseidon slots (at or above 2^255) never meet a constant slot below 2^255",
+    ),
+    (
+        "AbiProof.put_spec",
+        "typed ABI `put`: the buffer gains exactly the n big-endian bytes of v, and its u128 chunks never overflow",
+    ),
     ("AbiProof.put_u256_spec", "typed ABI `put_u256` appends the 32-byte big-endian word"),
-    ("AbiProof.put_i128_spec", "typed ABI `put_i128` appends the value sign-extended to 256 bits (two's complement)"),
-    ("AbiProof.put_bytes_n_spec", "typed ABI `put_bytes_n` appends a bytesN left-aligned in its word, zero padded"),
-    ("AbiProof.put_byte_array_spec", "typed ABI `put_byte_array` (bytes, string) appends the length word, the bytes of the ByteArray and zeros to a multiple of 32"),
+    (
+        "AbiProof.put_i128_spec",
+        "typed ABI `put_i128` appends the value sign-extended to 256 bits (two's complement)",
+    ),
+    (
+        "AbiProof.put_bytes_n_spec",
+        "typed ABI `put_bytes_n` appends a bytesN left-aligned in its word, zero padded",
+    ),
+    (
+        "AbiProof.put_byte_array_spec",
+        "typed ABI `put_byte_array` (bytes, string) appends the length word, the bytes of the ByteArray and zeros to a multiple of 32",
+    ),
     ("AbiProof.append_spec", "typed ABI `append` concatenates two buffers"),
-    ("AbiProof.finish_eq", "typed ABI `finish` writes `[len, chunks...]` of the buffer's bytes, the wire format `__evm_call` reads"),
-    ("AbiProof.chunks_byteOf", "the wire chunks read as memory chunks give back exactly the bytes, zero past their end"),
-    ("AbiProof.encode_ok", "the codec's `encode`, walking the Rust generator's type descriptor, consumes exactly the Serde felts of a well-formed value of any supported type and appends exactly its Solidity ABI encoding (heads, offsets, tails)"),
-    ("AbiProof.typed_calldata_eq", "a typed entry point's calldata is the selector followed by the Solidity ABI encoding of its arguments, for uintN, intN, bool, address in every mode, bytesN, bytes, string, T[], T[k] and structs, nested"),
-    ("AbiProof.typed_ctor_args_eq", "the typed constructor passes exactly the Solidity ABI encoding of its arguments"),
+    (
+        "AbiProof.finish_eq",
+        "typed ABI `finish` writes `[len, chunks...]` of the buffer's bytes, the wire format `__evm_call` reads",
+    ),
+    (
+        "AbiProof.chunks_byteOf",
+        "the wire chunks read as memory chunks give back exactly the bytes, zero past their end",
+    ),
+    (
+        "AbiProof.encode_ok",
+        "the codec's `encode`, walking the Rust generator's type descriptor, consumes exactly the Serde felts of a well-formed value of any supported type and appends exactly its Solidity ABI encoding (heads, offsets, tails)",
+    ),
+    (
+        "AbiProof.typed_calldata_eq",
+        "a typed entry point's calldata is the selector followed by the Solidity ABI encoding of its arguments, for uintN, intN, bool, address in every mode, bytesN, bytes, string, T[], T[k] and structs, nested",
+    ),
+    (
+        "AbiProof.typed_ctor_args_eq",
+        "the typed constructor passes exactly the Solidity ABI encoding of its arguments",
+    ),
     (
         "AbiProof.decode_ok",
         "the codec's `decode`, walking the type descriptor, reads the Solidity ABI encoding of a well-formed result value of any supported type back into exactly its Serde felts (addresses as 160-bit EthAddress)",
     ),
-    ("AbiProof.typed_result_eq", "a typed entry point returns exactly the Serde felts of the results solc encoded, for every supported result type"),
-    ("ValueProof.no_token", "without a value token every balance is 0 and every value transfer fails, the EVM in a world without balances"),
-    ("ValueProof.receive_eq", "`__evm_call_value`'s entry hook pulls exactly the approved value from the caller and uses up the approval"),
-    ("ValueProof.call_value_eq", "a call with value ends as the EVM's in every branch (static halt, insufficient balance, address without code, callee returns or fails with rollback): same success flag and balances, no approval left behind, under H-ERC20"),
-    ("ValueProof.value_native_halts", "value sent to a precompile or a native link halts the frame instead of moving tokens wrongly"),
-    ("ValueProof.create_value_eq", "`new C{value: v}` (escrow in the registry, payout on registration, refund in `create_failed`) moves exactly the EVM's balances and leaves no escrow behind"),
-    ("ValueProof.selfdestruct_eq", "selfdestruct moves exactly the EIP-6780 balances (whole balance to the beneficiary, nothing to itself, halts in a static frame)"),
-    ("EnvProof.calldataload_eq", "runtime `calldataload` reads the EVM's 32 calldata bytes, zero past the end, at every offset"),
-    ("EnvProof.calldatacopy_eq", "`calldatacopy` and `codecopy` (clamped source offset) write calldata[f + d], zero past the end, at [t, t + s) and nothing else"),
-    ("EnvProof.returndatacopy_halts", "`returndatacopy` halts exactly when f + s exceeds the returndata size (EIP-211)"),
-    ("EnvProof.returndatacopy_eq", "an in-range `returndatacopy` copies returndata[f..f+s] exactly"),
-    ("EnvProof.expand_eq", "msize after any access is 32 times the Yellow Paper's active words"),
-    ("EnvProof.frame_reads", "calldatasize, returndatasize, codesize, callvalue, memoryguard, datasize/dataoffset and gas return the documented frame values"),
-    ("EnvProof.dispatch_eq", "`dispatch_value` (w.high / 2^96) is shr(224, calldataload(0))"),
-    ("EnvProof.selector_eq", "the adapter's selector is the big-endian value of the first four calldata bytes"),
-    ("EnvProof.argOk_eq", "adapters revert exactly where solc's decoder does: argument past calldata, uintN at or above 2^N, address at or above 2^160"),
-    ("EnvProof.alias_of_mode_eq", "the codec's `alias_of_mode` maps an address exactly as the contract's own `alias_of_at` does, in all four address modes, and the type descriptor carries the mode intact"),
-    ("EnvProof.aliasOfAt_eq", "with a registry, `alias_of_at` is Registry.lean's `aliasWith` in every mode, so the resolve-back theorems apply to it"),
-    ("EnvProof.caller_lookup_eq", "`caller()` is the alias of the caller, or of the transaction's account behind a Universal Deployer; the registry-free shortcut agrees under A-TX-ACCOUNT"),
-    ("EnvProof.origin_eq", "`origin()`'s shortcut for the transaction's account agrees with `alias_of_at` under A-TX-ACCOUNT"),
-    ("EnvProof.caller_cache", "the per-frame caller cache returns what a fresh lookup does; its empty marker is never an alias"),
-    ("EnvProof.blockhash_eq", "blockhash is the EVM's BLOCKHASH except that the 9 most recent blocks read 0 (HD0153)"),
-    ("EnvProof.tload_eq", "tload after any sequence of tstores across transactions is EIP-1153's value (0 at each transaction's start), given distinct per-transaction namespaces"),
-    ("EnvProof.loadimmutable_eq", "loadimmutable reads the immutables of the running code, the code owner's in a delegatecall frame"),
-    ("EnvProof.log_keys", "logN's keys are 2N felts from which the N topics are recovered in order"),
+    (
+        "AbiProof.typed_result_eq",
+        "a typed entry point returns exactly the Serde felts of the results solc encoded, for every supported result type",
+    ),
+    (
+        "ValueProof.no_token",
+        "without a value token every balance is 0 and every value transfer fails, the EVM in a world without balances",
+    ),
+    (
+        "ValueProof.receive_eq",
+        "`__evm_call_value`'s entry hook pulls exactly the approved value from the caller and uses up the approval",
+    ),
+    (
+        "ValueProof.call_value_eq",
+        "a call with value ends as the EVM's in every branch (static halt, insufficient balance, address without code, callee returns or fails with rollback): same success flag and balances, no approval left behind, under H-ERC20",
+    ),
+    (
+        "ValueProof.value_native_halts",
+        "value sent to a precompile or a native link halts the frame instead of moving tokens wrongly",
+    ),
+    (
+        "ValueProof.create_value_eq",
+        "`new C{value: v}` (escrow in the registry, payout on registration, refund in `create_failed`) moves exactly the EVM's balances and leaves no escrow behind",
+    ),
+    (
+        "ValueProof.selfdestruct_eq",
+        "selfdestruct moves exactly the EIP-6780 balances (whole balance to the beneficiary, nothing to itself, halts in a static frame)",
+    ),
+    (
+        "EnvProof.calldataload_eq",
+        "runtime `calldataload` reads the EVM's 32 calldata bytes, zero past the end, at every offset",
+    ),
+    (
+        "EnvProof.calldatacopy_eq",
+        "`calldatacopy` and `codecopy` (clamped source offset) write calldata[f + d], zero past the end, at [t, t + s) and nothing else",
+    ),
+    (
+        "EnvProof.returndatacopy_halts",
+        "`returndatacopy` halts exactly when f + s exceeds the returndata size (EIP-211)",
+    ),
+    (
+        "EnvProof.returndatacopy_eq",
+        "an in-range `returndatacopy` copies returndata[f..f+s] exactly",
+    ),
+    (
+        "EnvProof.expand_eq",
+        "msize after any access is 32 times the Yellow Paper's active words",
+    ),
+    (
+        "EnvProof.frame_reads",
+        "calldatasize, returndatasize, codesize, callvalue, memoryguard, datasize/dataoffset and gas return the documented frame values",
+    ),
+    (
+        "EnvProof.dispatch_eq",
+        "`dispatch_value` (w.high / 2^96) is shr(224, calldataload(0))",
+    ),
+    (
+        "EnvProof.selector_eq",
+        "the adapter's selector is the big-endian value of the first four calldata bytes",
+    ),
+    (
+        "EnvProof.argOk_eq",
+        "adapters revert exactly where solc's decoder does: argument past calldata, uintN at or above 2^N, address at or above 2^160",
+    ),
+    (
+        "EnvProof.alias_of_mode_eq",
+        "the codec's `alias_of_mode` maps an address exactly as the contract's own `alias_of_at` does, in all four address modes, and the type descriptor carries the mode intact",
+    ),
+    (
+        "EnvProof.aliasOfAt_eq",
+        "with a registry, `alias_of_at` is Registry.lean's `aliasWith` in every mode, so the resolve-back theorems apply to it",
+    ),
+    (
+        "EnvProof.caller_lookup_eq",
+        "`caller()` is the alias of the caller, or of the transaction's account behind a Universal Deployer; the registry-free shortcut agrees under A-TX-ACCOUNT",
+    ),
+    (
+        "EnvProof.origin_eq",
+        "`origin()`'s shortcut for the transaction's account agrees with `alias_of_at` under A-TX-ACCOUNT",
+    ),
+    (
+        "EnvProof.caller_cache",
+        "the per-frame caller cache returns what a fresh lookup does; its empty marker is never an alias",
+    ),
+    (
+        "EnvProof.blockhash_eq",
+        "blockhash is the EVM's BLOCKHASH except that the 9 most recent blocks read 0 (HD0153)",
+    ),
+    (
+        "EnvProof.tload_eq",
+        "tload after any sequence of tstores across transactions is EIP-1153's value (0 at each transaction's start), given distinct per-transaction namespaces",
+    ),
+    (
+        "EnvProof.loadimmutable_eq",
+        "loadimmutable reads the immutables of the running code, the code owner's in a delegatecall frame",
+    ),
+    (
+        "EnvProof.log_keys",
+        "logN's keys are 2N felts from which the N topics are recovered in order",
+    ),
     ("EnvProof.keys_u128", "every log key felt is a u128"),
     ("EnvProof.target_eq", "the call target is the low 160 bits of the address word"),
-    ("EnvProof.callee_static", "the callee's static flag is the EVM's: STATICCALL sets it, CALL and DELEGATECALL inherit it"),
-    ("EnvProof.delegatecall_ok", "delegated code sees the delegating frame's value, static flag and code owner, and the entry flag is cleared afterwards whether it returned or failed"),
-    ("EnvProof.entry_unarmed", "a direct external call of `__evm_delegatecall` without the armed flag panics, so msg.value cannot be forged"),
-    ("AbiProof.fast_calldata_eq", "the static fast path (`__hd_fast`): `fast_calldata`, with the head and packed ops the Rust generator emits (`fast_ops`, `fast_desc`), writes the selector and the Solidity ABI encoding of the arguments, for every static signature it accepts"),
-    ("AbiProof.fast_decode_eq", "the static fast path's `fast_decode` reads solc's encoding of static results back into exactly their Serde felts"),
-    ("AbiProof.fast_eq_codec", "on a static signature the fast path's calldata is the codec's (`typed_calldata`)"),
-    ("AbiProof.unpack_pack", "HdAbi's `unpack` recovers exactly the descriptor `tuple_desc` packed (LEB128, 31 bytes per felt)"),
-    ("PrecompileProof.Modexp.modexp_eq", "precompile 0x05 modexp is EIP-198: B^E mod M (0 when M = 0) as len(M) bytes, for length words below 2^32, moduli of at most 32 bytes and offsets below 2^32 (otherwise the runtime panics)"),
-    ("PrecompileProof.Modexp.addmod_eq", "modexp's u256 `addmod` (overflowing add, then wrapping subtract) is (a + b) mod m"),
-    ("PrecompileProof.Blake2f.blake2f_eq", "precompile 0x09 blake2f is EIP-152: it fails exactly when the input is not 213 bytes or the final flag is above 1, and otherwise returns RFC 7693's F(h, m, t, f) with the input's round count"),
+    (
+        "EnvProof.callee_static",
+        "the callee's static flag is the EVM's: STATICCALL sets it, CALL and DELEGATECALL inherit it",
+    ),
+    (
+        "EnvProof.delegatecall_ok",
+        "delegated code sees the delegating frame's value, static flag and code owner, and the entry flag is cleared afterwards whether it returned or failed",
+    ),
+    (
+        "EnvProof.entry_unarmed",
+        "a direct external call of `__evm_delegatecall` without the armed flag panics, so msg.value cannot be forged",
+    ),
+    (
+        "AbiProof.fast_calldata_eq",
+        "the static fast path (`__hd_fast`): `fast_calldata`, with the head and packed ops the Rust generator emits (`fast_ops`, `fast_desc`), writes the selector and the Solidity ABI encoding of the arguments, for every static signature it accepts",
+    ),
+    (
+        "AbiProof.fast_decode_eq",
+        "the static fast path's `fast_decode` reads solc's encoding of static results back into exactly their Serde felts",
+    ),
+    (
+        "AbiProof.fast_eq_codec",
+        "on a static signature the fast path's calldata is the codec's (`typed_calldata`)",
+    ),
+    (
+        "AbiProof.unpack_pack",
+        "HdAbi's `unpack` recovers exactly the descriptor `tuple_desc` packed (LEB128, 31 bytes per felt)",
+    ),
+    (
+        "PrecompileProof.Modexp.modexp_eq",
+        "precompile 0x05 modexp is EIP-198: B^E mod M (0 when M = 0) as len(M) bytes, for length words below 2^32, moduli of at most 32 bytes and offsets below 2^32 (otherwise the runtime panics)",
+    ),
+    (
+        "PrecompileProof.Modexp.addmod_eq",
+        "modexp's u256 `addmod` (overflowing add, then wrapping subtract) is (a + b) mod m",
+    ),
+    (
+        "PrecompileProof.Blake2f.blake2f_eq",
+        "precompile 0x09 blake2f is EIP-152: it fails exactly when the input is not 213 bytes or the final flag is above 1, and otherwise returns RFC 7693's F(h, m, t, f) with the input's round count",
+    ),
     ("PrecompileProof.Blake2f.rotr_eq", "blake2f's rotation is the 64-bit right rotation"),
     ("PrecompileProof.Blake2f.G_eq", "blake2f's G is RFC 7693's mixing function G"),
-    ("PrecompileProof.Blake2f.loop_eq", "blake2f's rounds loop is the RFC's loop with schedule SIGMA[i mod 10]"),
-    ("PrecompileProof.Ripemd.ripemd160_eq", "precompile 0x03 ripemd160 is RIPEMD-160 (padding, little-endian words, both 80-step lines, final combination), output as 12 zero bytes then the digest"),
+    (
+        "PrecompileProof.Blake2f.loop_eq",
+        "blake2f's rounds loop is the RFC's loop with schedule SIGMA[i mod 10]",
+    ),
+    (
+        "PrecompileProof.Ripemd.ripemd160_eq",
+        "precompile 0x03 ripemd160 is RIPEMD-160 (padding, little-endian words, both 80-step lines, final combination), output as 12 zero bytes then the digest",
+    ),
     ("PrecompileProof.Ripemd.rol_eq", "ripemd160's rotation is the 32-bit left rotation"),
-    ("PrecompileProof.Ripemd.padded_eq", "ripemd160's padding is MD-style: 0x80, zeros to 56 mod 64, the bit length as a little-endian u64"),
-    ("PrecompileProof.Bn254.ecAdd_eq", "precompile 0x06 ecAdd fails exactly on invalid points and otherwise returns the affine group law (identity, inverse, tangent and chord rules), given p prime"),
-    ("PrecompileProof.Bn254.point_eq", "bn254 `point` accepts exactly EIP-196's valid points"),
+    (
+        "PrecompileProof.Ripemd.padded_eq",
+        "ripemd160's padding is MD-style: 0x80, zeros to 56 mod 64, the bit length as a little-endian u64",
+    ),
+    (
+        "PrecompileProof.Bn254.ecAdd_eq",
+        "precompile 0x06 ecAdd fails exactly on invalid points and otherwise returns the affine group law (identity, inverse, tangent and chord rules), given p prime",
+    ),
+    (
+        "PrecompileProof.Bn254.point_eq",
+        "bn254 `point` accepts exactly EIP-196's valid points",
+    ),
     ("PrecompileProof.Bn254.sub_eq", "bn254 field subtraction is subtraction mod p"),
-    ("PrecompileProof.Wrappers.route_eq", "the runtime's precompile set is the Osaka EVM's (0x01..0x11, 0x100), and `run` reaches each address's own routine"),
-    ("PrecompileProof.Wrappers.sha256_out", "sha256 writes the digest words as FIPS 180-4's 32 big-endian bytes (the compression is Starknet's sha256 syscall, trusted)"),
-    ("PrecompileProof.Wrappers.ecrecover_guard", "ecrecover returns empty output exactly when the Yellow Paper says: v not in {27, 28}, or r or s outside [1, n)"),
-    ("PrecompileProof.Wrappers.eth_address_eq", "ecrecover's output word is the low 160 bits of the keccak digest"),
+    (
+        "PrecompileProof.Wrappers.route_eq",
+        "the runtime's precompile set is the Osaka EVM's (0x01..0x11, 0x100), and `run` reaches each address's own routine",
+    ),
+    (
+        "PrecompileProof.Wrappers.sha256_out",
+        "sha256 writes the digest words as FIPS 180-4's 32 big-endian bytes (the compression is Starknet's sha256 syscall, trusted)",
+    ),
+    (
+        "PrecompileProof.Wrappers.ecrecover_guard",
+        "ecrecover returns empty output exactly when the Yellow Paper says: v not in {27, 28}, or r or s outside [1, n)",
+    ),
+    (
+        "PrecompileProof.Wrappers.eth_address_eq",
+        "ecrecover's output word is the low 160 bits of the keccak digest",
+    ),
     ("PrecompileProof.Wrappers.p256_guard", "P256VERIFY's input checks are EIP-7951's"),
     (
         "Surface.print_ok",
@@ -256,50 +496,105 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "Surface.program_printed_correct",
         "Yul to printed Cairo for whole programs, at every call depth: functions printed without Result never see an Err",
     ),
-    ("Surface.text_injective", "the name mangling is injective: distinct Yul variables and temporaries get distinct Cairo names"),
+    (
+        "Surface.text_injective",
+        "the name mangling is injective: distinct Yul variables and temporaries get distinct Cairo names",
+    ),
     ("Surface.fnText_injective", "distinct Yul functions get distinct Cairo function names"),
-    ("Surface.text_not_reserved", "no mangled variable is a Cairo keyword or a name the emitted module binds"),
-    ("Surface.fn_not_reserved", "no mangled function is a Cairo keyword or a name the emitted module binds"),
+    (
+        "Surface.text_not_reserved",
+        "no mangled variable is a Cairo keyword or a name the emitted module binds",
+    ),
+    (
+        "Surface.fn_not_reserved",
+        "no mangled function is a Cairo keyword or a name the emitted module binds",
+    ),
     ("Surface.text_ne_fn", "variables and functions never share a Cairo name"),
+    (
         "LibCallProof.takeBytes_to",
         "rt::bytes `to_felts` then `from_felts_prefix` (byte strings across a library call) give back every canonical byte string, whatever follows",
+    ),
+    (
         "SplitProof.prune_iff",
         "replacing the dispatcher cases a class does not serve by `invalid()` changes no execution whose selector the class serves, in either direction",
+    ),
+    (
         "SplitProof.dispatch_sel",
         "every dispatcher form split.rs recognises (shr, div, and of calldataload(0)) evaluates to rt::entry's `dispatch_value(calldata)`",
+    ),
+    (
         "SplitProof.routes_eq_route",
         "the main class's router (first part listing the selector) agrees with split.rs's selector map when no selector is in two parts",
-    ("SplitProof.Plan.classNames_part", "`part_index(k)` names part class k in the plan's class list"),
-    ("SplitProof.Plan.classNames_ctor", "`ctor_index()` names the class that hosts the constructor (its own class, or part `ctor_part`)"),
-    ("SplitProof.Plan.classNames_nodup", "no two class indices of a plan name the same class"),
+    ),
+    (
+        "SplitProof.Plan.classNames_part",
+        "`part_index(k)` names part class k in the plan's class list",
+    ),
+    (
+        "SplitProof.Plan.classNames_ctor",
+        "`ctor_index()` names the class that hosts the constructor (its own class, or part `ctor_part`)",
+    ),
+    (
+        "SplitProof.Plan.classNames_nodup",
+        "no two class indices of a plan name the same class",
+    ),
+    (
         "SplitProof.merge_wf",
         "every compaction merge keeps the plan well formed (no selector in two parts, `ctor_part` in range) and routes no new selector",
+    ),
+    (
         "SplitProof.split_correct",
         "a split contract's `__hd_exec` (router, library call, pruned part) has the unsplit contract's outcomes on every input: the same result and world, or a panic with the same data (LC-*, A-SPLIT-HASH, A-SPLIT-SEL)",
+    ),
+    (
         "SplitProof.ctor_correct",
         "a constructor moved to its own class or to part `ctor_part` has the unsplit constructor's outcomes",
+    ),
+    (
         "OutlineProof.frameIn_out",
         "rt::outline `frame_in` decodes exactly the frame `frame_out` sent: calldata, returndata, constructor arguments, static flag, value, datacopy child, code owner, caller cache and memory bytes",
+    ),
+    (
         "OutlineProof.memB_copy",
         "memory below msize, read by `memory::read` and written back by `copy_from_bytes` over memory that is zero from msize on, is the same memory and msize",
+    ),
+    (
         "OutlineProof.builtin_sim",
         "frames that differ only in sound keccak caches behave the same under the builtins, so the cache need not travel to an outline class",
+    ),
+    (
         "OutlineProof.outline_correct",
         "replacing calls of outlined Yul functions by the stub and a library call to the outline class gives the same results, frame, world and halts, failing halts as panics with the same data (A-OUTLINE-RT, LC-*, A-SPLIT-HASH)",
+    ),
+    (
         "PipelineProof.eval_spec",
         "constant folding's evaluator (fold::eval, transcribed) equals the Yellow Paper on every word for each of the 17 builtins it folds",
+    ),
+    (
         "PipelineProof.fold_correct",
         "constant folding as a whole pass (F1-F4: pure builtins on literals, never-assigned constants, iszero(iszero(c)) as a condition, literal if/switch) yields a program that simulates the original at every call depth, on well-scoped Yul with pure folded builtins",
+    ),
+    (
         "PipelineProof.ev_cond",
         "a folded condition (Folder::cond) is zero exactly when the original is, in the same state, or halts the same way",
+    ),
+    (
         "PipelineProof.halts_sound",
         "halts.rs: a call ending in a successful halt is return/stop/selfdestruct or a function of the Result set (any set closed under the analysis' rule)",
+    ),
+    (
         "PipelineProof.no_success_halt",
         "a function the halts analysis lowers without Result never ends in a successful halt, so dropping `?` at its call sites changes no execution",
+    ),
+    (
         "PipelineProof.cond_correct",
         "Lowerer::cond (lt/gt/eq as native comparisons, iszero as is_zero or a negated comparison) computes exactly `c != 0` of the Yul condition, or its halt",
+    ),
+    (
         "simulates_trans",
         "pass simulations compose: if each pass's output simulates its input, the last output simulates the first",
+    ),
+    (
         "compile_correct",
         "a program transformed by simulating passes and then lowered matches every run of the original top-level code: same outcome kind and halting reason, related final states",
     ),
@@ -315,20 +610,50 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "ScratchProof.sim_call",
         "scratch: a rewritten function body simulates the original from entry states agreeing on gen | (live & thru)",
     ),
-    ("ScratchProof.loopHead_rust", "scratch: Rust's early-exit loop_head computes the loop head fixed point the proof uses"),
-    ("ScratchProof.drop_sim", "scratch: dropping a dead mstore(p <= 32, v), keeping pop(v) for a call, changes no live byte or outcome"),
-    ("ScratchProof.mload_reads", "scratch S1 in the byte model: mload(p) reads only bytes [p, p + 32)"),
-    ("ScratchProof.mstore_kills", "scratch S2 in the byte model: mstore(p, v) writes exactly bytes [p, p + 32)"),
+    (
+        "ScratchProof.loopHead_rust",
+        "scratch: Rust's early-exit loop_head computes the loop head fixed point the proof uses",
+    ),
+    (
+        "ScratchProof.drop_sim",
+        "scratch: dropping a dead mstore(p <= 32, v), keeping pop(v) for a call, changes no live byte or outcome",
+    ),
+    (
+        "ScratchProof.mload_reads",
+        "scratch S1 in the byte model: mload(p) reads only bytes [p, p + 32)",
+    ),
+    (
+        "ScratchProof.mstore_kills",
+        "scratch S2 in the byte model: mstore(p, v) writes exactly bytes [p, p + 32)",
+    ),
     (
         "PipelineProof.memfwd_correct",
         "memory forwarding (memfwd.rs transcribed: facts along control flow, joins, loops, write summaries, call-site entry facts M5, slot hashes M6, fresh stores M7) yields a program whose runs match the original's with equal final states, given the builtins' memory laws",
     ),
-    ("PipelineProof.MemFwd.stmt_sim", "memfwd: a statement rewritten under facts that hold simulates the original, and the facts after it hold"),
-    ("PipelineProof.MemFwd.exec_frame", "memfwd: code that does not halt keeps every fact at an offset outside its analysed writes (block_writes, summaries, surely-halting blocks)"),
-    ("PipelineProof.MemFwd.summaries_sound", "memfwd: a user call writes only inside its write summary, at every call depth"),
-    ("PipelineProof.MemFwd.freshOK_freshName", "memfwd M7: the introduced names _hd_w<k> are distinct and not already used by the program"),
-    ("PipelineProof.MemFwd.concrete_mload", "memfwd laws in the byte model: mload after a covering store returns the stored word and leaves the state alone"),
-    ("PipelineProof.MemFwd.concrete_mstore", "memfwd laws in the byte model: after mstore(o, v) the word at o is v"),
+    (
+        "PipelineProof.MemFwd.stmt_sim",
+        "memfwd: a statement rewritten under facts that hold simulates the original, and the facts after it hold",
+    ),
+    (
+        "PipelineProof.MemFwd.exec_frame",
+        "memfwd: code that does not halt keeps every fact at an offset outside its analysed writes (block_writes, summaries, surely-halting blocks)",
+    ),
+    (
+        "PipelineProof.MemFwd.summaries_sound",
+        "memfwd: a user call writes only inside its write summary, at every call depth",
+    ),
+    (
+        "PipelineProof.MemFwd.freshOK_freshName",
+        "memfwd M7: the introduced names _hd_w<k> are distinct and not already used by the program",
+    ),
+    (
+        "PipelineProof.MemFwd.concrete_mload",
+        "memfwd laws in the byte model: mload after a covering store returns the stored word and leaves the state alone",
+    ),
+    (
+        "PipelineProof.MemFwd.concrete_mstore",
+        "memfwd laws in the byte model: after mstore(o, v) the word at o is v",
+    ),
     (
         "PipelineProof.passes_correct",
         "passes::run (fold and forward k rounds, fold, dead scratch stores) yields a program whose runs match the input's, final states equal except on scratch bytes, given well-formed intermediates",
