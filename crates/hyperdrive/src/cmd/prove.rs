@@ -84,6 +84,7 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Precompiles/MillerFinal.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/MillerFinal.lean")),
     ("MillerDiff.lean", include_str!("../../../../proofs/MillerDiff.lean")),
     ("Hyperdrive/Precompiles/EcGroup.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/EcGroup.lean")),
+    ("Hyperdrive/Precompiles/EcAssoc.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/EcAssoc.lean")),
     ("Hyperdrive/Precompiles/EcScalar.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/EcScalar.lean")),
     ("Hyperdrive/Precompiles/EcStraus.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/EcStraus.lean")),
     ("Hyperdrive/Surface.lean", include_str!("../../../../proofs/Hyperdrive/Surface.lean")),
@@ -960,7 +961,31 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "PrecompileProof.EcGroup.add_dbl_of",
         "the tangent by any slope l with l 2y = 3x^2 + a, 2y != 0, is the group law's doubling",
     ),
-    ("PrecompileProof.EcGroup.smul_add", "given associativity, (m + n) P = m P + n P"),
+    (
+        "PrecompileProof.EcGroup.line_of_add",
+        "a sum P + Q = R of affine points lies on a line y = l x + c meeting the curve at P, Q and -R (Vieta's three coefficient equations)",
+    ),
+    (
+        "PrecompileProof.EcGroup.add_of_line",
+        "conversely, on a nonsingular curve two points of such a line add to the reflection of the third",
+    ),
+    (
+        "PrecompileProof.EcGroup.cancel",
+        "on a nonsingular curve (P + Q) + (-Q) = P",
+    ),
+    (
+        "PrecompileProof.EcGroup.neg_add",
+        "on a nonsingular curve -(P + Q) = (-P) + (-Q)",
+    ),
+    (
+        "PrecompileProof.EcGroup.assoc",
+        "the affine chord-tangent law is associative on every nonsingular curve y^2 = x^3 + a x + b over a field with 2 != 0, O included",
+    ),
+    (
+        "PrecompileProof.EcGroup.ell_of_disc",
+        "2 != 0 and 4 a^3 + 27 b^2 != 0 make the curve nonsingular",
+    ),
+    ("PrecompileProof.EcGroup.smul_add", "on a nonsingular curve, (m + n) P = m P + n P"),
     (
         "PrecompileProof.EcScalar.Bn.g1_dbl_add",
         "the bn254 g1_dbl circuit, when it succeeds, is the group law's doubling",
@@ -971,15 +996,15 @@ pub const THEOREMS: &[(&str, &str)] = &[
     ),
     (
         "PrecompileProof.EcScalar.Bn.g1smul_eq",
-        "given associativity, ecMul's window loop g1_smul (transcribed 1:1) returns (s mod r) P when its circuits succeed",
+        "ecMul's window loop g1_smul (transcribed 1:1) returns (s mod r) P when its circuits succeed",
     ),
     (
         "PrecompileProof.EcStraus.lin_add",
-        "given associativity and commutativity, (u G + v Q) + (u' G + v' Q) = (u + u') G + (v + v') Q",
+        "on a nonsingular curve, (u G + v Q) + (u' G + v' Q) = (u + u') G + (v + v') Q",
     ),
     (
         "PrecompileProof.EcStraus.run_eq",
-        "given associativity, the ecdsa Straus loop (transcribed 1:1) returns u1 G + u2 Q when no circuit fails, and None exactly when u1 = u2 = 0",
+        "on a nonsingular curve, the ecdsa Straus loop (transcribed 1:1) returns u1 G + u2 Q when no circuit fails, and None exactly when u1 = u2 = 0",
     ),
     (
         "PrecompileProof.EcStraus.k1_G",
@@ -991,7 +1016,7 @@ pub const THEOREMS: &[(&str, &str)] = &[
     ),
     (
         "PrecompileProof.EcStraus.k1_mul2_eq",
-        "given associativity, k1_mul2 (ecrecover) returns u1 G + u2 Q on secp256k1 when no circuit fails",
+        "k1_mul2 (ecrecover) returns u1 G + u2 Q on secp256k1 when no circuit fails",
     ),
     (
         "PrecompileProof.EcStraus.r1_G",
@@ -1003,7 +1028,7 @@ pub const THEOREMS: &[(&str, &str)] = &[
     ),
     (
         "PrecompileProof.EcStraus.r1_mul2_eq",
-        "given associativity, r1_mul2 (P256VERIFY) returns u1 G + u2 Q on secp256r1 when no circuit fails",
+        "r1_mul2 (P256VERIFY) returns u1 G + u2 Q on secp256r1 when no circuit fails",
     ),
     (
         "PrecompileProof.Guards.ecMul_eq",
@@ -1512,7 +1537,7 @@ pub fn run(file: Option<&Path>, opts: &Options) -> Result<()> {
     eprintln!();
 
     let Some(file) = file else {
-        ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting (with its dispatcher value resolution) and outlining (with the frame invariants of every builtin), library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the Miller loops of both curves (transcribed, differentially tested, equal to the textbook Miller functions after the final exponentiation), the final exponentiations of both curves (Fp12 inverse, cyclotomic and Karabina squarings, exp_x), the bls12-381 hash-to-curve maps (SWU, isogenies, square roots, psi) against RFC 9380, the ecdsa curve steps, the scalar-multiplication loops of ecMul and of ecrecover/P256VERIFY (u G + v Q, given associativity of the group law, a stated hypothesis), and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
+        ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting (with its dispatcher value resolution) and outlining (with the frame invariants of every builtin), library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the Miller loops of both curves (transcribed, differentially tested, equal to the textbook Miller functions after the final exponentiation), the final exponentiations of both curves (Fp12 inverse, cyclotomic and Karabina squarings, exp_x), the bls12-381 hash-to-curve maps (SWU, isogenies, square roots, psi) against RFC 9380, the ecdsa curve steps, the scalar-multiplication loops of ecMul and of ecrecover/P256VERIFY (u G + v Q), the associativity of the affine group law on nonsingular curves, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
         ui::hint("pass a contract to get its certificate: hyperdrive prove <file.sol>");
         return Ok(());
     };

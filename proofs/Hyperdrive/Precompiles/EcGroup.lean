@@ -21,13 +21,8 @@ This file: the branch equations of `add`, the slope relations, closure
 tangent by any slope that satisfies their relation (`add_chord_of`,
 `add_dbl_of`: how the circuits are matched to `add`).
 
-Associativity is not proved here: `Assoc` names it, and the theorems that
-need it (scalar multiplication) take it as a hypothesis. A proof by case
-analysis over the branches of the four additions (51 cases, each closed
-by an ideal-membership certificate from Singular, checked by `lin_comb`)
-works in principle, but the kernel's check of the generic cases'
-certificates (hundreds of terms in 17 variables) takes from 10 s to more
-than 8 minutes per case with Lean core's reflective normalizer, measured.
+Associativity is proved in EcAssoc.lean (`assoc`), for nonsingular
+curves (`Ell`).
 -/
 
 namespace Hyperdrive.PrecompileProof.EcGroup
@@ -244,9 +239,8 @@ theorem add_neg (F : Fld α) (a : α) (p : Pt α) : add F a p (neg p) = .O := by
   | P x y => exact add_opp F a rfl (by ring_eq)
 
 
-/-- Associativity of `add` on the points of y^2 = x^3 + a x + b. Taken as
-a hypothesis by the scalar-multiplication theorems (EcScalar.lean,
-EcStraus.lean); see the file header for why it is not proved here. -/
+/-- Associativity of `add` on the points of y^2 = x^3 + a x + b; proved
+for nonsingular curves in EcAssoc.lean (`assoc`). -/
 def Assoc (F : Fld α) (a b : α) : Prop :=
   ∀ p q r : Pt α, OnC a b p → OnC a b q → OnC a b r → add F a (add F a p q) r = add F a p (add F a q r)
 

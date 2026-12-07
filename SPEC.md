@@ -1303,13 +1303,15 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       after the final exponentiation equal to the textbook Miller
       functions, so `final_exp(miller(pairs)) = 1` is the EIP-197 /
       EIP-2537 pairing check: `MillerFinal.bn_check`, `bls_check`).
-      Scalar multiplication (EcGroup, EcScalar, EcStraus): the affine
-      group law's closure and commutativity; given associativity
-      (`EcGroup.Assoc`, a hypothesis: the 51-case certificate proof
-      takes minutes per generic case in the kernel, measured), ecMul's
-      window loop is (s mod r) P and the ecdsa Straus loops are
-      u1 G + u2 Q, with the constant tables kernel-checked to be j G
-      (try: `hyperdrive prove`)
+      Scalar multiplication (EcGroup, EcAssoc, EcScalar, EcStraus): the
+      affine group law's closure, commutativity and associativity on
+      every nonsingular curve (`EcGroup.assoc`: each sum read through
+      its line, the generic case through the conic x^2 + beta x +
+      gamma - s y vanishing on both lines' points; every identity a
+      certificate of at most eight terms, the file checks in seconds),
+      so ecMul's window loop is (s mod r) P and the ecdsa Straus loops
+      are u1 G + u2 Q with no hypothesis left, with the constant tables
+      kernel-checked to be j G (try: `hyperdrive prove`)
 - [x] M9 deployable and cheaper: `hyperdrive bench` prices every call in
       Starknet L2 gas and checks class sizes; every example and the
       OpenZeppelin ERC20, ERC721, ERC1155, ERC4626, Governor, Timelock and

@@ -1,4 +1,4 @@
-import Hyperdrive.Precompiles.EcGroup
+import Hyperdrive.Precompiles.EcAssoc
 import Hyperdrive.Precompiles.BnTower
 import Hyperdrive.Precompiles.Guards
 
@@ -6,15 +6,16 @@ import Hyperdrive.Precompiles.Guards
 # Scalar multiplication: ecMul's window loop computes s P
 
 `smul p n` is n p = p + ... + p in the affine group law (EcGroup.lean);
-`smul_add`: (m + n) p = m p + n p, given associativity (`EcGroup.Assoc`,
-a hypothesis: see EcGroup.lean).
+`smul_add`: (m + n) p = m p + n p on a nonsingular curve (associativity:
+EcAssoc.lean).
 
 `Bn.g1smul_eq`: the window loop of `g1_smul` (rt/pairing.cairo, behind
 ecMul 0x07), transcribed here 1:1 (`Bn.run`: the table [p, p, 2p, ...,
 15p] built with `g1_dbl` and 13 `g1_add`, then one `g1_dbl4` or
 `g1_dbl4_add` per base-16 digit of s mod r, most significant first),
 returns the affine point (s mod r) P whenever its circuits succeed (`ok`:
-no inverse of zero, the case the Cairo `unwrap`s), for P on y^2 = x^3 + 3.
+no inverse of zero, the case the Cairo `unwrap`s), for P on y^2 = x^3 + 3
+(nonsingular over Fp: `bnEll`).
 The circuits are the tangent and chord of `add` (`g1_dbl_add`,
 `g1_add_add`); the loop's multiples are Guards.lean's schedule
 (`schedule_eq`).
@@ -35,14 +36,14 @@ theorem smul_on (F : Fld α) (a b : α) (p : Pt α) (hp : OnC a b p) : ∀ n, On
   | 0 => trivial
   | n + 1 => add_on F a b _ _ (smul_on F a b p hp n) hp
 
-theorem smul_add (F : Fld α) (a b : α) (hA : Assoc F a b)
+theorem smul_add (F : Fld α) (a b : α) (hE : Ell a b)
     (p : Pt α) (hp : OnC a b p) (m : Nat) : ∀ n, smul F a p (m + n) = add F a (smul F a p m) (smul F a p n)
   | 0 => by simp [smul]
   | n + 1 => by
     rw [← Nat.add_assoc]
     show add F a (smul F a p (m + n)) p = add F a (smul F a p m) (add F a (smul F a p n) p)
-    rw [smul_add F a b hA p hp m n,
-      hA _ _ _ (smul_on F a b p hp m) (smul_on F a b p hp n) hp]
+    rw [smul_add F a b hE p hp m n,
+      assoc F a b hE _ _ _ (smul_on F a b p hp m) (smul_on F a b p hp n) hp]
 
 theorem smul_one (F : Fld α) (a : α) (p : Pt α) : smul F a p 1 = p := by
   simp [smul]
@@ -77,6 +78,9 @@ abbrev F : Fld Fp := fld bnP_prime
 /-- The curve y^2 = x^3 + 3 as `OnC 0 3`. -/
 abbrev On (x y : Fp) : Prop := OnC (0 : Fp) 3 (.P x y)
 
+/-- y^2 = x^3 + 3 is nonsingular over Fp. -/
+theorem bnEll : Ell (0 : Fp) 3 := ell_of_disc F 0 3 (by decide) (by decide)
+
 
 /-- `g1_dbl` is the tangent of `add` (when it succeeds). -/
 theorem g1_dbl_add (x y : Fp) (h : (g1_dbl x y).ok) :
@@ -102,32 +106,32 @@ theorem g1_dbl4_add_ok (x y qx qy : Fp) (h : (g1_dbl4_add x y qx qy).ok) :
   exact ⟨⟨a, b, c, d⟩, e⟩
 
 /-- One doubling of a multiple k P gives (k + k) P. -/
-theorem dbl1_smul (hA : EcGroup.Assoc F 0 3) (G : EcGroup.Pt Fp) (hP : OnC 0 3 G) (p : Fp × Fp) (k : Nat)
+theorem dbl1_smul (G : EcGroup.Pt Fp) (hP : OnC 0 3 G) (p : Fp × Fp) (k : Nat)
     (hp : EcGroup.Pt.P p.1 p.2 = smul F 0 G k) (h : (dbl1 p).ok) :
     EcGroup.Pt.P (dbl1 p).out.1 (dbl1 p).out.2 = smul F 0 G (k + k) := by
   show EcGroup.Pt.P (g1_dbl p.1 p.2).out.1 (g1_dbl p.1 p.2).out.2 = _
-  rw [← g1_dbl_add p.1 p.2 h, hp, smul_add F 0 3 hA G hP]
+  rw [← g1_dbl_add p.1 p.2 h, hp, smul_add F 0 3 bnEll G hP]
 
-theorem dbl4_smul (hA : EcGroup.Assoc F 0 3) (G : EcGroup.Pt Fp) (hP : OnC 0 3 G) (x y : Fp) (k : Nat)
+theorem dbl4_smul (G : EcGroup.Pt Fp) (hP : OnC 0 3 G) (x y : Fp) (k : Nat)
     (hp : EcGroup.Pt.P x y = smul F 0 G k) (h : (g1_dbl4 x y).ok) :
     EcGroup.Pt.P (g1_dbl4 x y).out.1 (g1_dbl4 x y).out.2 = smul F 0 G (16 * k) := by
   obtain ⟨eo, ek⟩ := g1_dbl4_comp x y
   rw [ek] at h
   obtain ⟨h1, h2', h3', h4⟩ := h
-  have s1 := dbl1_smul hA G hP (x, y) k hp h1
-  have s2 := dbl1_smul hA G hP _ _ s1 h2'
-  have s3 := dbl1_smul hA G hP _ _ s2 h3'
-  have s4 := dbl1_smul hA G hP _ _ s3 h4
+  have s1 := dbl1_smul G hP (x, y) k hp h1
+  have s2 := dbl1_smul G hP _ _ s1 h2'
+  have s3 := dbl1_smul G hP _ _ s2 h3'
+  have s4 := dbl1_smul G hP _ _ s3 h4
   rw [eo, s4]
   congr 1
   omega
 
-theorem dbl4_add_smul (hA : EcGroup.Assoc F 0 3) (G : EcGroup.Pt Fp) (hP : OnC 0 3 G) (x y : Fp) (q : Fp × Fp) (k d : Nat)
+theorem dbl4_add_smul (G : EcGroup.Pt Fp) (hP : OnC 0 3 G) (x y : Fp) (q : Fp × Fp) (k d : Nat)
     (hp : EcGroup.Pt.P x y = smul F 0 G k) (hq : EcGroup.Pt.P q.1 q.2 = smul F 0 G d) (h : (g1_dbl4_add x y q.1 q.2).ok) :
     EcGroup.Pt.P (g1_dbl4_add x y q.1 q.2).out.1 (g1_dbl4_add x y q.1 q.2).out.2 = smul F 0 G (16 * k + d) := by
   obtain ⟨h4, ha⟩ := g1_dbl4_add_ok _ _ _ _ h
-  rw [g1_dbl4_add_comp, ← g1_add_add _ _ _ _ ha, dbl4_smul hA G hP x y k hp h4, hq,
-    smul_add F 0 3 hA G hP]
+  rw [g1_dbl4_add_comp, ← g1_add_add _ _ _ _ ha, dbl4_smul G hP x y k hp h4, hq,
+    smul_add F 0 3 bnEll G hP]
 
 /-! ## The window loop of `g1_smul`, transcribed -/
 
@@ -209,7 +213,7 @@ theorem fold_ok (t : List (Fp × Fp)) : ∀ (ds : List Nat) (acc : Circ (Option 
   | [], _, h => h
   | d :: ds, acc, h => step_ok t acc d (fold_ok t ds _ h)
 
-theorem step_rel (hA : EcGroup.Assoc F 0 3) (G : EcGroup.Pt Fp) (hP : OnC 0 3 G) (t : List (Fp × Fp))
+theorem step_rel (G : EcGroup.Pt Fp) (hP : OnC 0 3 G) (t : List (Fp × Fp))
     (ht : ∀ d, 0 < d → d < 16 → EcGroup.Pt.P (t.getD d (0, 0)).1 (t.getD d (0, 0)).2 = smul F 0 G d)
     (acc : Circ (Option (Fp × Fp))) (st : Option Nat) (d : Nat) (hd : d < 16)
     (hr : Rel G acc.out st) (h : (step t acc d).ok) : Rel G (step t acc d).out (Guards.stepM st d) := by
@@ -235,30 +239,30 @@ theorem step_rel (hA : EcGroup.Assoc F 0 3) (G : EcGroup.Pt Fp) (hP : OnC 0 3 G)
       · simp only [d0, ite_true, Guards.stepM]
         intro h
         show EcGroup.Pt.P _ _ = _
-        rw [dbl4_smul hA G hP tx ty k hr h.2, Nat.add_zero]
+        rw [dbl4_smul G hP tx ty k hr h.2, Nat.add_zero]
       · simp only [d0, ite_false, Guards.stepM]
         intro h
-        exact dbl4_add_smul hA G hP tx ty _ k d hr (ht d (by omega) hd) h.2
+        exact dbl4_add_smul G hP tx ty _ k d hr (ht d (by omega) hd) h.2
 
-theorem fold_rel (hA : EcGroup.Assoc F 0 3) (G : EcGroup.Pt Fp) (hP : OnC 0 3 G) (t : List (Fp × Fp))
+theorem fold_rel (G : EcGroup.Pt Fp) (hP : OnC 0 3 G) (t : List (Fp × Fp))
     (ht : ∀ d, 0 < d → d < 16 → EcGroup.Pt.P (t.getD d (0, 0)).1 (t.getD d (0, 0)).2 = smul F 0 G d) :
     ∀ (ds : List Nat), (∀ d ∈ ds, d < 16) → ∀ (acc : Circ (Option (Fp × Fp))) (st : Option Nat),
     Rel G acc.out st → (ds.foldl (step t) acc).ok → Rel G (ds.foldl (step t) acc).out (ds.foldl Guards.stepM st)
   | [], _, _, _, hr, _ => hr
   | d :: ds, hds, acc, st, hr, h =>
-    fold_rel hA G hP t ht ds (fun e he => hds e (List.mem_cons_of_mem _ he)) _ _
-      (step_rel hA G hP t ht acc st d (hds d (List.mem_cons_self ..)) hr (fold_ok t ds _ h)) h
+    fold_rel G hP t ht ds (fun e he => hds e (List.mem_cons_of_mem _ he)) _ _
+      (step_rel G hP t ht acc st d (hds d (List.mem_cons_self ..)) hr (fold_ok t ds _ h)) h
 
 /-- `g1_smul` computes (s mod r) P: when its circuits succeed (no inverse
 of zero), for P on y^2 = x^3 + 3 and s mod r != 0, the result is the
 affine point (s mod r) P of the group law. -/
-theorem g1smul_eq (hA : EcGroup.Assoc F 0 3) (x y : Fp) (hP : On x y) (s : Nat) (hs : s % Guards.R ≠ 0) (h : (run x y s).ok) :
+theorem g1smul_eq (x y : Fp) (hP : On x y) (s : Nat) (hs : s % Guards.R ≠ 0) (h : (run x y s).ok) :
     EcGroup.Pt.P (run x y s).out.1 (run x y s).out.2 = smul F 0 (.P x y) (s % Guards.R) := by
   have hl : s % Guards.R < 2 ^ 256 := Nat.lt_trans (Nat.mod_lt _ (by decide)) (by decide)
   have hdig := (Guards.nibbles_eq _ hl).2.1
   have h0 := fold_ok _ _ _ h
   obtain ⟨_, ht⟩ := tab_spec x y hP 13 h0
-  have r := fold_rel hA (.P x y) hP _ (fun d d0 d16 => ht d d0 (by omega)) _ hdig ⟨(tab x y 13).ok, none⟩ none trivial h
+  have r := fold_rel (.P x y) hP _ (fun d d0 d16 => ht d d0 (by omega)) _ hdig ⟨(tab x y 13).ok, none⟩ none trivial h
   rw [Guards.schedule_eq s hs] at r
   simp only [run]
   revert r

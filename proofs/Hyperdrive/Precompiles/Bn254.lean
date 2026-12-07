@@ -23,9 +23,8 @@ certificate checked by the kernel in Prime.lean), so Euclid's lemma holds
 (`euclid`): for two valid points with x1 = x2, y1 != y2 implies y2 = -y1.
 
 ecMul (0x07) runs `rt::pairing::g1_smul`, a fixed-window double-and-add
-on the modular-arithmetic builtins: its correctness rests on the
-associativity of the curve's group law, which is not proved here
-(tested against revm).
+on the modular-arithmetic builtins: EcScalar.lean proves it computes
+(s mod r) P in the group law (associativity: EcAssoc.lean).
 -/
 
 namespace Hyperdrive.PrecompileProof.Bn254

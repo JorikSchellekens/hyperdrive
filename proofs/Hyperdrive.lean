@@ -59,6 +59,7 @@ import Hyperdrive.Precompiles.MillerBlsRef
 import Hyperdrive.Precompiles.MillerFp12
 import Hyperdrive.Precompiles.MillerFinal
 import Hyperdrive.Precompiles.EcGroup
+import Hyperdrive.Precompiles.EcAssoc
 import Hyperdrive.Precompiles.EcScalar
 import Hyperdrive.Precompiles.EcStraus
 import Hyperdrive.Surface

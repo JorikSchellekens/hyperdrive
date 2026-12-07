@@ -13,8 +13,8 @@ additions of gt[a - 1] and qt[b - 1] its digits select.
 
 - `run_eq`: when every circuit succeeds (no `?` returns None), the result
   is Some p with p = u1 G + u2 Q in the affine group law (EcGroup.lean),
-  or None when u1 = u2 = 0. Given associativity (`EcGroup.Assoc`, a
-  hypothesis: see EcGroup.lean). On None from a failed circuit the Cairo falls
+  or None when u1 = u2 = 0, on any nonsingular curve (`EcGroup.Ell`;
+  associativity: EcAssoc.lean). On None from a failed circuit the Cairo falls
   back to the syscalls (not covered here).
 - `k1_gt_eq`, `r1_gt_eq`: gt[j - 1] = j G, with G the SEC 2 generator
   (`k1_G`, `r1_G`), checked by the kernel from slopes (a certificate per
@@ -159,21 +159,21 @@ def r1Sl : List (Fin r1P) := [cst 0xa249bcb3191802d3cb56fc75a8731f848e7b2caf080f
 
 section
 variable {α : Type} [CommRing α] [DecidableEq α]
-variable (F : EcGroup.Fld α) (a b : α) (hA : EcGroup.Assoc F a b)
+variable (F : EcGroup.Fld α) (a b : α) (hE : EcGroup.Ell a b)
 variable (G Q : EcGroup.Pt α) (hG : EcGroup.OnC a b G) (hQ : EcGroup.OnC a b Q)
 
 /-- u G + v Q. -/
 def lin (u v : Nat) : EcGroup.Pt α := EcGroup.add F a (EcGroup.smul F a G u) (EcGroup.smul F a Q v)
 
-include hA hG hQ in
+include hE hG hQ in
 theorem lin_add (u v u' v' : Nat) :
     EcGroup.add F a (lin F a G Q u v) (lin F a G Q u' v') = lin F a G Q (u + u') (v + v') := by
   have oG := EcGroup.smul_on F a b G hG
   have oQ := EcGroup.smul_on F a b Q hQ
-  have as := hA
+  have as := EcGroup.assoc F a b hE
   have on := EcGroup.add_on F a b
   unfold lin
-  rw [EcGroup.smul_add F a b hA G hG, EcGroup.smul_add F a b hA Q hQ,
+  rw [EcGroup.smul_add F a b hE G hG, EcGroup.smul_add F a b hE Q hQ,
     as _ _ _ (oG u) (oQ v) (on _ _ (oG u') (oQ v')),
     ← as _ _ _ (oQ v) (oG u') (oQ v'),
     EcGroup.add_comm F a b _ _ (oQ v) (oG u'),
@@ -245,18 +245,18 @@ structure Good (c : Ckts n) (F : EcGroup.Fld (Fin n)) (a : Fin n) : Prop where
 
 section
 variable (c : Ckts n) (F : EcGroup.Fld (Fin n)) (a b : Fin n) (hc : Good c F a)
-  (hA : EcGroup.Assoc F a b)
+  (hE : EcGroup.Ell a b)
   (G Q : EcGroup.Pt (Fin n)) (hG : EcGroup.OnC a b G) (hQ : EcGroup.OnC a b Q)
 
-include hc hA hG hQ
+include hc hE hG hQ
 
 theorem add_lin (t p : G1 (Fin n)) (u v u' v' : Nat) (ht : toP t = lin F a G Q u v) (hp : toP p = lin F a G Q u' v')
     (h : (c.add t p).ok) : toP (c.add t p).out = lin F a G Q (u + u') (v + v') := by
-  rw [← hc.add t p h, ht, hp, lin_add F a b hA G Q hG hQ]
+  rw [← hc.add t p h, ht, hp, lin_add F a b hE G Q hG hQ]
 
 theorem dbl_lin (t : G1 (Fin n)) (u v u' v' : Nat) (ht : toP t = lin F a G Q u v) (e1 : u' = u + u) (e2 : v' = v + v)
     (h : (c.dbl t).ok) : toP (c.dbl t).out = lin F a G Q u' v' := by
-  rw [← hc.dbl t h, ht, lin_add F a b hA G Q hG hQ, e1, e2]
+  rw [← hc.dbl t h, ht, lin_add F a b hE G Q hG hQ, e1, e2]
 
 theorem dbl4Then_lin (t : G1 (Fin n)) (u v : Nat) (k : G1 (Fin n) → Circ (G1 (Fin n))) (r : EcGroup.Pt (Fin n))
     (ht : toP t = lin F a G Q u v)
@@ -264,10 +264,10 @@ theorem dbl4Then_lin (t : G1 (Fin n)) (u v : Nat) (k : G1 (Fin n) → Circ (G1 (
     (h : (EcdsaCurve.dbl4Then c.dbl t k).ok) : toP (EcdsaCurve.dbl4Then c.dbl t k).out = r := by
   simp only [EcdsaCurve.dbl4Then, EcdsaCurve.bind] at h ⊢
   obtain ⟨d1, d2, d3, d4, hk'⟩ := h
-  have s1 := dbl_lin c F a b hc hA G Q hG hQ t u v (2 * u) (2 * v) ht (by omega) (by omega) d1
-  have s2 := dbl_lin c F a b hc hA G Q hG hQ _ _ _ (4 * u) (4 * v) s1 (by omega) (by omega) d2
-  have s3 := dbl_lin c F a b hc hA G Q hG hQ _ _ _ (8 * u) (8 * v) s2 (by omega) (by omega) d3
-  have s4 := dbl_lin c F a b hc hA G Q hG hQ _ _ _ (16 * u) (16 * v) s3 (by omega) (by omega) d4
+  have s1 := dbl_lin c F a b hc hE G Q hG hQ t u v (2 * u) (2 * v) ht (by omega) (by omega) d1
+  have s2 := dbl_lin c F a b hc hE G Q hG hQ _ _ _ (4 * u) (4 * v) s1 (by omega) (by omega) d2
+  have s3 := dbl_lin c F a b hc hE G Q hG hQ _ _ _ (8 * u) (8 * v) s2 (by omega) (by omega) d3
+  have s4 := dbl_lin c F a b hc hE G Q hG hQ _ _ _ (16 * u) (16 * v) s3 (by omega) (by omega) d4
   exact hk _ s4 hk'
 
 theorem dbl4_lin (t : G1 (Fin n)) (u v : Nat) (ht : toP t = lin F a G Q u v) (h : (c.dbl4 t).ok) :
@@ -275,10 +275,10 @@ theorem dbl4_lin (t : G1 (Fin n)) (u v : Nat) (ht : toP t = lin F a G Q u v) (h 
   rw [hc.dbl4] at h ⊢
   simp only [EcdsaCurve.dbl4, EcdsaCurve.bind] at h ⊢
   obtain ⟨d1, d2, d3, d4⟩ := h
-  have s1 := dbl_lin c F a b hc hA G Q hG hQ t u v (2 * u) (2 * v) ht (by omega) (by omega) d1
-  have s2 := dbl_lin c F a b hc hA G Q hG hQ _ _ _ (4 * u) (4 * v) s1 (by omega) (by omega) d2
-  have s3 := dbl_lin c F a b hc hA G Q hG hQ _ _ _ (8 * u) (8 * v) s2 (by omega) (by omega) d3
-  exact dbl_lin c F a b hc hA G Q hG hQ _ _ _ (16 * u) (16 * v) s3 (by omega) (by omega) d4
+  have s1 := dbl_lin c F a b hc hE G Q hG hQ t u v (2 * u) (2 * v) ht (by omega) (by omega) d1
+  have s2 := dbl_lin c F a b hc hE G Q hG hQ _ _ _ (4 * u) (4 * v) s1 (by omega) (by omega) d2
+  have s3 := dbl_lin c F a b hc hE G Q hG hQ _ _ _ (8 * u) (8 * v) s2 (by omega) (by omega) d3
+  exact dbl_lin c F a b hc hE G Q hG hQ _ _ _ (16 * u) (16 * v) s3 (by omega) (by omega) d4
 
 theorem qtab_spec (q : G1 (Fin n)) (hq : toP q = Q) : ∀ m, (qtab c q m).ok →
     (qtab c q m).out.length = m + 2 ∧
@@ -288,7 +288,7 @@ theorem qtab_spec (q : G1 (Fin n)) (hq : toP q = Q) : ∀ m, (qtab c q m).ok →
     have hq' : toP q = lin F a G Q 0 1 := by rw [lin_Q, hq]; simp [EcGroup.smul]
     obtain _ | _ | j := j
     · exact hq'
-    · exact dbl_lin c F a b hc hA G Q hG hQ q 0 1 0 2 hq' rfl rfl h
+    · exact dbl_lin c F a b hc hE G Q hG hQ q 0 1 0 2 hq' rfl rfl h
     · omega
   | m + 1, h => by
     obtain ⟨h0, ha⟩ := h
@@ -303,9 +303,9 @@ theorem qtab_spec (q : G1 (Fin n)) (hq : toP q = Q) : ∀ m, (qtab c q m).ok →
       subst ej
       rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega), hl, Nat.sub_self]
       simp only [List.getElem?_cons_zero, Option.getD_some]
-      exact add_lin c F a b hc hA G Q hG hQ _ _ 0 (m + 2) 0 1 (hj (m + 1) (by omega)) hq' ha
+      exact add_lin c F a b hc hE G Q hG hQ _ _ 0 (m + 2) 0 1 (hj (m + 1) (by omega)) hq' ha
 
-omit hc hA hG hQ in
+omit hc hE hG hQ in
 /-- The accumulator against the scalars read so far: nothing while both
 are 0, else the point u G + v Q. -/
 def Rel (o : Option (G1 (Fin n))) (k : Nat × Nat) : Prop :=
@@ -313,19 +313,19 @@ def Rel (o : Option (G1 (Fin n))) (k : Nat × Nat) : Prop :=
   | none => k = (0, 0)
   | some p => toP p = lin F a G Q k.1 k.2
 
-omit hc hA hG hQ in
+omit hc hE hG hQ in
 theorem step_ok (gt qt : List (G1 (Fin n))) (z : G1 (Fin n)) (acc : Circ (Option (G1 (Fin n)))) (ab : Nat × Nat) :
     (step c gt qt z acc ab).ok → acc.ok := by
   unfold step
   split <;> (repeat' split) <;> first | exact id | exact And.left
 
-omit hc hA hG hQ in
+omit hc hE hG hQ in
 theorem fold_ok (gt qt : List (G1 (Fin n))) (z : G1 (Fin n)) : ∀ (ds : List (Nat × Nat)) (acc : Circ (Option (G1 (Fin n)))),
     (ds.foldl (step c gt qt z) acc).ok → acc.ok
   | [], _, h => h
   | d :: ds, acc, h => step_ok c gt qt z acc d (fold_ok gt qt z ds _ h)
 
-omit hc hA hG hQ in
+omit hc hE hG hQ in
 /-- The scalars read so far, after one more pair of digits. -/
 def nxt (k : Nat × Nat) (ab : Nat × Nat) : Nat × Nat := (16 * k.1 + ab.1, 16 * k.2 + ab.2)
 
@@ -354,7 +354,7 @@ theorem step_rel (gt qt : List (G1 (Fin n))) (z : G1 (Fin n))
       intro _; exact hg d1 (by omega) h1
     · simp only [z1, z2, and_false, ite_false, Rel]
       intro h
-      have := add_lin c F a b hc hA G Q hG hQ _ _ d1 0 0 d2 (hg d1 (by omega) h1) (hq d2 (by omega) h2') h.2
+      have := add_lin c F a b hc hE G Q hG hQ _ _ d1 0 0 d2 (hg d1 (by omega) h1) (hq d2 (by omega) h2') h.2
       rw [this, Nat.add_zero, Nat.zero_add]
   · rename_i t e
     rw [e] at hr
@@ -364,30 +364,30 @@ theorem step_rel (gt qt : List (G1 (Fin n))) (z : G1 (Fin n))
     · subst z1 z2
       simp only [and_self, ite_true, Rel, Nat.add_zero]
       intro h
-      exact dbl4_lin c F a b hc hA G Q hG hQ t k1 k2 hr h.2
+      exact dbl4_lin c F a b hc hE G Q hG hQ t k1 k2 hr h.2
     · subst z1; simp only [z2, and_false, ite_false, ite_true, Rel, Nat.add_zero]
       intro h
       have h' := h.2
       rw [hc.dbl4a] at h' ⊢
-      exact dbl4Then_lin c F a b hc hA G Q hG hQ t k1 k2 _ _ hr
+      exact dbl4Then_lin c F a b hc hE G Q hG hQ t k1 k2 _ _ hr
         (fun t' ht' hk => by
-          rw [add_lin c F a b hc hA G Q hG hQ _ _ _ _ 0 d2 ht' (hq d2 (by omega) h2') hk, Nat.add_zero]) h'
+          rw [add_lin c F a b hc hE G Q hG hQ _ _ _ _ 0 d2 ht' (hq d2 (by omega) h2') hk, Nat.add_zero]) h'
     · subst z2; simp only [z1, and_true, ite_false, ite_true, Rel, Nat.add_zero]
       intro h
       have h' := h.2
       rw [hc.dbl4a] at h' ⊢
-      exact dbl4Then_lin c F a b hc hA G Q hG hQ t k1 k2 _ _ hr
+      exact dbl4Then_lin c F a b hc hE G Q hG hQ t k1 k2 _ _ hr
         (fun t' ht' hk => by
-          rw [add_lin c F a b hc hA G Q hG hQ _ _ _ _ d1 0 ht' (hg d1 (by omega) h1) hk, Nat.add_zero]) h'
+          rw [add_lin c F a b hc hE G Q hG hQ _ _ _ _ d1 0 ht' (hg d1 (by omega) h1) hk, Nat.add_zero]) h'
     · simp only [z1, z2, and_false, ite_false, Rel]
       intro h
       have h' := h.2
       rw [hc.dbl4a2] at h' ⊢
-      exact dbl4Then_lin c F a b hc hA G Q hG hQ t k1 k2 _ _ hr
+      exact dbl4Then_lin c F a b hc hE G Q hG hQ t k1 k2 _ _ hr
         (fun t' ht' hk => by
           simp only [EcdsaCurve.bind] at hk ⊢
-          have s := add_lin c F a b hc hA G Q hG hQ _ _ _ _ d1 0 ht' (hg d1 (by omega) h1) hk.1
-          rw [add_lin c F a b hc hA G Q hG hQ _ _ _ _ 0 d2 s (hq d2 (by omega) h2') hk.2]; simp) h'
+          have s := add_lin c F a b hc hE G Q hG hQ _ _ _ _ d1 0 ht' (hg d1 (by omega) h1) hk.1
+          rw [add_lin c F a b hc hE G Q hG hQ _ _ _ _ 0 d2 s (hq d2 (by omega) h2') hk.2]; simp) h'
 
 theorem fold_rel (gt qt : List (G1 (Fin n))) (z : G1 (Fin n))
     (hg : ∀ d, 0 < d → d < 16 → toP (gt.getD (d - 1) z) = lin F a G Q d 0)
@@ -398,10 +398,10 @@ theorem fold_rel (gt qt : List (G1 (Fin n))) (z : G1 (Fin n))
   | [], _, _, _, hr, _ => hr
   | d :: ds, hds, acc, k, hr, h =>
     fold_rel gt qt z hg hq ds (fun e he => hds e (List.mem_cons_of_mem _ he)) _ _
-      (step_rel c F a b hc hA G Q hG hQ gt qt z hg hq acc k d (hds d (List.mem_cons_self ..)).1
+      (step_rel c F a b hc hE G Q hG hQ gt qt z hg hq acc k d (hds d (List.mem_cons_self ..)).1
         (hds d (List.mem_cons_self ..)).2 hr (fold_ok c gt qt z ds _ h)) h
 
-omit hc hA hG hQ in
+omit hc hE hG hQ in
 theorem fold_nxt : ∀ (d1 d2 : List Nat) (k : Nat × Nat), d1.length = d2.length →
     (List.zip d1 d2).foldl nxt k = (d1.foldl (fun a d => 16 * a + d) k.1, d2.foldl (fun a d => 16 * a + d) k.2)
   | [], [], _, _ => rfl
@@ -421,11 +421,11 @@ theorem run_eq (gt : List (G1 (Fin n))) (q : G1 (Fin n)) (hq : toP q = Q)
   obtain ⟨l1, dg1, v1⟩ := Guards.nibbles_eq u1 hu1
   obtain ⟨l2, dg2, v2⟩ := Guards.nibbles_eq u2 hu2
   have h0 := fold_ok c _ _ _ _ _ h
-  obtain ⟨_, ht⟩ := qtab_spec c F a b hc hA G Q hG hQ q hq 13 h0
+  obtain ⟨_, ht⟩ := qtab_spec c F a b hc hE G Q hG hQ q hq 13 h0
   have hds : ∀ d ∈ List.zip (Guards.Rt.nibbles u1) (Guards.Rt.nibbles u2), d.1 < 16 ∧ d.2 < 16 := by
     intro d hd
     exact ⟨dg1 _ (List.of_mem_zip hd).1, dg2 _ (List.of_mem_zip hd).2⟩
-  have r := fold_rel c F a b hc hA G Q hG hQ gt _ q
+  have r := fold_rel c F a b hc hE G Q hG hQ gt _ q
     (fun d d0 d16 => by rw [hg d d0 d16, lin_G])
     (fun d d0 d16 => by rw [ht (d - 1) (by omega)]; congr 1; omega)
     _ hds ⟨(qtab c q 13).ok, none⟩ (0, 0) rfl h
@@ -476,6 +476,9 @@ theorem getD_in {β : Type} (l : List β) (j : Nat) (u v : β) (h : j < l.length
 
 abbrev k1F : EcGroup.Fld K1 := EcScalar.fld k1P_prime
 
+/-- y^2 = x^3 + 7 is nonsingular over the secp256k1 field. -/
+theorem k1Ell : EcGroup.Ell (0 : K1) 7 := EcGroup.ell_of_disc k1F 0 7 (by decide) (by decide)
+
 def k1C : Ckts k1P := ⟨k1_dbl, k1_add, k1_dbl4, k1_dbl4_add, k1_dbl4_add2⟩
 
 theorem k1_dbl_eq : k1_dbl = EcdsaCurve.dbl0 := funext EcdsaCurve.k1_dbl_comp
@@ -519,13 +522,13 @@ theorem k1_G_on : EcGroup.OnC (0 : K1) 7 (toP (k1Gt.getD 0 k1Gt[0])) := by
 
 /-- `k1_mul2(u1, u2, q)` (ecrecover): when no circuit fails, u1 G + u2 Q
 for Q = q on secp256k1, or None exactly when u1 = u2 = 0. -/
-theorem k1_mul2_eq (hA : EcGroup.Assoc k1F 0 7) (q : G1 K1) (hq : EcGroup.OnC (0 : K1) 7 (toP q)) (u1 u2 : Nat)
+theorem k1_mul2_eq (q : G1 K1) (hq : EcGroup.OnC (0 : K1) 7 (toP q)) (u1 u2 : Nat)
     (hu1 : u1 < 2 ^ 256) (hu2 : u2 < 2 ^ 256) (h : (run k1C k1Gt u1 u2 q).ok) :
     (∀ p, (run k1C k1Gt u1 u2 q).out = some p → toP p = lin k1F 0 (toP (k1Gt.getD 0 q)) (toP q) u1 u2) ∧
     ((run k1C k1Gt u1 u2 q).out = none → u1 = 0 ∧ u2 = 0) := by
   have hG : EcGroup.OnC (0 : K1) 7 (toP (k1Gt.getD 0 q)) := by
     rw [getD_in k1Gt 0 q k1Gt[0] (by decide)]; exact k1_G_on
-  exact run_eq k1C k1F 0 7 k1Good hA _ (toP q) hG hq k1Gt q rfl
+  exact run_eq k1C k1F 0 7 k1Good k1Ell _ (toP q) hG hq k1Gt q rfl
     (k1_gt_eq q) u1 u2 hu1 hu2 h
 
 /-! ### secp256r1: y^2 = x^3 - 3 x + b -/
@@ -536,6 +539,9 @@ def r1C : Ckts r1P := ⟨r1_dbl, r1_add, r1_dbl4, r1_dbl4_add, r1_dbl4_add2⟩
 
 /-- The curve constant b of secp256r1 (SEC 2). -/
 def r1B : R1 := cst 0x5AC635D8AA3A93E7B3EBBD55769886BC651D06B0CC53B0F63BCE3C3E27D2604B
+
+/-- secp256r1 is nonsingular: 4 a^3 + 27 b^2 != 0. -/
+theorem r1Ell : EcGroup.Ell EcdsaCurve.r1A r1B := EcGroup.ell_of_disc r1F _ _ (by decide +kernel) (by decide +kernel)
 
 theorem r1_dbl_eq : r1_dbl = EcdsaCurve.dblA EcdsaCurve.r1A := funext EcdsaCurve.r1_dbl_comp
 theorem r1_add_eq : r1_add = EcdsaCurve.add := funext fun t => funext (EcdsaCurve.r1_add_comp t)
@@ -577,13 +583,13 @@ theorem r1_G_on : EcGroup.OnC EcdsaCurve.r1A r1B (toP (r1Gt.getD 0 r1Gt[0])) := 
 
 /-- `r1_mul2(u1, u2, q)` (P256VERIFY): when no circuit fails, u1 G + u2 Q
 for Q = q on secp256r1, or None exactly when u1 = u2 = 0. -/
-theorem r1_mul2_eq (hA : EcGroup.Assoc r1F EcdsaCurve.r1A r1B) (q : G1 R1) (hq : EcGroup.OnC EcdsaCurve.r1A r1B (toP q)) (u1 u2 : Nat)
+theorem r1_mul2_eq (q : G1 R1) (hq : EcGroup.OnC EcdsaCurve.r1A r1B (toP q)) (u1 u2 : Nat)
     (hu1 : u1 < 2 ^ 256) (hu2 : u2 < 2 ^ 256) (h : (run r1C r1Gt u1 u2 q).ok) :
     (∀ p, (run r1C r1Gt u1 u2 q).out = some p → toP p = lin r1F EcdsaCurve.r1A (toP (r1Gt.getD 0 q)) (toP q) u1 u2) ∧
     ((run r1C r1Gt u1 u2 q).out = none → u1 = 0 ∧ u2 = 0) := by
   have hG : EcGroup.OnC EcdsaCurve.r1A r1B (toP (r1Gt.getD 0 q)) := by
     rw [getD_in r1Gt 0 q r1Gt[0] (by decide)]; exact r1_G_on
-  exact run_eq r1C r1F _ r1B r1Good hA _ (toP q) hG hq r1Gt q rfl
+  exact run_eq r1C r1F _ r1B r1Good r1Ell _ (toP q) hG hq r1Gt q rfl
     (r1_gt_eq q) u1 u2 hu1 hu2 h
 
 end
