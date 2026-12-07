@@ -65,6 +65,14 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Ring.lean", include_str!("../../../../proofs/Hyperdrive/Ring.lean")),
     ("Hyperdrive/Precompiles/Field.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Field.lean")),
     ("Hyperdrive/Precompiles/Twist.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Twist.lean")),
+    ("Hyperdrive/Precompiles/F12Ring.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/F12Ring.lean")),
+    ("Hyperdrive/Precompiles/FinalFrob.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/FinalFrob.lean")),
+    ("Hyperdrive/Precompiles/BnFinal.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/BnFinal.lean")),
+    ("Hyperdrive/Precompiles/BlsFinal.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/BlsFinal.lean")),
+    ("Hyperdrive/Precompiles/BlsMapRef.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/BlsMapRef.lean")),
+    ("Hyperdrive/Precompiles/BlsMapField.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/BlsMapField.lean")),
+    ("Hyperdrive/Precompiles/BlsMap.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/BlsMap.lean")),
+    ("Hyperdrive/Precompiles/BlsMapDriver.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/BlsMapDriver.lean")),
     ("Hyperdrive/Surface.lean", include_str!("../../../../proofs/Hyperdrive/Surface.lean")),
     ("Hyperdrive/Printer.lean", include_str!("../../../../proofs/Hyperdrive/Printer.lean")),
     ("Hyperdrive/PrinterProof.lean", include_str!("../../../../proofs/Hyperdrive/PrinterProof.lean")),
@@ -663,6 +671,258 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "a bls12-381 Miller addition step keeps T on the twist (T and Q on the twist)",
     ),
     (
+        "PrecompileProof.F12Ring.commRing",
+        "F12 (Fin n) with F12.mul xi is a commutative ring (Lean.Grind.CommRing)",
+    ),
+    (
+        "PrecompileProof.F12Ring.mul12_eq",
+        "the generator's mul12 is the ring product, for any Xi whose mulxi is multiplication by X",
+    ),
+    (
+        "PrecompileProof.F12Ring.cycSq_eq",
+        "the Granger-Scott cyclotomic squaring is f^2 when sig(sig f) f = sig f",
+    ),
+    (
+        "PrecompileProof.F12Ring.ksq_iter",
+        "k Karabina compressed squarings of a cyclotomic f are the compression of f^(2^k)",
+    ),
+    (
+        "PrecompileProof.F12Ring.kdec_compress",
+        "Karabina decompression recovers a cyclotomic f when its inverse gate's argument is nonzero (n prime)",
+    ),
+    (
+        "PrecompileProof.F12Ring.inv12_mul",
+        "inv12 f times f is 1 when its inverse gate's argument is nonzero (n prime)",
+    ),
+    (
+        "PrecompileProof.F12Ring.eq_one_of_bezout",
+        "a^r = 1, a^m = 1 and m m' = 1 + b r give a = 1",
+    ),
+    (
+        "PrecompileProof.FinalFrob.frobenius_add",
+        "(a + b)^p = a^p + b^p in any commutative ring of characteristic p, p prime",
+    ),
+    (
+        "PrecompileProof.FinalFrob.fermat",
+        "a^p = a in Fin p, p prime",
+    ),
+    (
+        "PrecompileProof.FinalFrob.f2_pow_p",
+        "x^p = conj(x) in Fp2 = Fp[u]/(u^2 + 1) when p = 3 mod 4",
+    ),
+    (
+        "PrecompileProof.FinalFrob.frob_pow",
+        "F12.frob Gamma f = f^p when Gamma_i = xi^(i (p - 1)/6) and p = 1 mod 6",
+    ),
+    (
+        "PrecompileProof.FinalFrob.FrobData.pow_p6",
+        "f^(p^6) = conj f (w -> -w) in Fp12",
+    ),
+    (
+        "PrecompileProof.FinalFrob.FrobData.pow_sub_one",
+        "an invertible f in Fp12 has f^(p^12 - 1) = 1",
+    ),
+    (
+        "PrecompileProof.FinalFrob.FrobData.cyc_of_pow",
+        "f^(p^4 - p^2 + 1) = 1 gives the cyclotomic-subgroup equations Cyc z f",
+    ),
+    (
+        "PrecompileProof.BnFinal.easy_ok",
+        "bn254 easy fails exactly when the argument of inv12's inverse gate is zero",
+    ),
+    (
+        "PrecompileProof.BnFinal.easy_eq",
+        "bn254 easy f = f^((p^6 - 1)(p^2 + 1)) when easy is ok",
+    ),
+    (
+        "PrecompileProof.BnFinal.P_expX",
+        "on the cyclotomic subgroup, bn254 exp_x (sliding windows, transcribed 1:1) is the x-th power, x = 4965661367192848881",
+    ),
+    (
+        "PrecompileProof.BnFinal.finalExp_eq",
+        "bn254 final_exp f = f^((p^12 - 1)/r) when easy is ok",
+    ),
+    (
+        "PrecompileProof.BnFinal.finalExp_one_iff",
+        "bn254 final_exp f = 1 iff f^((p^12 - 1)/r) = 1, when easy is ok",
+    ),
+    (
+        "PrecompileProof.BlsFinal.kdec_ok",
+        "bls12-381 kdec returns None exactly when 4 g3 has norm zero",
+    ),
+    (
+        "PrecompileProof.BlsFinal.P_cycPow",
+        "on the cyclotomic subgroup, bls12-381 cyc_pow r k = r^(2^k) on both the Karabina and the fallback path",
+    ),
+    (
+        "PrecompileProof.BlsFinal.P_expX",
+        "on the cyclotomic subgroup, bls12-381 exp_x f = f^(|x| p^6), |x| = 0xd201000000010000",
+    ),
+    (
+        "PrecompileProof.BlsFinal.easy_eq",
+        "bls12-381 easy f = f^((p^6 - 1)(p^2 + 1)) when easy is ok",
+    ),
+    (
+        "PrecompileProof.BlsFinal.finalExp_eq",
+        "bls12-381 final_exp f = f^(3 (p^12 - 1)/r) when easy is ok",
+    ),
+    (
+        "PrecompileProof.BlsFinal.finalExp_one_iff",
+        "bls12-381 final_exp f = 1 iff f^((p^12 - 1)/r) = 1, when easy is ok (gcd(3, r) = 1)",
+    ),
+    (
+        "PrecompileProof.BlsMapRef.iso1_ref",
+        "iso1 is RFC 9380 E.2's rational map, as a Horner composition of the RFC constants",
+    ),
+    (
+        "PrecompileProof.BlsMapRef.iso2_ref",
+        "iso2 is RFC 9380 E.3's rational map over Fp2",
+    ),
+    (
+        "PrecompileProof.BlsMapRef.fp_sqrt_ref",
+        "fp_sqrt is a fixed square-and-multiply chain plus its check r^2 - v",
+    ),
+    (
+        "PrecompileProof.BlsMapRef.g2_psis_ref",
+        "g2_psis is (-psi q, psi^2 q, -psi^3 q)",
+    ),
+    (
+        "PrecompileProof.BlsMapRef.psi_ref",
+        "psi is (conj x * c1, conj y * c2)",
+    ),
+    (
+        "PrecompileProof.Fermat.fermat",
+        "a^(p-1) = 1 for a != 0 in Fin p, p prime",
+    ),
+    (
+        "PrecompileProof.BlsPoly.g1_iso_poly",
+        "g'(x) y_num^2 x_den^3 = (x_num^3 + 4 x_den^3) y_den^2 as polynomials over Fp (11-isogeny)",
+    ),
+    (
+        "PrecompileProof.BlsPoly.g2_iso_poly",
+        "the same identity over Fp2 with b = 4(1+I) (3-isogeny)",
+    ),
+    (
+        "PrecompileProof.BlsPoly.rfcPoly_eq",
+        "the circuit's Horner evaluation is RFC's sum k_i x^i",
+    ),
+    (
+        "PrecompileProof.BlsMap.fp_sqrt_pow",
+        "fp_sqrt computes v^((p+1)/4)",
+    ),
+    (
+        "PrecompileProof.BlsMap.fp_sqrt_iff",
+        "fp_sqrt's check is 0 iff v is a square (Euler)",
+    ),
+    (
+        "PrecompileProof.BlsMap.chi_z1",
+        "Z = 11 is a non-square in Fp",
+    ),
+    (
+        "PrecompileProof.BlsMap.chi_n5",
+        "5 = N(-(2+I)) is a non-square in Fp",
+    ),
+    (
+        "PrecompileProof.BlsMap.swu1_x1_eq",
+        "for d != 0, swu1_x1 does not panic and is (-B/A)(1 + 1/d)",
+    ),
+    (
+        "PrecompileProof.BlsMap.swu1_gx2",
+        "g'(x2) = (Z u^2)^3 g'(x1) when tv1 != 0",
+    ),
+    (
+        "PrecompileProof.BlsMap.chi_gx0_1",
+        "g'(B/(Z A)) is a square (RFC 9380 Z criterion 4)",
+    ),
+    (
+        "PrecompileProof.BlsMap.iso1_ok_iff",
+        "iso1 does not panic iff both denominators are nonzero",
+    ),
+    (
+        "PrecompileProof.BlsMap.iso1_on_curve",
+        "iso1 maps E1' to E: y^2 = x^3 + 4",
+    ),
+    (
+        "PrecompileProof.BlsMap.swu2_x1_eq",
+        "for N(d) != 0, swu2_x1 does not panic and is (-B/A)(1 + 1/d)",
+    ),
+    (
+        "PrecompileProof.BlsMap.swu2_gx2",
+        "g'(x2) = (Z u^2)^3 g'(x1) over Fp2",
+    ),
+    (
+        "PrecompileProof.BlsMap.chi_gx0_2",
+        "N(g'(B/(Z A))) is a square",
+    ),
+    (
+        "PrecompileProof.BlsMap.iso2_ok_iff",
+        "iso2 does not panic iff both denominators are nonzero",
+    ),
+    (
+        "PrecompileProof.BlsMap.iso2_on_curve",
+        "iso2 maps E2' to the twist y^2 = x^3 + 4(1+I)",
+    ),
+    (
+        "PrecompileProof.BlsMap.psi_psi",
+        "psi(psi(x, y)) = (c x, -y), c = 1/2^((p-1)/3) (RFC 9380 psi2)",
+    ),
+    (
+        "PrecompileProof.BlsMap.psi_on_twist",
+        "psi maps the twist to itself",
+    ),
+    (
+        "PrecompileProof.BlsMap.beta_cube",
+        "BETA^2 + BETA + 1 = 0 and BETA != 1",
+    ),
+    (
+        "PrecompileProof.BlsMap.phi_on_curve",
+        "phi(x, y) = (BETA x, y) maps E to E",
+    ),
+    (
+        "PrecompileProof.BlsMap.g1_endo_zero",
+        "the G1 endomorphism check is 0 iff phi(p) = -t",
+    ),
+    (
+        "PrecompileProof.BlsMap.g2_endo_zero",
+        "the G2 endomorphism check is 0 iff psi(q) = -t",
+    ),
+    (
+        "PrecompileProof.BlsMapDriver.f2Sqrt_sound",
+        "a root returned by f2_sqrt squares to v",
+    ),
+    (
+        "PrecompileProof.BlsMapDriver.f2Sqrt_some_iff",
+        "f2_sqrt returns Some iff v is a square in Fp2",
+    ),
+    (
+        "PrecompileProof.BlsMapDriver.mapSwu1_spec",
+        "for every u, map_g1 up to the isogeny is RFC 9380 map_to_curve_simple_swu(u), lies on E1', and swu1_x1 does not panic",
+    ),
+    (
+        "PrecompileProof.BlsMapDriver.mapIso1_spec",
+        "a Some from map_g1's isogeny step is RFC 9380 iso_map of the SWU point, on E",
+    ),
+    (
+        "PrecompileProof.BlsMapDriver.mapIso1_none",
+        "map_g1's isogeny step returns None iff a denominator vanishes",
+    ),
+    (
+        "PrecompileProof.BlsMapDriver.mapSwu2_spec",
+        "for every u, map_g2 up to the isogeny is RFC 9380 map_to_curve_simple_swu(u), lies on E2', and never unwraps None",
+    ),
+    (
+        "PrecompileProof.BlsMapDriver.mapIso2_spec",
+        "a Some from map_g2's isogeny step is RFC 9380 iso_map, on the twist",
+    ),
+    (
+        "PrecompileProof.BlsMapDriver.mapIso2_none",
+        "map_g2's isogeny step returns None iff a denominator vanishes",
+    ),
+    (
+        "PrecompileProof.BlsMapDriver.clearG2_rfc",
+        "map_g2's tail, with group operations as parameters, is RFC 9380 G.3 clear_cofactor step for step",
+    ),
+    (
         "PrecompileProof.Guards.ecMul_eq",
         "precompile 0x07 ecMul fails exactly on EIP-196's invalid points, returns infinity for infinity or a scalar 0 mod r, and otherwise gives the scalar circuit the point and s mod r",
     ),
@@ -1171,6 +1431,7 @@ pub fn run(file: Option<&Path>, opts: &Options) -> Result<()> {
     let Some(file) = file else {
         ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting (with its dispatcher value resolution) and outlining (with the frame invariants of every builtin), library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps, the ecdsa curve steps, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
         ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the ecdsa curve steps, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
+        ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the final exponentiations of both curves (Fp12 inverse, cyclotomic and Karabina squarings, exp_x), the bls12-381 hash-to-curve maps (SWU, isogenies, square roots, psi) against RFC 9380, the ecdsa curve steps, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
         ui::hint("pass a contract to get its certificate: hyperdrive prove <file.sol>");
         return Ok(());
     };

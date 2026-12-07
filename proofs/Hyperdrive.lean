@@ -41,6 +41,14 @@ import Hyperdrive.Precompiles.EcdsaCurve
 import Hyperdrive.Ring
 import Hyperdrive.Precompiles.Field
 import Hyperdrive.Precompiles.Twist
+import Hyperdrive.Precompiles.F12Ring
+import Hyperdrive.Precompiles.FinalFrob
+import Hyperdrive.Precompiles.BnFinal
+import Hyperdrive.Precompiles.BlsFinal
+import Hyperdrive.Precompiles.BlsMapRef
+import Hyperdrive.Precompiles.BlsMapField
+import Hyperdrive.Precompiles.BlsMap
+import Hyperdrive.Precompiles.BlsMapDriver
 import Hyperdrive.Surface
 import Hyperdrive.Printer
 import Hyperdrive.PrinterProof

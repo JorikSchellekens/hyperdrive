@@ -399,6 +399,13 @@ Proved:
   and P256VERIFY are chains of chord and tangent steps that keep points on
   the curve. The base fields of bn254, bls12-381, secp256k1 and secp256r1
   are proved prime.
+- The final exponentiations (transcribed 1:1: the Fp12 inverse,
+  Granger-Scott and Karabina cyclotomic squarings, the sliding-window
+  exp_x) compute f^((p^12 - 1)/r) for bn254, and its cube for bls12-381,
+  so each result is 1 exactly when f^((p^12 - 1)/r) is. The bls12-381
+  hash-to-curve maps are RFC 9380's: simplified SWU over Fp and Fp2, the
+  11- and 3-isogenies (onto the curve and the twist), the square roots,
+  psi and the endomorphism checks.
 - Outlining's frame invariants hold for the memory, calldata, code,
   returndata, keccak256 and halt builtins (the other builtins are
   assumed to keep them: A-OUTLINE-RT).
@@ -409,8 +416,8 @@ Proved:
 
 Tested against revm, not proved: that the loops over those circuits
 compute what the EIPs ask (scalar multiplication as a whole, the Miller
-loop schedule, final exponentiation, cyclotomic and compressed squarings,
-square roots, subgroup tests, map to curve, the ecdsa Straus schedule),
+loop schedule, subgroup tests, cofactor clearing, the ecdsa Straus
+schedule),
 and every example and the OpenZeppelin tests. The sha256 and
 secp256k1/r1 operations are Starknet syscalls (trusted).
 

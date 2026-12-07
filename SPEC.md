@@ -1276,7 +1276,13 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       that they keep T on the twist: `Twist.lean`, ring identities over
       Fp2 checked by the reflective normalizer `ring_eq`/`lin_comb` of
       `Ring.lean`), and the ecdsa steps proved against their algebraic
-      specs; bls12-381, secp256k1 and secp256r1 base fields proved prime
+      specs; bls12-381, secp256k1 and secp256r1 base fields proved prime.
+      Final exponentiations (F12Ring, FinalFrob, BnFinal, BlsFinal: Fp12
+      as a commutative ring, the Frobenius as the p-th power, inv12,
+      Granger-Scott and Karabina squarings, exp_x and final_exp transcribed
+      1:1) equal f^((p^12-1)/r) (bls12-381: its cube); bls12-381
+      hash-to-curve (BlsMap*: SWU, isogenies, sqrt, psi, endomorphism
+      checks) proved against RFC 9380
       (try: `hyperdrive prove`)
 - [x] M9 deployable and cheaper: `hyperdrive bench` prices every call in
       Starknet L2 gas and checks class sizes; every example and the
