@@ -505,10 +505,7 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "PrecompileProof.BnTower.mul12_eq",
         "bn254 pairing circuit `mul12` (transcribed from rt/pairing.cairo) is the product of Fp12 = Fp2[w]/(w^6 - (9 + u)), Fp2 = Fp[u]/(u^2 + 1)",
     ),
-    (
-        "PrecompileProof.BnTower.conj12_eq",
-        "bn254 `conj12` is w -> -w on Fp12",
-    ),
+    ("PrecompileProof.BnTower.conj12_eq", "bn254 `conj12` is w -> -w on Fp12"),
     (
         "PrecompileProof.BnTower.frob12_eq",
         "bn254 `frob12` maps c_i w^i to conj(c_i) gamma_i w^i",
@@ -517,10 +514,7 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "PrecompileProof.BnTower.gamma_eq",
         "bn254 Frobenius constants: gamma_i = (9 + u)^(i (p - 1)/6) for i = 1..5",
     ),
-    (
-        "PrecompileProof.BnTower.b2_eq",
-        "bn254 twist constant: b2 (9 + u) = 3",
-    ),
+    ("PrecompileProof.BnTower.b2_eq", "bn254 twist constant: b2 (9 + u) = 3"),
     (
         "PrecompileProof.BnTower.g2_curve_eq",
         "bn254 `g2_curve` computes y^2 - x^3 - b2 over Fp2",
@@ -565,10 +559,7 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "PrecompileProof.BlsTower.mul12_eq",
         "bls12-381 `mul12` (transcribed from rt/bls.cairo) is the product of Fp12 = Fp2[w]/(w^6 - (1 + u))",
     ),
-    (
-        "PrecompileProof.BlsTower.conj12_eq",
-        "bls12-381 `conj12` is w -> -w on Fp12",
-    ),
+    ("PrecompileProof.BlsTower.conj12_eq", "bls12-381 `conj12` is w -> -w on Fp12"),
     (
         "PrecompileProof.BlsTower.frob12_eq",
         "bls12-381 `frob12` maps c_i w^i to conj(c_i) gamma_i w^i",
@@ -577,10 +568,7 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "PrecompileProof.BlsTower.gamma_eq",
         "bls12-381 Frobenius constants: gamma_i = (1 + u)^(i (p - 1)/6) for i = 1..5",
     ),
-    (
-        "PrecompileProof.BlsTower.b2_eq",
-        "bls12-381 twist constant: b2 = 4 (1 + u)",
-    ),
+    ("PrecompileProof.BlsTower.b2_eq", "bls12-381 twist constant: b2 = 4 (1 + u)"),
     (
         "PrecompileProof.BlsTower.g2_curve_eq",
         "bls12-381 `g2_curve` computes y^2 - x^3 - b2 over Fp2",
@@ -1132,8 +1120,7 @@ pub fn run(file: Option<&Path>, opts: &Options) -> Result<()> {
     eprintln!();
 
     let Some(file) = file else {
-        ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
-        ui::ok("the passes before the lowering, the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps, the ecdsa curve steps, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
+        ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps, the ecdsa curve steps, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
         ui::hint("pass a contract to get its certificate: hyperdrive prove <file.sol>");
         return Ok(());
     };
