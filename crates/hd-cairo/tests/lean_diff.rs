@@ -635,11 +635,12 @@ fn runtime_matches_lean() {
         hd_lower::runtime::FILES.iter().map(|(p, t)| (p.to_string(), t.to_string())).collect();
     files.push(("slot_trace.cairo".into(), hd_lower::contract::slot_trace(true)));
     files.push(("addr_mode.cairo".into(), hd_lower::contract::addr_mode(1)));
+    files.push(("precompile_mode.cairo".into(), hd_lower::contract::precompile_mode(false)));
     files.push(("libs.cairo".into(), hd_lower::contract::libs_module(&[])));
     files.push(("diff.cairo".into(), CHECK.into()));
     files.push((
         "lib.cairo".into(),
-        "pub mod rt;\npub mod registry;\npub mod slot_trace;\npub mod addr_mode;\npub mod libs;\npub mod diff;\n".into(),
+        "pub mod rt;\npub mod registry;\npub mod slot_trace;\npub mod addr_mode;\npub mod precompile_mode;\npub mod libs;\npub mod diff;\n".into(),
     ));
     let dir = std::env::temp_dir().join("hd-lean-diff");
     std::fs::create_dir_all(&dir).unwrap();

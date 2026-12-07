@@ -38,6 +38,21 @@ pub fn class_of(addr: u256) -> felt252 {
     }
 }
 
+/// Added to the address a contract passes to a precompile class when it
+/// was built with hyperdrive.toml `[precompiles] proved_g2 = true`:
+/// MAP_FP2_TO_G2 clears the cofactor by [h_eff] (the proved mode, rt::bls).
+/// The classes are shared, so the mode travels with each call.
+pub const PROVED: u256 = 0x100000000000000000000000000000000;
+
+/// The precompile address and the mode of an address word (`call`).
+fn split(word: u256) -> (u256, bool) {
+    if word.high == 1 {
+        (word.low.into(), true)
+    } else {
+        (word, false)
+    }
+}
+
 /// Precompile `addr` on `input`, run in its shared class (class_of) by
 /// library call: `run` below, with the same result.
 pub fn call(addr: u256, input: @Bytes) -> Option<Bytes> {
@@ -46,7 +61,12 @@ pub fn call(addr: u256, input: @Bytes) -> Option<Bytes> {
         .unwrap_syscall()[0];
     assert(class != 0, 'hd: precompiles not declared');
     let enc = bytes::to_felts(input);
-    let mut args = array![addr.low.into(), addr.high.into(), enc.len().into()];
+    let word = if crate::precompile_mode::PROVED_G2 {
+        addr + PROVED
+    } else {
+        addr
+    };
+    let mut args = array![word.low.into(), word.high.into(), enc.len().into()];
     args.append_span(enc.span());
     let r = starknet::syscalls::library_call_syscall(class.try_into().unwrap(), selector!("run"), args.span())
         .unwrap_syscall();
@@ -59,16 +79,20 @@ pub fn call(addr: u256, input: @Bytes) -> Option<Bytes> {
 
 /// Output of precompile `addr` on `input`, or None if the precompile fails.
 /// Each class runs its group (run_misc, run_bls); this is their union.
+/// `addr` may carry the mode (PROVED).
 pub fn run(addr: u256, input: @Bytes) -> Option<Bytes> {
-    if class_of(addr) == CLASS_BLS {
+    let (a, _) = split(addr);
+    if class_of(a) == CLASS_BLS {
         run_bls(addr, input)
     } else {
         run_misc(addr, input)
     }
 }
 
-/// The precompiles of HdPrecompilesBls: 0x0a..0x11.
+/// The precompiles of HdPrecompilesBls: 0x0a..0x11 (plus PROVED for the
+/// proved mode).
 pub fn run_bls(addr: u256, input: @Bytes) -> Option<Bytes> {
+    let (addr, proved) = split(addr);
     if addr == 0x0a {
         return super::bls::kzg(input);
     }
@@ -91,13 +115,15 @@ pub fn run_bls(addr: u256, input: @Bytes) -> Option<Bytes> {
         return super::bls::map_fp_to_g1(input);
     }
     if addr == 0x11 {
-        return super::bls::map_fp2_to_g2(input);
+        return super::bls::map_fp2_to_g2(input, proved);
     }
     core::panics::panic(array!['hd: precompile class mismatch', addr.low.into()])
 }
 
-/// The precompiles of HdPrecompiles: 0x01..0x09 and 0x100.
+/// The precompiles of HdPrecompiles: 0x01..0x09 and 0x100 (plus PROVED for
+/// the proved mode, which changes none of them).
 pub fn run_misc(addr: u256, input: @Bytes) -> Option<Bytes> {
+    let (addr, _) = split(addr);
     if addr == 0x100 {
         return Some(p256verify(input));
     }

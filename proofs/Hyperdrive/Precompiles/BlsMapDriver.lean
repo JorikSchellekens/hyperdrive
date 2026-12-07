@@ -568,9 +568,10 @@ theorem mapSwu2_spec (u : F2 Fp) :
   · generalize swuX1rfc2 u = X at *
     exact (pick2_spec u X (g2' X) (z2 * u ^ 2 * X) (g2' (z2 * u ^ 2 * X)) hc).2.1
 
-/-! ## `map_g2`: the isogeny -/
+/-! ## `map_iso2`: the isogeny -/
 
-/-- `map_g2` through `iso2_den` and `iso2(mk_g2(x, y))`. -/
+/-- `map_iso2(u)` (the head of `map_g2` and `map_g2_heff`), 1:1: through
+`iso2_den` and `iso2(mk_g2(x, y))`. -/
 def mapIso2 (u : F2 Fp) : Option (G2 Fp) :=
   let p := mapSwu2 u
   let dd := (iso2_den p.1).out

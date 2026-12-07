@@ -17,7 +17,7 @@ fn chain() -> Chain {
     }];
     let dir = std::env::temp_dir().join(format!("hd-attest-test-{}", std::process::id()));
     // Address mode 1 (the default): the attestation contract does not use rt::alias.
-    Project { name: "hd_out".into(), files: hd_lower::project_files(&lowered, true, false, 1) }.write(&dir).unwrap();
+    Project { name: "hd_out".into(), files: hd_lower::project_files(&lowered, true, false, 1, false) }.write(&dir).unwrap();
     let compiled = hd_cairo::compile(&dir, &corelib).unwrap_or_else(|e| panic!("{e}"));
     let _ = std::fs::remove_dir_all(&dir);
     Chain::new(compiled).unwrap()

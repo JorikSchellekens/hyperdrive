@@ -278,6 +278,10 @@ def map_g1(u):
     return g1_mul(p, H_EFF_G1)
 def map_g2(u):
     return clear_g2(iso_map(Fp2, ISO2, sswu(Fp2, ISO2, u)))
+# h_eff of RFC 9380 8.8.2: the proved mode's clearing is g2_mul(q, H_EFF_G2)
+H_EFF_G2 = 0xbc69f08f2ee75b3584c6a0ea91b352888e2a8e9145ad7689986ff031508ffe1329c2f178731db956d82bf015d1212b02ec0ec69d7477c1ae954cbc06689f6a359894c0adebbf6b4e8020005aaa95551
+def map_g2_heff(u):
+    return g2_mul(iso_map(Fp2, ISO2, sswu(Fp2, ISO2, u)), H_EFF_G2)
 
 # ---- fast subgroup checks and scalar multiplication (rt/bls.cairo)
 # phi(x, y) = (BETA x, y) acts on G1 as -[x^2]; psi acts on G2 as [x].
@@ -458,6 +462,7 @@ if __name__ == '__main__':
         want = aff(HC.clear_cofactor_G2(HC.map_to_curve_G2(FQ2o(u))))
         c = lambda v: (int(v.coeffs[0]), int(v.coeffs[1]))
         assert map_g2(u) == (None if want is None else (c(want[0]), c(want[1]))), u
+        assert map_g2_heff(u) == map_g2(u), u
     # fast subgroup checks, against r p = O, on subgroup points, random
     # curve points and points of each small order dividing the cofactors
     def rand_g1():

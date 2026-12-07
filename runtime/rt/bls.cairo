@@ -6764,10 +6764,10 @@ fn map_g1(u: u384) -> Option<G1> {
     }
 }
 
-/// u to G2: SWU onto the 3-isogenous curve, the isogeny, then the
-/// Budroni-Pintore cofactor clearing (equal to multiplying by h_eff).
+/// u to the twist: SWU onto the 3-isogenous curve, then the isogeny; None
+/// when a denominator of the isogeny vanishes (the identity).
 #[inline(never)]
-fn map_g2(u: F2) -> Option<G2> {
+fn map_iso2(u: F2) -> Option<G2> {
     core::internal::revoke_ap_tracking();
     let d = swu2_den(u);
     let x1 = if d == f2_zero() { F2 { a: u384 { limb0: 0x5edb81b4e3ac4f5c28f5bd27, limb1: 0x66f64ac7a265a9305e1a40da, limb2: 0x28e2deeebe8d5d97ca64b6d, limb3: 0x1a59d4b6bbf912a32d63b43 }, b: u384 { limb0: 0x94c17ae10efa11eb851e7336, limb1: 0x324df24a0f7ffa93045d3d6f, limb2: 0x3ba1230aa0bcc9f87d923077, limb3: 0x15103a07f641331bb298f5ed } } } else { swu2_x1(d) };
@@ -6781,7 +6781,19 @@ fn map_g2(u: F2) -> Option<G2> {
     if xd == f2_zero() || yd == f2_zero() {
         return None;
     }
-    let q = Some(iso2(mk_g2(x, y)));
+    Some(iso2(mk_g2(x, y)))
+}
+
+/// u to G2: map_iso2, then the Budroni-Pintore cofactor clearing h(psi)
+/// (equal to multiplying by h_eff given the Frobenius relation of psi and
+/// the order of the twist, BlsG2.lean `clearG2_heff`).
+#[inline(never)]
+fn map_g2(u: F2) -> Option<G2> {
+    core::internal::revoke_ap_tracking();
+    let q = match map_iso2(u) {
+        Some(q) => Some(q),
+        None => { return None; },
+    };
     let t1 = g2_neg(g2_xmul_any(q));
     let t2 = psi_opt(q);
     let t3 = psi_opt(psi_opt(g2_add(q, q)));
@@ -6790,6 +6802,44 @@ fn map_g2(u: F2) -> Option<G2> {
     let t3 = g2_add(t3, t2);
     let t3 = g2_add(t3, g2_neg(t1));
     g2_add(t3, g2_neg(q))
+}
+
+/// u to G2 by RFC 9380's definition clear_cofactor(P) = h_eff P: map_iso2,
+/// then g2_mul_wide by h_eff (the proved mode; BlsG2.lean `mapG2Heff_some`).
+#[inline(never)]
+fn map_g2_heff(u: F2) -> Option<G2> {
+    core::internal::revoke_ap_tracking();
+    let q = match map_iso2(u) {
+        Some(q) => Some(q),
+        None => { return None; },
+    };
+    g2_mul_wide(q, heff_limbs())
+}
+
+/// h_eff of RFC 9380 8.8.2 (BLS12381G2) in 256-bit limbs, most
+/// significant first.
+fn heff_limbs() -> Span<u256> {
+    array![0xbc69f08f2ee75b3584c6a0ea91b3528, 0x88e2a8e9145ad7689986ff031508ffe1329c2f178731db956d82bf015d1212b0, 0x2ec0ec69d7477c1ae954cbc06689f6a359894c0adebbf6b4e8020005aaa95551].span()
+}
+
+/// s q, s = sum of limbs[i] 2^(256 (n - 1 - i)) (most significant limb
+/// first): double-and-add over every bit of every limb, as g2_mul.
+#[inline(never)]
+fn g2_mul_wide(q: Option<G2>, limbs: Span<u256>) -> Option<G2> {
+    core::internal::revoke_ap_tracking();
+    let mut acc: Option<G2> = None;
+    for l in limbs {
+        let s = *l;
+        let mut bit: u256 = 0x8000000000000000000000000000000000000000000000000000000000000000;
+        while bit != 0 {
+            acc = g2_add(acc, acc);
+            if s & bit != 0 {
+                acc = g2_add(acc, q);
+            }
+            bit /= 2;
+        }
+    }
+    acc
 }
 
 /// [|x|]q for any q on the curve (or infinity): the chain, or g2_mul if
@@ -6822,14 +6872,16 @@ pub fn map_fp_to_g1(input: @Bytes) -> Option<Bytes> {
     Some(encode_g1(map_g1(read_fp(input, 0)?)))
 }
 
-/// 0x11: MAP_FP2_TO_G2, an Fp2 element (c0, c1; 128 bytes) to a point in G2.
-pub fn map_fp2_to_g2(input: @Bytes) -> Option<Bytes> {
+/// 0x11: MAP_FP2_TO_G2, an Fp2 element (c0, c1; 128 bytes) to a point in G2
+/// (map_g2_heff if proved, else map_g2).
+pub fn map_fp2_to_g2(input: @Bytes, proved: bool) -> Option<Bytes> {
     if input.len != 128 {
         return None;
     }
     let a = read_fp(input, 0)?;
     let b = read_fp(input, 64)?;
-    Some(encode_g2(map_g2(F2 { a, b })))
+    let u = F2 { a, b };
+    Some(encode_g2(if proved { map_g2_heff(u) } else { map_g2(u) }))
 }
 
 /// 0x0b: p + q for two points on G1's curve (no subgroup check).

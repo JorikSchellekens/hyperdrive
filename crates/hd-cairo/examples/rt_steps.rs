@@ -40,9 +40,10 @@ fn main() -> anyhow::Result<()> {
     files.push(("libs.cairo".into(), hd_lower::contract::libs_module(&[])));
     files.push(("slot_trace.cairo".into(), hd_lower::contract::slot_trace(false)));
     files.push(("addr_mode.cairo".into(), hd_lower::contract::addr_mode(1)));
+    files.push(("precompile_mode.cairo".into(), hd_lower::contract::precompile_mode(false)));
     files.push((
         "lib.cairo".into(),
-        "pub mod rt;\npub mod registry;\npub mod value_token;\npub mod precompiles;\npub mod slot_trace;\npub mod addr_mode;\npub mod libs;\npub mod bench;\n".into(),
+        "pub mod rt;\npub mod registry;\npub mod value_token;\npub mod precompiles;\npub mod slot_trace;\npub mod addr_mode;\npub mod precompile_mode;\npub mod libs;\npub mod bench;\n".into(),
     ));
     let dir = std::env::temp_dir().join("hd_rt_steps");
     hd_cairo::Project { name: "hd_out".into(), files }.write(&dir)?;

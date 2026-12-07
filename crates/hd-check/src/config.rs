@@ -33,6 +33,22 @@ pub struct Config {
     /// How Starknet addresses become the 160-bit addresses the contract sees.
     #[serde(default)]
     pub addresses: Addresses,
+    /// Which algorithms the bls12-381 and bn254 precompiles use.
+    #[serde(default)]
+    pub precompiles: Precompiles,
+}
+
+/// `[precompiles]` (SPEC.md section 5, "Subgroup checks and cofactor
+/// clearing").
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Precompiles {
+    /// MAP_FP2_TO_G2 clears the cofactor by [h_eff]: RFC 9380's
+    /// definition, proved in Lean with no hypothesis. Default false: the
+    /// h(psi) clearing, cheaper, equal to [h_eff] given two stated
+    /// hypotheses (BlsG2.lean).
+    #[serde(default)]
+    pub proved_g2: bool,
 }
 
 /// `[addresses]`: the address mode (SPEC.md, "Addresses").
