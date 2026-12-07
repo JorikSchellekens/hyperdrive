@@ -46,7 +46,9 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Precompiles/Modexp.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Modexp.lean")),
     ("Hyperdrive/Precompiles/Blake2f.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Blake2f.lean")),
     ("Hyperdrive/Precompiles/Ripemd.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Ripemd.lean")),
+    ("Hyperdrive/Precompiles/Prime.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Prime.lean")),
     ("Hyperdrive/Precompiles/Bn254.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Bn254.lean")),
+    ("Hyperdrive/Precompiles/Guards.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Guards.lean")),
     ("Hyperdrive/Precompiles/Wrappers.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/Wrappers.lean")),
     ("Hyperdrive/Surface.lean", include_str!("../../../../proofs/Hyperdrive/Surface.lean")),
     ("Hyperdrive/Printer.lean", include_str!("../../../../proofs/Hyperdrive/Printer.lean")),
@@ -63,6 +65,7 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/LibCall.lean", include_str!("../../../../proofs/Hyperdrive/LibCall.lean")),
     ("Hyperdrive/Split.lean", include_str!("../../../../proofs/Hyperdrive/Split.lean")),
     ("Hyperdrive/Outline.lean", include_str!("../../../../proofs/Hyperdrive/Outline.lean")),
+    ("Hyperdrive/OutlineRt.lean", include_str!("../../../../proofs/Hyperdrive/OutlineRt.lean")),
     ("Hyperdrive/Link.lean", include_str!("../../../../proofs/Hyperdrive/Link.lean")),
     ("Hyperdrive/Pipeline/Sim.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Sim.lean")),
     ("Hyperdrive/Pipeline/Fold.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Fold.lean")),
@@ -457,7 +460,75 @@ pub const THEOREMS: &[(&str, &str)] = &[
     ),
     (
         "PrecompileProof.Bn254.ecAdd_eq",
-        "precompile 0x06 ecAdd fails exactly on invalid points and otherwise returns the affine group law (identity, inverse, tangent and chord rules), given p prime",
+        "precompile 0x06 ecAdd fails exactly on invalid points and otherwise returns the affine group law (identity, inverse, tangent and chord rules)",
+    ),
+    (
+        "PrecompileProof.Prime.pocklington",
+        "Pocklington's criterion: a^(n-1) = 1 mod n and gcd(a^((n-1)/q) - 1, n) = 1 for the prime factors q of a factor F of n - 1 with F^2 > n make n prime",
+    ),
+    (
+        "PrecompileProof.Prime.bn254_p_prime",
+        "the bn254 base field modulus p is prime (Pocklington certificate, checked by the kernel)",
+    ),
+    (
+        "PrecompileProof.Prime.bn254_r_prime",
+        "the bn254 group order r is prime (Pocklington certificate, checked by the kernel)",
+    ),
+    (
+        "PrecompileProof.Guards.ecMul_eq",
+        "precompile 0x07 ecMul fails exactly on EIP-196's invalid points, returns infinity for infinity or a scalar 0 mod r, and otherwise gives the scalar circuit the point and s mod r",
+    ),
+    (
+        "PrecompileProof.Guards.nibbles_eq",
+        "ecMul's 64 windows are the base-16 digits of the scalar",
+    ),
+    (
+        "PrecompileProof.Guards.schedule_eq",
+        "ecMul's window loop computes the multiple s mod r of the point",
+    ),
+    (
+        "PrecompileProof.Guards.schedule_steps",
+        "every addition of ecMul's window loop adds d P to 16 k P with 0 < d < 16, 0 < k and 16 k + d <= s mod r < r",
+    ),
+    (
+        "PrecompileProof.Guards.Pairing.pairing_eq",
+        "precompile 0x08 ecPairing fails exactly on EIP-197's invalid inputs (length not a multiple of 192, a coordinate not below p, a G1 point off the curve, a G2 point failing the twist and subgroup test) and passes the pairs without a point at infinity, in order, to the pairing check, 1 if none",
+    ),
+    (
+        "PrecompileProof.Guards.Kzg.kzg_pre_eq",
+        "precompile 0x0a accepts exactly EIP-4844's inputs: 192 bytes, versioned hash 0x01 followed by bytes 1..31 of sha256(commitment), z and y below BLS_MODULUS",
+    ),
+    (
+        "PrecompileProof.Guards.Kzg.compressed_eq",
+        "precompile 0x0a reads the 48-byte points in the ZCash compressed format (compression flag set; infinity only with sign flag and x zero; x below p)",
+    ),
+    (
+        "PrecompileProof.Guards.Kzg.kzg_out",
+        "precompile 0x0a returns FIELD_ELEMENTS_PER_BLOB = 4096 and BLS_MODULUS",
+    ),
+    (
+        "PrecompileProof.Guards.Bls.read_fp_eq",
+        "EIP-2537 field elements: a 64-byte element is accepted exactly when its value is below p",
+    ),
+    (
+        "PrecompileProof.Guards.Bls.to_u384_eq",
+        "the conversion of a field element to the circuits' four 96-bit limbs never panics and keeps the value",
+    ),
+    (
+        "PrecompileProof.Guards.Bls.from_u384_eq",
+        "the conversion back from 96-bit limbs inverts it",
+    ),
+    (
+        "PrecompileProof.Guards.Bls.push_fp_eq",
+        "EIP-2537 outputs write a field element as 64 bytes big-endian, top 16 bytes zero",
+    ),
+    (
+        "PrecompileProof.Guards.Bls.lengths_eq",
+        "precompiles 0x0b..0x11 accept exactly EIP-2537's input lengths (MSM and pairing: k >= 1 records)",
+    ),
+    (
+        "PrecompileProof.Guards.Bls.records_eq",
+        "the EIP-2537 MSM and pairing loops fail exactly when a record is rejected and otherwise fold the records in input order",
     ),
     (
         "PrecompileProof.Bn254.point_eq",
@@ -566,6 +637,14 @@ pub const THEOREMS: &[(&str, &str)] = &[
     (
         "OutlineProof.outline_correct",
         "replacing calls of outlined Yul functions by the stub and a library call to the outline class gives the same results, frame, world and halts, failing halts as panics with the same data (A-OUTLINE-RT, LC-*, A-SPLIT-HASH)",
+    ),
+    (
+        "OutlineRtProof.table_good",
+        "the 20 transcribed memory, calldata, code, returndata, keccak256 and halt builtins keep the frame invariants A-OUTLINE-RT asks for: memory chunked and zero from msize on, msize a multiple of 32 that only grows, frame fields unchanged, 256-bit results, the keccak cache touched by keccak256 alone",
+    ),
+    (
+        "OutlineRtProof.outline_correct_rt",
+        "outlining is correct with A-OUTLINE-RT narrowed to the builtins without a transcription (calls, creates, logs, storage, environment queries)",
     ),
     (
         "LinkProof.link_correct",
@@ -806,7 +885,7 @@ pub fn run(file: Option<&Path>, opts: &Options) -> Result<()> {
     eprintln!();
 
     let Some(file) = file else {
-        ui::ok("the passes before the lowering, the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins and the precompiles modexp, blake2f, ripemd160 and ecAdd are proved correct (no sorry, standard axioms only)");
+        ui::ok("the passes before the lowering, the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
         ui::hint("pass a contract to get its certificate: hyperdrive prove <file.sol>");
         return Ok(());
     };

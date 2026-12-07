@@ -22,7 +22,9 @@ import Hyperdrive.Env
 import Hyperdrive.Precompiles.Modexp
 import Hyperdrive.Precompiles.Blake2f
 import Hyperdrive.Precompiles.Ripemd
+import Hyperdrive.Precompiles.Prime
 import Hyperdrive.Precompiles.Bn254
+import Hyperdrive.Precompiles.Guards
 import Hyperdrive.Precompiles.Wrappers
 import Hyperdrive.Surface
 import Hyperdrive.Printer
@@ -38,6 +40,7 @@ import Hyperdrive.Render
 import Hyperdrive.LibCall
 import Hyperdrive.Split
 import Hyperdrive.Outline
+import Hyperdrive.OutlineRt
 import Hyperdrive.Link
 import Hyperdrive.Pipeline.Sim
 import Hyperdrive.Pipeline.Fold

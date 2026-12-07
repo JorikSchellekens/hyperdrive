@@ -370,12 +370,19 @@ Proved:
   Serde felts, for every supported type; both paths agree.
 - Value transfers (with failure and rollback), the environment and call
   builtins, and the precompile routing; modexp, blake2f, ripemd160 and
-  ecAdd equal their EIPs, and ecrecover, sha256 and P256VERIFY check
-  their inputs as the EIPs say.
+  ecAdd equal their EIPs (the bn254 p and r are proved prime), and
+  ecrecover, sha256, P256VERIFY, ecMul, ecPairing, KZG point evaluation
+  and the BLS12-381 precompiles check and encode their inputs and outputs
+  as the EIPs say.
+- Outlining's frame invariants hold for the memory, calldata, code,
+  returndata, keccak256 and halt builtins (the other builtins are
+  assumed to keep them: A-OUTLINE-RT).
 
-Tested against revm, not proved: the remaining runtime builtins (ecMul,
-the bn254 pairing, KZG and BLS12-381, the ecdsa circuits behind ecrecover
-and P256VERIFY), every example and the OpenZeppelin tests. The sha256 and
+Tested against revm, not proved: the field and curve circuits behind
+ecMul, the bn254 pairing, KZG and BLS12-381 (scalar multiplication,
+Miller loops, final exponentiation, square roots, subgroup tests, map to
+curve), the ecdsa circuits behind ecrecover and P256VERIFY, every example
+and the OpenZeppelin tests. The sha256 and
 secp256k1/r1 operations are Starknet syscalls (trusted).
 
 - The Cairo printer: the printed Cairo runs as its Cairo-Core statement

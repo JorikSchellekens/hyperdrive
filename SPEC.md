@@ -398,11 +398,20 @@ fit in one class. Three measures, each separate from the lowering:
   same outcomes at every call depth, in both directions; every frame
   component round-trips (`frameIn_out`, `memB_copy`, `restore_eq`) and
   sound keccak caches are interchangeable (`builtin_sim`, from
-  `KeccakProof.cache_eq`). Assumed (A-OUTLINE-RT, recorded in the build's
-  ASSUMPTIONS.md when a contract outlines): the runtime builtins keep
-  rt's frame invariants (memory zero from msize on, msize grows,
-  calldata, code, static flag, value and code owner fixed, 256-bit
-  results) and only keccak256 touches its content-keyed cache; and the
+  `KeccakProof.cache_eq`). Proved for the 20 transcribed frame builtins
+  (OutlineRt.lean `table_good`, `outline_correct_rt`): mload, mstore,
+  mstore8, msize, mcopy, memoryguard, callvalue, calldataload,
+  calldatasize, calldatacopy, returndatasize, returndatacopy, codesize,
+  codecopy, extcodecopy, keccak256, return, revert, stop and invalid keep
+  rt's frame invariants (u128 chunks, memory zero from msize on, msize a
+  multiple of 32 below 2^32 that only grows, calldata, code, static flag,
+  value and code owner fixed, canonical halt data, 256-bit results) and
+  only keccak256 touches the cache, with the runtime's panics modelled
+  (`off32` at 2^31, `expand`'s u32 overflow, returndatacopy past the
+  end). Assumed (A-OUTLINE-RT, recorded in the build's ASSUMPTIONS.md when
+  a contract outlines): these builtins are their transcriptions
+  (differentially checked), and the same invariants for the builtins
+  without one: calls and creates (call, callcode, delegatecall, staticcall, create, create2, selfdestruct), storage (sload, sstore, tload, tstore), logs (log0..log4), the environment queries (address, balance, selfbalance, caller, origin, gas, gasprice, gaslimit, coinbase, timestamp, number, difficulty, prevrandao, chainid, basefee, blobbasefee, blobhash, blockhash, extcodesize, extcodehash), datasize, dataoffset, datacopy, loadimmutable, setimmutable, linkersymbol, and the frame-free arithmetic, comparison and bit builtins; and the
   library call model (LibCall.lean: LC-CONTEXT, LC-RESULT, LC-PANIC). It
   is also tested against revm: `tests/rt/Outline.sol` with a
   hand-written plan (memory both ways, storage, events, value, calldata,
@@ -858,8 +867,11 @@ What is proved (proofs/, Lean 4 core, no Mathlib, no `sorry`):
   back the whole frame; failing halts re-panic with the same data).
   Residual: A-SPLIT-HASH (embedded class hashes name the compiled
   classes), A-SPLIT-SEL (split.rs's resolution of the dispatcher value
-  through variables and one-line functions), A-OUTLINE-RT (runtime
-  builtins keep the frame invariants; only keccak256 touches its cache).
+  through variables and one-line functions), A-OUTLINE-RT (the
+  builtins without a transcription in OutlineRt.lean keep the frame
+  invariants and leave the keccak cache alone; proved for the 20
+  transcribed memory, calldata, code, returndata, keccak256 and halt
+  builtins).
 - Linked libraries (Link.lean), over the same library call model:
   `LinkProof.link_correct` / `link_simulates` (link.rs `apply`
   transcribed: the linked program has exactly the original's executions
@@ -931,10 +943,21 @@ proved against their specs as line-by-line transcriptions: the typed ABI
 (Abi*.lean), value transfers with rollback (Value.lean), the environment
 and call builtins (Env.lean) and the precompiles in Precompiles/ (routing,
 modexp, blake2f, ripemd160, ecAdd, and the input guards of ecrecover,
-sha256 and P256VERIFY). Still tested against revm, not proved: ecMul,
-the bn254 pairing, KZG and BLS12-381 and the ecdsa Straus circuits
-(generated field circuits that need curve and pairing theory beyond Lean
-core); sha256 and secp256k1/r1 are Starknet syscalls (trusted).
+sha256 and P256VERIFY). The bn254 modulus p and group order r are proved
+prime by kernel-checked Pocklington certificates (Precompiles/Prime.lean,
+`decide +kernel`, no native_decide), so ecAdd needs no primality
+hypothesis. The guard and encoding layer of ecMul, ecPairing, KZG and the
+EIP-2537 precompiles is proved against EIP-196, EIP-197, EIP-4844 and
+EIP-2537 (Precompiles/Guards.lean): ecMul's point check, infinity and
+scalar mod r handling and its window schedule; ecPairing's length,
+coordinate, curve and subgroup checks and which pairs reach the pairing
+check; KZG's length, versioned hash, field element and compressed point
+checks and output constants; EIP-2537's field element encoding, limb
+conversions, input lengths and record loops. Still tested against revm,
+not proved: the field and curve circuits behind them (scalar
+multiplication steps, Miller loops, final exponentiations, square roots,
+subgroup tests, map to curve) and the ecdsa Straus circuits; sha256 and
+secp256k1/r1 are Starknet syscalls (trusted).
 
 The printer is proved (proofs/Hyperdrive/Surface.lean to Render.lean):
 Surface.lean models the Cairo fragment the printer emits (let, let mut,
@@ -1147,6 +1170,12 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       Storage, Boundary, Registry and Create suites beside Word and Memory
       (try: `HD_REQUIRE_LEAN=1 cargo test -p hd-cairo --test lean_diff --
       --nocapture`)
+- [x] M8j proofs, remaining hypotheses: bn254 p and r proved prime
+      (kernel-checked Pocklington certificates, Prime.lean), so ecAdd has
+      no primality hypothesis; the guards and encodings of ecMul,
+      ecPairing, KZG and EIP-2537 (Guards.lean); A-OUTLINE-RT proved for
+      the 20 transcribed frame builtins and narrowed to the others
+      (OutlineRt.lean) (try: `hyperdrive prove`)
 - [x] M9 deployable and cheaper: `hyperdrive bench` prices every call in
       Starknet L2 gas and checks class sizes; every example and the
       OpenZeppelin ERC20, ERC721, ERC1155, ERC4626, Governor, Timelock and

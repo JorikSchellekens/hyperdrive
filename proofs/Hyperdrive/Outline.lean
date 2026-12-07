@@ -1286,11 +1286,21 @@ structure Kec (α : Type) where
 section kec
 variable {E W α : Type} (K : Kec α)
 
-/-- `keccak256(off, len)` on a frame, as the runtime computes it. -/
+/-- `memory::expand(m, off, len)` does not overflow its u32 arithmetic
+(`off + len`, then `end + 31` when memory grows). -/
+def expandOk (size off len : Nat) : Prop :=
+  len = 0 ∨ (off + len < 2 ^ 32 ∧ (off + len ≤ size ∨ off + len + 31 < 2 ^ 32))
+
+instance (size off len : Nat) : Decidable (expandOk size off len) :=
+  inferInstanceAs (Decidable (_ ∨ _))
+
+/-- `keccak256(off, len)` on a frame, as the runtime computes it. The word
+returned is read as the u256 the cache stores (`cache_get`: two u128
+halves), so it is below 2^256 whatever the cache holds. -/
 def keccakRes (st : Ctx W) (off len : Nat) : Res (Ctx W) Halt :=
   let x := K.inp st.mem off len
   let p := KeccakProof.cacheStep st.kc (K.Hk x) (K.Kk x)
-  .val { st with size := K.grow st.size off len, kc := p.2 } [p.1]
+  .val { st with size := K.grow st.size off len, kc := p.2 } [p.1 % 2 ^ 256]
 
 def Res.setKc : Res (Ctx W) Halt → (Nat → Option Nat) → Res (Ctx W) Halt
   | .val s vs, k => .val { s with kc := k } vs
@@ -1323,12 +1333,14 @@ theorem builtin_sim (M : Model E W) (e : E) (hHk : Function.Injective K.Hk)
     (hBM : Mono CtxInv Grows QH (M.B e))
     (hBlind : ∀ f vs st r, M.B e f vs st r →
       ((resSt r).kc = st.kc ∧ ∀ k, M.B e f vs { st with kc := k } (Res.setKc r k)) ∨
-      (∃ off len, f = "keccak256" ∧ vs = [off, len] ∧ r = keccakRes K st off len))
-    (hKec : ∀ st off len, M.B e "keccak256" [off, len] st (keccakRes K st off len)) :
+      (∃ off len, f = "keccak256" ∧ vs = [off, len] ∧ off < 2 ^ 31 ∧ len < 2 ^ 31 ∧ expandOk st.size off len ∧
+        r = keccakRes K st off len))
+    (hKec : ∀ st off len, off < 2 ^ 31 → len < 2 ^ 31 → expandOk st.size off len →
+      M.B e "keccak256" [off, len] st (keccakRes K st off len)) :
     SimO (Rk K) (fun s h s' h' => Rk K s s' ∧ h = h') (M.B e) (M.B e) := by
   intro f vs st st' r hr hb
   have hinv := (hBM f vs st r hr.1 hb).1.1
-  rcases hBlind f vs st r hb with ⟨hk, hall⟩ | ⟨off, len, rfl, rfl, rfl⟩
+  rcases hBlind f vs st r hb with ⟨hk, hall⟩ | ⟨off, len, rfl, rfl, ho, hl, hx, rfl⟩
   · refine ⟨Res.setKc r st'.kc, ?_, ?_⟩
     · rw [same_eq hr.2.1]; exact hall _
     · cases r with
@@ -1340,7 +1352,7 @@ theorem builtin_sim (M : Model E W) (e : E) (hHk : Function.Injective K.Hk)
         simp only [resSt] at hk hinv
         refine ⟨⟨hinv, same_kc s _, ?_, hr.2.2.2⟩, rfl⟩
         rw [hk]; exact hr.2.2.1
-  · refine ⟨keccakRes K st' off len, hKec st' off len, ?_⟩
+  · refine ⟨keccakRes K st' off len, hKec st' off len ho hl (hr.2.1.2.1 ▸ hx), ?_⟩
     obtain ⟨m1, s1, w1⟩ := hr.2.1.1, hr.2.1.2.1, hr.2.1.2.2
     have e1 := KeccakProof.cache_eq K.Hk K.Kk hHk st.kc hr.2.2.1 (K.inp st.mem off len)
     have e2 := KeccakProof.cache_eq K.Hk K.Kk hHk st'.kc hr.2.2.2 (K.inp st'.mem off len)
@@ -1375,8 +1387,12 @@ structure Hyps (e : E) : Prop where
   /-- Only `keccak256` touches the cache, as `cacheStep`. -/
   hBlind : ∀ f vs st r, M.B e f vs st r →
       ((resSt r).kc = st.kc ∧ ∀ k, M.B e f vs { st with kc := k } (Res.setKc r k)) ∨
-      (∃ off len, f = "keccak256" ∧ vs = [off, len] ∧ r = keccakRes K st off len)
-  hKec : ∀ st off len, M.B e "keccak256" [off, len] st (keccakRes K st off len)
+      (∃ off len, f = "keccak256" ∧ vs = [off, len] ∧ off < 2 ^ 31 ∧ len < 2 ^ 31 ∧ expandOk st.size off len ∧
+        r = keccakRes K st off len)
+  /-- `keccak256` on offsets `off32` accepts (below 2^31) and whose `expand`
+  does not overflow is `cacheStep`. -/
+  hKec : ∀ st off len, off < 2 ^ 31 → len < 2 ^ 31 → expandOk st.size off len →
+    M.B e "keccak256" [off, len] st (keccakRes K st off len)
   /-- The program's literals are words, its functions return fewer than 2^32 results. -/
   hfs : ∀ f fd, M.fs f = some fd → FunOK fd
   /-- A stub stands for a function of the program, outlined under its id. -/

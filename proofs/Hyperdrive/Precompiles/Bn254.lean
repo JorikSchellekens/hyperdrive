@@ -1,3 +1,5 @@
+import Hyperdrive.Precompiles.Prime
+
 /-!
 # ecAdd (precompile 0x06) is EIP-196's point addition
 
@@ -16,11 +18,9 @@ over F_p, (0, 0) the point at infinity. This file proves:
 Trusted (corelib, checked by multiplication there): `u256_mul_mod_n` is
 x * y mod P and `u256_div_mod_n(a, b)` returns some q < P with
 q * b = a mod P whenever b is not 0 mod P (`DivOk`; the precompile
-panics only if it returns None). Hypothesis: P is prime, used as Euclid's
-lemma (`Euclid`): for two valid points with x1 = x2, y1 != y2 implies
-y2 = -y1. Not proved here: a primality certificate for P (Pratt or
-Pocklington, recursively for the large prime factors of P - 1) is
-checkable by the Lean kernel in principle but is a project of its own.
+panics only if it returns None). P is prime (`P_prime`, a Pocklington
+certificate checked by the kernel in Prime.lean), so Euclid's lemma holds
+(`euclid`): for two valid points with x1 = x2, y1 != y2 implies y2 = -y1.
 
 ecMul (0x07) runs `rt::pairing::g1_smul`, a fixed-window double-and-add
 on the modular-arithmetic builtins: its correctness rests on the
@@ -43,6 +43,14 @@ def DivOk (dv : Nat → Nat → Nat) : Prop := ∀ a b, b % P ≠ 0 → dv a b <
 
 /-- Euclid's lemma for P (P is prime). -/
 def Euclid : Prop := ∀ a b, a * b % P = 0 → a % P = 0 ∨ b % P = 0
+
+/-- P is prime: the kernel-checked Pocklington certificate. -/
+theorem P_prime : Prime.IsPrime P := Prime.bn254_p_prime
+
+theorem euclid : Euclid := fun a b h => by
+  rcases P_prime.dvd_mul (Nat.dvd_of_mod_eq_zero h) with h | h
+  · exact Or.inl (Nat.mod_eq_zero_of_dvd h)
+  · exact Or.inr (Nat.mod_eq_zero_of_dvd h)
 
 /-! ## EIP-196 -/
 namespace Spec
@@ -173,7 +181,7 @@ theorem two_ne (y : Nat) (h0 : y ≠ 0) (h : y < P) : fadd y y ≠ 0 := by
   rw [mod_two _ (by omega)]
   split <;> omega
 
-theorem opp_aux (y1 y2 : Nat) (he : Euclid) (h : y1 * y1 % P = y2 * y2 % P)
+theorem opp_aux (y1 y2 : Nat) (h : y1 * y1 % P = y2 * y2 % P)
     (hy1 : y1 < P) (lt : y2 < y1) : (y1 + y2) % P = 0 := by
   have k : (y1 - y2) * (y1 + y2) % P = 0 := by
     have e1 := Nat.div_add_mod (y1 * y1) P
@@ -183,24 +191,24 @@ theorem opp_aux (y1 y2 : Nat) (he : Euclid) (h : y1 * y1 % P = y2 * y2 % P)
       rw [Nat.add_sub_cancel_left]; grind
     have : (y1 - y2) * (y1 + y2) = P * (y1 * y1 / P) - P * (y2 * y2 / P) := by omega
     rw [this, ← Nat.mul_sub, Nat.mul_mod_right]
-  rcases he _ _ k with h | h
+  rcases euclid _ _ k with h | h
   · rw [Nat.mod_eq_of_lt (by omega)] at h; omega
   · exact h
 
-/-- On two valid points with x1 = x2 and y1 != y2, y2 = -y1 (P prime). -/
-theorem opposite (x y1 y2 : Nat) (he : Euclid) (h1 : Spec.onCurve x y1) (h2 : Spec.onCurve x y2)
+/-- On two valid points with x1 = x2 and y1 != y2, y2 = -y1 (P is prime). -/
+theorem opposite (x y1 y2 : Nat) (h1 : Spec.onCurve x y1) (h2 : Spec.onCurve x y2)
     (hy1 : y1 < P) (hy2 : y2 < P) (ne : y1 ≠ y2) : fadd y1 y2 = 0 := by
   unfold Spec.onCurve fmul at h1 h2
   rw [← h2] at h1
   unfold fadd
   rcases Nat.lt_or_gt_of_ne ne with lt | lt
-  · rw [Nat.add_comm]; exact opp_aux y2 y1 he h1.symm hy2 lt
-  · exact opp_aux y1 y2 he h1 hy1 lt
+  · rw [Nat.add_comm]; exact opp_aux y2 y1 h1.symm hy2 lt
+  · exact opp_aux y1 y2 h1 hy1 lt
 
 /-- ecAdd's sum is the group law on valid points, for any slope division
 `dv` (both sides divide the same field elements; with `DivOk` the slope is
 the field quotient). -/
-theorem plus_eq (dv : Nat → Nat → Nat) (he : Euclid) (x1 y1 x2 y2 : Nat)
+theorem plus_eq (dv : Nat → Nat → Nat) (x1 y1 x2 y2 : Nat)
     (h1 : Spec.valid x1 y1) (h2 : Spec.valid x2 y2) :
     Rt.plus dv (x1, y1) (x2, y2) = Spec.add dv (x1, y1) (x2, y2) := by
   obtain ⟨hx1, hy1, c1⟩ := h1
@@ -229,7 +237,7 @@ theorem plus_eq (dv : Nat → Nat → Nat) (he : Euclid) (x1 y1 x2 y2 : Nat)
       rw [if_neg y0, if_neg (two_ne y1 y0 hy1), add_eq _ _ hy1 hy1,
         sub_eq _ _ (fmul_lt _ _) hx1, sub_eq _ _ (fsub_lt _ _) hx1, sub_eq _ _ hx1 (fsub_lt _ _),
         sub_eq _ _ (fmul_lt _ _) hy1]
-    · rw [if_neg ey, if_pos (opposite x1 y1 y2 he oc1 oc2 hy1 hy2 ey)]
+    · rw [if_neg ey, if_pos (opposite x1 y1 y2 oc1 oc2 hy1 hy2 ey)]
   · rw [if_neg ex, if_neg ex]
     unfold Spec.chord
     simp only
@@ -238,7 +246,7 @@ theorem plus_eq (dv : Nat → Nat → Nat) (he : Euclid) (x1 y1 x2 y2 : Nat)
 
 /-- ecAdd fails exactly on invalid input points, and otherwise returns the
 group-law sum. -/
-theorem ecAdd_eq (dv : Nat → Nat → Nat) (he : Euclid) (x1 y1 x2 y2 : Nat) :
+theorem ecAdd_eq (dv : Nat → Nat → Nat) (x1 y1 x2 y2 : Nat) :
     Rt.ecAdd dv x1 y1 x2 y2 =
       if Spec.valid x1 y1 ∧ Spec.valid x2 y2 then some (Spec.add dv (x1, y1) (x2, y2)) else none := by
   unfold Rt.ecAdd
@@ -247,7 +255,7 @@ theorem ecAdd_eq (dv : Nat → Nat → Nat) (he : Euclid) (x1 y1 x2 y2 : Nat) :
   · by_cases h2 : Spec.valid x2 y2
     · rw [if_pos h1, if_pos h2, if_pos ⟨h1, h2⟩]
       show some (Rt.plus dv (x1, y1) (x2, y2)) = _
-      rw [plus_eq dv he _ _ _ _ h1 h2]
+      rw [plus_eq dv _ _ _ _ h1 h2]
     · rw [if_neg (show ¬ (Spec.valid x1 y1 ∧ Spec.valid x2 y2) from fun h => h2 h.2), if_pos h1, if_neg h2]
   · rw [if_neg (show ¬ (Spec.valid x1 y1 ∧ Spec.valid x2 y2) from fun h => h1 h.1), if_neg h1]
 
