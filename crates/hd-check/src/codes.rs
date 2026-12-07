@@ -186,9 +186,10 @@ codes! {
         "remove bytecode introspection",
         "There is no EVM bytecode to copy on Starknet.";
     GAS = "HD0150", Divergent,
-        "gasleft() uses Starknet gas units",
+        "gasleft() returns a fixed value (2^64 - 1), not remaining gas",
         "acknowledge, or remove logic that depends on exact gas amounts",
-        "gas() returns remaining Starknet gas, which is metered differently from EVM gas. Passing \
+        "gas() returns the constant 2^64 - 1: Starknet does not expose remaining gas in EVM units. \
+         Code that compares gasleft() against a threshold always takes the large-gas branch. Passing \
          gas() as the gas argument of a call is fine and not reported.";
     BLOCK_TIME = "HD0151", Divergent,
         "block.timestamp / block.number follow Starknet block cadence",
