@@ -806,7 +806,7 @@ pub fn run(file: Option<&Path>, opts: &Options) -> Result<()> {
     eprintln!();
 
     let Some(file) = file else {
-        ui::ok("the passes before the lowering, the lowering, the Cairo printer, class splitting and outlining, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins and the precompiles modexp, blake2f, ripemd160 and ecAdd are proved correct (no sorry, standard axioms only)");
+        ui::ok("the passes before the lowering, the lowering, the Cairo printer, class splitting and outlining, library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins and the precompiles modexp, blake2f, ripemd160 and ecAdd are proved correct (no sorry, standard axioms only)");
         ui::hint("pass a contract to get its certificate: hyperdrive prove <file.sol>");
         return Ok(());
     };
@@ -870,8 +870,9 @@ fn certificate(b: &pipeline::Built, c: &Checked, opts: &Options) -> String {
         s,
         "- The Rust lowering and printer (crates/hd-lower) implement `Hyperdrive.lowerS` and `Surface.printS`: written 1:1 \
          with them, and differentially checked: random Yul programs print to the same Cairo text in Lean (Render.lean) and \
-         Rust (crates/hd-lower/tests/lean_diff.rs). The Word and Memory transcriptions are differentially checked against \
-         the Cairo runtime on the Cairo VM (crates/hd-cairo/tests/lean_diff.rs)."
+         Rust (crates/hd-lower/tests/lean_diff.rs). The Word, Memory, Keccak, Storage, Boundary, Registry and Create \
+         transcriptions are differentially checked against \
+         the Cairo runtime and a deployed HdRegistry on the Cairo VM (crates/hd-cairo/tests/lean_diff.rs)."
     );
     let _ = writeln!(s, "\n## Trusted\n");
     let _ = writeln!(

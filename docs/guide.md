@@ -383,8 +383,10 @@ secp256k1/r1 operations are Starknet syscalls (trusted).
   mangling is injective and avoids Cairo keywords and runtime names.
 
 Transcribed and differentially checked: the Lean lowering and printer print
-random Yul programs to the same text as the Rust compiler; the Lean word and
-memory models agree with the Cairo runtime on random and edge inputs
+random Yul programs to the same text as the Rust compiler; the Lean word,
+memory, keccak, storage, call boundary, alias registry and create models
+agree with the Cairo runtime (and a deployed registry) on random and edge
+inputs
 (`cargo test -p hd-lower --test lean_diff`, `cargo test -p hd-cairo --test lean_diff`).
 
 Trusted: solc, the Yul parser, the Cairo compiler (that it runs the printed

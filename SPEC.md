@@ -961,11 +961,25 @@ oracle the theorems assume.
 Transcribed and differentially checked: Lower.lean + Printer.lean +
 Render.lean print 2,000 random Yul programs to the same Cairo text as
 crates/hd-lower (`cargo test -p hd-lower --test lean_diff`, about 7s;
-`HD_LEAN_DIFF_N` for more). Word.lean and Memory.lean run 8,500 random and
-edge cases against rt/word.cairo and rt/memory.cairo on the Cairo VM
-(`cargo test -p hd-cairo --test lean_diff`, about 13s; `HD_LEAN_DIFF_RT_N`,
-`HD_LEAN_DIFF_SEED`). Both use `proofs/Diff.lean` (`lake exe hddiff`); a
-new model gets a suite there.
+`HD_LEAN_DIFF_N` for more). The runtime models run about 13,500 random
+and edge cases on the Cairo VM (`cargo test -p hd-cairo --test lean_diff`,
+36s run plus 2s compile on the development machine; `HD_LEAN_DIFF_RT_N`,
+`HD_LEAN_DIFF_SEED`, `HD_LEAN_DIFF_SUITES`): Word.lean and Memory.lean
+against rt/word.cairo and rt/memory.cairo (8,500 cases); Keccak.lean
+(`keccak_input`, the digest's byte order and the frame cache, through
+`ctx::keccak256` after mstore/mstore8, with Keccak-256 itself computed in
+Diff.lean; about 2,200); Storage.lean (`write_slot`/`read_slot`, `sstore`/
+`sload`, and the raw felts at the slot's Poseidon base; about 1,300);
+Boundary.lean and LibCall.lean's `fromFeltsPrefix` (`from_felts_prefix`,
+`byte_at`; 500); Registry.lean against a deployed HdRegistry (`pin`,
+`register_with`, `link`, `alias_of`, `resolve`, `resolve_with` in all
+four modes, and rt::alias `alias_of_at` and `resolve`; 600, about 24s);
+and Create.lean (`create_address` / `create2_address` against `createPre`
+/ `create2Pre`, CREATE nonces through register and `create_failed`
+against `runCreate`, and `take_deferred` against `take`; about 340). A
+deliberately wrong transcription in each of the five new suites was
+caught. Both tests use `proofs/Diff.lean` (`lake exe hddiff`); a new model
+gets a suite there.
 
 `hyperdrive prove` builds the embedded proof with `lake`, rejects `sorry` and
 non-standard axioms, and with a contract writes out/<Name>/CERTIFICATE.md:
@@ -1129,6 +1143,10 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       and delegatecall to a library as the EVM's DELEGATECALL (Link.lean);
       A-LIBRARY narrowed to contract aliases and declared class hashes
       (try: `hyperdrive prove`)
+- [x] M8i more transcriptions differentially checked: Keccak,
+      Storage, Boundary, Registry and Create suites beside Word and Memory
+      (try: `HD_REQUIRE_LEAN=1 cargo test -p hd-cairo --test lean_diff --
+      --nocapture`)
 - [x] M9 deployable and cheaper: `hyperdrive bench` prices every call in
       Starknet L2 gas and checks class sizes; every example and the
       OpenZeppelin ERC20, ERC721, ERC1155, ERC4626, Governor, Timelock and

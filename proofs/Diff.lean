@@ -1,6 +1,12 @@
 import Hyperdrive.Render
 import Hyperdrive.Word
 import Hyperdrive.Memory
+import Hyperdrive.Keccak
+import Hyperdrive.Storage
+import Hyperdrive.Boundary
+import Hyperdrive.Registry
+import Hyperdrive.Create
+import Hyperdrive.LibCall
 
 /-!
 # `hddiff`: run the Lean models on concrete inputs
@@ -152,7 +158,7 @@ def wordOps : List (String × (Nat → Nat → Nat → Nat)) :=
 def wf (v : Nat) : List Nat := [v % 2 ^ 128, v / 2 ^ 128]
 
 /-- One runtime suite: emits records (felts) for `check`; returns the next
-case id. Record tags: 0 word, 1 memory. -/
+case id. Record tags: 0 word, 1 memory, 2 keccak, 3 storage, 4 boundary, 5 registry, 6 create. -/
 structure Suite where
   name : String
   run : Gen → Nat → Nat → List Nat × Gen × Nat
@@ -211,19 +217,367 @@ def memorySuite : Suite where
         id := id + 1
     return (out.toList, g, id)
 
-/-- The suites `hddiff runtime` runs. Keccak cache, storage addressing,
-boundary decoding, registry and create addresses have Lean models too; their
-Cairo entry points need a contract context, so a suite for them needs a
-record kind and a branch in `check` (crates/hd-cairo/tests/lean_diff.rs). -/
-def suites : List Suite := [wordSuite, memorySuite]
+/-! ## Keccak-256, for expected digests
 
-/-- Line 1: the number of cases; line 2: the records, as decimal felts. -/
-def runtimeData (seed n : Nat) : String := Id.run do
+The Keccak permutation is Starknet's syscall in the runtime (trusted); the
+suites below compute it here only to check what the transcriptions feed it
+and make of its digest. Keccak-f[1600] with the original Keccak padding
+(0x01 ... 0x80), rate 136 bytes, 32 bytes out. -/
+
+def keccakRC : Array UInt64 := #[
+  0x0000000000000001, 0x0000000000008082, 0x800000000000808A, 0x8000000080008000,
+  0x000000000000808B, 0x0000000080000001, 0x8000000080008081, 0x8000000000008009,
+  0x000000000000008A, 0x0000000000000088, 0x0000000080008009, 0x000000008000000A,
+  0x000000008000808B, 0x800000000000008B, 0x8000000000008089, 0x8000000000008003,
+  0x8000000000008002, 0x8000000000000080, 0x000000000000800A, 0x800000008000000A,
+  0x8000000080008081, 0x8000000000008080, 0x0000000080000001, 0x8000000080008008]
+
+/-- Rotation offsets r[x, y] at index x + 5y. -/
+def keccakRot : Array Nat := #[0, 1, 62, 28, 27, 36, 44, 6, 55, 20, 3, 10, 43, 25, 39, 41, 45, 15, 21, 8,
+  18, 2, 61, 56, 14]
+
+def rotl (v : UInt64) (n : Nat) : UInt64 :=
+  if n = 0 then v else (v <<< n.toUInt64) ||| (v >>> (64 - n).toUInt64)
+
+def keccakF (a0 : Array UInt64) : Array UInt64 := Id.run do
+  let mut a := a0
+  for r in [0:24] do
+    let c := (List.range 5).toArray.map fun x => a[x]! ^^^ a[x + 5]! ^^^ a[x + 10]! ^^^ a[x + 15]! ^^^ a[x + 20]!
+    let d := (List.range 5).toArray.map fun x => c[(x + 4) % 5]! ^^^ rotl c[(x + 1) % 5]! 1
+    a := (List.range 25).toArray.map fun i => a[i]! ^^^ d[i % 5]!
+    let mut b : Array UInt64 := Array.replicate 25 0
+    for x in [0:5] do
+      for y in [0:5] do
+        b := b.set! (y + 5 * ((2 * x + 3 * y) % 5)) (rotl a[x + 5 * y]! keccakRot[x + 5 * y]!)
+    a := (List.range 25).toArray.map fun i =>
+      let x := i % 5
+      let y := i / 5
+      b[i]! ^^^ ((~~~ b[(x + 1) % 5 + 5 * y]!) &&& b[(x + 2) % 5 + 5 * y]!)
+    a := a.set! 0 (a[0]! ^^^ keccakRC[r]!)
+  return a
+
+/-- keccak256 of a byte list: the 32 digest bytes, in output order. -/
+def keccak256 (msg : List Nat) : List Nat := Id.run do
+  let p0 := msg ++ [1] ++ List.replicate ((136 - (msg.length + 1) % 136) % 136) 0
+  let padded := p0.set (p0.length - 1) (p0.getD (p0.length - 1) 0 ||| 0x80)
+  let mut a : Array UInt64 := Array.replicate 25 0
+  for blk in [0:padded.length / 136] do
+    for j in [0:17] do
+      let mut lane : Nat := 0
+      for k in [0:8] do
+        lane := lane + padded.getD (136 * blk + 8 * j + k) 0 * 256 ^ k
+      a := a.set! j (a[j]! ^^^ lane.toUInt64)
+    a := keccakF a
+  let mut out : List Nat := []
+  for j in [0:4] do
+    for k in [0:8] do
+      out := out ++ [(a[j]!.toNat / 256 ^ k) % 256]
+  return out
+
+/-- corelib's `u128_byte_reverse` (spec of KeccakProof: byte i of R x is
+byte 15 - i of x). -/
+def rev16 (x : Nat) : Nat := (List.range 16).foldl (fun acc i => acc + (x / 256 ^ i % 256) * 256 ^ (15 - i)) 0
+
+/-- Little-endian value of a byte list. -/
+def leVal (bs : List Nat) : Nat := bs.foldr (fun b acc => b + 256 * acc) 0
+
+/-- The runtime's word from a digest: `u256 { high: rev(h.low), low:
+rev(h.high) }` of the little-endian digest h (`keccak_bytes`, registry
+`create_address`; KeccakProof.digest_eq). -/
+def digestWord (d : List Nat) : Nat :=
+  let h := leVal d
+  rev16 (h % 2 ^ 128) * 2 ^ 128 + rev16 (h / 2 ^ 128)
+
+/-- What `cairo_keccak(words, last, rem)` hashes: each word as 8
+little-endian bytes, then `rem` bytes of `last` (Starknet's syscall). -/
+def syscallBytes (words : List Nat) (last rem : Nat) : List Nat :=
+  words.flatMap (fun w => (List.range 8).map fun k => w / 256 ^ k % 256) ++ (List.range rem).map fun k => last / 256 ^ k % 256
+
+/-- Record `[2, k, op^k]`, one fresh frame per case: op `[0, off, v]`
+mstore, `[1, off, b]` mstore8, `[2, off, len, expected, id]` keccak256.
+Expected: `memory::read` (MemoryProof.Rt.read), `keccak_input`
+(KeccakProof.Rt.keccakIn), the digest word (`digestWord`), and the
+frame's cache (KeccakProof.cacheStep, keyed by the input's length and
+chunks). Hashes often repeat the previous range, so the cache is hit. -/
+def keccakSuite : Suite where
+  name := "keccak"
+  run := fun g n id0 => Id.run do
+    let mut g := g
+    let mut out : Array Nat := #[]
+    let mut id := id0
+    for _ in [0:n] do
+      let mut c : Nat → Nat := fun _ => 0
+      let mut kc : Nat → Option Nat := fun _ => none
+      let mut prev : Nat × Nat := (0, 0)
+      let k := 7
+      out := out ++ #[2, k]
+      for _ in [0:k] do
+        let (a, g1) := g.next
+        let (v, g2) := g1.word
+        let (b, g3) := g2.next
+        g := g3
+        let kind := a % 8
+        if kind < 2 then
+          let off := a / 8 % 170
+          out := out ++ ([0, off] ++ wf v).toArray
+          c := MemoryProof.Rt.store c off v
+        else if kind < 3 then
+          let off := a / 8 % 200
+          out := out ++ #[1, off, v % 256]
+          c := MemoryProof.Rt.storeByte c off (v % 256)
+        else
+          let lens := [0, 1, 7, 8, 9, 15, 16, 17, 31, 32, 33, 64, 135, 136, 137]
+          let (off, len) :=
+            if kind < 5 ∧ id % 3 ≠ 0 then prev
+            else if b % 2 = 0 then (b / 2 % 140, lens.getD (b / 64 % lens.length) 0)
+            else (b / 2 % 140, b / 512 % 160)
+          prev := (off, len)
+          let sc := MemoryProof.Rt.read c off len
+          let (words, last, rem) := KeccakProof.Rt.keccakIn rev16 (fun j => sc.getD j 0) len
+          let d := digestWord (keccak256 (syscallBytes words last rem))
+          let key := len + 2 ^ 32 * (sc.foldr (fun x acc => x + 2 ^ 128 * acc) 0)
+          let (r, kc') := KeccakProof.cacheStep kc key d
+          kc := kc'
+          out := out ++ ([2, off, len] ++ wf r ++ [id]).toArray
+          id := id + 1
+    return (out.toList, g, id)
+
+/-! ## Storage (StorageProof.read / write) -/
+
+/-- An injective slot addressing for the model (the runtime's is Poseidon). -/
+def stA (ns s p : Nat) : Nat := (ns * 2 ^ 256 + s) * 2 + p
+
+/-- Record `[3, k, op^k]`, a fresh contract per case: op `[0, ns, s, v]`
+writes (`sstore` for namespace 0, `write_slot` otherwise); `[1, ns, s,
+expected, raw0, raw1, id]` reads (`sload` / `read_slot`) and compares the
+word and the two raw Starknet felts at offsets 0 and 1 of the slot's base
+with StorageProof's model (`write`, `read`, the cells `S (A ns s p)`). -/
+def storageSuite : Suite where
+  name := "storage"
+  run := fun g n id0 => Id.run do
+    let mut g := g
+    let mut out : Array Nat := #[]
+    let mut id := id0
+    let nss := [0, 0, 7, 0x68642e64656c6567617465]
+    for _ in [0:n] do
+      let mut S : Nat → Nat := fun _ => 0
+      let mut slots : List Nat := []
+      let k := 8
+      out := out ++ #[3, k]
+      for _ in [0:k] do
+        let (a, g1) := g.next
+        let (v, g2) := g1.word
+        let (s0, g3) := g2.word
+        g := g3
+        let ns := nss.getD (a / 4 % nss.length) 0
+        let s := if a / 16 % 3 = 0 ∨ slots.isEmpty then s0 % 2 ^ (8 * (a / 64 % 33)) else slots.getD (a / 64 % slots.length) 0
+        slots := slots ++ [s]
+        let v := if a / 1024 % 4 = 0 then [2 ^ 251 - 1, 2 ^ 251, 2 ^ 256 - 1, 2 ^ 251 + 2 ^ 128].getD (a / 4096 % 4) 0 else v
+        if a % 3 = 0 then
+          out := out ++ ([1, ns] ++ wf s ++ wf (StorageProof.read stA S ns s) ++ [S (stA ns s 0), S (stA ns s 1), id]).toArray
+          id := id + 1
+        else
+          out := out ++ ([0, ns] ++ wf s ++ wf v).toArray
+          S := StorageProof.write stA S ns s v
+    return (out.toList, g, id)
+
+/-! ## Call boundaries (BoundaryProof.decode / byteAt, LibCallProof.fromFeltsPrefix) -/
+
+/-- Record `[4, nd, d^nd, L, byte^L, nc, chunk^nc, len, id]`: Cairo runs
+`from_felts_prefix(d)` and compares every `byte_at(i)`, i < L (past the
+length too), with BoundaryProof's `byteAt (decode d)`, and the chunks and
+length with LibCallProof.fromFeltsPrefix. The last chunk carries random
+bytes past the length, and random felts follow the encoding. -/
+def boundarySuite : Suite where
+  name := "boundary"
+  run := fun g n id0 => Id.run do
+    let mut g := g
+    let mut out : Array Nat := #[]
+    let mut id := id0
+    let lens := [0, 1, 2, 15, 16, 17, 31, 32, 33, 47, 48, 64, 65]
+    for _ in [0:n] do
+      let (a, g1) := g.next
+      g := g1
+      let len := if a % 2 = 0 then lens.getD (a / 2 % lens.length) 0 else a / 2 % 100
+      let nc := BoundaryProof.nChunks len
+      let mut d : List Nat := [len]
+      for _ in [0:nc] do
+        let (x, g1) := g.next
+        let (y, g2) := g1.next
+        g := g2
+        d := d ++ [(x * 2 ^ 64 + y) % 2 ^ 128]
+      for _ in [0:a / 256 % 3] do
+        let (x, g1) := g.word
+        g := g1
+        d := d ++ [x % 2 ^ 250]
+      let df := fun k => d.getD k 0
+      let L := len + 20
+      let bytes := (List.range L).map (BoundaryProof.byteAt (BoundaryProof.decode df) nc)
+      let (chunks, blen) := match LibCallProof.fromFeltsPrefix d with
+        | some b => (b.chunks, b.len)
+        | none => ([], 2 ^ 32)
+      out := out ++ ([4, d.length] ++ d ++ [L] ++ bytes ++ [chunks.length] ++ chunks ++ [blen, id]).toArray
+      id := id + 1
+    return (out.toList, g, id)
+
+/-! ## The alias registry (RegistryProof) -/
+
+def LOW : Nat := RegistryProof.LOW
+
+/-- Record `[5, k, op^k]`, a fresh HdRegistry per case. Ops:
+`[0, me, a, deployer, code, id]`: the admin pins alias a for `deployer`,
+then `me` registers with that deployer (code 0: the pin is refused, 1:
+the registration is refused, 2: registered; the guards of
+RegistryProof.register_ok); `[1, a, t, code, id]`: the admin links a to t
+(`link`, `recordLow`); `[2, x, alias_of, alias_of_at, id]`: the
+registry's `alias_of(x)` and rt::alias::alias_of_at (this build's mode 1)
+against `byAddr` and `aliasWith`; `[3, a, addr, contract, m0, m1, m2, m3,
+rt, id]`: the registry's `resolve` and `resolve_with` in the four modes
+(an unknown alias read as its own number, as rt::alias does) against
+`resolveWith`, and rt::alias::resolve. No account claims an address here
+(a claim needs a secp256k1 signature), so `cl` is false. -/
+def registrySuite : Suite where
+  name := "registry"
+  run := fun g n id0 => Id.run do
+    let mut g := g
+    let mut out : Array Nat := #[]
+    let mut id := id0
+    let addrs := [0x101, 0x102, 0x103, 0x104, 0x105, 2 ^ 160 + 0x101, 2 ^ 200 + 0x102, 2 ^ 240 + 7, 0x7, 2 ^ 161 + 3]
+    let aliases := [0, 1, 2, 3, 4, 5, 6, 0x101, 0x102, 7, 2 ^ 160 - 1, 2 ^ 160]
+    let cl : Nat → Bool := fun _ => false
+    for ci in [0:n] do
+      let mut r : RegistryProof.Reg := ⟨fun _ => 0, fun _ => 0⟩
+      let mut low : Nat → Nat := fun _ => 0
+      let k := 10
+      out := out ++ #[5, 3 * k]
+      for j in [0:k] do
+        let (a, g1) := g.next
+        let (b, g2) := g1.next
+        let (c, g3) := g2.next
+        g := g3
+        let al := aliases.getD (b % aliases.length) 0
+        if a % 3 ≠ 0 then
+          let me := addrs.getD (c % addrs.length) 1
+          let dep := 0x9000 + ci * 16 + j
+          let pinOk := al ≠ 0 ∧ al < LOW ∧ r.byAlias al = 0
+          let code := if ¬ pinOk then 0 else if r.byAddr me ≠ 0 then 1 else 2
+          if code = 2 then
+            r := RegistryProof.register r me al
+            low := RegistryProof.recordLow low me
+          out := out ++ #[0, me] ++ (wf al).toArray ++ #[dep, code, id]
+        else
+          let t := addrs.getD (c % addrs.length) 1
+          let ok := al ≠ 0 ∧ al < LOW ∧ r.byAlias al = 0
+          if ok then
+            r := RegistryProof.link r al t
+            low := RegistryProof.recordLow low t
+          out := out ++ #[1] ++ (wf al).toArray ++ #[t, if ok then 1 else 0, id]
+        id := id + 1
+        let x := addrs.getD (c / 64 % addrs.length) 1
+        out := out ++ #[2, x] ++ (wf (r.byAddr x)).toArray ++ (wf (RegistryProof.aliasWith r cl true false x)).toArray ++ #[id]
+        id := id + 1
+        let q := (aliases ++ [0x105, 2 ^ 160 + 3]).getD (c / 4096 % (aliases.length + 2)) 1
+        let q := if q % LOW = 0 then 3 else q
+        let qa := q % LOW
+        let m := fun (acc st : Bool) => RegistryProof.resolveWith r cl low acc st qa
+        out := out ++ #[3] ++ (wf q).toArray ++
+          #[r.byAlias qa, if r.byAlias qa ≠ 0 then 1 else 0, m false false, m true false, m false true, m true true,
+            RegistryProof.resolveWith r cl low true false q, id]
+        id := id + 1
+    return (out.toList, g, id)
+
+/-! ## create and create2 (CreateProof) -/
+
+/-- The CREATE alias of `sender` at `nonce`: keccak of `createPre`, as a
+word, low 160 bits. -/
+def createAddr (s n : Nat) : Nat := digestWord (keccak256 (CreateProof.createPre s n)) % LOW
+
+def create2Addr (s salt ih : Nat) : Nat := digestWord (keccak256 (CreateProof.create2Pre s salt ih)) % LOW
+
+def nonces : List Nat := [0, 1, 2, 127, 128, 129, 255, 256, 257, 65535, 65536, 2 ^ 24, 2 ^ 56 - 1, 2 ^ 56, 2 ^ 64 - 1]
+
+/-- Records: `[6, 0, sender, nonce, expected, id]` (registry
+`create_address` against `createPre`); `[6, 1, sender, salt, inithash,
+expected, id]` (`create2_address` against `create2Pre`); `[6, 2, D,
+contract, alias, D0, k, (kind, child, expected, id)^k]`, a fresh registry:
+deployer D (an account, or a contract registered under `alias` through
+D0) creates k times; a success (kind 0: `child` registers with deployer D)
+gets the CREATE alias of the nonce before, a failure (kind 1:
+`create_failed`) only advances the nonce (CreateProof.runCreate); and
+`[6, 3, d, k, (caller, ok, id)^k]`: a two-phase deployment records d
+(`defer`), then `take_deferred(caller)` succeeds exactly as
+CreateProof.take says. -/
+def createSuite : Suite where
+  name := "create"
+  run := fun g n id0 => Id.run do
+    let mut g := g
+    let mut out : Array Nat := #[]
+    let mut id := id0
+    for ci in [0:n] do
+      let (a, g1) := g.next
+      let (s, g2) := g1.word
+      let (x, g3) := g2.word
+      let (y, g4) := g3.word
+      g := g4
+      let sender := if a % 4 = 0 then s else s % 2 ^ 160
+      let kind := a / 4 % 4
+      if kind = 0 then
+        let nonce := if a / 16 % 2 = 0 then nonces.getD (a / 32 % nonces.length) 0 else x % 2 ^ (a / 32 % 65)
+        out := out ++ #[6, 0] ++ (wf sender).toArray ++ #[nonce] ++ (wf (createAddr sender nonce)).toArray ++ #[id]
+        id := id + 1
+      else if kind = 1 then
+        out := out ++ #[6, 1] ++ (wf sender).toArray ++ (wf x).toArray ++ (wf y).toArray ++
+          (wf (create2Addr sender x y)).toArray ++ #[id]
+        id := id + 1
+      else if kind = 2 then
+        let isC := a / 16 % 2 = 1
+        let D := if a / 32 % 2 = 0 then 0x2000 + ci else 2 ^ 170 + ci
+        let al := s % (LOW - 1) + 1
+        let D0 := 0x3000 + ci
+        let mut cr : CreateProof.Creator := ⟨0, if isC then 1 else 0⟩
+        let sendr := if isC then al else D % LOW
+        let k := 6
+        out := out ++ #[6, 2, D, if isC then 1 else 0] ++ (wf al).toArray ++ #[D0, k]
+        for j in [0:k] do
+          let (b, g1) := g.next
+          g := g1
+          let child := 0x40000 + ci * 16 + j
+          let step := if b % 3 = 0 then CreateProof.Ctor.revert [] else CreateProof.Ctor.ok
+          let (cr', addr, _) := CreateProof.runCreate cr sendr createAddr step
+          cr := cr'
+          let sk := match step with | .ok => 0 | .revert _ => 1
+          out := out ++ #[sk, child] ++ (wf addr).toArray ++ #[id]
+          id := id + 1
+      else
+        let d := [0, 0x51, 0x52].getD (a / 16 % 3) 0
+        let mut slot := d
+        let k := 4
+        out := out ++ #[6, 3, d, k]
+        for _ in [0:k] do
+          let (b, g1) := g.next
+          g := g1
+          let caller := [d, d + 1, 0, 0x51].getD (b % 4) 0
+          let r := CreateProof.take slot caller
+          let ok := r.isSome
+          slot := r.getD slot
+          out := out ++ #[caller, if ok then 1 else 0, id]
+          id := id + 1
+    return (out.toList, g, id)
+
+/-- The suites `hddiff runtime` runs: `n` cases each for the word functions,
+memory, keccak, storage and boundary decoding; fewer for the
+registry (`n / 25`) and create (`n / 5`), whose cases deploy contracts. -/
+def suites : List (Suite × Nat) := [(wordSuite, 1), (memorySuite, 1), (keccakSuite, 1), (storageSuite, 1),
+  (boundarySuite, 1), (registrySuite, 25), (createSuite, 5)]
+
+/-- The records of the suites named in `only` (all if empty). Line 1: the
+number of cases; line 2: the records, as decimal felts. -/
+def runtimeData (seed n : Nat) (only : List String := []) : String := Id.run do
   let mut g : Gen := ⟨seed⟩
   let mut id := 0
   let mut data : List Nat := []
-  for s in suites do
-    let (d, g', id') := s.run g n id
+  for (s, div) in suites.filter (fun (s, _) => only.isEmpty || only.contains s.name) do
+    let (d, g', id') := s.run g (max 1 (n / div)) id
     data := data ++ d
     g := g'
     id := id'
@@ -244,9 +598,10 @@ def main (args : List String) : IO UInt32 := do
         out.putStrLn "<<<END>>>"
       line ← stdin.getLine
     return 0
-  | ["runtime", seed, n] =>
-    IO.print (Diff.runtimeData seed.toNat! n.toNat!)
+  | "runtime" :: seed :: n :: only =>
+    IO.print (Diff.runtimeData seed.toNat! n.toNat! only)
     return 0
   | _ =>
-    IO.eprintln "usage: hddiff print | hddiff runtime <seed> <n>"
+    IO.eprintln "usage: hddiff print | hddiff runtime <seed> <n> [suite...]"
     return 2
+
