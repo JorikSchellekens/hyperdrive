@@ -67,6 +67,7 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Pipeline/Fold.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Fold.lean")),
     ("Hyperdrive/Pipeline/Halts.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Halts.lean")),
     ("Hyperdrive/Pipeline/Cond.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Cond.lean")),
+    ("Hyperdrive/Pipeline/Scratch.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Scratch.lean")),
 ];
 
 /// The theorems the certificate rests on, with a one-line reading.
@@ -299,6 +300,23 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "pass simulations compose: if each pass's output simulates its input, the last output simulates the first",
         "compile_correct",
         "a program transformed by simulating passes and then lowered matches every run of the original top-level code: same outcome kind and halting reason, related final states",
+    ),
+    (
+        "ScratchProof.scratch_correct",
+        "dead scratch store elimination (scratch.rs transcribed: S1-S5 liveness, summaries, loop heads, free pointer gate) yields a program whose runs match the original's, final states equal except on scratch bytes 0..63",
+    ),
+    (
+        "ScratchProof.sim_stmt",
+        "scratch: from states agreeing on a statement's live bytes, the rewritten statement ends the same way with states agreeing on what is live after it (and at break, continue and leave targets)",
+    ),
+    (
+        "ScratchProof.sim_call",
+        "scratch: a rewritten function body simulates the original from entry states agreeing on gen | (live & thru)",
+    ),
+    ("ScratchProof.loopHead_rust", "scratch: Rust's early-exit loop_head computes the loop head fixed point the proof uses"),
+    ("ScratchProof.drop_sim", "scratch: dropping a dead mstore(p <= 32, v), keeping pop(v) for a call, changes no live byte or outcome"),
+    ("ScratchProof.mload_reads", "scratch S1 in the byte model: mload(p) reads only bytes [p, p + 32)"),
+    ("ScratchProof.mstore_kills", "scratch S2 in the byte model: mstore(p, v) writes exactly bytes [p, p + 32)"),
 ];
 
 /// Axioms a theorem may use: Lean's standard ones. `sorryAx` (an unfinished

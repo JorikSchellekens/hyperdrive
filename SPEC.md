@@ -816,6 +816,14 @@ What is proved (proofs/, Lean 4 core, no Mathlib, no `sorry`):
   halts successfully, so dropping `?` changes no run), and
   `compile_correct` / `simulates_trans` (simulating passes compose with the
   lowering).
+  `ScratchProof.scratch_correct`: scratch.rs transcribed (byte liveness
+  S1-S5, gen/thru/exit summaries, loop heads equal to Rust's loop, the
+  free pointer gate); runs of the rewritten program match the original's
+  with final states equal except on bytes 0..63, given builtins that read
+  only their S1 bytes (`ScratchHyp`, grounded for mload/mstore in the byte
+  model). Lean runs the summary iteration a bounded number of rounds and
+  skips the pass if that is not a fixed point (`convB`); that bound is not
+  proved sufficient.
 - `SlotsProof.slot_hashing_preserves_storage`: running the same storage
   operation sequence on slots c + o / keccak(m) + o and on c + o /
   P(m') + o reads the same words, if both hash regions are separated
