@@ -1,0 +1,7 @@
+# The proved mode of the bls12-381 and bn254 precompiles (SPEC.md section
+# 5): copies of examples/Bls and examples/Pairing (keep them in sync), run
+# against revm with the subgroup checks by [r]q = O and MAP_FP2_TO_G2 by
+# [h_eff].
+
+[precompiles]
+proved_g2 = true

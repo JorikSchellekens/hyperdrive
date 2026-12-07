@@ -593,6 +593,15 @@ P256VERIFY (0x100, EIP-7951: u1 G + u2 Q on the builtins, the secp256r1
 syscalls on an exceptional step; scripts/ecdsa) give the EVM's
 results and are exact (also through delegatecall). That is every
 precompile of the Osaka EVM; HD0168 remains for precompiles of later forks.
+`[precompiles] proved_g2 = true` in hyperdrive.toml selects the proved
+mode: the subgroup checks of G1MSM, G2MSM, PAIRING_CHECK, KZG and the
+bn254 pairing compute [r] q = O, and MAP_FP2_TO_G2 clears the cofactor by
+[h_eff], both with the double-and-add over g1_add/g2_add (proved with no
+hypothesis, section 5, M8m). The default keeps the endomorphism checks
+(Scott; El Housni-Guillevic-Piellard) and the h(psi) clearing, 1.2x to
+6.9x cheaper in L2 gas on the scenario calls that reach them (M8m). The precompile classes are shared, so
+the mode travels with each call: rt::precompile::call adds PROVED (2^128)
+to the address word.
 Contracts carry no precompile code: rt::precompile::call runs it by
 library call in shared classes (runtime/precompiles.cairo), each declared
 once per network and registered by the registry admin with
@@ -1041,7 +1050,8 @@ not proved: the loops over the circuits (scalar multiplication as a
 whole, the Miller loop schedule, final exponentiations, cyclotomic and
 compressed squarings, square roots, subgroup tests, map to curve, the
 ecdsa Straus schedule); sha256 and secp256k1/r1 are Starknet syscalls
-(trusted).
+(trusted). Later milestones (M8k, M8l, M8m) prove most of these loops;
+M8m lists what remains cited or hypothetical for each precompile mode.
 
 The printer is proved (proofs/Hyperdrive/Surface.lean to Render.lean):
 Surface.lean models the Cairo fragment the printer emits (let, let mut,
@@ -1339,6 +1349,42 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       u1 = u2 = 1) and then fall back to the syscalls (`k1_sel`,
       `r1_sel`), with the constant tables
       kernel-checked to be j G (try: `hyperdrive prove`)
+- [x] M8m proofs, proved precompile mode (2026-12-07): with
+      `[precompiles] proved_g2 = true` the runtime computes the
+      definitions with operations already proved to be the group law
+      (ProvedMode.lean, no hypothesis): bls12-381 `in_g1_r` and
+      `in_g2_r` and bn254 `in_subgroup_r` are true exactly when
+      [r] q = O (`G1Bls.inG1R_iff`, `G2SubBls.inG2R_iff`,
+      `G2SubBn.inSubgroupR_iff`; g1_add and the bn254 g2_add, with a new
+      chord circuit g2_d0a, proved to be the group law: `g1Add_eq`,
+      `G2SubBn.g2Add_eq`), and `map_g2_heff` is [h_eff] of the
+      isogeny's point, RFC 9380's clear_cofactor (`mapG2Heff_some`;
+      `g2_mul_wide` over 256-bit limbs: `ProvedMode.mulWide_eq`).
+      `mapG2Heff_eq_mapG2`: both maps agree given PsiFrob and OrderE2.
+      The default mode is unchanged and still rests on the cited
+      equivalences (Scott's psi(q) = [x] q and El Housni-Guillevic-
+      Piellard's check are order r) and on PsiFrob and OrderE2 for
+      map_g2; the proved mode rests on none of them. G2MSM's GLS scalar
+      multiplication (g2_smul) uses psi(q) = [x] q in both modes and is
+      tested, not proved. Measured L2 gas, default -> proved
+      (`hyperdrive bench examples/Bls.scenario examples/Pairing.scenario`
+      and `hyperdrive bench tests/rt/proved`): MAP_FP2_TO_G2 10.35M ->
+      68.4M (+561%), G1MSM one pair 5.23M -> 17.4M (+233%), G2MSM one
+      pair 8.62M -> 31.3M (+263%), PAIRING_CHECK two pairs 71.2M ->
+      141.0M (+98%), KZG valid proof 79.2M -> 103.6M (+31%), bn254
+      pairing two pairs 87.3M -> 127.4M (+46%); calls failing early are
+      unchanged, rejecting a point outside the subgroup costs up to 6x
+      more. Every affected call is over 15% dearer, so the fast path
+      stays the default and the proved mode is opt-in. The mode split
+      costs the default 8 Cairo steps per precompile call; the shared
+      classes grow to 76,916 (HdPrecompiles) and 72,608
+      (HdPrecompilesBls) CASM felts. Conformance: tests/rt/proved runs
+      the Bls and Pairing scenarios in the proved mode against revm;
+      `cargo test -p hd-cairo --test proved_diff` runs both modes on
+      subgroup points, random curve points, points of small order and
+      their sums (bls12-381 G1 and G2, bn254 G2) and on map inputs, and
+      checks equal outputs and [r] q = O as ark computes it (try:
+      `hyperdrive prove`, `hyperdrive test tests/rt/proved`)
 - [x] M9 deployable and cheaper: `hyperdrive bench` prices every call in
       Starknet L2 gas and checks class sizes; every example and the
       OpenZeppelin ERC20, ERC721, ERC1155, ERC4626, Governor, Timelock and

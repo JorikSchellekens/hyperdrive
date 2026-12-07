@@ -333,7 +333,28 @@ slots = "auto"           # "keccak": keep solc's keccak256 mapping slots (no Pos
 
 [split]
 main = ["transfer(address,uint256)"]   # functions kept in the main class when a contract is split
+
+[precompiles]
+proved_g2 = false        # true: subgroup checks by [r] q = O and MAP_FP2_TO_G2 by [h_eff] (proved, dearer)
 ```
+
+`[precompiles] proved_g2 = true` makes the bls12-381 and bn254 precompiles
+compute the definitions: G1MSM, G2MSM, PAIRING_CHECK, KZG point evaluation
+and the bn254 pairing (0x08) test [r] q = O for each point, and
+MAP_FP2_TO_G2 multiplies by h_eff. Both are proved in Lean with no
+hypothesis (see below). The default uses the endomorphism checks and the
+h(psi) cofactor clearing, whose equivalence with the definitions rests on
+cited theorems. Both modes give the EVM's results on the test vectors.
+Measured L2 gas (`hyperdrive bench`), default -> proved:
+
+| Call | Default | Proved |
+|---|---|---|
+| MAP_FP2_TO_G2 | 10.35M | 68.4M |
+| G1MSM, one pair | 5.23M | 17.4M |
+| G2MSM, one pair | 8.62M | 31.3M |
+| PAIRING_CHECK, two pairs | 71.2M | 141.0M |
+| KZG point evaluation | 79.2M | 103.6M |
+| bn254 pairing (0x08), two pairs | 87.3M | 127.4M |
 
 ## What is proved, tested and trusted
 
@@ -424,6 +445,14 @@ Proved:
   `in_subgroup` exactly when [x+1] q + psi([x] q) + psi^2([x] q) =
   psi^3([2x] q) (`G2SubBn.inSubgroup_spec`). That these tests are
   equivalent to order r is the cited papers' theorem, not proved here.
+- The proved mode (`[precompiles] proved_g2 = true`) needs neither the
+  cited theorems nor the two hypotheses: its subgroup checks are true
+  exactly when [r] q = O (`G1Bls.inG1R_iff`, `G2SubBls.inG2R_iff`,
+  `G2SubBn.inSubgroupR_iff`; g1_add and g2_add are the group law and
+  the double-and-add loop is [s] q), and its MAP_FP2_TO_G2 is [h_eff]
+  of the isogeny's point, RFC 9380's clear_cofactor
+  (`BlsG2.mapG2Heff_some`). In both modes G2MSM's scalar multiplication
+  (GLS, using psi(q) = [x] q) is tested, not proved.
 - The Miller loops (transcribed 1:1, and differentially tested against
   the Cairo: `cargo test -p hd-cairo --test pairing_diff`): after the
   final exponentiation the Cairo value equals the product of the
