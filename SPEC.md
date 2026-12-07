@@ -1314,7 +1314,13 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       (h2 r kills E2(Fp2)): proving them needs the twisted Frobenius
       and point counting. The reduction is a kernel-checked certificate
       in the ideal (X^2 - tX + p, X^4 - X^2 + 1, n); the Frobenius
-      relation alone does not suffice. Miller loops (Miller*: drivers
+      relation alone does not suffice. G2 subgroup checks
+      (G2Subgroup): bls12-381 in_g2 is true exactly when
+      psi(q) = [x] q (Scott 2021); bn254 in_subgroup exactly when
+      [x+1] q + psi([x] q) + psi^2([x] q) = psi^3([2x] q) (El
+      Housni-Guillevic-Piellard 2022), when their circuits succeed, and
+      false when one fails. That these tests are equivalent to order r
+      is the papers' theorem, not proved here. Miller loops (Miller*: drivers
       transcribed 1:1 and differentially tested by
       `cargo test -p hd-cairo --test pairing_diff`; untwisting bridge;
       after the final exponentiation equal to the textbook Miller

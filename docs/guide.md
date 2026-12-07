@@ -419,6 +419,11 @@ Proved:
   (`BlsG2.clearG2_poly`); that this is [h_eff] Q is proved given two
   stated hypotheses, psi's Frobenius relation and the twist's group
   order (`clearG2_heff`).
+- The G2 subgroup checks are their reference tests: bls12-381 `in_g2`
+  is true exactly when psi(q) = [x] q (`G2SubBls.inG2_spec`), bn254
+  `in_subgroup` exactly when [x+1] q + psi([x] q) + psi^2([x] q) =
+  psi^3([2x] q) (`G2SubBn.inSubgroup_spec`). That these tests are
+  equivalent to order r is the cited papers' theorem, not proved here.
 - The Miller loops (transcribed 1:1, and differentially tested against
   the Cairo: `cargo test -p hd-cairo --test pairing_diff`): after the
   final exponentiation the Cairo value equals the product of the
@@ -449,7 +454,7 @@ Proved:
   which is differentially checked).
 
 Tested against revm, not proved: that the loops over those circuits
-compute what the EIPs ask (subgroup tests), and every example and the OpenZeppelin tests. The sha256 and
+compute what the EIPs ask, and every example and the OpenZeppelin tests. The sha256 and
 secp256k1/r1 operations are Starknet syscalls (trusted).
 
 - The Cairo printer: the printed Cairo runs as its Cairo-Core statement
