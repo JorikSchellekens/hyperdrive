@@ -2412,6 +2412,79 @@ fn cyc4(f: F12) -> F12 {
     BoxTrait::new(F12V { c0: F2 { a: o0, b: o1 }, c1: F2 { a: o2, b: o3 }, c2: F2 { a: o4, b: o5 }, c3: F2 { a: o6, b: o7 }, c4: F2 { a: o8, b: o9 }, c5: F2 { a: o10, b: o11 } })
 }
 #[inline(never)]
+fn g2_d0a(t: G2, q: G2) -> Option<G2> {
+    core::internal::revoke_ap_tracking();
+    let t = t.unbox();
+    let q = q.unbox();
+    let in0 = CircuitElement::<CircuitInput<0>> {};
+    let in1 = CircuitElement::<CircuitInput<1>> {};
+    let in2 = CircuitElement::<CircuitInput<2>> {};
+    let in3 = CircuitElement::<CircuitInput<3>> {};
+    let in4 = CircuitElement::<CircuitInput<4>> {};
+    let in5 = CircuitElement::<CircuitInput<5>> {};
+    let in6 = CircuitElement::<CircuitInput<6>> {};
+    let in7 = CircuitElement::<CircuitInput<7>> {};
+    let in8 = CircuitElement::<CircuitInput<8>> {};
+    let g0 = circuit_sub(in6, in2);
+    let g1 = circuit_sub(in7, in3);
+    let g2 = circuit_sub(in4, in0);
+    let g3 = circuit_sub(in5, in1);
+    let g4 = circuit_mul(g2, g2);
+    let g5 = circuit_mul(g3, g3);
+    let g6 = circuit_add(g4, g5);
+    let g7 = circuit_inverse(g6);
+    let g8 = circuit_mul(g2, g7);
+    let g9 = circuit_mul(g3, g7);
+    let g10 = circuit_sub(in8, g9);
+    let g11 = circuit_mul(g0, g8);
+    let g12 = circuit_mul(g1, g10);
+    let g13 = circuit_sub(g11, g12);
+    let g14 = circuit_mul(g0, g10);
+    let g15 = circuit_mul(g1, g8);
+    let g16 = circuit_add(g14, g15);
+    let g17 = circuit_mul(g13, g16);
+    let g18 = circuit_add(g13, g16);
+    let g19 = circuit_sub(g13, g16);
+    let g20 = circuit_mul(g18, g19);
+    let g21 = circuit_add(g17, g17);
+    let g22 = circuit_sub(g20, in0);
+    let g23 = circuit_sub(g21, in1);
+    let g24 = circuit_sub(g22, in4);
+    let g25 = circuit_sub(g23, in5);
+    let g26 = circuit_sub(in0, g24);
+    let g27 = circuit_sub(in1, g25);
+    let g28 = circuit_mul(g13, g26);
+    let g29 = circuit_mul(g16, g27);
+    let g30 = circuit_sub(g28, g29);
+    let g31 = circuit_mul(g13, g27);
+    let g32 = circuit_mul(g16, g26);
+    let g33 = circuit_add(g31, g32);
+    let g34 = circuit_sub(g30, in2);
+    let g35 = circuit_sub(g33, in3);
+    let outputs = (g24, g25, g34, g35)
+        .new_inputs()
+        .next(t.x.a)
+        .next(t.x.b)
+        .next(t.y.a)
+        .next(t.y.b)
+        .next(q.x.a)
+        .next(q.x.b)
+        .next(q.y.a)
+        .next(q.y.b)
+        .next(u384 { limb0: 0x0, limb1: 0x0, limb2: 0x0, limb3: 0x0 })
+        .done()
+        .eval(modulus());
+    let outputs = match outputs {
+        Result::Ok(o) => o,
+        Result::Err(_) => { return None; },
+    };
+    let o0 = outputs.get_output(g24);
+    let o1 = outputs.get_output(g25);
+    let o2 = outputs.get_output(g34);
+    let o3 = outputs.get_output(g35);
+    Some(mk_g2(F2 { a: o0, b: o1 }, F2 { a: o2, b: o3 }))
+}
+#[inline(never)]
 fn g2_d1(t: G2) -> Option<G2> {
     core::internal::revoke_ap_tracking();
     let t = t.unbox();
@@ -4770,6 +4843,55 @@ fn in_subgroup(q: G2) -> bool {
     }
 }
 
+/// p + q on the twist (None is the point at infinity): the chord, the
+/// tangent for p = q, infinity for p = -q.
+fn g2_add(p: Option<G2>, q: Option<G2>) -> Option<G2> {
+    let p = match p {
+        Some(p) => p,
+        None => { return q; },
+    };
+    let q = match q {
+        Some(q) => q,
+        None => { return Some(p); },
+    };
+    if p.x == q.x {
+        if p.y == q.y && p.y != f2_zero() {
+            return g2_d1(p);
+        }
+        return None;
+    }
+    g2_d0a(p, q)
+}
+
+/// s q, double-and-add from the top set bit of s.
+#[inline(never)]
+fn g2_mul(q: Option<G2>, s: u256) -> Option<G2> {
+    core::internal::revoke_ap_tracking();
+    let mut acc: Option<G2> = None;
+    let mut bit: u256 = 0x8000000000000000000000000000000000000000000000000000000000000000;
+    while bit != 0 && s & bit == 0 {
+        bit /= 2;
+    }
+    while bit != 0 {
+        acc = g2_add(acc, acc);
+        if s & bit != 0 {
+            acc = g2_add(acc, q);
+        }
+        bit /= 2;
+    }
+    acc
+}
+
+/// q (on the twist) is in G2 by the definition: [r]q = O (g2_mul over the
+/// bits of r). The check of the proved mode (hyperdrive.toml
+/// `[precompiles] proved_g2`; G2Subgroup.lean `inSubgroupR_iff`).
+fn in_subgroup_r(q: G2) -> bool {
+    match g2_mul(Some(q), R) {
+        Some(_) => false,
+        None => true,
+    }
+}
+
 /// NAF digits of 6x + 2 after the leading one (2 for -1).
 fn ate_naf() -> Span<u8> {
     array![0, 2, 0, 1, 0, 0, 0, 2, 0, 2, 0, 0, 0, 2, 0, 1, 0, 2, 0, 0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 2, 0, 1, 0, 0, 2, 0, 0, 0, 0, 2, 0, 1, 0, 0, 0, 2, 0, 2, 0, 0, 1, 0, 0, 0, 2, 0, 0, 2, 0, 1, 0, 1, 0, 0, 0].span()
@@ -4946,8 +5068,9 @@ pub(crate) fn g1_smul(x: u256, y: u256, s: u256) -> (u256, u256) {
     (rx.try_into().unwrap(), ry.try_into().unwrap())
 }
 
-/// ecPairing: None for malformed input (the call then fails).
-pub fn pairing(input: @Bytes) -> Option<Bytes> {
+/// ecPairing: None for malformed input (the call then fails). G2 points
+/// are checked with in_subgroup_r if proved, else in_subgroup.
+pub fn pairing(input: @Bytes, proved: bool) -> Option<Bytes> {
     core::internal::revoke_ap_tracking();
     let len: u32 = input.len;
     if len % 192 != 0 {
@@ -4973,7 +5096,10 @@ pub fn pairing(input: @Bytes) -> Option<Bytes> {
         }
         let q_inf = x2a == 0 && x2b == 0 && y2a == 0 && y2b == 0;
         if !q_inf {
-            if g2_curve(q) != (zero(), zero()) || !in_subgroup(q) {
+            if g2_curve(q) != (zero(), zero()) {
+                return None;
+            }
+            if !(if proved { in_subgroup_r(q) } else { in_subgroup(q) }) {
                 return None;
             }
         }

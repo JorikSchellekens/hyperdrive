@@ -148,6 +148,7 @@ def g2_steps(k, add_q):
 
 
 assert all(z for _, z in XSEGS) and max(XKS) <= 5
+circuit("g2_d0a", "t: G2, q: G2) -> G2", g2_steps(0, True), g2_expr(0), fallible=True)
 circuit("g2_d1", "t: G2) -> G2", g2_steps(1, False), g2_expr(0), fallible=True)
 for k in (1, 2, 3, 4):
     circuit(f"g2_d{k}a", "t: G2, q: G2) -> G2", g2_steps(k, True), g2_expr(0), fallible=True)
@@ -316,6 +317,55 @@ fn in_subgroup(q: G2) -> bool {{
     match g2_check(q, t) {{
         Some((a, b)) => a == f2_zero() && b == f2_zero(),
         None => false,
+    }}
+}}
+
+/// p + q on the twist (None is the point at infinity): the chord, the
+/// tangent for p = q, infinity for p = -q.
+fn g2_add(p: Option<G2>, q: Option<G2>) -> Option<G2> {{
+    let p = match p {{
+        Some(p) => p,
+        None => {{ return q; }},
+    }};
+    let q = match q {{
+        Some(q) => q,
+        None => {{ return Some(p); }},
+    }};
+    if p.x == q.x {{
+        if p.y == q.y && p.y != f2_zero() {{
+            return g2_d1(p);
+        }}
+        return None;
+    }}
+    g2_d0a(p, q)
+}}
+
+/// s q, double-and-add from the top set bit of s.
+#[inline(never)]
+fn g2_mul(q: Option<G2>, s: u256) -> Option<G2> {{
+    core::internal::revoke_ap_tracking();
+    let mut acc: Option<G2> = None;
+    let mut bit: u256 = 0x8000000000000000000000000000000000000000000000000000000000000000;
+    while bit != 0 && s & bit == 0 {{
+        bit /= 2;
+    }}
+    while bit != 0 {{
+        acc = g2_add(acc, acc);
+        if s & bit != 0 {{
+            acc = g2_add(acc, q);
+        }}
+        bit /= 2;
+    }}
+    acc
+}}
+
+/// q (on the twist) is in G2 by the definition: [r]q = O (g2_mul over the
+/// bits of r). The check of the proved mode (hyperdrive.toml
+/// `[precompiles] proved_g2`; G2Subgroup.lean `inSubgroupR_iff`).
+fn in_subgroup_r(q: G2) -> bool {{
+    match g2_mul(Some(q), R) {{
+        Some(_) => false,
+        None => true,
     }}
 }}
 
@@ -495,8 +545,9 @@ pub(crate) fn g1_smul(x: u256, y: u256, s: u256) -> (u256, u256) {{
     (rx.try_into().unwrap(), ry.try_into().unwrap())
 }}
 
-/// ecPairing: None for malformed input (the call then fails).
-pub fn pairing(input: @Bytes) -> Option<Bytes> {{
+/// ecPairing: None for malformed input (the call then fails). G2 points
+/// are checked with in_subgroup_r if proved, else in_subgroup.
+pub fn pairing(input: @Bytes, proved: bool) -> Option<Bytes> {{
     core::internal::revoke_ap_tracking();
     let len: u32 = input.len;
     if len % 192 != 0 {{
@@ -522,7 +573,10 @@ pub fn pairing(input: @Bytes) -> Option<Bytes> {{
         }}
         let q_inf = x2a == 0 && x2b == 0 && y2a == 0 && y2b == 0;
         if !q_inf {{
-            if g2_curve(q) != (zero(), zero()) || !in_subgroup(q) {{
+            if g2_curve(q) != (zero(), zero()) {{
+                return None;
+            }}
+            if !(if proved {{ in_subgroup_r(q) }} else {{ in_subgroup(q) }}) {{
                 return None;
             }}
         }}

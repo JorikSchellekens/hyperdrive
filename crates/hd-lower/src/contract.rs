@@ -621,10 +621,10 @@ pub fn addr_mode(mode: u8) -> String {
 /// The generated `precompile_mode` module: hyperdrive.toml's
 /// `[precompiles] proved_g2`. When true, rt::precompile::call adds
 /// rt::precompile::PROVED to the address it passes to the shared precompile
-/// classes, which then run the proved cofactor clearing.
+/// classes, which then run the proved subgroup checks and cofactor clearing.
 pub fn precompile_mode(proved_g2: bool) -> String {
     format!(
-        "//! Precompile mode of this build (hyperdrive.toml `[precompiles]`, rt::precompile).\n\n/// `proved_g2 = true`: MAP_FP2_TO_G2 by [h_eff].\npub const PROVED_G2: bool = {proved_g2};\n"
+        "//! Precompile mode of this build (hyperdrive.toml `[precompiles]`, rt::precompile).\n\n/// `proved_g2 = true`: subgroup checks by [r]q = O and MAP_FP2_TO_G2 by [h_eff].\npub const PROVED_G2: bool = {proved_g2};\n"
     )
 }
 

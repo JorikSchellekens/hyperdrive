@@ -43,10 +43,12 @@ pub struct Config {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Precompiles {
-    /// MAP_FP2_TO_G2 clears the cofactor by [h_eff]: RFC 9380's
-    /// definition, proved in Lean with no hypothesis. Default false: the
-    /// h(psi) clearing, cheaper, equal to [h_eff] given two stated
-    /// hypotheses (BlsG2.lean).
+    /// The subgroup checks of G1MSM, G2MSM, PAIRING_CHECK, KZG point
+    /// evaluation and the bn254 pairing test [r]q = O, and MAP_FP2_TO_G2
+    /// clears the cofactor by [h_eff]: the definitions, proved in Lean with
+    /// no hypothesis. Default false: the endomorphism checks (Scott; El
+    /// Housni-Guillevic-Piellard) and the h(psi) clearing, cheaper, whose
+    /// equivalence with the definitions rests on cited theorems.
     #[serde(default)]
     pub proved_g2: bool,
 }

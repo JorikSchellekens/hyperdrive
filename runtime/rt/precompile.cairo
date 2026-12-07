@@ -39,8 +39,9 @@ pub fn class_of(addr: u256) -> felt252 {
 }
 
 /// Added to the address a contract passes to a precompile class when it
-/// was built with hyperdrive.toml `[precompiles] proved_g2 = true`:
-/// MAP_FP2_TO_G2 clears the cofactor by [h_eff] (the proved mode, rt::bls).
+/// was built with hyperdrive.toml `[precompiles] proved_g2 = true`: the
+/// bls12-381 and bn254 subgroup checks test [r]q = O and MAP_FP2_TO_G2
+/// clears the cofactor by [h_eff] (the proved mode, rt::bls, rt::pairing).
 /// The classes are shared, so the mode travels with each call.
 pub const PROVED: u256 = 0x100000000000000000000000000000000;
 
@@ -94,22 +95,22 @@ pub fn run(addr: u256, input: @Bytes) -> Option<Bytes> {
 pub fn run_bls(addr: u256, input: @Bytes) -> Option<Bytes> {
     let (addr, proved) = split(addr);
     if addr == 0x0a {
-        return super::bls::kzg(input);
+        return super::bls::kzg(input, proved);
     }
     if addr == 0x0b {
         return super::bls::g1add(input);
     }
     if addr == 0x0c {
-        return super::bls::g1msm(input);
+        return super::bls::g1msm(input, proved);
     }
     if addr == 0x0d {
         return super::bls::g2add(input);
     }
     if addr == 0x0e {
-        return super::bls::g2msm(input);
+        return super::bls::g2msm(input, proved);
     }
     if addr == 0x0f {
-        return super::bls::pairing(input);
+        return super::bls::pairing(input, proved);
     }
     if addr == 0x10 {
         return super::bls::map_fp_to_g1(input);
@@ -121,9 +122,9 @@ pub fn run_bls(addr: u256, input: @Bytes) -> Option<Bytes> {
 }
 
 /// The precompiles of HdPrecompiles: 0x01..0x09 and 0x100 (plus PROVED for
-/// the proved mode, which changes none of them).
+/// the proved mode).
 pub fn run_misc(addr: u256, input: @Bytes) -> Option<Bytes> {
-    let (addr, _) = split(addr);
+    let (addr, proved) = split(addr);
     if addr == 0x100 {
         return Some(p256verify(input));
     }
@@ -134,7 +135,7 @@ pub fn run_misc(addr: u256, input: @Bytes) -> Option<Bytes> {
         return super::bn254::ec_mul(input);
     }
     if addr == 8 {
-        return super::pairing::pairing(input);
+        return super::pairing::pairing(input, proved);
     }
     if addr == 9 {
         return super::blake2f::blake2f(input);

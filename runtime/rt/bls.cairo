@@ -6347,6 +6347,42 @@ fn in_g2(q: Option<G2>) -> bool {
     a == f2_zero() && b == f2_zero()
 }
 
+/// p in G1, or infinity, by the definition of G1: [r]p = O (g1_mul over
+/// the bits of r). The check of the proved mode (hyperdrive.toml
+/// `[precompiles] proved_g2`; G2Subgroup.lean `inG1R_iff`).
+fn in_g1_r(p: Option<G1>) -> bool {
+    match g1_mul(p, R) {
+        Some(_) => false,
+        None => true,
+    }
+}
+
+/// q in G2, or infinity, by the definition: [r]q = O (`inG2R_iff`).
+fn in_g2_r(q: Option<G2>) -> bool {
+    match g2_mul(q, R) {
+        Some(_) => false,
+        None => true,
+    }
+}
+
+/// The G1 subgroup check of the mode: in_g1_r if proved, else in_g1.
+fn g1_member(p: Option<G1>, proved: bool) -> bool {
+    if proved {
+        in_g1_r(p)
+    } else {
+        in_g1(p)
+    }
+}
+
+/// The G2 subgroup check of the mode: in_g2_r if proved, else in_g2.
+fn g2_member(q: Option<G2>, proved: bool) -> bool {
+    if proved {
+        in_g2_r(q)
+    } else {
+        in_g2(q)
+    }
+}
+
 /// (v / 2^128, v % 2^128) digits of v in base 16, most significant first,
 /// leading zeros dropped.
 fn nibbles(s: u256) -> Array<u8> {
@@ -6620,7 +6656,7 @@ fn g2_neg(q: Option<G2>) -> Option<G2> {
 
 /// A compressed G1 point (48 bytes, ZCash format) at `off`, in G1: the
 /// top three bits are the compression, infinity and sign flags.
-fn read_compressed(input: @Bytes, off: u32) -> Option<Option<G1>> {
+fn read_compressed(input: @Bytes, off: u32, proved: bool) -> Option<Option<G1>> {
     let w0 = bytes::load(input, off.into());
     let w1 = bytes::load(input, (off + 32).into());
     let hi = w0.high;
@@ -6647,7 +6683,7 @@ fn read_compressed(input: @Bytes, off: u32) -> Option<Option<G1>> {
     let big = yh > HALF_HI || (yh == HALF_HI && yl > HALF_LO);
     let y = if big == largest { y } else { fp_neg(y) };
     let p = Some(G1 { x, y });
-    if !in_g1(p) {
+    if !g1_member(p, proved) {
         return None;
     }
     Some(p)
@@ -6658,7 +6694,7 @@ fn read_compressed(input: @Bytes, off: u32) -> Option<Option<G1>> {
 /// hash (0x01 ++ sha256(commitment)[1..]), z, y < r, and
 /// e(C - [y]G1, -G2) e(proof, [tau - z]G2) == 1. Returns
 /// FIELD_ELEMENTS_PER_BLOB (4096) and the BLS modulus r; None otherwise.
-pub fn kzg(input: @Bytes) -> Option<Bytes> {
+pub fn kzg(input: @Bytes, proved: bool) -> Option<Bytes> {
     core::internal::revoke_ap_tracking();
     if input.len != 192 {
         return None;
@@ -6680,8 +6716,8 @@ pub fn kzg(input: @Bytes) -> Option<Bytes> {
     if z >= R || y >= R {
         return None;
     }
-    let c = read_compressed(input, 96)?;
-    let w = read_compressed(input, 144)?;
+    let c = read_compressed(input, 96, proved)?;
+    let w = read_compressed(input, 144, proved)?;
     let pmy = g1_add(c, g1_neg(g1_smul(Some(g1_gen()), y)));
     let xmz = g2_add(Some(tau_g2()), g2_neg(g2_smul(Some(g2_gen()), z)));
     let mut pairs: Array<(G2, G1)> = array![];
@@ -6905,7 +6941,7 @@ pub fn g2add(input: @Bytes) -> Option<Bytes> {
 }
 
 /// 0x0c: sum of s_i p_i over k >= 1 (point, scalar) pairs, points in G1.
-pub fn g1msm(input: @Bytes) -> Option<Bytes> {
+pub fn g1msm(input: @Bytes, proved: bool) -> Option<Bytes> {
     core::internal::revoke_ap_tracking();
     let len: u32 = input.len;
     if len == 0 || len % 160 != 0 {
@@ -6915,7 +6951,7 @@ pub fn g1msm(input: @Bytes) -> Option<Bytes> {
     let mut off = 0;
     while off < len {
         let p = read_g1(input, off)?;
-        if !in_g1(p) {
+        if !g1_member(p, proved) {
             return None;
         }
         let s = bytes::load(input, (off + 128).into());
@@ -6926,7 +6962,7 @@ pub fn g1msm(input: @Bytes) -> Option<Bytes> {
 }
 
 /// 0x0e: sum of s_i q_i over k >= 1 pairs, points in G2.
-pub fn g2msm(input: @Bytes) -> Option<Bytes> {
+pub fn g2msm(input: @Bytes, proved: bool) -> Option<Bytes> {
     core::internal::revoke_ap_tracking();
     let len: u32 = input.len;
     if len == 0 || len % 288 != 0 {
@@ -6936,7 +6972,7 @@ pub fn g2msm(input: @Bytes) -> Option<Bytes> {
     let mut off = 0;
     while off < len {
         let q = read_g2(input, off)?;
-        if !in_g2(q) {
+        if !g2_member(q, proved) {
             return None;
         }
         let s = bytes::load(input, (off + 256).into());
@@ -6947,7 +6983,7 @@ pub fn g2msm(input: @Bytes) -> Option<Bytes> {
 }
 
 /// 0x0f: 1 if the product of e(p_i, q_i) over k >= 1 pairs is 1, else 0.
-pub fn pairing(input: @Bytes) -> Option<Bytes> {
+pub fn pairing(input: @Bytes, proved: bool) -> Option<Bytes> {
     core::internal::revoke_ap_tracking();
     let len: u32 = input.len;
     if len == 0 || len % 384 != 0 {
@@ -6959,7 +6995,7 @@ pub fn pairing(input: @Bytes) -> Option<Bytes> {
         let p = read_g1(input, off)?;
         let q = read_g2(input, off + 128)?;
         off += 384;
-        if !in_g1(p) || !in_g2(q) {
+        if !g1_member(p, proved) || !g2_member(q, proved) {
             return None;
         }
         if let (Some(p), Some(q)) = (p, q) {

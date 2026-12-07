@@ -108,6 +108,7 @@ theorem miller_add_ref (f : F12 Fp) (t q : G2 Fp) (pa pb : Fp) :
     (miller_add f t q pa pb).out = millerAdd f t q pa pb := by kernel_rfl
 theorem cyc1_ref (f : F12 Fp) : (cyc1 f).out = cycSq xi f := by kernel_rfl
 theorem cyc4_ref (f : F12 Fp) : (cyc4 f).out = cycSq xi (cycSq xi (cycSq xi (cycSq xi f))) := by kernel_rfl
+theorem g2_d0a_ref (t q : G2 Fp) : (g2_d0a t q).out = g2Steps 0 t (some q) := by kernel_rfl
 theorem g2_d1_ref (t : G2 Fp) : (g2_d1 t).out = g2Steps 1 t none := by kernel_rfl
 theorem g2_d1a_ref (t q : G2 Fp) : (g2_d1a t q).out = g2Steps 1 t (some q) := by kernel_rfl
 theorem g2_d2a_ref (t q : G2 Fp) : (g2_d2a t q).out = g2Steps 2 t (some q) := by kernel_rfl

@@ -7,7 +7,7 @@ Generated from the Cairo source by crates/hd-cairo/tests/circuits_lean.rs
 (`HD_BLESS=1 cargo test -p hd-cairo --test circuits_lean` rewrites this
 file; the test fails when it is stale). One `def` per circuit function:
 inputs in `.next` order, gates in order, `ok` the condition under which
-`eval` succeeds (no inverse gate meets zero). 24 circuits.
+`eval` succeeds (no inverse gate meets zero). 25 circuits.
 -/
 
 set_option linter.unusedVariables false
@@ -2188,6 +2188,59 @@ def cyc4 (f : (F12 Fp)) : Circ ((F12 Fp)) :=
   let o10 := g446
   let o11 := g447
   ⟨True, ⟨⟨o0, o1⟩, ⟨o2, o3⟩, ⟨o4, o5⟩, ⟨o6, o7⟩, ⟨o8, o9⟩, ⟨o10, o11⟩⟩⟩
+
+/-- `fn g2_d0a(t: G2, q: G2) -> Option<G2>` -/
+def g2_d0a (t : (G2 Fp)) (q : (G2 Fp)) : Circ ((G2 Fp)) :=
+  let in0 : Fp := t.x.a
+  let in1 : Fp := t.x.b
+  let in2 : Fp := t.y.a
+  let in3 : Fp := t.y.b
+  let in4 : Fp := q.x.a
+  let in5 : Fp := q.x.b
+  let in6 : Fp := q.y.a
+  let in7 : Fp := q.y.b
+  let in8 : Fp := cst 0x0
+  let g0 := in6 - in2
+  let g1 := in7 - in3
+  let g2 := in4 - in0
+  let g3 := in5 - in1
+  let g4 := g2 * g2
+  let g5 := g3 * g3
+  let g6 := g4 + g5
+  let g7 := inv g6
+  let g8 := g2 * g7
+  let g9 := g3 * g7
+  let g10 := in8 - g9
+  let g11 := g0 * g8
+  let g12 := g1 * g10
+  let g13 := g11 - g12
+  let g14 := g0 * g10
+  let g15 := g1 * g8
+  let g16 := g14 + g15
+  let g17 := g13 * g16
+  let g18 := g13 + g16
+  let g19 := g13 - g16
+  let g20 := g18 * g19
+  let g21 := g17 + g17
+  let g22 := g20 - in0
+  let g23 := g21 - in1
+  let g24 := g22 - in4
+  let g25 := g23 - in5
+  let g26 := in0 - g24
+  let g27 := in1 - g25
+  let g28 := g13 * g26
+  let g29 := g16 * g27
+  let g30 := g28 - g29
+  let g31 := g13 * g27
+  let g32 := g16 * g26
+  let g33 := g31 + g32
+  let g34 := g30 - in2
+  let g35 := g33 - in3
+  let o0 := g24
+  let o1 := g25
+  let o2 := g34
+  let o3 := g35
+  ⟨g6 ≠ 0, ⟨⟨o0, o1⟩, ⟨o2, o3⟩⟩⟩
 
 /-- `fn g2_d1(t: G2) -> Option<G2>` -/
 def g2_d1 (t : (G2 Fp)) : Circ ((G2 Fp)) :=

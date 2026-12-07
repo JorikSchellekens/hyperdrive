@@ -972,7 +972,7 @@ pub const THEOREMS: &[(&str, &str)] = &[
     ),
     (
         "PrecompileProof.ProvedMode.mul_eq",
-        "the double-and-add loop of g2_mul is [s] q (s < 2^256) over any encoding whose addition is the group law",
+        "the double-and-add loop of g1_mul and g2_mul is [s] q (s < 2^256) over any encoding whose addition is the group law",
     ),
     (
         "PrecompileProof.ProvedMode.mulWide_eq",
@@ -985,6 +985,34 @@ pub const THEOREMS: &[(&str, &str)] = &[
     (
         "PrecompileProof.BlsG2.mapG2Heff_eq_mapG2",
         "map_g2_heff and map_g2 return the same point, given PsiFrob and OrderE2",
+    ),
+    (
+        "PrecompileProof.G1Bls.g1Add_eq",
+        "bls12-381 g1_add (1:1 over the circuits) is the group law of y^2 = x^3 + 4 over Fp for every pair of points",
+    ),
+    (
+        "PrecompileProof.G1Bls.g1Mul_eq",
+        "bls12-381 g1_mul p s is [s] p for s < 2^256",
+    ),
+    (
+        "PrecompileProof.G1Bls.inG1R_iff",
+        "proved mode: bls12-381 in_g1_r(p) is true exactly when [r] p = O, the definition of G1",
+    ),
+    (
+        "PrecompileProof.G2SubBls.inG2R_iff",
+        "proved mode: bls12-381 in_g2_r(q) is true exactly when [r] q = O, the definition of G2",
+    ),
+    (
+        "PrecompileProof.G2SubBn.g2Add_eq",
+        "bn254 g2_add (1:1 over the circuits) is the group law of the twist for every pair of points",
+    ),
+    (
+        "PrecompileProof.G2SubBn.g2Mul_eq",
+        "bn254 g2_mul q s is [s] q for s < 2^256",
+    ),
+    (
+        "PrecompileProof.G2SubBn.inSubgroupR_iff",
+        "proved mode: bn254 in_subgroup_r(q) is true exactly when [r] q = O, the definition of G2",
     ),
     (
         "PrecompileProof.G2SubBls.inG2_spec",
@@ -1704,7 +1732,7 @@ pub fn run(file: Option<&Path>, opts: &Options) -> Result<()> {
     eprintln!();
 
     let Some(file) = file else {
-        ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting (with its dispatcher value resolution) and outlining (with the frame invariants of every builtin), library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the Miller loops of both curves (transcribed, differentially tested, equal to the textbook Miller functions after the final exponentiation), the final exponentiations of both curves (Fp12 inverse, cyclotomic and Karabina squarings, exp_x), the bls12-381 hash-to-curve maps (SWU, isogenies, square roots, psi) against RFC 9380, the G2 subgroup checks of both curves as their reference tests (Scott; El Housni-Guillevic-Piellard), the bls12-381 G2 operations as the twist's group law and the default map_g2's cofactor clearing as h(psi) (as [h_eff] given the twist's Frobenius relation and group order, stated hypotheses), MAP_FP2_TO_G2 in the proved mode (hyperdrive.toml [precompiles] proved_g2 = true) as [h_eff] of the isogeny's point with no hypothesis, the ecdsa curve steps, the scalar-multiplication loops of ecMul (never exceptional for points of order r) and of ecrecover/P256VERIFY (u G + v Q, with the syscall fallback on exceptional steps), the associativity of the affine group law on nonsingular curves, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
+        ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting (with its dispatcher value resolution) and outlining (with the frame invariants of every builtin), library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the Miller loops of both curves (transcribed, differentially tested, equal to the textbook Miller functions after the final exponentiation), the final exponentiations of both curves (Fp12 inverse, cyclotomic and Karabina squarings, exp_x), the bls12-381 hash-to-curve maps (SWU, isogenies, square roots, psi) against RFC 9380, the default G2 subgroup checks of both curves as their reference tests (Scott; El Housni-Guillevic-Piellard; their equivalence with order r is cited, not proved), the bls12-381 G2 operations as the twist's group law and the default map_g2's cofactor clearing as h(psi) (as [h_eff] given the twist's Frobenius relation and group order, stated hypotheses), the proved mode (hyperdrive.toml [precompiles] proved_g2 = true) with no hypothesis: subgroup checks of bls12-381 G1 and G2 and bn254 G2 equal to [r] q = O and MAP_FP2_TO_G2 equal to [h_eff] of the isogeny's point, the ecdsa curve steps, the scalar-multiplication loops of ecMul (never exceptional for points of order r) and of ecrecover/P256VERIFY (u G + v Q, with the syscall fallback on exceptional steps), the associativity of the affine group law on nonsingular curves, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
         ui::hint("pass a contract to get its certificate: hyperdrive prove <file.sol>");
         return Ok(());
     };
@@ -1764,6 +1792,16 @@ fn certificate(b: &pipeline::Built, c: &Checked, opts: &Options) -> String {
          transcriptions of rt/word.cairo, rt/memory.cairo and the keccak and storage parts of rt/ctx.cairo and rt/env.cairo \
          (proofs/Hyperdrive/Word.lean, Memory.lean, Keccak.lean, Storage.lean, Boundary.lean)."
     );
+    let mode = if b.unit.config.precompiles.proved_g2 {
+        "proved mode (`[precompiles] proved_g2 = true`): the bls12-381 and bn254 subgroup checks are true exactly when \
+         [r] q = O and MAP_FP2_TO_G2 is [h_eff] of the isogeny's point, with no hypothesis (ProvedMode.lean); G2MSM's GLS \
+         scalar multiplication is tested, not proved"
+    } else {
+        "default mode: the bls12-381 and bn254 subgroup checks are proved equal to the endomorphism tests of Scott and \
+         El Housni-Guillevic-Piellard, whose equivalence with order r is cited, not proved (G2Subgroup.lean); MAP_FP2_TO_G2 \
+         is [h_eff] given PsiFrob and OrderE2 (BlsG2.lean); `[precompiles] proved_g2 = true` selects the proved mode"
+    };
+    let _ = writeln!(s, "- Precompiles, {mode}.");
     let _ = writeln!(
         s,
         "- The Rust lowering and printer (crates/hd-lower) implement `Hyperdrive.lowerS` and `Surface.printS`: written 1:1 \
