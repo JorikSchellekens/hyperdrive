@@ -3,3 +3,4 @@
 HD0151 = "block number and timestamp only feed the pseudo-random salt"
 HD0153 = "a block hash only feeds the pseudo-random salt"
 HD0154 = "coinbase only feeds the pseudo-random salt"
+HD0155 = "prevrandao only feeds the pseudo-random salt, mixed with blockhash, coinbase, number, timestamp, chainid and the sender; on Starknet it is the block hash 10 blocks back"

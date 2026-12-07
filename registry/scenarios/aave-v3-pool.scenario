@@ -1,0 +1,18 @@
+# Aave v3 PoolInstance: smoke calls through its linked libraries (PoolLogic,
+# SupplyLogic, BorrowLogic run by library call), Cairo and revm compared
+# call by call. bob stands in for the addresses provider, carol for the
+# interest rate strategy.
+deploy bob, carol
+
+POOL_REVISION()
+ADDRESSES_PROVIDER()
+MAX_NUMBER_RESERVES()
+initialize(bob)
+getReservesList()
+getReservesCount()
+getUserAccountData(alice)
+mintToTreasury([])
+supply(0x000000000000000000000000000000000000dEaD, 1000, alice, 0)
+borrow(0x000000000000000000000000000000000000dEaD, 1000, 2, 0, alice)
+withdraw(0x000000000000000000000000000000000000dEaD, 1000, alice)
+getUserEMode(alice)

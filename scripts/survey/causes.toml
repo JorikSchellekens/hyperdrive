@@ -10,19 +10,19 @@ fix = "one external function plus the code it reaches is over 81,920 CASM felts 
 difficulty = "large (new pass, runtime support for passing memory across library_call, proof obligation for the outlining)"
 
 [HD0155]
-fix = "block.prevrandao / block.difficulty has no Starknet equivalent (Multicall3 getCurrentBlockDifficulty, CreateX salt entropy); by design"
-difficulty = "not fixable without changing the contract"
+fix = "block.prevrandao / block.difficulty is now divergent (the Starknet block hash 10 blocks back), no longer blocked; acknowledge HD0155 where the value is only reported or mixed into entropy (Multicall3, CreateX)"
+difficulty = "done: an acknowledgement in the catalog"
 
 [HD0142]
-fix = "extcodecopy cannot read EVM bytecode on Starknet (Across SpokePool); by design"
-difficulty = "not fixable without changing the contract"
+fix = "extcodecopy is now divergent: an account's code is empty, a hyperdrive contract's code reads as zero bytes; acknowledge HD0142 where only account code or a prefix check is read (Across SpokePool's EIP-7702 check)"
+difficulty = "done: an acknowledgement in the catalog"
 
 [solc-error]
-fix = "the deployed solc cannot compile the contract via IR (stack too deep); only a newer solc with the pragma relaxed would work"
-difficulty = "not in hyperdrive's hands"
+fix = "the deployed solc's EVM code generation runs out of stack, after the Yul IR is generated; hyperdrive now asks solc for the IR alone in that case (no EVM code, so no revm diff)"
+difficulty = "done (hd-solc)"
 
 [solc-ice]
-fix = "solc 0.8.9's IR code generator crashes (InternalCompilerError: Invalid stack item name: slot); the pragma pins 0.8.9 exactly. Only a newer solc with the pragma relaxed would work, which breaks reproducibility of the deployment"
+fix = "solc 0.8.9 to 0.8.16 crash generating the IR (InternalCompilerError: Invalid stack item name: slot); the catalog builds with 0.8.17 and `verify` relaxes exact pragma pins for a solc override: a marked build that never verifies"
 difficulty = "not fixable in hyperdrive for the exact deployment"
 
 [solc-ir-unimplemented]
