@@ -367,6 +367,64 @@ test("native tokens: approve, transfer and transferFrom invoke the token; unknow
   assert.equal(s.sent.length, 3);
 });
 
+test("wallet_sendCalls: approvals and the action in one invoke, checked first; wallet_getCallsStatus", async () => {
+  let estimated = null;
+  let receipt = null;
+  const rpc = nativeChain({
+    starknet_estimateFee: ([[tx]]) => {
+      estimated = tx.calldata;
+      return [{ l2_gas_consumed: "0x10", overall_fee: "0x1" }];
+    },
+    starknet_getTransactionByHash: () => ({ type: "INVOKE", sender_address: F.hex(ACCOUNT), calldata: estimated, nonce: "0x5" }),
+    starknet_getTransactionReceipt: () => {
+      if (!receipt) throw new RpcError({ code: 29, message: "Transaction hash not found" });
+      return receipt;
+    },
+  });
+  const shim = shimOf(rpc);
+  const s = fakeSigner();
+  shim.setSigner(s);
+  assert.deepEqual(await shim.request({ method: "wallet_getCapabilities", params: [shim.account()] }), { "0x534e5f5345504f4c4941": { atomic: { status: "supported" } } });
+  const strk = "0x" + STRK_EVM.toString(16).padStart(40, "0");
+  const morpho = "0x" + MORPHO_EVM.toString(16);
+  const approve = FULL_ERC20.encodeFunctionData("approve", [morpho, 7n]);
+  const action = FULL_ERC20.encodeFunctionData("transfer", [shim.account(), 7n]);
+  const r = await shim.request({ method: "wallet_sendCalls", params: [{ version: "2.0.0", chainId: "0x534e5f5345504f4c4941", from: shim.account(), atomicRequired: true,
+    calls: [{ to: strk, data: approve }, { to: morpho, data: action }] }] });
+  assert.equal(r.id, "0x" + "feed".padStart(64, "0"));
+  // One execute: the native token's own approve entry point, then __evm_call on Morpho.
+  assert.equal(s.sent.length, 1);
+  assert.deepEqual(s.sent[0], [
+    { contract_address: F.hex64(STRK_SN), entry_point: "approve", calldata: [F.hex(MORPHO_SN), "0x7", "0x0"] },
+    { contract_address: F.hex64(MORPHO_SN), entry_point: "__evm_call", calldata: words(action) },
+  ]);
+  // The estimate saw the same two calls.
+  assert.equal(BigInt(estimated[0]), 2n);
+  assert.equal(BigInt(estimated[1]), STRK_SN);
+  assert.equal(estimated[2], F.snSelector("approve"));
+  // Status: pending, then confirmed from the receipt.
+  assert.equal((await shim.request({ method: "wallet_getCallsStatus", params: [r.id] })).status, 100);
+  receipt = { block_hash: "0xb10c", block_number: 990, execution_status: "SUCCEEDED", events: [], execution_resources: { l2_gas: 16 }, actual_fee: { amount: "0x10" } };
+  const st = await shim.request({ method: "wallet_getCallsStatus", params: [r.id] });
+  assert.equal(st.status, 200);
+  assert.equal(st.atomic, true);
+  assert.equal(st.receipts[0].transactionHash, r.id);
+  receipt = { ...receipt, execution_status: "REVERTED" };
+  assert.equal((await shim.request({ method: "wallet_getCallsStatus", params: [r.id] })).status, 500);
+
+  // Refused before the wallet: another chain, no calls, a required capability, a revert in the check.
+  await assert.rejects(shim.request({ method: "wallet_sendCalls", params: [{ chainId: "0x1", calls: [{ to: morpho, data: action }] }] }), (e) => e.code === 5710);
+  await assert.rejects(shim.request({ method: "wallet_sendCalls", params: [{ calls: [] }] }), (e) => e.code === -32602);
+  await assert.rejects(shim.request({ method: "wallet_sendCalls", params: [{ calls: [{ to: morpho, data: action }], capabilities: { paymasterService: {} } }] }), (e) => e.code === 5700);
+  const revert = FULL_ERC20.encodeFunctionData("approve", [morpho, 1n]); // any bytes as revert data
+  const felts = F.encodeBytes(Uint8Array.from(Buffer.from(revert.slice(2), "hex"))).map(F.hex).join(", ");
+  const failing = shimOf(nativeChain({ starknet_estimateFee: () => { throw new RpcError({ code: 41, message: "Transaction execution error", data: { execution_error: `0x68645f726576657274 ('hd_revert'), ${felts}]` } }); } }));
+  const s2 = fakeSigner();
+  failing.setSigner(s2);
+  await assert.rejects(failing.request({ method: "wallet_sendCalls", params: [{ calls: [{ to: strk, data: approve }, { to: morpho, data: action }] }] }), (e) => e.code === 3 && e.data === revert);
+  assert.equal(s2.sent.length, 0);
+});
+
 test("native tokens: Transfer and Approval events are the token's EVM logs", async () => {
   const strk = "0x" + STRK_EVM.toString(16).padStart(40, "0");
   // Current layout: keys [selector, from, to], data [low, high]; older: everything in data.

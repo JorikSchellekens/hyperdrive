@@ -195,7 +195,39 @@ the next build; a part whose contract is not deployed says so and stays
 off. The apps are ethers v6 code (`js/src/apps/`) over the EIP-1193
 provider below; nothing in them knows about Starknet except the wallet bar.
 Permit2 signatures are not used: a Starknet account cannot sign them (see
-below), so allowances are `Permit2.approve` transactions.
+below), so allowances are `Permit2.approve` calls.
+
+Each user action is one wallet transaction. The page reads the current
+allowances, leaves out approvals that already cover the amount, and sends
+the rest plus the action through `wallet_sendCalls`; the Starknet account
+executes the calls in order and atomically. The transaction list shows the
+calls before the wallet opens. Calls per transaction, first time (fewer
+once allowances are in place):
+
+| action | calls |
+|---|---|
+| Uniswap swap | `token.approve(Permit2, max)`, `Permit2.approve(token, UniversalRouter, amount, 30 days)`, `UniversalRouter.execute(V4_SWAP)` |
+| Uniswap add liquidity | the two approvals for each token, then `PositionManager.modifyLiquidities(MINT_POSITION, SETTLE_PAIR)` |
+| Morpho supply, repay | `loanToken.approve(Morpho, amount)`, `Morpho.supply` / `Morpho.repay` |
+| Morpho supplyCollateral | `collateralToken.approve(Morpho, amount)` (a native token's own `approve` entry point), `Morpho.supplyCollateral` |
+| Vault deposit | `asset.approve(vault, amount)`, `vault.deposit` |
+| Faucet | `Faucet.claim()` |
+
+Actions without an approval (borrow, withdraw, remove liquidity, token
+transfers) are one `eth_sendTransaction` each, as before. A provider
+without `wallet_sendCalls` gets one `eth_sendTransaction` per call.
+
+### Test token faucet
+
+`registry/oracles/src/Faucet.sol` gives each account a fixed amount of one
+ERC20 at most once per period. `build.py` maps registry state slugs to the
+token they give (`FAUCETS = {"faucet-usde": "ethena-usde"}`); once
+`registry/state/<network>.json` has a `faucet-usde` entry (`address`,
+`evm_address`, `class_hash`, `deploy_block`), the Morpho, Uniswap and
+`/apps/token/ethena-usde/` pages show "Get test USDe" with the amount, the
+period and the account's remaining wait (`cooldown(account)`). The button
+is off while the wait is above 0 or the faucet holds less than one claim;
+with no entry the panel is not shown.
 
 ### EIP-1193 provider
 
@@ -211,6 +243,7 @@ EIP-6963; `window.ethereum` is left alone.
 | `eth_call` | `starknet_call` of `__evm_call` at the address `HdRegistry.resolve_with(alias, 3)` returns; an address without a contract returns `0x`; reverts are error 3 with the revert bytes (from `hd_revert` in the failure). `from` is ignored: the call runs with caller 0 |
 | `eth_estimateGas` | `starknet_estimateFee` of the invoke (SKIP_VALIDATE, no signature), returned as `l2_gas_consumed`: Starknet L2 gas, not comparable with EVM gas. Reverts as for `eth_call`. Without a connected account: an `eth_call` check, then 0 |
 | `eth_sendTransaction` | one wallet invoke of `__evm_call(calldata)`; with value, `approve(contract, value)` on the registry's value token then `__evm_call_value` (SPEC "Value"). `gas`, fee fields and `nonce` are ignored (the wallet sets resource bounds) |
+| `wallet_sendCalls` (EIP-5792) | every call in one wallet invoke (each mapped as for `eth_sendTransaction`, native tokens included), executed atomically in order; checked first with `starknet_estimateFee` (a revert is error 3, nothing sent). The id is the Starknet transaction hash. `wallet_getCallsStatus`: 100 pending, 200 confirmed, 500 reverted; `wallet_getCapabilities`: `atomic: supported` |
 | `eth_getTransactionByHash` | the Starknet transaction: `from` the sender's low 160 bits, `to`/`input`/`value` from its last `__evm_call(_value)` call, `nonce` the account nonce, a placeholder signature; a transaction this provider sent is answered before the node has it |
 | `eth_getTransactionReceipt` | once in a block (pre-confirmed: null): status from `execution_status`, `gasUsed` the L2 gas, `effectiveGasPrice` actual fee / L2 gas (WEI or FRI), logs as below, `logsBloom` zero |
 | `eth_getLogs` | `starknet_getEvents` (address resolved through HdRegistry; topics as keys filters on the (high, low) halves, then matched exactly), in windows of 100,000 blocks, a refused window split in two. Only events of registered contracts in the EVM layout (HD0130) are logs. `logIndex` is the event's index in its transaction |

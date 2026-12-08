@@ -52,3 +52,32 @@ bob: teth.mint(bob, 1)                                  # not the owner: Ownable
 bob: teth.transfer(carol, 2000000000000000000)
 teth.balanceOf(bob)
 teth.totalSupply()
+
+# The test USDe faucet (src/Faucet.sol): 100 tokens per claim, once per day,
+# owner alice (the deployer). Scenarios do not move the clock, so the end of
+# a cooldown is covered by test/Faucet.t.sol (vm.warp).
+deploy TestToken("Test USD", "tUSD", 18, alice) as tusd
+deploy Faucet(tusd, 100000000000000000000, 86400) as faucet
+faucet.cooldown(bob)                                    # never claimed: 0
+bob: faucet.claim()                                     # holds nothing: Empty(0, 100e18)
+tusd.mint(faucet, 250000000000000000000)
+bob: faucet.claim()
+tusd.balanceOf(bob)
+faucet.cooldown(bob)                                    # 86400
+bob: faucet.claim()                                     # Cooldown(86400)
+carol: faucet.claim()
+dave: faucet.claim()                                    # 50e18 left: Empty(50e18, 100e18)
+bob: faucet.setAmount(1)                                # not the owner: OwnableUnauthorizedAccount
+bob: faucet.withdraw(bob, 1)                            # not the owner
+faucet.setAmount(50000000000000000000)
+dave: faucet.claim()                                    # exactly the balance
+tusd.balanceOf(faucet)
+faucet.setPeriod(0)                                     # no cooldown: bob may claim again
+faucet.cooldown(bob)
+tusd.mint(faucet, 70000000000000000000)
+bob: faucet.claim()
+faucet.withdraw(erin, 20000000000000000000)
+tusd.balanceOf(erin)
+faucet.withdraw(erin, 1)                                # nothing left: ERC20InsufficientBalance
+faucet.amount()
+faucet.period()

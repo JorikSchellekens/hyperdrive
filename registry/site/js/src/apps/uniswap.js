@@ -6,12 +6,14 @@
 //
 // Permit2 signatures (permit, PERMIT2_PERMIT) need a secp256k1 key, which a
 // Starknet account does not have (eip1193.js), so allowances go through
-// Permit2.approve: one on-chain transaction per token and spender.
+// Permit2.approve calls. A swap or a mint is one wallet transaction
+// (wallet_sendCalls): the approvals still missing, then the action.
 
 import { Contract, Interface, MaxUint256 } from "ethers";
 import {
-  h, ethersOf, signerOf, account, fmt, tiles, panel, input, select, amountInput, runTx, action, errText, tokenInfo, addrView, short, group, fmtPlain,
+  h, ethersOf, signerOf, account, fmt, panel, input, select, amountInput, runTx, runBatch, callOf, action, errText, tokenInfo, addrView, short, group, fmtPlain,
 } from "./common.js";
+import { faucetPanel } from "./faucet.js";
 import * as V4 from "./v4.js";
 
 const KEY = "(address currency0, address currency1, uint24 fee, int24 tickSpacing, address hooks)";
@@ -142,6 +144,7 @@ export async function mount(box, env) {
 
   box.replaceChildren(
     panel("Contracts", status),
+    ...[faucetPanel(env, out)].filter(Boolean),
     panel("Pools", list),
     h("div", { class: "grid2 aforms" }, panel("Swap", swapBox), panel("Add liquidity", liqBox)),
     panel("Your positions", posBox),
@@ -175,25 +178,24 @@ async function currencyInfo(env, addr) {
   return tokenInfo(env, addr);
 }
 
-/// ERC20 -> Permit2 (unlimited, once) and Permit2 -> spender (amount, 30 days), as needed.
-async function permit2Allow(env, u, out, token, spender, spenderName, amount) {
-  if (token.native) return true;
+/// The approvals a spender needs to pull `amount` of `token` through
+/// Permit2, read from the current allowances: ERC20 -> Permit2 (unlimited,
+/// once per token) and Permit2 -> spender (amount, 30 days). [] when both
+/// already cover it. They go in the same transaction as the action.
+async function permit2Calls(env, u, token, spender, spenderName, amount) {
+  if (token.native) return [];
   const me = account(env);
-  const s = await signerOf(env);
   const p2 = u.permit2.evm;
-  const erc = await token.contract.allowance(me, p2);
-  if (erc < amount) {
-    const rc = await runTx(env, out, `approve Permit2 for ${token.symbol} (unlimited)`, () => token.contract.connect(s).approve(p2, MaxUint256));
-    if (!rc) return false;
-  }
   const permit2 = new Contract(p2, PERMIT2_ABI, ethersOf(env));
-  const [amt, exp] = await permit2.allowance(me, token.address, spender);
+  const [erc, [amt, exp]] = await Promise.all([token.contract.allowance(me, p2), permit2.allowance(me, token.address, spender)]);
+  const calls = [];
+  if (erc < amount) calls.push(await callOf(token.contract, "approve", [p2, MaxUint256], `${token.symbol}.approve(Permit2, unlimited)`));
   const now = BigInt(Math.floor(Date.now() / 1000));
-  if (amt >= amount && exp > now + 600n) return true;
-  const until = now + 30n * 86400n;
-  const rc = await runTx(env, out, `Permit2.approve(${token.symbol}, ${spenderName}, ${fmt(amount, token.decimals)}, 30 days)`,
-    () => permit2.connect(s).approve(token.address, spender, amount > MAX160 ? MAX160 : amount, until), PERMIT2_ABI);
-  return !!rc;
+  if (!(amt >= amount && exp > now + 600n)) {
+    calls.push(await callOf(permit2, "approve", [token.address, spender, amount > MAX160 ? MAX160 : amount, now + 30n * 86400n],
+      `Permit2.approve(${token.symbol}, ${spenderName}, ${fmt(amount, token.decimals)} ${token.symbol}, 30 days)`));
+  }
+  return calls;
 }
 
 function deadline() {
@@ -249,15 +251,14 @@ function swapForm(env, u, pl, out) {
     const me = account(env);
     if (!me) throw new Error("connect a wallet first");
     const a = tin();
-    if (!(await permit2Allow(env, u, out, a, u.router.evm, "UniversalRouter", v))) return;
     const { commands, inputs } = V4.swapExactInSingle(pl.key, zf(), v, m);
-    const s = await signerOf(env);
-    await runTx(env, out, `swap ${fmt(v, a.decimals)} ${a.symbol} for at least ${fmt(m, tout().decimals)} ${tout().symbol}`,
-      () => router.connect(s).execute(commands, inputs, deadline(), { value: a.native ? v : 0n }), ERRORS);
+    const calls = [...(await permit2Calls(env, u, a, u.router.evm, "UniversalRouter", v)),
+      await callOf(router, "execute", [commands, inputs, deadline()], `UniversalRouter.execute(V4_SWAP: ${fmt(v, a.decimals)} ${a.symbol} -> at least ${fmt(m, tout().decimals)} ${tout().symbol})`, a.native ? v : 0n)];
+    await runBatch(env, out, `swap ${fmt(v, a.decimals)} ${a.symbol} for at least ${fmt(m, tout().decimals)} ${tout().symbol}`, calls, ERRORS);
   });
   return h("div", { class: "fform" }, h("p", { class: "sm" }, h("b", null, `${pl.t0.symbol} / ${pl.t1.symbol}`), h("span", { class: "faint" }, ` fee ${(pl.key.fee / 10000).toFixed(2)}%`)),
     dir.wrap, amt.wrap, quoteNote, slip.wrap, min.wrap, h("div", { class: "factions" }, go),
-    h("p", { class: "faint sm" }, "UniversalRouter V4_SWAP: SWAP_EXACT_IN_SINGLE, SETTLE_ALL, TAKE_ALL. The first swap of a token asks for two approvals: the token to Permit2, then Permit2 to the router."));
+    h("p", { class: "faint sm" }, "UniversalRouter V4_SWAP: SWAP_EXACT_IN_SINGLE, SETTLE_ALL, TAKE_ALL. One wallet transaction: the approvals still missing (the token to Permit2, Permit2 to the router) run first, then the swap."));
 }
 
 function liquidityForm(env, u, pl, out) {
@@ -295,16 +296,17 @@ function liquidityForm(env, u, pl, out) {
     const c = await compute();
     const me = account(env);
     if (!me) throw new Error("connect a wallet first");
-    if (!(await permit2Allow(env, u, out, pl.t0, u.positionManager.evm, "PositionManager", c.max0))) return;
-    if (!(await permit2Allow(env, u, out, pl.t1, u.positionManager.evm, "PositionManager", c.max1))) return;
     const data = V4.mintPosition(pl.key, c.tl, c.tu, c.L, c.max0, c.max1, me);
-    const s = await signerOf(env);
-    await runTx(env, out, `mint position [${c.tl}, ${c.tu}] liquidity ${group(c.L)}`,
-      () => posm.connect(s).modifyLiquidities(data, deadline(), { value: pl.t0.native ? c.max0 : 0n }), ERRORS);
+    const calls = [
+      ...(await permit2Calls(env, u, pl.t0, u.positionManager.evm, "PositionManager", c.max0)),
+      ...(await permit2Calls(env, u, pl.t1, u.positionManager.evm, "PositionManager", c.max1)),
+      await callOf(posm, "modifyLiquidities", [data, deadline()], `PositionManager.modifyLiquidities(MINT_POSITION [${c.tl}, ${c.tu}], SETTLE_PAIR)`, pl.t0.native ? c.max0 : 0n),
+    ];
+    await runBatch(env, out, `mint position [${c.tl}, ${c.tu}] liquidity ${group(c.L)}`, calls, ERRORS);
   });
   return h("div", { class: "fform" }, h("p", { class: "sm" }, h("b", null, `${pl.t0.symbol} / ${pl.t1.symbol}`), h("span", { class: "faint" }, ` current tick ${pl.tick}; defaults are the full range`)),
     h("div", { class: "grid2" }, lo.wrap, hi.wrap), h("div", { class: "grid2" }, a0.wrap, a1.wrap), slip.wrap, plan, h("div", { class: "factions" }, go),
-    h("p", { class: "faint sm" }, "PositionManager modifyLiquidities: MINT_POSITION, SETTLE_PAIR. Each token is approved to Permit2, then Permit2 to the PositionManager."));
+    h("p", { class: "faint sm" }, "PositionManager modifyLiquidities: MINT_POSITION, SETTLE_PAIR. One wallet transaction: the approvals still missing (each token to Permit2, Permit2 to the PositionManager) run first, then the mint."));
 }
 
 async function positions(env, u, box, out, pools, reload) {

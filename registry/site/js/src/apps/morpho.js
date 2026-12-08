@@ -1,12 +1,15 @@
 // Morpho Blue app: markets from CreateMarket logs, a position's supply,
 // borrow and collateral, health from the market's oracle, and the six
 // position calls (supply, withdraw, borrow, repay, supplyCollateral,
-// withdrawCollateral), in ethers v6 over the EIP-1193 provider.
+// withdrawCollateral), in ethers v6 over the EIP-1193 provider. Supply,
+// repay and supplyCollateral are one wallet transaction each: the token
+// approval when the allowance is short, then the Morpho call.
 
 import { Contract, AbiCoder, keccak256, Interface } from "ethers";
 import {
-  h, ethersOf, signerOf, account, fmt, tiles, panel, input, amountInput, runTx, action, errText, tokenInfo, ensureAllowance, addrView, short, group,
+  h, ethersOf, signerOf, account, fmt, tiles, panel, input, amountInput, runTx, runBatch, callOf, approveCalls, action, errText, tokenInfo, addrView, short, group,
 } from "./common.js";
+import { faucetPanel } from "./faucet.js";
 import { toAssetsDown, toAssetsUp, health, borrowApy } from "./morpho-math.js";
 
 const MP = "(address loanToken, address collateralToken, address oracle, address irm, uint256 lltv)";
@@ -119,6 +122,7 @@ export async function mount(box, env) {
   }, "btn sm");
 
   box.replaceChildren(
+    ...[faucetPanel(env, out, () => { if (current) open(current); })].filter(Boolean),
     panel("Markets", list, h("div", { class: "fform arow" }, idIn.wrap, h("div", { class: "factions" }, add))),
     detail,
     panel("Transactions", out),
@@ -162,7 +166,15 @@ function marketView(env, morpho, iface, mk, out, reload) {
     await runTx(env, out, label, () => fn(morpho.connect(s)), iface);
     reload();
   };
-  const form = (title, field, btnText, run, note) => panel(title, h("div", { class: "fform" }, field.wrap, h("div", { class: "factions" }, action(btnText, out, run))), note ? h("p", { class: "faint sm" }, note) : null);
+  // An action that pulls `token` from the account: the approval when the
+  // allowance is short and the Morpho call, in one wallet transaction.
+  const pull = async (label, token, need, fn, args, callLabel) => {
+    const calls = [...(await approveCalls(env, token, morpho.target, need, "Morpho")), await callOf(morpho, fn, args, callLabel)];
+    await runBatch(env, out, label, calls, iface);
+    reload();
+  };
+  const mkt = `${coll.symbol}/${loan.symbol}`;
+  const form =(title, field, btnText, run, note) => panel(title, h("div", { class: "fform" }, field.wrap, h("div", { class: "factions" }, action(btnText, out, run))), note ? h("p", { class: "faint sm" }, note) : null);
 
   const sup = amountInput("assets", ld, async () => (me ? loan.contract.balanceOf(me) : null));
   const wd = amountInput("assets", ld, async () => toAssetsDown(state.supplyShares, mk.m.totalSupplyAssets, mk.m.totalSupplyShares));
@@ -174,9 +186,9 @@ function marketView(env, morpho, iface, mk, out, reload) {
   const forms = h("div", { class: "grid2 aforms" },
     form("Supply", sup, "Supply", async () => {
       const v = await sup.get();
-      if (!(await ensureAllowance(env, out, loan, morpho.target, v, "Morpho"))) return;
-      await send(`supply ${fmt(v, loan.decimals)} ${loan.symbol}`, (m) => m.supply(tuple, v, 0n, me, "0x"));
-    }, "Approves Morpho for the loan token first when the allowance is short."),
+      await pull(`supply ${fmt(v, loan.decimals)} ${loan.symbol}`, loan, v, "supply", [tuple, v, 0n, me, "0x"],
+        `Morpho.supply(${mkt}, ${fmt(v, loan.decimals)} ${loan.symbol}, 0 shares, you, 0x)`);
+    }, "One wallet transaction: loan token approve (when the allowance is short), then supply."),
     form("Withdraw", wd, "Withdraw", async () => {
       const v = await wd.get();
       const all = v >= toAssetsDown(state.supplyShares, mk.m.totalSupplyAssets, mk.m.totalSupplyShares) && state.supplyShares > 0n;
@@ -194,15 +206,15 @@ function marketView(env, morpho, iface, mk, out, reload) {
       const all = v >= owed && state.borrowShares > 0n;
       // Repaying everything goes by shares; interest accrues until the block, so approve a little more.
       const need = all ? owed + owed / 1000n + 1n : v;
-      if (!(await ensureAllowance(env, out, loan, morpho.target, need, "Morpho"))) return;
-      await send(all ? `repay all (${group(state.borrowShares)} shares)` : `repay ${fmt(v, loan.decimals)} ${loan.symbol}`,
-        (m) => (all ? m.repay(tuple, 0n, state.borrowShares, me, "0x") : m.repay(tuple, v, 0n, me, "0x")));
-    }),
+      await pull(all ? `repay all (${group(state.borrowShares)} shares)` : `repay ${fmt(v, loan.decimals)} ${loan.symbol}`, loan, need, "repay",
+        all ? [tuple, 0n, state.borrowShares, me, "0x"] : [tuple, v, 0n, me, "0x"],
+        all ? `Morpho.repay(${mkt}, 0, ${group(state.borrowShares)} shares, you, 0x)` : `Morpho.repay(${mkt}, ${fmt(v, loan.decimals)} ${loan.symbol}, 0 shares, you, 0x)`);
+    }, "One wallet transaction: loan token approve (when the allowance is short), then repay."),
     form("Supply collateral", sc, "Supply collateral", async () => {
       const v = await sc.get();
-      if (!(await ensureAllowance(env, out, coll, morpho.target, v, "Morpho"))) return;
-      await send(`supplyCollateral ${fmt(v, coll.decimals)} ${coll.symbol}`, (m) => m.supplyCollateral(tuple, v, me, "0x"));
-    }),
+      await pull(`supplyCollateral ${fmt(v, coll.decimals)} ${coll.symbol}`, coll, v, "supplyCollateral", [tuple, v, me, "0x"],
+        `Morpho.supplyCollateral(${mkt}, ${fmt(v, coll.decimals)} ${coll.symbol}, you, 0x)`);
+    }, "One wallet transaction: collateral token approve (when the allowance is short), then supplyCollateral."),
     form("Withdraw collateral", wc, "Withdraw collateral", async () => {
       const v = await wc.get();
       await send(`withdrawCollateral ${fmt(v, coll.decimals)} ${coll.symbol}`, (m) => m.withdrawCollateral(tuple, v, me, me));

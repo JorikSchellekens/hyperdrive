@@ -29,6 +29,14 @@ export class MockChain {
     this.bySn.set(BigInt(sn), { alias: BigInt(alias), handler });
   }
 
+  /// A native Starknet token at `sn` linked at `alias` (HdRegistry gives it
+  /// an adapter): impl maps Cairo entry points (symbol, balance_of, ...) to
+  /// (calldata as bigints) -> result felts.
+  native(sn, alias, impl) {
+    this.byAlias.set(BigInt(alias), BigInt(sn));
+    this.bySn.set(BigInt(sn), { alias: BigInt(alias), native: true, impl });
+  }
+
   /// An EVM log emitted by the contract at `sn`.
   log(sn, topics, data, block) {
     this.events.push({
@@ -42,6 +50,7 @@ export class MockChain {
   /// A signer the page uses (window.__hdDevSigner), recording calls here.
   execute(calls) {
     this.sent.push(calls);
+    if (this.onExecute) this.onExecute(calls);
     return "0x" + (0xabc000 + this.sent.length).toString(16);
   }
 
@@ -110,7 +119,7 @@ export class MockChain {
       if (sel === SEL.resolveWith) {
         const a = cd[0] + (cd[1] << 128n);
         const sn = this.byAlias.get(a);
-        return sn ? [F.hex(sn), "0x1", "0x0"] : ["0x0", "0x0", "0x0"];
+        return sn ? [F.hex(sn), "0x1", this.bySn.get(sn).native ? "0x1" : "0x0"] : ["0x0", "0x0", "0x0"];
       }
       if (sel === SEL.contractAliasOf) {
         const c = this.bySn.get(cd[0]);
@@ -120,6 +129,12 @@ export class MockChain {
       throw new Error("mock registry: unknown selector");
     }
     const c = this.bySn.get(to);
+    if (c && c.native) {
+      const name = Object.keys(c.impl).find((n) => F.snSelector(n) === sel);
+      if (!name) throw new Error(`mock native token: no entry point for selector ${sel}`);
+      this.calls.push({ to: c.alias, entry: name, calldata: cd });
+      return c.impl[name](cd).map((v) => F.hex(BigInt(v)));
+    }
     if (!c || sel !== SEL.call) throw new Error(`mock: no contract ${contract_address} / selector ${sel}`);
     const data = hexOf(F.decodeBytes(cd.slice(1)));
     this.calls.push({ to: c.alias, data });

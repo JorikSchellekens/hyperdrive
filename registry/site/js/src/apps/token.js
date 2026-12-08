@@ -5,6 +5,7 @@ import { Contract } from "ethers";
 import {
   h, ERC20_ABI, ethersOf, signerOf, account, fmt, tiles, panel, input, addressInput, amountInput, runTx, action, errText, group, addrView, MAX_UINT256,
 } from "./common.js";
+import { faucetPanel } from "./faucet.js";
 
 const ERC721_ABI = [
   "function name() view returns (string)",
@@ -93,6 +94,7 @@ async function erc20(box, env, c) {
   box.replaceChildren(
     head,
     panel("Your balance", mine),
+    ...[faucetPanel(env, out, refresh)].filter(Boolean),
     h("div", { class: "grid2 aforms" },
       panel("Transfer", h("div", { class: "fform" }, to.wrap, amt.wrap, h("div", { class: "factions" }, send))),
       panel("Approve", h("div", { class: "fform" }, sp.wrap, amt2.wrap, h("label", { class: "chk sm" }, unlimited, " unlimited (2^256 - 1)"), h("div", { class: "factions" }, appr))),

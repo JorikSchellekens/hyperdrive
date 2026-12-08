@@ -60,8 +60,12 @@ UNISWAP = {"poolManager": "uniswap-v4-pool-manager", "permit2": "uniswap-permit2
            "positionManager": "uniswap-v4-position-manager", "stateView": "uniswap-v4-state-view", "quoter": "uniswap-v4-quoter",
            "weth9": "weth9"}
 MORPHO = "morpho-blue"
+# Test token faucets (registry/oracles/src/Faucet.sol): registry state slug ->
+# the slug of the token it gives. The Morpho, Uniswap and that token's pages
+# show "Get test <symbol>" once the faucet is in registry/state/<network>.json.
+FAUCETS = {"faucet-usde": "ethena-usde"}
 # Names of app contracts that may be deployed before they are in the catalog.
-STATE_NAMES = {"uniswap-v4-state-view": "StateView", "uniswap-v4-quoter": "V4Quoter", "weth9": "WETH9"}
+STATE_NAMES = {"uniswap-v4-state-view": "StateView", "uniswap-v4-quoter": "V4Quoter", "weth9": "WETH9", "faucet-usde": "Test USDe faucet"}
 
 e = html.escape
 
@@ -1019,6 +1023,15 @@ class Site:
             scripts += f'<script src="/devsigner.js?v={self.v}" defer></script>\n'
         self.page(path, f"{title} app", re.sub(r"<[^>]+>", "", desc), body, "/apps/", scripts)
 
+    def faucets(self, token_slug=None):
+        """Deployed faucets (FAUCETS), all or those of one token: [{ slug, evm, token }]."""
+        out = []
+        for slug, tok in FAUCETS.items():
+            dep = self.deployment(slug)
+            if dep and dep["evm"] and (token_slug is None or tok == token_slug):
+                out.append({"slug": slug, "evm": dep["evm"], "token": tok})
+        return out
+
     def contract_cfg(self, dep, extra=None):
         return {"slug": dep["slug"], "name": dep["name"], "address": dep["sn"], "evm": dep["evm"], "deploy_block": dep["deploy_block"], **(extra or {})}
 
@@ -1037,7 +1050,8 @@ class Site:
                     self.app_page(path, d.get("name") or slug, d.get("protocol") or "", std.upper(), slug,
                                   ("Balance, transfer, approve and allowance." if std == "erc20" else
                                    "Tokens the account owns (" + ("tokenOfOwnerByIndex" if "tokenOfOwnerByIndex" in fn else "Transfer logs, checked with ownerOf") + ") and safeTransferFrom."),
-                                  {"app": "token", "standard": std, "contract": self.contract_cfg(dep, {"enumerable": "tokenOfOwnerByIndex" in fn})})
+                                  {"app": "token", "standard": std, "contract": self.contract_cfg(dep, {"enumerable": "tokenOfOwnerByIndex" in fn}),
+                                   "faucets": self.faucets(slug) if std == "erc20" else []})
                 elif std == "erc4626":
                     vaults.append((slug, d, path))
                     cool = "cooldownAssets" in fn
@@ -1051,7 +1065,7 @@ class Site:
             lending.append(MORPHO)
             self.app_page("/apps/morpho/", "Morpho Blue", "Morpho", "lending", MORPHO,
                           "Markets from <code>CreateMarket</code> logs; supply, withdraw, borrow, repay, supplyCollateral and withdrawCollateral; health from the market's oracle price and LLTV.",
-                          {"app": "morpho", "contract": self.contract_cfg(morpho)})
+                          {"app": "morpho", "contract": self.contract_cfg(morpho), "faucets": self.faucets()})
         dex = []
         parts = {k: self.deployment(v) for k, v in UNISWAP.items()}
         if parts["poolManager"]:
@@ -1061,7 +1075,7 @@ class Site:
             self.app_page("/apps/uniswap/", "Uniswap v4", "Uniswap v4", "dex", UNISWAP["poolManager"],
                           "Pools from the PoolManager's <code>Initialize</code> logs; swaps through the UniversalRouter (<code>V4_SWAP</code>) with Permit2 allowances; liquidity through the PositionManager (<code>modifyLiquidities</code>)."
                           + (f" {len(missing)} of {len(parts)} contracts are not deployed yet; their parts of the page stay off." if missing else ""),
-                          {"app": "uniswap", "uniswap": u})
+                          {"app": "uniswap", "uniswap": u, "faucets": self.faucets()})
         self.apps_index(tokens, vaults, lending, dex, parts)
 
     def apps_index(self, tokens, vaults, lending, dex, parts):

@@ -18,6 +18,9 @@
 // - eth_sendTransaction: one wallet invoke of `__evm_call`; with value, an
 //   `approve` of the registry's value token first and `__evm_call_value`
 //   (SPEC "Value").
+// - wallet_sendCalls (EIP-5792): several EVM calls as one wallet invoke,
+//   executed atomically in order by the Starknet account (approvals plus
+//   the action they allow); wallet_getCallsStatus answers from the receipt.
 // - Logs: Starknet events of hyperdrive contracts are EVM logs: keys are the
 //   topics as (high, low) u128 pairs, data is [len, 16-byte chunks] (HD0130).
 // - Native tokens (STRK, ETH, USDC: an alias HdRegistry resolves with an
@@ -269,6 +272,9 @@ export class StarknetEip1193 {
       case "eth_call": return this.ethCall(p[0], p[1]);
       case "eth_estimateGas": return this.estimateGas(p[0]);
       case "eth_sendTransaction": return this.sendTransaction(p[0]);
+      case "wallet_getCapabilities": return { [qty(this.chainId)]: { atomic: { status: "supported" } } };
+      case "wallet_sendCalls": return this.sendCalls(p[0] || {});
+      case "wallet_getCallsStatus": return this.callsStatus(p[0]);
       case "eth_getTransactionByHash": return this.getTransaction(p[0]);
       case "eth_getTransactionReceipt": return this.getReceipt(p[0]);
       case "eth_getLogs": return this.getLogs(p[0] || {});
@@ -486,8 +492,13 @@ export class StarknetEip1193 {
       await this.ethCall({ ...tx, value: undefined });
       return "0x0";
     }
+    return qty(await this.estimateCalls(await this.callsOf(tx)));
+  }
+
+  /// starknet_estimateFee of one invoke of `calls`: the L2 gas it consumes.
+  /// A revert of any call is error 3, as eth_call reports it.
+  async estimateCalls(calls) {
     const s = this.signer;
-    const calls = await this.callsOf(tx);
     const nonce = await this.nonceOf(s.address);
     const exec = [F.hex(calls.length)];
     for (const c of calls) exec.push(c.contract_address, F.snSelector(c.entry_point), F.hex(c.calldata.length), ...c.calldata);
@@ -499,7 +510,7 @@ export class StarknetEip1193 {
     };
     try {
       const r = await this.rpc.call("starknet_estimateFee", [[stx], ["SKIP_VALIDATE"], "latest"]);
-      return qty(BigInt(r[0].l2_gas_consumed ?? 0));
+      return BigInt(r[0].l2_gas_consumed ?? 0);
     } catch (e) {
       throw this.revertError(e);
     }
@@ -516,6 +527,47 @@ export class StarknetEip1193 {
     const hash = hash32(raw);
     this.sent.set(hash, { from: this.account(), to: addrOut(low160(tx.to)), data: tx.data || tx.input || "0x", value: tx.value ? BigInt(tx.value) : 0n, nonce, gas: tx.gas ? BigInt(tx.gas) : 0n });
     return hash;
+  }
+
+  /// EIP-5792 wallet_sendCalls: every call in ONE Starknet invoke (a
+  /// Starknet account executes its calls atomically, in order), so approvals
+  /// and the action they allow land together or not at all. Each EVM call
+  /// becomes the Starknet calls eth_sendTransaction would send (`__evm_call`,
+  /// value token approve + `__evm_call_value`, or a native token's entry
+  /// point). The invoke is checked with starknet_estimateFee first: a revert
+  /// of any call is error 3 before the wallet opens. The id is the Starknet
+  /// transaction hash (also usable with eth_getTransactionReceipt).
+  async sendCalls(req) {
+    const s = this.requireSigner(req);
+    if (req.chainId !== undefined && BigInt(req.chainId) !== this.chainId) throw new ProviderRpcError(5710, `this provider serves only chain ${qty(this.chainId)}`);
+    for (const [k, c] of Object.entries(req.capabilities || {})) {
+      if (!(c && c.optional)) throw new ProviderRpcError(5700, `capability ${k} is not supported`);
+    }
+    if (!Array.isArray(req.calls) || !req.calls.length) throw new ProviderRpcError(-32602, "wallet_sendCalls: calls must be a non-empty array");
+    const calls = [];
+    for (const c of req.calls) calls.push(...(await this.callsOf(c)));
+    await this.estimateCalls(calls);
+    let nonce = 0n;
+    try {
+      nonce = await this.nonceOf(s.address);
+    } catch (e) { /* only used to answer eth_getTransactionByHash early */ }
+    const hash = hash32(await s.execute(calls));
+    const last = req.calls[req.calls.length - 1];
+    this.sent.set(hash, { from: this.account(), to: addrOut(low160(last.to)), data: last.data || "0x", value: last.value ? BigInt(last.value) : 0n, nonce, gas: 0n });
+    return { id: hash };
+  }
+
+  /// EIP-5792 wallet_getCallsStatus of a wallet_sendCalls id: 100 pending,
+  /// 200 confirmed, 500 reverted (atomic: nothing of it applied).
+  async callsStatus(id) {
+    const hash = hash32(id);
+    const rc = await this.getReceipt(hash);
+    const base = { version: "2.0.0", id: hash, chainId: qty(this.chainId), atomic: true };
+    if (!rc) return { ...base, status: 100 };
+    return {
+      ...base, status: rc.status === "0x1" ? 200 : 500,
+      receipts: [{ logs: rc.logs.map((l) => ({ address: l.address, data: l.data, topics: l.topics })), status: rc.status, blockHash: rc.blockHash, blockNumber: rc.blockNumber, gasUsed: rc.gasUsed, transactionHash: hash }],
+    };
   }
 
   // ---------------------------------------------------------- transactions

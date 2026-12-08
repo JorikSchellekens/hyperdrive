@@ -4,7 +4,7 @@
 
 import { Contract } from "ethers";
 import {
-  h, ethersOf, signerOf, account, fmt, tiles, panel, amountInput, addressInput, runTx, action, errText, tokenInfo, ensureAllowance, addrView, duration,
+  h, ethersOf, signerOf, account, fmt, tiles, panel, amountInput, addressInput, runTx, runBatch, callOf, approveCalls, action, errText, tokenInfo, addrView, duration,
 } from "./common.js";
 
 const VAULT_ABI = [
@@ -128,9 +128,8 @@ export async function mount(box, env) {
     const v = await dAmt.get();
     const me = account(env);
     if (!me) throw new Error("connect a wallet first");
-    if (!(await ensureAllowance(env, out, asset, c.evm, v, sym))) return;
-    const s = await signerOf(env);
-    await runTx(env, out, `deposit ${fmt(v, asset.decimals)} ${asset.symbol}`, () => vault.connect(s).deposit(v, me), VAULT_ABI);
+    const calls = [...(await approveCalls(env, asset, c.evm, v, sym)), await callOf(vault, "deposit", [v, me], `${sym}.deposit(${fmt(v, asset.decimals)} ${asset.symbol}, you)`)];
+    await runBatch(env, out, `deposit ${fmt(v, asset.decimals)} ${asset.symbol}`, calls, VAULT_ABI);
     refresh();
   });
 

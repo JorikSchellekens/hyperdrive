@@ -195,8 +195,10 @@ export function addrView(env, evm, label) {
 
 /// The text of an ethers error, with the decoded revert when there is one.
 export function errText(e, iface) {
-  if (e && e.code === "ACTION_REJECTED") return "rejected in the wallet";
-  if (iface && e && e.data && typeof e.data === "string" && e.data.length >= 10) {
+  if (e && (e.code === "ACTION_REJECTED" || e.code === 4001)) return "rejected in the wallet";
+  if (e && e.data && typeof e.data === "string" && e.data.length >= 10) {
+    // Error(string) and Panic(uint256) decode with any Interface.
+    iface ||= [];
     try {
       const p = (iface instanceof Interface ? iface : new Interface(iface)).parseError(e.data);
       if (p) return `reverted: ${p.name}(${p.args.map(String).join(", ")})`;
@@ -210,34 +212,95 @@ export function errText(e, iface) {
 /// Run one transaction: `send()` returns an ethers TransactionResponse.
 /// Shows the wallet wait, the Starknet tx hash, then the receipt status.
 export async function runTx(env, out, label, send, iface) {
-  const row = h("div", { class: "tx" });
-  const status = h("span", { class: "pill pending" }, "Waiting for the wallet");
-  row.append(h("div", { class: "txhead" }, status, h("span", null, label)));
-  out.prepend(row);
+  const t = txRow(out, label);
   let tx;
   try {
     tx = await send();
   } catch (e) {
-    status.className = "pill bad";
-    status.textContent = "Not sent";
-    row.append(h("div", { class: "note err" }, errText(e, iface)));
-    return null;
+    return t.fail("Not sent", errText(e, iface));
   }
-  status.textContent = "Sent";
-  const link = env.net.explorer ? `${env.net.explorer}/tx/${tx.hash}` : null;
-  row.querySelector(".txhead").append(link ? h("a", { class: "mono", href: link, target: "_blank", rel: "noopener" }, short(tx.hash)) : h("span", { class: "mono" }, short(tx.hash)), copyBtn(tx.hash, "transaction hash"));
+  t.sent(env, tx.hash);
   try {
-    const rc = await tx.wait();
-    status.className = "pill ok";
-    status.textContent = `Succeeded in block ${group(rc.blockNumber)}`;
-    return rc;
+    return t.ok(await tx.wait());
   } catch (e) {
-    status.className = "pill bad";
-    status.textContent = "Reverted";
     const reason = e && e.receipt ? await revertReason(env, tx.hash) : null;
-    row.append(h("div", { class: "note err" }, reason || errText(e, iface)));
-    return null;
+    return t.fail("Reverted", reason || errText(e, iface));
   }
+}
+
+/// A row in the transaction list: the wallet wait, then the hash, then the outcome.
+function txRow(out, label, ...extra) {
+  const row = h("div", { class: "tx" });
+  const status = h("span", { class: "pill pending" }, "Waiting for the wallet");
+  const head = h("div", { class: "txhead" }, status, h("span", null, label));
+  row.append(head, ...extra);
+  out.prepend(row);
+  return {
+    row,
+    fail(pill, text) {
+      status.className = "pill bad";
+      status.textContent = pill;
+      row.append(h("div", { class: "note err" }, text));
+      return null;
+    },
+    sent(env, hash) {
+      status.textContent = "Sent";
+      const link = env.net.explorer ? `${env.net.explorer}/tx/${hash}` : null;
+      head.append(link ? h("a", { class: "mono", href: link, target: "_blank", rel: "noopener" }, short(hash)) : h("span", { class: "mono" }, short(hash)), copyBtn(hash, "transaction hash"));
+    },
+    ok(rc) {
+      status.className = "pill ok";
+      status.textContent = `Succeeded in block ${group(rc.blockNumber)}`;
+      return rc;
+    },
+  };
+}
+
+/// One call of a batch: the EVM transaction ethers would send, with a label
+/// for the list the user sees. `fn` may be a signature for overloaded names.
+export async function callOf(contract, fn, args, label, value = 0n) {
+  const tx = await contract.getFunction(fn).populateTransaction(...args, ...(value ? [{ value }] : []));
+  return { to: tx.to, data: tx.data, value, label };
+}
+
+/// Run calls as ONE wallet transaction (EIP-5792 wallet_sendCalls: the
+/// Starknet account executes them in order, atomically). The row lists the
+/// calls while the wallet is open. A provider without wallet_sendCalls
+/// (error 4200 or -32601 before anything is sent) gets one eth_sendTransaction
+/// per call instead. Returns the receipt, or null when not sent or reverted.
+export async function runBatch(env, out, label, calls, iface) {
+  const n = calls.length;
+  const t = txRow(out, label,
+    h("div", { class: "faint sm" }, n === 1 ? "1 transaction, 1 call:" : `1 transaction, ${n} calls, executed in order (if one reverts, none applies):`),
+    h("ol", { class: "calls sm" }, calls.map((c) => h("li", { class: "mono" }, c.label))));
+  let hash;
+  try {
+    const r = await env.shim.request({ method: "wallet_sendCalls", params: [{
+      version: "2.0.0", chainId: "0x" + BigInt(env.net.chain_id).toString(16), from: account(env), atomicRequired: true,
+      calls: calls.map((c) => ({ to: c.to, data: c.data, ...(c.value ? { value: "0x" + BigInt(c.value).toString(16) } : {}) })),
+    }] });
+    hash = r.id;
+  } catch (e) {
+    if (e && (e.code === 4200 || e.code === -32601)) {
+      t.row.remove();
+      return runEach(env, out, calls, iface);
+    }
+    return t.fail("Not sent", errText(e, iface));
+  }
+  t.sent(env, hash);
+  const rc = await ethersOf(env).waitForTransaction(hash);
+  if (rc && rc.status === 1) return t.ok(rc);
+  return t.fail("Reverted", (await revertReason(env, hash)) || "reverted");
+}
+
+async function runEach(env, out, calls, iface) {
+  const s = await signerOf(env);
+  let rc = null;
+  for (const c of calls) {
+    rc = await runTx(env, out, c.label, () => s.sendTransaction({ to: c.to, data: c.data, value: c.value || 0n }), iface);
+    if (!rc) return null;
+  }
+  return rc;
 }
 
 async function revertReason(env, hash) {
@@ -251,16 +314,13 @@ async function revertReason(env, hash) {
   }
 }
 
-/// Make sure `spender` may pull `amount` of `token` from the account:
-/// approve first when the allowance is short. Returns false when the approval failed.
-export async function ensureAllowance(env, out, token, spender, amount, spenderName) {
-  const owner = account(env);
-  const allowed = await token.contract.allowance(owner, spender);
-  if (allowed >= amount) return true;
-  const signer = await signerOf(env);
-  const rc = await runTx(env, out, `approve ${spenderName || short(spender)} for ${fmt(amount, token.decimals)} ${token.symbol}`,
-    () => token.contract.connect(signer).approve(spender, amount));
-  return !!rc;
+/// The approval `spender` needs to pull `amount` of `token` from the
+/// account: [] when the allowance already covers it, else [approve call]
+/// to put in front of the action's call (runBatch).
+export async function approveCalls(env, token, spender, amount, spenderName) {
+  const allowed = await token.contract.allowance(account(env), spender);
+  if (allowed >= amount) return [];
+  return [await callOf(token.contract, "approve", [spender, amount], `${token.symbol}.approve(${spenderName || short(spender)}, ${fmt(amount, token.decimals)} ${token.symbol})`)];
 }
 
 /// A button that runs `fn` with the button disabled and errors shown in `out`.

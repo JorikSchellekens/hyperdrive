@@ -1,6 +1,7 @@
 # Morpho Blue oracles for Starknet Sepolia that read native Starknet price
-# feeds through hyperdrive adapters, a test collateral token, and their
-# differential test (Oracles.scenario, against mock feeds).
+# feeds through hyperdrive adapters, a test collateral token, a test token
+# faucet (src/Faucet.sol), and their differential test (Oracles.scenario,
+# against mock feeds; test/Faucet.t.sol covers the faucet's cooldown).
 #
 # `hyperdrive deploy src/PragmaOracle.sol` (as the HdRegistry admin)
 # declares the adapter class and links the alias in the deployment's
