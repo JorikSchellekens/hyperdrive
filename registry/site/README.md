@@ -182,8 +182,8 @@ from the data: `/apps/token/<slug>/` for every deployed ERC20 (balance,
 transfer, approve, allowance) and ERC721 (owned tokens by
 `tokenOfOwnerByIndex`, else Transfer logs checked with `ownerOf`;
 `safeTransferFrom`), `/apps/vault/<slug>/` for ERC-4626 vaults (deposit,
-withdraw, redeem with `preview*`; sUSDe's `cooldownAssets`,
-`cooldownShares`, `unstake`), `/apps/morpho/` (markets from `CreateMarket`
+withdraw, redeem with `preview*`; for vaults with a cooldown, as in
+StakedUSDeV2, `cooldownAssets`, `cooldownShares`, `unstake`), `/apps/morpho/` (markets from `CreateMarket`
 logs, the six position calls, health from the oracle price and LLTV) and
 `/apps/uniswap/` (pools from `Initialize` logs, price from StateView or the
 latest Swap log, swaps through UniversalRouter `V4_SWAP` with Permit2
@@ -225,11 +225,13 @@ without `wallet_sendCalls` gets one `eth_sendTransaction` per call.
 
 `registry/oracles/src/Faucet.sol` gives each account a fixed amount of one
 ERC20 at most once per period. `build.py` maps registry state slugs to the
-token they give (`FAUCETS = {"faucet-usde": "ethena-usde"}`); once
-`registry/state/<network>.json` has a `faucet-usde` entry (`address`,
-`evm_address`, `class_hash`, `deploy_block`), the Morpho, Uniswap and
-`/apps/token/ethena-usde/` pages show "Get test USDe" with the amount, the
-period and the account's remaining wait (`cooldown(account)`). The button
+token they give (`FAUCETS = {"faucet-tusd": "test-usd"}`: hyperdrive Test
+USD, tUSD, `registry/oracles/src/TestToken.sol`, a test token with no
+value); once `registry/state/<network>.json` has a `faucet-tusd` entry
+(`address`, `evm_address`, `class_hash`, `deploy_block`), the Morpho,
+Uniswap and `/apps/token/test-usd/` pages show "Get test tUSD" with the
+amount, the period and the account's remaining wait (`cooldown(account)`).
+The Sepolia faucet is set to 1,000 tUSD per claim, once per 24 h. The button
 is off while the wait is above 0 or the faucet holds less than one claim;
 with no entry the panel is not shown.
 
@@ -251,7 +253,7 @@ EIP-6963; `window.ethereum` is left alone.
 | `eth_getTransactionByHash` | the Starknet transaction: `from` the sender's low 160 bits, `to`/`input`/`value` from its last `__evm_call(_value)` call, `nonce` the account nonce, a placeholder signature; a transaction this provider sent is answered before the node has it |
 | `eth_getTransactionReceipt` | once in a block (pre-confirmed: null): status from `execution_status`, `gasUsed` the L2 gas, `effectiveGasPrice` actual fee / L2 gas (WEI or FRI), logs as below, `logsBloom` zero |
 | `eth_getLogs` | `starknet_getEvents` (address resolved through HdRegistry; topics as keys filters on the (high, low) halves, then matched exactly), in windows of 100,000 blocks, a refused window split in two. Only events of registered contracts in the EVM layout (HD0130) are logs. `logIndex` is the event's index in its transaction |
-| `eth_getBalance` | the value token balance (ETH on Sepolia) of the connected account or a registered contract; 0 for other addresses (an account's Starknet address cannot be recovered from its low 160 bits, A-ALIAS) |
+| `eth_getBalance` | the value token balance (STRK by default) of the connected account or a registered contract; 0 for other addresses (an account's Starknet address cannot be recovered from its low 160 bits, A-ALIAS) |
 | `eth_getCode` | `0x00` for a registered contract (a hyperdrive contract's code reads as one zero byte), else `0x` |
 | `eth_getTransactionCount` | the connected account's Starknet nonce; 0 otherwise |
 | `eth_blockNumber`, `eth_getBlockByNumber/Hash`, `eth_gasPrice` | Starknet blocks (transaction hashes only; `baseFeePerGas` and `eth_gasPrice` the L2 gas price in FRI); `eth_maxPriorityFeePerGas` 0 |

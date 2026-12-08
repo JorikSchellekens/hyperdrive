@@ -234,7 +234,7 @@ account, the alias is linked in the deployment's transaction.
 Fees: declaring a class costs STRK in proportion to its size, about 0.72
 to 0.88 STRK per 1,000 CASM felts on Sepolia and mainnet
 ([costs](costs.md#declaring-classes)); run `--dry-run` first. Calls cost
-far less (a PEPE transfer: 0.028 STRK).
+far less (an ERC20 transfer, PEPE's: 0.028 STRK).
 
 Public RPC endpoints balance requests over nodes that can lag one another
 by a block; `deploy` and `invoke` wait for each transaction to settle and

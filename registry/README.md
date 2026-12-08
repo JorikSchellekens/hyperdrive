@@ -32,12 +32,24 @@ $H sync --all                    # Sourcify -> check -> build (+ scenario); regi
 $H status                        # one table: what builds, what is deployed, what needs attention
 $H plan --network sepolia --account me          # fee estimates per contract and the total; sends nothing
 $H registry --network sepolia --account me      # once per network: HdAttestations, owned by `me`
-$H deploy wld --network sepolia --account me    # skips what the network already runs
-$H attest wld --network sepolia --account me    # rebuild, compare with the chain, record on-chain
-$H feature wld --network sepolia --account me   # owner curation (also: revoke --reason)
+$H deploy morpho-blue --network sepolia --account me    # skips what the network already runs
+$H attest morpho-blue --network sepolia --account me    # rebuild, compare with the chain, record on-chain
+$H feature morpho-blue --network sepolia --account me   # owner curation (also: revoke --reason)
 $H site                          # registry/site/data per SCHEMA.md
 $H publish --dry-run             # site data, `uv run registry/site/build.py`, rsync to $HDREG_REMOTE
 ```
+
+## Tokens other projects issue
+
+hyperdrive does not launch other projects' tokens on Starknet: whether
+USDe, USDS, PEPE or WETH9 exist on Starknet is their issuers' decision.
+Catalog entries for such tokens (and contracts that mint them, such as
+UsdsJoin) carry `not_launched = "<reason>"`. They still sync, build and
+run their scenarios against revm, so their compile and diff results stay
+on record; `hdreg deploy` skips them ("skipped: not launched"), and on
+the site their contract page says "Builds and passes its tests; not
+deployed" with the reason, and no app or "Live on" row links to them. The Sepolia demo uses hyperdrive Test USD (tUSD,
+`oracles/src/TestToken.sol`, no value) with a faucet instead.
 
 ## Constructor arguments and initializers
 

@@ -58,7 +58,6 @@ const PARTS = [
   ["positionManager", "PositionManager", "adding and removing liquidity"],
   ["stateView", "StateView", "current price and liquidity of each pool"],
   ["quoter", "V4Quoter", "swap quotes"],
-  ["weth9", "WETH9", "wrapped ether"],
 ];
 
 export async function mount(box, env) {
@@ -172,9 +171,10 @@ function fmtNum(x) {
   return x.toPrecision(6).replace(/\.?0+$/, "");
 }
 
-/// Token info for a v4 currency; address 0 is the chain's native value (the value token on Starknet).
+/// Token info for a v4 currency; address 0 is the chain's native value (the
+/// registry's value token on Starknet, STRK by default).
 async function currencyInfo(env, addr) {
-  if (addr === V4.ZERO) return { address: V4.ZERO, symbol: "ETH", name: "native value", decimals: 18, native: true };
+  if (addr === V4.ZERO) return { address: V4.ZERO, symbol: "STRK", name: "native STRK (value token)", decimals: 18, native: true };
   return tokenInfo(env, addr);
 }
 

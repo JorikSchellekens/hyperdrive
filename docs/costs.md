@@ -103,5 +103,7 @@ That is 0.72 to 0.88 STRK per 1,000 CASM felts. A split contract pays it
 for each of its classes (Uniswap v4 PoolManager, 4 classes: 225.6 STRK
 estimated by `hdreg deploy --dry-run`). The shared classes (HdRegistry,
 the precompiles, HdAbi) are declared once per network. Deploying an
-instance of a declared class and calling it cost far less: deploying PEPE
-cost 0.28 STRK, a PEPE transfer 0.028 STRK.
+instance of a declared class and calling it cost far less: deploying a
+PEPE instance once to measure fees cost 0.28 STRK, a transfer on it 0.028
+STRK. (PEPE is not part of the Sepolia demo: hyperdrive does not launch
+tokens other projects issue.)

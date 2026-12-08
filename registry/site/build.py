@@ -1053,7 +1053,7 @@ class Site:
 <tr><td><code>eth_sendTransaction</code></td><td>one wallet invoke of <code>__evm_call</code>; with value, <code>approve</code> of the value token and <code>__evm_call_value</code></td></tr>
 <tr><td><code>eth_estimateGas</code></td><td><code>starknet_estimateFee</code> (SKIP_VALIDATE): Starknet L2 gas, a different unit from EVM gas</td></tr>
 <tr><td><code>eth_getLogs</code>, receipts</td><td>Starknet events of registered contracts: keys are the topics as (high, low) pairs, data is <code>[len, 16-byte chunks]</code></td></tr>
-<tr><td><code>eth_getBalance</code></td><td>the value token balance (ETH on Sepolia) of the connected account or a registered contract; 0 for other addresses</td></tr>
+<tr><td><code>eth_getBalance</code></td><td>the value token balance (STRK by default) of the connected account or a registered contract; 0 for other addresses</td></tr>
 <tr><td><code>eth_getCode</code></td><td><code>0x00</code> for registered contracts, <code>0x</code> otherwise</td></tr>
 </tbody></table></div>
 <p class="faint sm">Not supported: {"; ".join(e(x) for x in unsupported)}.</p></section>"""

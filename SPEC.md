@@ -787,25 +787,49 @@ turns its Transfer and Approval events into EVM logs. Tested: StarkAccount
 crates/hyperdrive/tests/fork_native.rs on a devnet fork of Sepolia (the
 deployed Morpho Blue and PoolManager with real STRK and ETH).
 
-Live on Starknet Sepolia (2026-12-08). `hyperdrive deploy
+First Sepolia demo (2026-12-08, archived). The first demo ran on a
+registry whose value token was ETH; its state is archived at
+registry/state/archive/sepolia-eth-value-registry.json and it is no
+longer the live demo. On it, `hyperdrive deploy
 registry/native/src/NativeTokens.sol` linked STRK, ETH and USDC and set
 their adapters (5 transactions, 54.55 STRK; NativeTokens at
 0x01031cf5...a65b reads decimals 18/18/6 and balances through them). A
 second PragmaOracle (STRK/USD, 0x053b5e9c...46a8, EVM 0xa45dd218...40E1)
-prices a Morpho Blue market: loan USDe, collateral native STRK
-(0xEe98Ffb2...938d), AdaptiveCurveIrm, LLTV 77%, seeded with 50,000 USDe.
-Exercised from the deployer account: `hyperdrive starknet-invoke` approved
-Morpho on the STRK contract itself, `supplyCollateral` pulled 1,000 STRK
-through the adapter, `borrow` paid out 20 USDe. `hyperdrive
-starknet-invoke <address> <entry point> [felts]` sends a transaction to
-any native Cairo entry point (raw felts; a u256 is low then high).
-A Uniswap v4 pool USDe/STRK (fee 0.3%, tick spacing 60, no hooks; USDe is
-currency0) on the deployed PoolManager, initialized at Pragma's price
-(19.23 STRK per USDe) and seeded through the deployed PositionManager
-with a full-range position of 1,000 USDe and 19,229.47 native STRK
-(Permit2 allowances; STRK approved Permit2 on the token itself). A swap
-of 10 USDe through the deployed UniversalRouter (V4_SWAP,
-SWAP_EXACT_IN_SINGLE) paid out 189.83 STRK from the PoolManager.
+priced a Morpho Blue market: loan a test deployment of Ethena's USDe
+source, collateral native STRK (0xEe98Ffb2...938d), AdaptiveCurveIrm,
+LLTV 77%, seeded with 50,000 of the test USDe. Exercised from the deployer
+account: `hyperdrive starknet-invoke` approved Morpho on the STRK contract
+itself, `supplyCollateral` pulled 1,000 STRK through the adapter, `borrow`
+paid out 20. `hyperdrive starknet-invoke <address> <entry point> [felts]`
+sends a transaction to any native Cairo entry point (raw felts; a u256 is
+low then high). A Uniswap v4 pool of that test USDe against STRK (fee
+0.3%, tick spacing 60, no hooks; the test USDe was currency0) on the
+PoolManager, initialized at Pragma's price (19.23 STRK per USD) and
+seeded through the PositionManager with a full-range position of 1,000
+test USDe and 19,229.47 native STRK (Permit2 allowances; STRK approved
+Permit2 on the token itself). A swap of 10 test USDe through the
+UniversalRouter (V4_SWAP, SWAP_EXACT_IN_SINGLE) paid out 189.83 STRK from
+the PoolManager.
+
+Tokens other projects issue (decided 2026-12-08). hyperdrive does not
+launch other projects' tokens on Starknet: whether USDe, USDS, GHO, PYUSD,
+weETH, PEPE, WETH9 and the like exist on Starknet is their issuers'
+decision. Their catalog entries carry `not_launched` (the reason): they
+still build and run their scenarios against revm, `hdreg deploy` skips
+them and the site does not offer them as deployed contracts. Their
+compile, diff and gas results stay valid.
+
+STRK-value redeploy (in progress). The live demo is being redeployed on a
+fresh registry whose value token is STRK (the default; see Value). Its
+stablecoin is hyperdrive Test USD (tUSD, registry/oracles/src/TestToken.sol,
+a test token with no value) with a faucet (1,000 tUSD per claim, once per
+24 h). Planned on it: a Uniswap v4 tUSD/STRK pool with native STRK
+(currency `address(0)`), a Morpho Blue market lending tUSD against native
+STRK collateral priced by Pragma's STRK/USD feed, and a MetaMorpho vault
+"hyperdrive Test USD Vault" (hdtUSD) over that market. Registry, token,
+pool, market and vault addresses: TODO(redeploy). Governance
+(registry/governance, M13) is planned to own Morpho Blue and the
+PoolManager on it.
 
 ### Value (implemented)
 The registry admin sets the network's value token once (`set_value_token`:
@@ -1783,9 +1807,10 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       ENS set (registry, fallback registry, ReverseRegistrar,
       BaseRegistrar, price oracle, NameWrapper) is in the catalog, with
       `setup` calls handing addr.reverse to the ReverseRegistrar; the
-      controller deploys. sUSDS deploys against UsdsJoin (0.8.21) whose
-      Vat is the Ethereum address with no contract (Maker's Vat is
-      0.5.12). Still not deployable: sDAI (DaiJoin, Vat, Pot, Dai are all
+      controller deploys. sUSDS deploys on a devnet against UsdsJoin
+      (0.8.21) whose Vat is the Ethereum address with no contract (Maker's
+      Vat is 0.5.12); both are `not_launched` (Sky's tokens), so they are
+      not deployed on public networks. Still not deployable: sDAI (DaiJoin, Vat, Pot, Dai are all
       solc 0.5.12, before solc's via-IR pipeline), Lido's queue (wstETH
       0.6.12, stETH 0.4.24) and Comet (AssetList's constructor is 97,570
       CASM felts; constructors are not split).

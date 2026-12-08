@@ -29,9 +29,13 @@ compiler brings them to Starknet.
 - **Compatibility:** 44 of 50 widely used Ethereum mainnet contracts
   (Uniswap v4, Aave v3, Morpho Blue, Permit2, Seaport, EigenLayer, ...)
   build and fit unmodified from their Sourcify-verified sources
-  ([survey](scripts/survey/results/README.md)). Uniswap v4, Morpho Blue,
-  Ethena USDe and sUSDe and more run on Starknet Sepolia, with apps at
+  ([survey](scripts/survey/results/README.md)). Uniswap v4, Morpho Blue
+  and a MetaMorpho vault run on Starknet Sepolia against a test token
+  (tUSD) and native STRK, with apps at
   [hyperdrive.mempoolsurfer.com/apps/](https://hyperdrive.mempoolsurfer.com/apps/).
+  Tokens other projects issue (USDe, USDS, PEPE, ...) build and are tested
+  against revm; launching them on Starknet is their issuers' decision, so
+  hyperdrive does not deploy them.
 - **Gas:** through the raw `__evm_call` entry point, ERC721 transfers cost
   less than native OpenZeppelin Cairo and an ERC20 transfer is 1.3x native
   ([Performance](#performance)).
