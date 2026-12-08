@@ -293,6 +293,30 @@ export async function runBatch(env, out, label, calls, iface) {
   return t.fail("Reverted", (await revertReason(env, hash)) || "reverted");
 }
 
+/// Run Starknet calls of native contracts (no EVM layer: the STRK token's
+/// `lock_and_delegate`, vSTRK's `delegate`) as ONE wallet transaction.
+/// calls: [{ contract_address, entry_point, calldata: hex[], label }]. Checked
+/// with starknet_estimateFee first (a failure is shown, nothing sent).
+/// Returns the receipt, or null when not sent or reverted.
+export async function runStarknet(env, out, label, calls) {
+  const t = txRow(out, label,
+    h("div", { class: "faint sm" }, calls.length === 1 ? "1 transaction, 1 Starknet call:" : `1 transaction, ${calls.length} Starknet calls, executed in order:`),
+    h("ol", { class: "calls sm" }, calls.map((c) => h("li", { class: "mono" }, c.label || c.entry_point))));
+  let hash;
+  try {
+    if (!env.shim.signer) throw new Error("connect a Starknet wallet first");
+    const raw = calls.map(({ contract_address, entry_point, calldata }) => ({ contract_address, entry_point, calldata }));
+    await env.shim.estimateCalls(raw);
+    hash = "0x" + BigInt(await env.shim.signer.execute(raw)).toString(16).padStart(64, "0");
+  } catch (e) {
+    return t.fail("Not sent", errText(e));
+  }
+  t.sent(env, hash);
+  const rc = await ethersOf(env).waitForTransaction(hash);
+  if (rc && rc.status === 1) return t.ok(rc);
+  return t.fail("Reverted", (await revertReason(env, hash)) || "reverted");
+}
+
 async function runEach(env, out, calls, iface) {
   const s = await signerOf(env);
   let rc = null;

@@ -65,9 +65,15 @@ MORPHO = "morpho-blue"
 # the slug of the token it gives. The Morpho, Uniswap and that token's pages
 # show "Get test <symbol>" once the faucet is in registry/state/<network>.json.
 FAUCETS = {"faucet-tusd": "test-usd"}
+# Governance (registry/governance): app part -> registry state slug. The
+# page /apps/governance/ shows once the Governor is in registry state; the
+# votes token, timelock and vSTRK are read from the Governor, so only the
+# Governor is required.
+GOVERNANCE = {"governor": "hyper-governor", "timelock": "gov-timelock", "votes": "vstrk-votes", "streams": "token-streams"}
 # Names of app contracts that may be deployed before they are in the catalog.
 STATE_NAMES = {"uniswap-v4-state-view": "StateView", "uniswap-v4-quoter": "V4Quoter", "weth9": "WETH9", "faucet-tusd": "Test USD faucet",
-               "test-usd": "hyperdrive Test USD"}
+               "test-usd": "hyperdrive Test USD", "hyper-governor": "HyperGovernor", "gov-timelock": "GovTimelock",
+               "vstrk-votes": "VSTRKVotes", "token-streams": "TokenStreams"}
 
 # The home page's "Live on Starknet" table: protocol, contract label, the
 # registry slugs it covers (a row shows once one of them is deployed) and the
@@ -1187,9 +1193,26 @@ class Site:
                           "Swap and provide liquidity on unmodified Uniswap v4 contracts."
                           + (f" {len(missing)} of {len(parts)} contracts are not deployed yet; their parts of the page stay off." if missing else ""),
                           {"app": "uniswap", "uniswap": u, "faucets": self.faucets()})
-        self.apps_index(tokens, vaults, lending, dex, parts)
+        gov = self.governance_app(morpho, parts["poolManager"])
+        self.apps_index(tokens, vaults, lending, dex, parts, gov)
 
-    def apps_index(self, tokens, vaults, lending, dex, parts):
+    def governance_app(self, morpho, pool_manager):
+        """/apps/governance/ once the Governor is deployed (registry state, GOVERNANCE). Returns the deployed parts."""
+        gov = {k: self.deployment(v) for k, v in GOVERNANCE.items()}
+        if not (gov["governor"] and gov["governor"]["evm"]):
+            return None
+        part = lambda v: {"slug": v["slug"], "name": v["name"], "address": v["sn"], "evm": v["evm"], "deploy_block": v["deploy_block"]} if v and v["evm"] else None
+        tusd = self.deployment("test-usd")
+        cfg = {"app": "governance", "gov": {k: part(v) for k, v in gov.items()},
+               # Contracts the timelock owns or is expected to own, and the tokens its treasury holds besides the value token.
+               "owned": {"morpho": part(morpho), "poolManager": part(pool_manager)},
+               "tokens": [part(tusd)] if tusd and tusd["evm"] else []}
+        self.app_page("/apps/governance/", "hyperdrive governance", "Governance", "governance", None,
+                      "STRK holders lock STRK into vSTRK, delegate, and vote on proposals. A passed proposal runs through the timelock, "
+                      "which owns the registry's Morpho Blue and Uniswap v4 PoolManager and pays token streams.", cfg)
+        return gov
+
+    def apps_index(self, tokens, vaults, lending, dex, parts, gov=None):
         net = self.app_network()
         def row(slug, d, path, kind):
             return (f'<tr><td class="cname"><div class="cn">{self.logo(slug, d.get("protocol") or d.get("name"))}<div>'
@@ -1212,10 +1235,17 @@ class Site:
             have = sum(1 for v in parts.values() if v)
             secs.append(("dex", "DEX", f"Uniswap v4: {have} of {len(parts)} contracts deployed (PoolManager, Permit2 and periphery).",
                          table([row(UNISWAP["poolManager"], d, "/apps/uniswap/", "Uniswap v4")])))
-        counts = [(len(tokens), "token apps"), (len(vaults), "vault apps"), (len(lending) + len(dex), "protocol apps")]
+        if gov:
+            have = sum(1 for v in gov.values() if v)
+            secs.append(("governance", "Governance", f"STRK-holder governance: {have} of {len(gov)} contracts deployed (Governor, timelock, votes, streams).",
+                         '<div class="table"><table><thead><tr><th scope="col">App</th><th scope="col">Standard</th><th scope="col">Registry</th></tr></thead><tbody>'
+                         f'<tr><td class="cname"><div class="cn">{self.logo("", "Governance")}<div><a href="/apps/governance/">hyperdrive governance</a>'
+                         '<span class="proto">OpenZeppelin Governor, vSTRK votes</span></div></div></td><td><span class="kind">Governor</span></td>'
+                         f'<td><a href="{GITHUB}/tree/main/registry/governance">source</a></td></tr></tbody></table></div>'))
+        counts = [(len(tokens), "token apps"), (len(vaults), "vault apps"), (len(lending) + len(dex) + (1 if gov else 0), "protocol apps")]
         stats = "".join(f"<div><b>{n:,}</b><span>{e(label)}</span></div>" for n, label in counts if n > 0)
         body_secs = "".join(f'<section class="csec" id="{i}"><h2>{t}</h2><p class="muted">{e(p)}</p>{h}</section>' for i, t, p, h in secs)
-        protocols = (["Uniswap v4"] if dex else []) + (["Morpho Blue"] if lending else []) + sorted(
+        protocols = (["Uniswap v4"] if dex else []) + (["Morpho Blue"] if lending else []) + (["STRK-holder governance"] if gov else []) + sorted(
             {d.get("protocol") or d.get("name") or s for s, d, _ in vaults})
         names = ", ".join(protocols + ([f"{len(tokens)} Ethereum tokens (ERC20 and ERC721)"] if tokens else []))
         names = re.sub(r", ([^,]*)$", r" and \1", names) if names else "the deployed contracts"

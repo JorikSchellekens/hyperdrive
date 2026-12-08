@@ -221,6 +221,27 @@ Actions without an approval (borrow, withdraw, remove liquidity, token
 transfers) are one `eth_sendTransaction` each, as before. A provider
 without `wallet_sendCalls` gets one `eth_sendTransaction` per call.
 
+### Governance
+
+`/apps/governance/` (`js/src/apps/governance*.js`) is the app of
+registry/governance. It shows once registry state has the Governor under the
+slug `hyper-governor`; `gov-timelock`, `vstrk-votes` and `token-streams` are
+optional (the timelock and votes token are read from the Governor), and
+`morpho-blue`, `uniswap-v4-pool-manager` and `test-usd` give the owned
+protocols and the treasury's tUSD. Tabs: overview (your votes and delegate,
+parameters, active proposals, treasury, owners of Morpho Blue and the
+PoolManager), proposals (ProposalCreated logs, `state()`), a proposal page
+(decoded actions, results, quorum at the snapshot, vote with reason, queue,
+execute, cancel), a builder with templates (Morpho `enableLltv`,
+`enableIrm`, `setFee`, `setFeeRecipient`; PoolManager
+`setProtocolFeeController`; start or cancel a token stream; treasury
+transfer; any call), lock and delegate, and streams (withdraw for the
+recipient; cancelling is a proposal). Voting power is read from vSTRK's own
+`get_votes` / `get_past_votes` with `starknet_call`, because
+`VSTRKVotes.getVotes` read off-chain returns 0. Locking is the STRK token's
+`lock_and_delegate`, a Starknet call the wallet sends (`runStarknet` in
+common.js). Test: `node test/governance-e2e.mjs [data dir] [--shots DIR]`.
+
 ### Test token faucet
 
 `registry/oracles/src/Faucet.sol` gives each account a fixed amount of one

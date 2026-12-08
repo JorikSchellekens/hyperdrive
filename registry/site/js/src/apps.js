@@ -15,6 +15,7 @@ const APPS = {
   vault: () => import("./apps/vault.js"),
   morpho: () => import("./apps/morpho.js"),
   uniswap: () => import("./apps/uniswap.js"),
+  governance: () => import("./apps/governance.js"),
 };
 
 async function main() {
