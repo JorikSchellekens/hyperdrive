@@ -138,7 +138,14 @@ for (const f of readdirSync(join(data, "contracts"))) copyFileSync(join(data, "c
 const addr = (k) => "0x" + k.toString(16).padStart(40, "0");
 const sn = (k) => "0x" + (0x5n << 248n | BigInt(k)).toString(16);
 const TUSD = addr(0x1001n), TWETH = addr(0x1002n), ORACLE = addr(0x1003n), IRM = addr(0x1004n);
-const ROUTER = addr(0x2001n), POSM = addr(0x2002n), SVIEW = addr(0x2003n), QUOTER = addr(0x2004n);
+// Periphery: at its address in the site data when the data has a deployment
+// (the data wins over registry state), else at a placeholder from mock state.
+const periphery = (slug, k) => {
+  try { const c = contract(slug); if (c.starknet?.alias) return [c.starknet.address, c.starknet.alias]; } catch {}
+  return [sn(k), addr(k)];
+};
+const [ROUTER_SN, ROUTER] = periphery("uniswap-universal-router-v2", 0x2001n), [POSM_SN, POSM] = periphery("uniswap-v4-position-manager", 0x2002n);
+const [SVIEW_SN, SVIEW] = periphery("uniswap-v4-state-view", 0x2003n), [QUOTER_SN, QUOTER] = periphery("uniswap-v4-quoter", 0x2004n);
 const morphoC = contract("morpho-blue"), pmC = contract("uniswap-v4-pool-manager"), p2C = contract("uniswap-permit2");
 const MORPHO = morphoC.starknet.alias, PM = pmC.starknet.alias, P2 = p2C.starknet.alias;
 const stateDir = join(tmp, "state");
@@ -181,16 +188,16 @@ chain.contract(pmC.starknet.address, PM, handler(["function owner() view returns
 chain.log(pmC.starknet.address, [keccak256(Buffer.from("Initialize(bytes32,address,address,uint24,int24,address,uint160,int24)")), pid, "0x" + TUSD.slice(2).padStart(64, "0"), "0x" + TWETH.slice(2).padStart(64, "0")],
   coder.encode(["uint24", "int24", "address", "uint160", "int24"], [3000, 60, addr(0n), 1n << 96n, 0]), HEAD - 40);
 chain.contract(p2C.starknet.address, P2, handler(["function allowance(address,address,address) view returns (uint160,uint48,uint48)"], { allowance: () => [0n, 0n, 0n] }, chain));
-chain.contract(sn(0x2003n), SVIEW, handler(["function getSlot0(bytes32) view returns (uint160,int24,uint24,uint24)", "function getLiquidity(bytes32) view returns (uint128)"],
+chain.contract(SVIEW_SN, SVIEW, handler(["function getSlot0(bytes32) view returns (uint160,int24,uint24,uint24)", "function getLiquidity(bytes32) view returns (uint128)"],
   { getSlot0: () => [1n << 96n, 0, 0, 3000], getLiquidity: () => [10n ** 21n] }, chain));
-chain.contract(sn(0x2004n), QUOTER, handler([`function quoteExactInputSingle(((address,address,uint24,int24,address),bool,uint128,bytes)) returns (uint256,uint256)`],
+chain.contract(QUOTER_SN, QUOTER, handler([`function quoteExactInputSingle(((address,address,uint24,int24,address),bool,uint128,bytes)) returns (uint256,uint256)`],
   { quoteExactInputSingle: ([p]) => [(p[2] * 997n) / 1000n, 100000n] }, chain));
-chain.contract(sn(0x2001n), ROUTER, handler(["function execute(bytes,bytes[],uint256) payable"], {}, chain));
+chain.contract(ROUTER_SN, ROUTER, handler(["function execute(bytes,bytes[],uint256) payable"], {}, chain));
 const info = (BigInt(pid) & ~((1n << 56n) - 1n)) | (BigInt.asUintN(24, 600n) << 32n) | (BigInt.asUintN(24, -600n) << 8n);
-chain.contract(sn(0x2002n), POSM, handler(["function ownerOf(uint256) view returns (address)", `function getPoolAndPositionInfo(uint256) view returns ((address,address,uint24,int24,address),uint256)`,
+chain.contract(POSM_SN, POSM, handler(["function ownerOf(uint256) view returns (address)", `function getPoolAndPositionInfo(uint256) view returns ((address,address,uint24,int24,address),uint256)`,
   "function getPositionLiquidity(uint256) view returns (uint128)"],
 { ownerOf: () => [ME], getPoolAndPositionInfo: () => [[TUSD, TWETH, 3000, 60, addr(0n)], info], getPositionLiquidity: () => [10n ** 20n] }, chain));
-chain.log(sn(0x2002n), [keccak256(Buffer.from("Transfer(address,address,uint256)")), "0x" + "00".repeat(32), "0x" + ME.slice(2).padStart(64, "0"), "0x" + (7).toString(16).padStart(64, "0")], "0x", HEAD - 30);
+chain.log(POSM_SN, [keccak256(Buffer.from("Transfer(address,address,uint256)")), "0x" + "00".repeat(32), "0x" + ME.slice(2).padStart(64, "0"), "0x" + (7).toString(16).padStart(64, "0")], "0x", HEAD - 30);
 
 const mockOut = join(tmp, "mock");
 build(mockData, mockOut, stateDir);
@@ -272,8 +279,16 @@ const sent0 = chain.sent.length;
 p = await mockPage("/apps/uniswap/");
 await p.waitForSelector("td:has-text('TUSD / TWETH')");
 assert.match(await p.locator(".apanel table").nth(1).innerText(), /1 TUSD = 1 TWETH/);
-assert.equal(await p.locator(".pill:has-text('not deployed yet')").count(), 1); // weth9
-ok("uniswap: pool from Initialize logs, price from StateView; periphery from registry state; WETH9 shown as not deployed yet");
+// Each periphery row is "deployed" with an EVM address or "not deployed yet" with none.
+const rows = p.locator(".apanel table").first().locator("tbody tr");
+const nRows = await rows.count();
+assert.ok(nRows >= 6);
+let undeployed = 0;
+for (let i = 0; i < nRows; i++) {
+  const t = await rows.nth(i).innerText();
+  if (/not deployed yet/.test(t)) { undeployed++; assert.match(t, /\t-\t/); } else assert.match(t, /deployed/);
+}
+ok(`uniswap: pool from Initialize logs, price from StateView; periphery from registry state (${nRows - undeployed} of ${nRows} deployed)`);
 await connect(p);
 const swap = p.locator(".aforms .apanel").filter({ has: p.locator("h2:text-is('Swap')") });
 await swap.locator("input").first().fill("1");

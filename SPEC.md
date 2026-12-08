@@ -799,6 +799,13 @@ Morpho on the STRK contract itself, `supplyCollateral` pulled 1,000 STRK
 through the adapter, `borrow` paid out 20 USDe. `hyperdrive
 starknet-invoke <address> <entry point> [felts]` sends a transaction to
 any native Cairo entry point (raw felts; a u256 is low then high).
+A Uniswap v4 pool USDe/STRK (fee 0.3%, tick spacing 60, no hooks; USDe is
+currency0) on the deployed PoolManager, initialized at Pragma's price
+(19.23 STRK per USDe) and seeded through the deployed PositionManager
+with a full-range position of 1,000 USDe and 19,229.47 native STRK
+(Permit2 allowances; STRK approved Permit2 on the token itself). A swap
+of 10 USDe through the deployed UniversalRouter (V4_SWAP,
+SWAP_EXACT_IN_SINGLE) paid out 189.83 STRK from the PoolManager.
 
 ### Value (implemented)
 The registry admin sets the network's value token once (`set_value_token`:
