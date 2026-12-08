@@ -55,18 +55,16 @@ codes! {
     CALLER = "HD0101", Mapped,
         "msg.sender is the caller's 160-bit alias",
         "no action needed; [addresses] in hyperdrive.toml chooses how accounts and contracts map to 160 bits",
-        "Inside a compiled contract, addresses stay 160-bit, exactly as Solidity expects. A \
-         contract is seen at its alias in the hyperdrive registry: the address the EVM's CREATE \
-         or CREATE2 would give it (default), or the low 160 bits of its Starknet address \
-         (`[addresses] contract_aliases = \"starknet\"`). An account is the low 160 bits of its \
-         Starknet address (default): msg.sender of the transaction's own account costs no \
-         registry call. With `[addresses] ethereum_accounts = true`, an account that claimed \
-         its Ethereum address in the registry (an EIP-191 signature with its Ethereum key) is \
-         seen at that address instead, so ecrecover results, permits and allowlists made on \
-         Ethereum match msg.sender; every msg.sender then costs a registry call. Contracts \
-         built with different settings on one network disagree on a claimed account's \
-         address. Assumption: the registry at the profile's `alias_registry` address is the \
-         deployed hyperdrive registry.";
+        "Addresses stay 160-bit inside a compiled contract. A contract is seen at its alias in \
+         the hyperdrive registry: by default the address the EVM's CREATE or CREATE2 would give \
+         it, or the low 160 bits of its Starknet address with `[addresses] contract_aliases = \
+         \"starknet\"`. An account is the low 160 bits of its Starknet address, so msg.sender of \
+         the transaction's own account costs no registry call.\n\n\
+         With `[addresses] ethereum_accounts = true`, an account that claimed its Ethereum \
+         address in the registry (an EIP-191 signature with its Ethereum key) is seen at that \
+         address, so ecrecover results, permits and allowlists made on Ethereum match \
+         msg.sender. Every msg.sender then costs a registry call, and contracts built with \
+         different settings on one network disagree on a claimed account's address.";
     SELF_ADDRESS = "HD0102", Mapped,
         "address(this) is this contract's 160-bit alias",
         "no action needed",
@@ -125,20 +123,15 @@ codes! {
     SLOT_HASH = "HD0123", Mapped,
         "mapping and array slots are hashed with Poseidon instead of keccak256",
         "no action needed; to keep keccak slots set [storage] slots = \"keccak\" in hyperdrive.toml",
-        "solc places mapping values and dynamic array data at keccak256(key . slot) (plus an offset \
-         for struct members and array elements). Where such a hash is only ever used as a storage \
-         slot, hyperdrive computes it with Poseidon over the same bytes instead (2^255 + \
-         poseidon(length, 16-byte chunks)), which saves a Starknet Keccak syscall (about 175k L2 \
-         gas) per mapping access. The pass runs only if, in the whole contract, no slot hash is \
-         returned, emitted, compared, stored as a value or passed to a call, and every storage slot \
-         is a constant or a hash plus an offset (never a slot from calldata or another outside \
-         source). Storage then holds the same values as on the EVM, at renamed slots. Assumptions: \
-         A-SLOT-HASH, neither keccak256 nor Poseidon collides on reachable slot preimages and every \
-         offset added to a slot hash stays below 2^64 (solc's layout: array lengths are capped at \
-         2^64 and indices are bounds-checked); A-SLOT-MODE, code sharing storage through \
-         delegatecall is checked at run time (a slot-mode marker in the storage owner) and an \
-         upgrade by replace_class keeps the slot mode. Tools that compute EVM slot numbers off-chain \
-         (eth_getStorageAt of a mapping entry) must use hyperdrive's slot function.";
+        "solc places mapping values and dynamic array data at keccak256(key . slot). Where such a \
+         hash is only used as a storage slot, hyperdrive computes it with Poseidon over the same \
+         bytes instead: this saves a Starknet Keccak syscall (about 175k L2 gas) per mapping \
+         access. Storage holds the same values as on the EVM, at renamed slots.\n\n\
+         The pass turns off for the whole contract when a slot hash escapes (it is returned, \
+         emitted, compared, stored as a value or passed to a call: HD0124) or a slot comes from \
+         outside the storage layout (HD0125). To force keccak256 slots, set `[storage] slots = \
+         \"keccak\"` in hyperdrive.toml. Off-chain tools that compute a mapping entry's slot \
+         (eth_getStorageAt) must use hyperdrive's slot function.";
     SLOT_HASH_ESCAPE = "HD0124", Info,
         "slot hashing off: a storage slot hash is used outside storage",
         "keep mapping slots inside storage (do not return, emit, compare or store them) to save a Keccak syscall per mapping access",
@@ -273,12 +266,8 @@ codes! {
     PRECOMPILE = "HD0168", Blocked,
         "this precompile is not supported",
         "every precompile of the Osaka EVM (0x01..0x11, 0x100) is supported; this one is from a later fork",
-        "hyperdrive implements ecrecover with Starknet's secp256k1 syscalls, sha256 with its \
-         sha256 syscall, ripemd160 in Cairo, identity as a copy, modexp with u256 modular \
-         arithmetic (moduli up to 32 bytes; longer ones fail at run time), bn254 ecAdd, ecMul \
-         and the pairing check and all of bls12-381 (EIP-2537) and the KZG point evaluation \
-         (EIP-4844) on Cairo's modular-arithmetic builtins, blake2f in Cairo and P256VERIFY \
-         (EIP-7951) with the secp256r1 syscalls, all with the EVM's results.";
+        "All Osaka EVM precompiles (0x01..0x11, 0x100) are supported with EVM-identical results \
+         (modexp: moduli up to 32 bytes). This address is from a later fork or is not a standard precompile.";
     CREATE2 = "HD0166", Mapped,
         "`new Contract{salt: s}` deploys at the EVM's CREATE2 address",
         "declare each child class once per network, as for create",

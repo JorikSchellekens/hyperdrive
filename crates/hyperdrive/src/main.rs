@@ -16,7 +16,7 @@ use std::path::PathBuf;
 
 use clap::{CommandFactory, Parser, Subcommand};
 
-/// Compile Solidity to Starknet, with every environment difference made explicit.
+/// Compile unmodified Ethereum Solidity to Starknet.
 #[derive(Parser)]
 #[command(
     name = "hyperdrive",
@@ -59,7 +59,7 @@ enum ColorMode {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// Create a project, or add hyperdrive to an existing Foundry project.
+    /// Create a project or add hyperdrive to a Foundry repo.
     #[command(after_help = "\
 Examples:
   hyperdrive init my-token       new project in ./my-token
@@ -72,27 +72,15 @@ Examples:
         #[arg(long)]
         force: bool,
     },
-    /// Check the toolchain, fetch what is missing, and say how long that took.
+    /// Check and fetch the toolchain (solc, Cairo corelib).
+    ///
+    /// Fetches what is missing into ~/.hyperdrive and says how long that took.
     #[command(after_help = "Example:\n  hyperdrive doctor")]
     Doctor,
-    /// Show or empty the build cache (~/.hyperdrive/cache).
-    Cache {
-        /// Delete every cached entry.
-        #[arg(long)]
-        clean: bool,
-    },
-    /// Print the Yul that solc produces for a contract (what hyperdrive compiles).
-    #[command(after_help = "Examples:\n  hyperdrive yul src/Token.sol\n  hyperdrive yul src/Token.sol --raw --unoptimized")]
-    Yul {
-        /// Solidity file.
-        file: PathBuf,
-        #[command(flatten)]
-        sel: Select,
-        /// Print solc's text verbatim, including @src debug comments.
-        #[arg(long)]
-        raw: bool,
-    },
-    /// Report every place the contract depends on the EVM environment.
+    /// Report EVM differences at their Solidity lines.
+    ///
+    /// Lists every place the contract depends on the EVM environment, with a
+    /// diagnostic code and its tier.
     #[command(after_help = "\
 Examples:
   hyperdrive check src/Token.sol
@@ -113,7 +101,9 @@ acknowledged in hyperdrive.toml).")]
         #[arg(long)]
         json: bool,
     },
-    /// Compile to a deployable Starknet contract class (Sierra + CASM) in out/<Contract>/.
+    /// Compile to Starknet classes (Sierra + CASM).
+    ///
+    /// Writes the deployable classes and ASSUMPTIONS.md to out/<Contract>/.
     #[command(after_help = "Examples:\n  hyperdrive build src/Token.sol\n  hyperdrive build src/Pool.sol --contract Pool")]
     Build {
         /// Solidity file.
@@ -121,7 +111,7 @@ acknowledged in hyperdrive.toml).")]
         #[command(flatten)]
         sel: Select,
     },
-    /// Deploy locally and run calls on the compiled Cairo.
+    /// Deploy locally and execute calls.
     #[command(after_help = "\
 Examples:
   hyperdrive run src/Counter.sol --args 5 \"increment()\" \"number()\"
@@ -145,7 +135,10 @@ Examples:
         #[command(flatten)]
         sel: Select,
     },
-    /// Like `run`, but also runs solc's EVM bytecode on revm and compares returns, reverts, events and storage.
+    /// Run locally and compare against revm.
+    ///
+    /// Like `run`, but also runs solc's EVM bytecode on revm and compares
+    /// returns, reverts, events and storage.
     #[command(after_help = "Example:\n  hyperdrive diff src/Counter.sol --args 5 \"increment()\" \"bob: reset()\"\n\nExits with 1 on any mismatch.")]
     Diff {
         /// Solidity file.
@@ -157,7 +150,7 @@ Examples:
         #[command(flatten)]
         sel: Select,
     },
-    /// Run Foundry tests (`*.t.sol`) and scenarios (`*.scenario`) on the compiled Cairo.
+    /// Run Foundry tests (*.t.sol) and scenarios on Cairo.
     ///
     /// Foundry tests: every contract with `test*` functions (usually `is
     /// Test`) is compiled with the contracts it creates; each test runs on
@@ -202,7 +195,9 @@ Exits with 1 when a test fails, a scenario mismatches the EVM, or (with
         #[arg(long)]
         json: bool,
     },
-    /// Price every scenario call in Starknet L2 gas, with class sizes and native baselines.
+    /// Measure L2 gas, class sizes, and native Cairo baselines.
+    ///
+    /// Prices every scenario call in Starknet L2 gas.
     #[command(after_help = "\
 Examples:
   hyperdrive bench examples/Token.scenario
@@ -224,7 +219,10 @@ Exits with 1 when a class exceeds Starknet's class size limit.")]
         #[arg(long)]
         json: bool,
     },
-    /// Check the Lean proof that the lowering is correct; with a contract, write its certificate.
+    /// Verify the Lean 4 proofs and generate a certificate.
+    ///
+    /// Checks the Lean proofs (no sorry, standard axioms only); with a
+    /// contract, writes its certificate. The theorem list is in docs/proofs.md.
     #[command(after_help = "Examples:\n  hyperdrive prove\n  hyperdrive prove src/Token.sol     writes out/Token/CERTIFICATE.md")]
     Prove {
         /// Solidity file to certify (optional).
@@ -232,8 +230,10 @@ Exits with 1 when a class exceeds Starknet's class size limit.")]
         #[command(flatten)]
         sel: Select,
     },
-    /// Deploy to a Starknet network: the registry and precompile classes once
-    /// per network, then the contract's classes and the contract itself.
+    /// Declare and deploy a contract to Starknet.
+    ///
+    /// Declares the registry and precompile classes once per network, then
+    /// the contract's classes, and deploys the contract.
     Deploy {
         file: PathBuf,
         #[command(flatten)]
@@ -269,7 +269,9 @@ Exits with 1 when a class exceeds Starknet's class size limit.")]
         #[command(flatten)]
         sel: Select,
     },
-    /// Call a deployed contract without a transaction, e.g. `"balanceOf(0x123)"`.
+    /// Read a deployed contract (Solidity syntax).
+    ///
+    /// Calls without a transaction, e.g. `"balanceOf(0x123)"`.
     Call {
         file: PathBuf,
         /// The call in Solidity syntax.
@@ -282,8 +284,10 @@ Exits with 1 when a class exceeds Starknet's class size limit.")]
         #[command(flatten)]
         sel: Select,
     },
-    /// Send a transaction to a deployed contract, e.g. `"transfer(0x123, 5)"`
-    /// or `"deposit{value: 1 ether}()"`. Simulates first: a revert costs nothing.
+    /// Send a transaction to a deployed contract (simulates first).
+    ///
+    /// The call is in Solidity syntax, e.g. `"transfer(0x123, 5)"` or
+    /// `"deposit{value: 1 ether}()"`. A revert in the simulation costs nothing.
     Invoke {
         file: PathBuf,
         /// The call in Solidity syntax.
@@ -301,26 +305,7 @@ Exits with 1 when a class exceeds Starknet's class size limit.")]
         #[command(flatten)]
         sel: Select,
     },
-    /// Send a transaction to a native Starknet (Cairo) contract entry point
-    /// with raw felt arguments, e.g. approving a spender on a native token:
-    /// `starknet-invoke 0x0471..c938d approve 0x06e8..253a 1000000000000000000000 0`
-    /// (a u256 is two felts, low then high). Simulates first.
-    StarknetInvoke {
-        /// The contract's Starknet address.
-        contract: String,
-        /// The entry point name.
-        entry: String,
-        /// Arguments as felts (decimal or 0x hex).
-        args: Vec<String>,
-        #[command(flatten)]
-        net: NetArgs,
-        #[command(flatten)]
-        acct: AccountArgs,
-        /// Simulate and estimate the fee; send nothing.
-        #[arg(long)]
-        dry_run: bool,
-    },
-    /// Rebuild a Sourcify-verified Ethereum contract and check a Starknet deployment against it.
+    /// Rebuild a Sourcify contract and check it against Starknet.
     ///
     /// Fetches the verified sources and compiler input from Sourcify, lays
     /// them out as a project, checks and builds with the contract's solc
@@ -372,7 +357,10 @@ Exits with 1 when the build fails or the deployed class differs.")]
         #[arg(long)]
         json: bool,
     },
-    /// The attestation registry: who rebuilt which Ethereum contract into which Starknet classes.
+    /// Manage on-chain verification attestations.
+    ///
+    /// The attestation registry records who rebuilt which Ethereum contract
+    /// into which Starknet classes.
     #[command(subcommand)]
     Attestations(AttCmd),
     /// Explain a diagnostic code (or list all codes).
@@ -384,7 +372,48 @@ Exits with 1 when the build fails or the deployed class differs.")]
         #[arg(long)]
         markdown: bool,
     },
-    /// Print a shell completion script.
+    /// Call a native Cairo contract with raw felts.
+    ///
+    /// Sends a transaction to a native Starknet (Cairo) contract entry point
+    /// with raw felt arguments. Simulates first.
+    #[command(after_help = "\
+Example: approve a spender on a native token (a u256 is two felts, low then high):
+  hyperdrive starknet-invoke 0x0471..c938d approve 0x06e8..253a 1000000000000000000000 0 --network sepolia --account me")]
+    StarknetInvoke {
+        /// The contract's Starknet address.
+        contract: String,
+        /// The entry point name.
+        entry: String,
+        /// Arguments as felts (decimal or 0x hex).
+        args: Vec<String>,
+        #[command(flatten)]
+        net: NetArgs,
+        #[command(flatten)]
+        acct: AccountArgs,
+        /// Simulate and estimate the fee; send nothing.
+        #[arg(long)]
+        dry_run: bool,
+    },
+    /// Print the solc Yul that hyperdrive compiles.
+    #[command(after_help = "Examples:\n  hyperdrive yul src/Token.sol\n  hyperdrive yul src/Token.sol --raw --unoptimized")]
+    Yul {
+        /// Solidity file.
+        file: PathBuf,
+        #[command(flatten)]
+        sel: Select,
+        /// Print solc's text verbatim, including @src debug comments.
+        #[arg(long)]
+        raw: bool,
+    },
+    /// Inspect or clear the build cache.
+    ///
+    /// The cache lives in ~/.hyperdrive/cache.
+    Cache {
+        /// Delete every cached entry.
+        #[arg(long)]
+        clean: bool,
+    },
+    /// Generate shell completions.
     #[command(after_help = "\
 Examples:
   hyperdrive completions zsh > ~/.zfunc/_hyperdrive     (with fpath+=~/.zfunc in .zshrc)

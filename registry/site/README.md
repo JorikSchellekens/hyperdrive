@@ -194,6 +194,10 @@ data, else from `registry/state/<network>.json` (`--state`, matched by
 the next build; a part whose contract is not deployed says so and stays
 off. The apps are ethers v6 code (`js/src/apps/`) over the EIP-1193
 provider below; nothing in them knows about Starknet except the wallet bar.
+The provider's method table for users is on `/developers/#provider`.
+The home page's "Live on" table is `LIVE` in build.py (protocol, slugs,
+app label); a row shows once one of its slugs is deployed, and its status
+and links come from the data and registry state.
 Permit2 signatures are not used: a Starknet account cannot sign them (see
 below), so allowances are `Permit2.approve` calls.
 

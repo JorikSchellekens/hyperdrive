@@ -92,7 +92,7 @@ function walletBar(env) {
         } }, "Devnet account #0 (local testing only)"));
       }
     });
-    bar.replaceChildren(btn, h("span", { class: "faint sm" }, `Reads need no wallet. To send, connect a Starknet wallet on ${net.name}; the contracts see the account as the low 160 bits of its address.`), menu);
+    bar.replaceChildren(btn, h("span", { class: "faint sm" }, `Reads need no wallet. Connect a Starknet wallet on ${net.name} to send.`), menu);
   };
   shim.requestSigner = null;
   render();

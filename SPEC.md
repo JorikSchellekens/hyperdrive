@@ -1120,7 +1120,7 @@ MAP_FP_TO_G1's clearing) and KZG end to end up to one hypothesis shared
 with both pairing checks: that the Miller loop's circuits and the Fp12
 inverse do not fail on valid inputs (tested). M8p proves it for
 bls12-381 and M8q for bn254, so no precompile pairing check has a
-hypothesis on its circuits. docs/guide.md has the table of theorems per
+hypothesis on its circuits. docs/proofs.md has the table of theorems per
 precompile address.
 
 The printer is proved (proofs/Hyperdrive/Surface.lean to Render.lean):

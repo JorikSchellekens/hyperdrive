@@ -13,42 +13,29 @@ hyperdrive bench examples --csv costs.csv
 hyperdrive bench examples/Token.scenario --profile 5    # the 5 most expensive functions per call
 ```
 
-## examples/Token.sol
+## OpenZeppelin ERC20 and ERC721
 
-Measured with `hyperdrive bench examples/Token.scenario` at commit 56db701
-(the compiler at that commit; later changes on this branch do not touch the
-compiled code). Values are exact for this runner; they do not vary between
-runs.
+Measured with `hyperdrive bench` on Starknet v0.14.5 pricing (L2 gas,
+excluding account validation and fees). Native is OpenZeppelin Contracts
+for Cairo 4.0.1 on the same runner.
 
-| Call | EVM gas | Cairo steps | L2 gas | code / OS / data |
-|---|---:|---:|---:|---|
-| `transfer(bob, 100)` | 78,777 | 10,129 | 2,445k | 1,140k / 1,192k / 113k |
-| `transfer(carol, 1000)` (reverts) | 24,192 | 5,850 | 1,172k | 660k / 477k / 36k |
-| `approve(dave, 50)` | 45,680 | 6,683 | 1,752k | 760k / 879k / 113k |
-| `transferFrom(alice, dave, 20)` | 84,226 | 14,855 | 3,622k | 1,687k / 1,813k / 123k |
-| `mint(carol, 5)` | 61,570 | 9,165 | 2,333k | 1,031k / 1,190k / 113k |
-| `balanceOf(alice)` | 23,865 | 3,848 | 747k | 431k / 291k / 26k |
-| `sumBalances()` (loop over storage) | 43,526 | 15,750 | 3,264k | 1,776k / 1,473k / 16k |
-| `topHolders(10)` (memory arrays) | 45,725 | 29,107 | 4,829k | 3,242k / 1,562k / 26k |
-| `describe(bob)` (string.concat, itoa) | 29,919 | 14,392 | 2,133k | 1,631k / 476k / 26k |
-| `digest(0xdeadbeef, 7)` (keccak256) | 22,650 | 6,942 | 1,102k | 780k / 267k / 57k |
+| Call | Typed entry point | Raw `__evm_call` | Native Cairo |
+|---|---:|---:|---:|
+| ERC20 `transfer` | 1.01M | 0.76M | 0.58M |
+| ERC20 `approve` | 0.84M | 0.60M | 0.33M |
+| ERC20 `balanceOf` | 0.59M | 0.35M | 0.19M |
+| ERC20 `transferFrom` | 1.43M | 0.97M | 0.84M |
+| ERC721 `transferFrom` | 2.13M | 1.67M | 1.98M |
+| ERC721 `safeTransferFrom` | 2.28M | 1.82M | 1.84M |
 
-Native Cairo baselines on the same runner:
+Through the raw entry point, ERC721 `transferFrom` and `safeTransferFrom`
+cost less than native OpenZeppelin Cairo; ERC20 `transfer` is 1.3x native.
+Reproduce:
 
-| Call | Cairo steps | L2 gas |
-|---|---:|---:|
-| native ERC20 `balance_of` | 361 | 188k |
-| native ERC20 `transfer` (no event) | 542 | 528k |
-
-At 56db701 a compiled ERC20 transfer cost 2,445k L2 gas, 4.6 times the
-native transfer (528k). Since then (M10, M11b) it is 1,009k raw and 1,254k
-typed with the default address mode (SPEC.md M11b, `hyperdrive bench`),
-about 1.9 times native. About half of it is Starknet OS work for syscalls (storage
-reads and writes, the event, the alias registry lookup of `msg.sender`).
-
-Class sizes: Token is split into three classes (55,767, 34,015 and 49,291
-CASM felts), all under the limit. The shared infrastructure classes
-(precompiles, the alias registry) are declared once per network.
+```sh
+scripts/fetch-oz.sh
+hyperdrive bench tests/oz/src/HyperToken.scenario tests/oz/src/HyperNFT.scenario
+```
 
 ## Typed entry points
 

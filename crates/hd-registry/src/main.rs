@@ -26,7 +26,7 @@ use hd_registry::state::{Attested, Deployed, NetworkState};
 use serde_json::{Value, json};
 
 #[derive(Parser)]
-#[command(name = "hdreg", version, about = "Manage hyperdrive's contract registry: catalog, builds, deployments, attestations, site")]
+#[command(name = "hdreg", version, about = "Manage the hyperdrive contract registry")]
 struct Cli {
     /// The registry directory (holds catalog.toml). Default: ./registry, or the nearest parent's.
     #[arg(long, global = true, value_name = "DIR")]
@@ -78,7 +78,9 @@ struct Which {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// Add an Ethereum contract to the catalog, prefilled from Sourcify.
+    /// Add an Ethereum contract to the catalog from Sourcify.
+    ///
+    /// Prefills the catalog entry (registry/catalog.toml) from Sourcify.
     Add {
         address: String,
         #[arg(long, default_value_t = 1)]
@@ -94,7 +96,10 @@ enum Cmd {
         #[arg(long, default_value = "")]
         description: String,
     },
-    /// Fetch, check and build (hyperdrive verify), run the scenario if any; write registry/out/<slug>/result.json.
+    /// Fetch, check, build, and benchmark catalog contracts.
+    ///
+    /// Runs `hyperdrive verify` and the contract's scenario, if any, and writes
+    /// registry/out/<slug>/result.json.
     Sync {
         #[command(flatten)]
         which: Which,
@@ -105,7 +110,9 @@ enum Cmd {
         #[arg(long)]
         no_scenario: bool,
     },
-    /// Deploy built contracts with `hyperdrive deploy`; skips what the network already runs.
+    /// Deploy built contracts (skips already-live deployments).
+    ///
+    /// Runs `hyperdrive deploy` for each contract the network does not run yet.
     Deploy {
         #[command(flatten)]
         which: Which,
@@ -117,8 +124,10 @@ enum Cmd {
         #[arg(long)]
         dry_run: bool,
     },
-    /// Estimate what deploying costs: per contract, the declarations and the
-    /// deployment (with its init call), from fee estimates only; sends nothing.
+    /// Estimate declaration and deployment fees (dry run).
+    ///
+    /// Per contract: the declarations and the deployment (with its init call),
+    /// from fee estimates only. Sends nothing.
     #[command(after_help = "Example:\n  hdreg plan --network sepolia --account me      every built contract (or name one)")]
     Plan {
         /// A contract's slug (default: every contract).
@@ -131,14 +140,19 @@ enum Cmd {
         #[arg(long, value_name = "FILE")]
         json: Option<PathBuf>,
     },
-    /// Deploy the attestation registry (HdAttestations) on a network, once; the account owns it.
+    /// Deploy the HdAttestations contract on a network.
+    ///
+    /// Once per network; the account becomes its owner.
     Registry {
         #[arg(long, default_value = "sepolia")]
         network: String,
         #[command(flatten)]
         acct: Acct,
     },
-    /// Attest deployed contracts (hyperdrive verify --attest): rebuild, compare, record on-chain.
+    /// Rebuild, verify, and attest deployments on-chain.
+    ///
+    /// Runs `hyperdrive verify --attest`: rebuild, compare class hashes, record
+    /// the result in HdAttestations.
     Attest {
         #[command(flatten)]
         which: Which,
@@ -147,7 +161,9 @@ enum Cmd {
         #[command(flatten)]
         acct: Acct,
     },
-    /// Owner: feature (or --off unfeature) a contract's latest attestation on-chain.
+    /// Feature (or --off unfeature) an attestation on-chain.
+    ///
+    /// Owner only. Acts on the contract's latest attestation.
     Feature {
         slug: String,
         #[arg(long)]
@@ -157,7 +173,9 @@ enum Cmd {
         #[command(flatten)]
         acct: Acct,
     },
-    /// Owner: flag a contract's attestation revoked (latest, or --id), with a reason.
+    /// Revoke an attestation on-chain with a reason.
+    ///
+    /// Owner only. Acts on the latest attestation, or the one given by --id.
     Revoke {
         slug: String,
         #[arg(long)]
@@ -171,7 +189,16 @@ enum Cmd {
         #[command(flatten)]
         acct: Acct,
     },
-    /// Write the explorer's data (index.json, contracts/<slug>.json) per registry/SCHEMA.md.
+    /// Show build, deploy, and attestation status for all contracts.
+    ///
+    /// One table, with what needs attention.
+    Status {
+        #[arg(long, default_value = "sepolia")]
+        network: String,
+    },
+    /// Generate static JSON data for the explorer.
+    ///
+    /// Writes index.json and contracts/<slug>.json, as registry/SCHEMA.md describes.
     Site {
         /// Default: <registry>/site/data.
         #[arg(long)]
@@ -182,12 +209,10 @@ enum Cmd {
         #[arg(long)]
         sample: bool,
     },
-    /// One table: every contract's build, verify, deploy and attest status, and what needs attention.
-    Status {
-        #[arg(long, default_value = "sepolia")]
-        network: String,
-    },
-    /// Write the site data, build the site (registry/site/build.py) and rsync dist/ to the web server.
+    /// Build and deploy the explorer site.
+    ///
+    /// Writes the site data, builds the site (registry/site/build.py) and
+    /// rsyncs dist/ to the web server.
     Publish {
         #[arg(long, default_value = "sepolia")]
         network: String,

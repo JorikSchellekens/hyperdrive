@@ -9,7 +9,8 @@ Python standard library only. Reads index.json and contracts/<slug>.json
 (registry/SCHEMA.md), docs/diagnostics.md (for the code table) and, for the
 apps' contract addresses, registry/state/<network>.json; writes
 registry/site/dist/. The site renders only what the JSON says: a null is
-shown as "not yet measured" (or "not deployed" for deploy fields).
+shown as "not yet measured" (or "not deployed" for deploy fields), and a
+contract page leaves out a section whose data is all null.
 """
 
 import argparse
@@ -67,7 +68,31 @@ FAUCETS = {"faucet-usde": "ethena-usde"}
 # Names of app contracts that may be deployed before they are in the catalog.
 STATE_NAMES = {"uniswap-v4-state-view": "StateView", "uniswap-v4-quoter": "V4Quoter", "weth9": "WETH9", "faucet-usde": "Test USDe faucet"}
 
+# The home page's "Live on Starknet" table: protocol, contract label, the
+# registry slugs it covers (a row shows once one of them is deployed) and the
+# label of its app link. Status and links come from the data.
+LIVE = [
+    ("Uniswap v4", "PoolManager and periphery", ["uniswap-v4-pool-manager", "uniswap-v4-position-manager", "uniswap-universal-router-v2"], "Swap and LP"),
+    ("Morpho", "Morpho Blue", ["morpho-blue"], "Lend and borrow"),
+    ("Ethena", "USDe and sUSDe", ["ethena-susde", "ethena-usde"], "Vault"),
+    ("Sky", "USDS", ["sky-usds"], "Token"),
+    ("Uniswap", "Permit2", ["uniswap-permit2"], None),
+]
+
 e = html.escape
+
+
+def theorem_count():
+    """How many theorems `hyperdrive prove` checks: the entries of THEOREMS in prove.rs, or None."""
+    path = REPO / "crates" / "hyperdrive" / "src" / "cmd" / "prove.rs"
+    try:
+        text = path.read_text()
+        block = text[text.index("pub const THEOREMS"):]
+        block = block[:block.index("\n];")]
+    except (OSError, ValueError):
+        return None
+    n = len(re.findall(r'^\s*\((?:\s*$|\s*")', block, re.M))
+    return n or None
 
 
 # ---------------------------------------------------------------- helpers
@@ -172,10 +197,6 @@ def monogram(label):
     return m.group(0).upper() if m else "?"
 
 
-TRADEMARK = ("Names and logos are trademarks of their owners and are shown only to identify the original "
-             "Ethereum contract.")
-
-
 def load_state(state_dir, network):
     """registry/state/<network>.json files whose chain_id is the site's network: slug -> deployment."""
     out = {}
@@ -258,7 +279,7 @@ class Site:
         return bool(self.network(sn.get("network") or self.index.get("network"))["rpc"])
 
     def nav(self, active):
-        items = [("/contracts/", "Contracts", ""), ("/apps/", "Apps", ""), ("/how-it-works/", "Trust model", ""),
+        items = [("/apps/", "Apps", ""), ("/contracts/", "Contracts", ""), ("/how-it-works/", "Trust model", ""),
                  ("/developers/", "Developers", "hide-sm")]
         links = "".join(
             f'<a href="{h}" class="{c}"{" aria-current=page" if active == h else ""}>{t}</a>' for h, t, c in items)
@@ -322,9 +343,9 @@ class Site:
 {body}
 </main>
 <footer class="site"><div class="wrap">
-<div>hyperdrive compiles Solidity to Starknet.<br>Data generated {e(gen)} by {ver_html}. No cookies, no tracking.
-<p class="tm">hyperdrive is not affiliated with or endorsed by the projects whose contracts are listed here. Names and logos are trademarks of their owners and are shown only to identify the original Ethereum contracts. <a href="/how-it-works/#trademarks">Logo sources</a>.</p></div>
-<nav aria-label="Footer"><a href="/contracts/">Contracts</a><a href="/apps/">Apps</a><a href="/how-it-works/">Trust model</a><a href="/developers/">Developers</a><a href="{GITHUB}">GitHub</a><a href="{DOCS}/guide.md">Guide</a></nav>
+<div>hyperdrive. Open source (MIT or Apache-2.0). No cookies, no tracking.<br>Data generated {e(gen)} by {ver_html}.
+<p class="tm">hyperdrive is not affiliated with or endorsed by the listed protocols. Names and logos are trademarks of their owners and identify the original Ethereum contracts. <a href="/how-it-works/#trademarks">Logo sources</a>.</p></div>
+<nav aria-label="Footer"><a href="/apps/">Apps</a><a href="/contracts/">Contracts</a><a href="/how-it-works/">Trust model</a><a href="/developers/">Developers</a><a href="{GITHUB}">GitHub</a><a href="{DOCS}/guide.md">Guide</a></nav>
 </div></footer>
 </body>
 </html>
@@ -387,78 +408,111 @@ class Site:
 
     # ------------------------------------------------------------ pages
 
+    def attested(self, slug):
+        """Has the deployment of a slug an on-chain attestation (site data, else registry state)?"""
+        if (self.contracts.get(slug) or {}).get("attestations"):
+            return True
+        return bool((self.state.get(slug) or {}).get("attestations"))
+
+    def live_rows(self):
+        """The home page's live protocols (LIVE): [(protocol, contract, catalog slug, app path, app label, attested)],
+        only for parts deployed on the site's network."""
+        rows = []
+        for protocol, contract, slugs, label in LIVE:
+            deployed = [s for s in slugs if s in self.contracts and self.deployment(s)]
+            if not deployed:
+                continue
+            app = next((p for s in deployed for p, _, _ in self.app_kinds(s)), None)
+            rows.append((protocol, contract, deployed[0], app, label, all(self.attested(s) for s in deployed)))
+        return rows
+
     def home(self):
         cs = self.index["contracts"]
         fits = sum(1 for c in cs if c.get("fits"))
-        ready = sum(1 for c in cs if c.get("status") in ("deployed", "verified", "builds")
-                    and not (self.contracts.get(c["slug"]) or {}).get("undeployable"))
-        attested = sum(1 for d in self.contracts.values() if d and d.get("attestations"))
-        # Deployed means running on the network, attested or not.
-        deployed = sum(1 for c in cs if (c.get("starknet") or {}).get("address"))
+        # Live means running on the network (site data, else registry state), attested or not.
+        live = [c["slug"] for c in cs if self.deployment(c["slug"])]
+        attested = sum(1 for s in live if self.attested(s))
         net = self.network(self.index.get("network"))["name"]
         # A counter shows only once it is above zero.
-        stats = [(len(cs), "Ethereum contracts in the registry"), (fits, "build and fit Starknet"),
-                 (ready, "ready to deploy"), (deployed, f"deployed on {net}"), (attested, "attested on chain")]
-        stats_html = "".join(f"<div><b>{n:,}</b><span>{e(label)}</span></div>" for n, label in stats if n > 0)
-        preview = self.ordered(cs)[:6]
+        stats = [(f"{fits:,} / {len(cs):,}", fits, "Ethereum contracts build and fit Starknet"),
+                 (f"{len(live):,}", len(live), f"live on {net}"),
+                 (f"{attested:,}", attested, "deterministically verified and attested on-chain")]
+        stats_html = "".join(f"<div><b>{t}</b><span>{e(label)}</span></div>" for t, n, label in stats if n > 0)
+        has_apps = bool(self.app_network()) and any(self.app_kinds(s) for s in self.contracts)
+        actions = (('<a class="btn primary" href="/apps/">Try live apps</a>' if has_apps else "")
+                   + f'<a class="btn{"" if has_apps else " primary"}" href="/contracts/">Browse {len(cs)} contracts</a>'
+                   + f'<a class="btn" href="{GITHUB}">{ICON["github"]}GitHub</a>')
+        trs = []
+        for protocol, contract, page, app, label, att in self.live_rows():
+            try_ = (f'<a href="{e(app)}">{e(label)}</a> · ' if app and label else "") + f'<a href="/contracts/{e(page)}/">Contract</a>'
+            trs.append(f'<tr><td class="cname"><div class="cn">{self.logo(page, protocol)}<div><b>{e(protocol)}</b></div></div></td>'
+                       f'<td data-label="Contract">{e(contract)}</td>'
+                       f'<td data-label="Status">{"Live and attested" if att else "Live"}</td>'
+                       f'<td data-label="Try it">{try_}</td></tr>')
+        live_sec = ""
+        if trs:
+            live_sec = f"""
+<section class="block"><div class="wrap">
+<div class="section-head"><div><p class="kicker">Apps</p><h2>Live on {e(net)}</h2>
+<p>Unmodified Ethereum contracts, rebuilt from their Sourcify sources. Storage starts empty; use them with a Starknet wallet.</p></div>
+<a class="btn" href="/contracts/">View all {len(cs)} contracts</a></div>
+<div class="table rtable"><table><thead><tr><th scope="col">Protocol</th><th scope="col">Contract</th><th scope="col">Status</th><th scope="col">Try it</th></tr></thead>
+<tbody>{"".join(trs)}</tbody></table></div>
+</div></section>"""
         quick = "\n".join([
-            "git clone https://github.com/JorikSchellekens/hyperdrive",
-            "cd hyperdrive",
+            "git clone https://github.com/JorikSchellekens/hyperdrive && cd hyperdrive",
             "cargo install --path crates/hyperdrive",
             "hyperdrive doctor",
             "hyperdrive check examples/Token.sol",
             "hyperdrive test examples",
-            "hyperdrive build examples/Token.sol",
         ])
         bench = [("ERC20 <code>transfer</code>", "1.01M", "0.76M", "0.58M", False), ("ERC20 <code>approve</code>", "0.84M", "0.60M", "0.33M", False),
                  ("ERC20 <code>balanceOf</code>", "0.59M", "0.35M", "0.19M", False), ("ERC721 <code>transferFrom</code>", "2.13M", "1.67M", "1.98M", True),
                  ("ERC721 <code>safeTransferFrom</code>", "2.28M", "1.82M", "1.84M", True)]
         bench_rows = "".join(
             f'<tr{" class=win" if w else ""}><td>{c}</td><td class="num">{t}</td><td class="num">{r}</td><td class="num">{n}</td></tr>' for c, t, r, n, w in bench)
+        _, _, erc20_raw, erc20_native, _ = bench[0]
+        ratio = float(erc20_raw.rstrip("M")) / float(erc20_native.rstrip("M"))
+        thm = theorem_count()
+        proved = f"{thm:,} Lean 4 theorems cover" if thm else "Lean 4 theorems cover"
         body = f"""
 <section class="hero"><div class="wrap">
-<div class="eyebrow"><span class="dot"></span>Solidity to Cairo compiler, MIT or Apache-2.0</div>
-<h1>Run unmodified Solidity on Starknet.</h1>
-<p class="lead">Compiles solc Yul to Cairo, auto-splits contracts past the {LIMIT:,}-felt limit, diffs every call against revm, and proves the core lowering in Lean.</p>
-<div class="actions"><a class="btn primary" href="#quickstart">Quick start</a><a class="btn" href="/contracts/">Registry</a><a class="btn" href="{GITHUB}">{ICON["github"]}GitHub</a></div>
+<div class="eyebrow"><span class="dot"></span>Solidity to Starknet compiler, MIT or Apache-2.0</div>
+<h1>Ethereum's ecosystem, live on Starknet.</h1>
+<p class="lead">hyperdrive compiles unmodified Ethereum Solidity to Starknet, diffs every call against revm and proves the translation in Lean 4. As Ethereum ships new protocols, Starknet gets them too. Planned: governance of the deployments by STRK holders.</p>
+<div class="actions">{actions}</div>
 <div class="stats" aria-label="Registry status">{stats_html}</div>
 </div></section>
+{live_sec}
+<section class="block"><div class="wrap">
+<div class="section-head"><div><p class="kicker">Trust model</p><h2>Verification</h2>
+<p>Builds are deterministic. Anyone can rebuild a contract from its Sourcify source, compare the class hashes with the ones on Starknet, and attest the result on-chain:</p></div></div>
+{cmd("hyperdrive verify <eth-addr> --starknet <sn-addr> --network sepolia")}
+<ul class="checks">
+<li><strong>Diagnostics.</strong> <code>hyperdrive check</code> reports every EVM difference at its Solidity line.</li>
+<li><strong>Differential testing.</strong> <code>hyperdrive test</code> and <code>hyperdrive diff</code> compare each call with revm: return data, reverts, events, storage and balances.</li>
+<li><strong>Proofs.</strong> {proved} the lowering, the Cairo printer, class splitting, library linking, the runtime and the precompiles (<a href="{DOCS}/proofs.md">docs/proofs.md</a>).</li>
+</ul>
+</div></section>
 
-<section class="block"><div class="wrap strip">
-<div id="quickstart"><p class="kicker">CLI</p><h2>Quick start</h2>
-<p class="muted">Rust 1.85 or later. <code>doctor</code> downloads solc and the Cairo corelib to <code>~/.hyperdrive</code>.</p>
-<div class="cmd multi"><pre><code>{e(quick)}</code></pre>{copy_btn(quick, "commands")}</div>
-<p class="faint" style="font-size:13px;margin-top:12px"><code>check</code> lists every EVM dependency by Solidity line; <code>test</code> runs the scenarios on Cairo and revm and compares them; <code>build</code> writes the Sierra and CASM classes. Foundry projects: <code>hyperdrive init</code>, then <code>hyperdrive test</code> runs the <code>*.t.sol</code> tests on the compiled Cairo. <a href="{DOCS}/guide.md">Guide</a>.</p>
-</div>
-<div><p class="kicker">Benchmarks</p><h2>L2 gas per call</h2>
+<section class="block"><div class="wrap">
+<p class="kicker">Benchmarks</p><h2>L2 gas per call</h2>
 <p class="muted"><code>hyperdrive bench</code>, Starknet v0.14.5 pricing, excluding account validation. Native: OpenZeppelin Contracts for Cairo 4.0.1.</p>
 <div class="table bench"><table><thead><tr><th scope="col">Call</th><th scope="col" class="num">Typed</th><th scope="col" class="num">Raw</th><th scope="col" class="num">Native</th></tr></thead>
 <tbody>{bench_rows}</tbody></table></div>
-<p class="faint" style="font-size:13px;margin-top:12px">Through the raw <code>__evm_call</code> entry point, ERC721 transfers compiled from Solidity cost less than native Cairo. Typed entry points (what starknet.js calls) add ABI re-encoding. <a href="{DOCS}/costs.md">Where the gas goes</a>.</p>
+<p class="faint" style="font-size:13px;margin-top:12px">Through the raw <code>__evm_call</code> entry point, ERC721 transfers cost less than native Cairo and an ERC20 transfer is {ratio:.1f}x native. Typed entry points (what starknet.js calls) add ABI re-encoding. <a href="{DOCS}/costs.md">Where the gas goes</a>.</p>
+</div></section>
+
+<section class="block"><div class="wrap">
+<div id="quickstart"><p class="kicker">CLI</p><h2>For developers</h2>
+<p class="muted">Compile, test (including existing Foundry <code>*.t.sol</code> suites) and deploy unmodified Solidity. Rust 1.85 or later; <code>doctor</code> downloads solc and the Cairo corelib to <code>~/.hyperdrive</code>.</p>
+<div class="cmd multi"><pre><code>{e(quick)}</code></pre>{copy_btn(quick, "commands")}</div>
+<div class="actions"><a class="btn" href="{DOCS}/guide.md">Read the guide</a><a class="btn" href="/developers/">Developers</a></div>
 </div>
 </div></section>
-
-<section class="block"><div class="wrap">
-<p class="kicker">Verification</p>
-<div class="section-head"><div><h2>Reproducible builds</h2>
-<p>Rebuild any listed contract from its Sourcify-verified Ethereum source and check the Starknet class hash locally:</p></div></div>
-{cmd("hyperdrive verify <eth-addr> --starknet <sn-addr> --network sepolia")}
-{self.flow()}
-</div></section>
-
-<section class="block"><div class="wrap">
-<div class="section-head"><div><p class="kicker">Registry</p><h2>Contracts</h2><p>Starknet builds of {len(cs)} Ethereum contracts on {e(net)}: check findings per Solidity line, differential runs against revm, L2 gas and class sizes for each.</p></div>
-<a class="btn" href="/contracts/">All {len(cs)} contracts</a></div>
-{self.catalog_table(preview, filters=False)}
-</div></section>
-
-<section class="block"><div class="wrap grid2">
-<a class="card" href="{DOCS}/guide.md"><h3>For developers</h3><p>Docs and CLI: <code>init</code>, <code>check</code>, <code>test</code>, <code>bench</code>, <code>deploy</code>, <code>verify</code>.</p><span class="go">docs/guide.md</span></a>
-<a class="card" href="{DOCS}/guide.md#what-is-proved-tested-and-trusted"><h3>Security and assumptions</h3><p>What is proved in Lean 4, tested against revm, assumed per build (<code>ASSUMPTIONS.md</code>) and trusted.</p><span class="go">docs/guide.md</span></a>
-</div></section>
 """
-        self.page("/", "hyperdrive: run unmodified Solidity on Starknet",
-                  "hyperdrive compiles solc Yul to Cairo, splits contracts past the 81,920-felt class limit, diffs every call against revm and proves the core lowering in Lean. Registry of Starknet builds of Ethereum contracts.",
+        self.page("/", "hyperdrive: Ethereum's ecosystem, live on Starknet",
+                  "hyperdrive compiles unmodified Ethereum Solidity to Starknet, diffs every call against revm and proves the translation in Lean 4. Live apps and a registry of Starknet builds of Ethereum contracts.",
                   body, "/")
 
     def catalog(self):
@@ -543,14 +597,13 @@ class Site:
 <p class="kicker">{e(d.get("protocol") or "")}</p>
 <div class="chead">{self.logo(slug, d.get("protocol") or d.get("name"), "lg")}<h1>{e(d.get("name") or slug)}</h1>{badge(status)}<span class="kind">{e(d.get("kind") or "")}</span></div>
 {f'<p class="cdesc">{inline(cap(d["description"]))}</p>' if d.get("description") else ""}
-<p class="tm">hyperdrive is not affiliated with or endorsed by {e(self.project(slug, d.get("protocol")))}. {TRADEMARK}</p>
+{self.summary_bar(slug, d)}
 {fail}
 <div class="chains">
 <div class="chain"><div class="label">{ICON["eth"]}{e(eth_name)}</div>{full_addr(eth.get("address"), "Ethereum address")}<div class="links">{" ".join(eth_links)}</div>{proxy}</div>
 <div class="chain"><div class="label">{ICON["stark"]}{e(net_name)}</div>{full_addr(sn.get("address"), "Starknet address")}<div class="links">{" ".join(sn_links) or ('<span class="faint">No public explorer for this network</span>' if sn.get("address") else '<span class="faint">No explorer links until it is deployed</span>')}</div>{alias}</div>
 </div>
-<div class="callout note"><strong>State.</strong> The Starknet deployment starts with empty storage: balances, positions, owners and settings on Ethereum do not carry over.</div>
-{self.app_links(slug)}"""
+<div class="callout note"><strong>State.</strong> The Starknet deployment starts with empty storage: balances, positions, owners and settings on Ethereum do not carry over.</div>"""
         secs = []
         secs.append(("differences", "Check findings", self.sec_findings(d)))
         secs.append(("assumptions", "Assumptions", self.sec_assumptions(d)))
@@ -559,11 +612,13 @@ class Site:
         secs.append(("classes", "Classes", self.sec_classes(d)))
         secs.append(("reproduce", "Reproduce", self.sec_reproduce(d, eth)))
         secs.append(("attestations", "Attestations", self.sec_attest(d, voyager)))
+        secs = [x for x in secs if x[2]]
         toc = "".join(f'<a href="#{i}">{t}</a>' for i, t, _ in secs)
         main = "".join(
             f'<section class="csec" id="{i}" aria-labelledby="{i}-h"><h2 id="{i}-h">{t}<a class="anchor" href="#{i}" aria-label="Link to {t}">#</a></h2>{h}</section>'
             for i, t, h in secs)
-        report = f'<div class="layout"><div>{main}</div><aside class="toc" aria-label="On this page"><p>On this page</p>{toc}</aside></div>'
+        report = (f'<div class="layout"><div>{main}</div><aside class="toc" aria-label="On this page"><p>On this page</p>{toc}</aside></div>'
+                  if secs else '<p class="muted" style="margin-top:32px">No build report yet for this contract.</p>')
         scripts = ""
         if self.interactive(d):
             body_main, scripts = self.explorer(slug, d, sn, net_id, report)
@@ -575,6 +630,29 @@ class Site:
 </div>"""
         desc = f'{d.get("protocol") or ""} {d.get("name") or slug} on Starknet: status {status}. ' + (d.get("description") or "")
         self.page(f"/contracts/{slug}/", f'{d.get("name") or slug} ({d.get("protocol") or ""})', desc.strip(), body, "/contracts/", scripts)
+
+    def summary_bar(self, slug, d):
+        """Under the description: exact operations, blocked findings, revm matches (each only when measured)
+        and a button per app."""
+        tiers = (d.get("check") or {}).get("tiers")
+        runs = (d.get("tests") or {}).get("diff_runs") or []
+        stats = []
+        if tiers is not None:
+            if tiers.get("exact") is not None:
+                stats.append((f'{tiers["exact"]:,}', "exact operations"))
+            b = tiers.get("blocked") or 0
+            stats.append((f"{b:,}" if b else "None", "blocked" if b else "blocked findings"))
+        if runs:
+            m = sum(1 for r in runs if r.get("match") is True)
+            stats.append((f"{m:,}/{len(runs):,}", "calls match revm"))
+        apps = self.app_kinds(slug)
+        btns = "".join(f'<a class="btn{" primary" if i == 0 else ""}" href="{p}" title="{e(label)}">{"Open app" if len(apps) == 1 else e(label.split(":")[0])}</a>'
+                       for i, (p, label, _) in enumerate(apps))
+        if not stats and not btns:
+            return ""
+        st = "".join(f"<div><b>{v}</b><span>{e(t)}</span></div>" for v, t in stats)
+        return (f'<div class="cbar{" applink" if btns else ""}">' + (f'<div class="stats">{st}</div>' if st else "")
+                + (f'<div class="actions">{btns}</div>' if btns else "") + '</div>')
 
     def siblings(self, slug, d):
         """Other contracts of the same project (logo owner, else protocol)."""
@@ -672,7 +750,7 @@ class Site:
         tiers = check.get("tiers")
         findings = check.get("findings")
         if tiers is None and not findings:
-            return '<p class="muted">The check report is <span class="nm">not yet measured</span> for this contract.</p>'
+            return ""
         tiers = tiers or {}
         tiles = "".join(
             f'<div>{tier_badge(t)}<b>{num(tiers.get(t))}</b><p>{TIER_TEXT[t]}</p></div>' for t in TIERS)
@@ -699,6 +777,7 @@ class Site:
                     f'<div class="finding"><div class="fh"><a class="code" href="/how-it-works/#{e(f.get("code", ""))}">{e(f.get("code", ""))}</a>'
                     f'<span class="title">{inline(f.get("title"))}</span><span class="loc">{loc}</span></div>{snip}{help_}{ack}</div>')
             out.append(f'<div class="tgroup"><h3>{tier_badge(t)} {len(fs)} {"finding" if len(fs) == 1 else "findings"}</h3>{"".join(items)}</div>')
+        collapsed = []
         for t in ["mapped", "exact"]:
             fs = [f for f in findings if f.get("tier") == t]
             if not fs:
@@ -717,7 +796,11 @@ class Site:
                     f'<details class="mgroup"><summary><a class="code mono" href="/how-it-works/#{e(code or "")}">{e(code or "")}</a>'
                     f'<span>{inline(g[0].get("title"))}</span><span class="n">{len(g)}</span></summary><div class="body">{todo}{occ}</div></details>')
             label = "Mapped: equivalent under the assumptions below" if t == "mapped" else "Exact findings"
-            out.append(f'<div class="tgroup"><h3>{tier_badge(t)} {e(label)}</h3>{"".join(parts)}</div>')
+            collapsed.append((len(fs), f'<div class="tgroup"><h3>{tier_badge(t)} {e(label)}</h3>{"".join(parts)}</div>'))
+        if collapsed:
+            n = sum(k for k, _ in collapsed)
+            out.append(f'<details class="tcollapse"><summary>{n:,} mapped and exact {"finding" if n == 1 else "findings"}</summary>'
+                       + "".join(h for _, h in collapsed) + '</details>')
         if tiers.get("exact"):
             out.append(f'<p class="muted" style="margin-top:20px;font-size:14px">The other {tiers["exact"]:,} operations translate exactly: proved equivalent, with no assumption.</p>')
         return "".join(out)
@@ -727,16 +810,18 @@ class Site:
         intro = ('<p class="muted">From the build\'s certificate: what this contract\'s equivalence rests on, beyond the Lean proof. '
                  '<a href="/how-it-works/#assumed">What these mean</a>.</p>')
         if not a:
-            return intro + '<p class="muted"><span class="nm">Not recorded yet</span> for this contract.</p>'
+            return ""
         lis = "".join(f'<li><span class="id">{e(x.get("id") or "")}</span><span>{inline(cap(x.get("text")))}</span></li>' for x in a)
-        return intro + f'<ul class="alist">{lis}</ul>'
+        ids = [x.get("id") for x in a if (x.get("id") or "").startswith("A-")]
+        what = f'{len(a)} {"assumption" if len(a) == 1 else "assumptions"}' + (f': {", ".join(ids)}' if ids else "")
+        return intro + f'<details class="tcollapse"><summary>{e(what)}</summary><ul class="alist">{lis}</ul></details>'
 
     def sec_tests(self, d):
         t = d.get("tests") or {}
         runs = t.get("diff_runs") or []
         intro = '<p class="muted">The same calls run on the compiled Cairo and on revm, compared on return data, reverts, events, storage and balances.</p>'
         if not runs:
-            return intro + '<p class="muted">Differential runs: <span class="nm">not yet measured</span>.</p>'
+            return ""
         summary = f'<p style="margin-bottom:16px">{inline(t["summary"])}</p>' if t.get("summary") else ""
         rows = "".join(
             f'<tr><td data-label="Call" class="mono">{e(r.get("call") or "")}</td>'
@@ -752,7 +837,7 @@ class Site:
                  'so compare contracts, not the two columns. Raw is the EVM calldata entry point; typed is the Starknet ABI entry point. '
                  f'<a href="{DOCS}/costs.md">About costs</a>.</p>')
         if not g:
-            return intro + '<p class="muted">Per-call cost: <span class="nm">not yet measured</span>.</p>'
+            return ""
         rows = "".join(
             f'<tr><td data-label="Call" class="mono">{e(r.get("call") or "")}</td><td data-label="EVM gas" class="num">{num(r.get("evm_gas"))}</td>'
             f'<td data-label="L2 gas, raw" class="num">{num(r.get("l2_gas"))}</td><td data-label="L2 gas, typed" class="num">{num(r.get("l2_gas_typed"))}</td></tr>'
@@ -766,7 +851,7 @@ class Site:
         intro = (f'<p class="muted">Starknet limits a class to {LIMIT:,} CASM felts. A larger contract is split by function selector into classes '
                  'that call each other by library call.</p>')
         if not cl:
-            return intro + '<p class="muted">Classes: <span class="nm">not built yet</span>.</p>'
+            return ""
         rows = []
         for c in cl:
             f = c.get("casm_felts")
@@ -787,6 +872,8 @@ class Site:
 
     def sec_reproduce(self, d, eth):
         r = d.get("reproduce")
+        if not r:
+            return ""
         intro = '<p class="muted">Rebuilds from the Sourcify source with the settings below and compares class hashes with the deployed ones.</p>'
         c = cmd(r) if r else '<p class="muted"><span class="nm">No command recorded yet.</span></p>'
 
@@ -811,7 +898,7 @@ class Site:
                  'Anyone who runs <code>hyperdrive verify</code> can add one.'
                  + (f' Registry: {addr(reg, "registry address")}' if reg else "") + '</p>')
         if not a:
-            return intro + '<p class="muted">No attestations yet.</p>'
+            return ""
         rows = []
         for x in a:
             tx = x.get("tx")
@@ -852,10 +939,13 @@ class Site:
 <li><strong>Memory.</strong> <code>mload</code>, <code>mstore</code>, <code>mstore8</code> and the byte copies read and write exactly the EVM's bytes.</li>
 <li><strong>Storage and hashing.</strong> keccak256 hashes exactly the memory bytes; storage behaves as the EVM's word map (assuming Poseidon is collision resistant).</li>
 <li><strong>Calls.</strong> Calldata, returndata, revert data and event data cross a Starknet call unchanged; call frames, rollback, CREATE and CREATE2 addresses and nonces behave as on the EVM.</li>
-</ul></div></div>
+<li><strong>The Cairo printer, class splitting and library linking.</strong> The printed Cairo runs as the proved lowering; a split contract has the unsplit contract's outcomes; linking keeps every execution.</li>
+<li><strong>Precompiles.</strong> Each precompile's routine has theorems; the sha256 and secp256k1/r1 syscalls they call are trusted.</li>
+</ul>
+<p>The theorem list, per component and per precompile: <a href="{DOCS}/proofs.md">docs/proofs.md</a>.</p></div></div>
 
 <div class="split" id="tested"><div><h2>Tested against revm</h2><span class="tag badge mapped">revm</span></div><div class="prose">
-<p>Compared call by call with revm: the runtime builtins outside the proofs (precompiles, value transfers), every example contract and the OpenZeppelin ERC20 and ERC721 scenarios. On a contract page, "Differential tests (revm)" lists the calls run for that contract and whether Cairo and revm agreed on return data, reverts, events, storage and balances.</p>
+<p>Compared call by call with revm: the precompiles and value transfers, every example contract and the OpenZeppelin ERC20 and ERC721 scenarios. On a contract page, "Differential tests (revm)" lists the calls run for that contract and whether Cairo and revm agreed on return data, reverts, events, storage and balances.</p>
 </div></div>
 
 <div class="split" id="assumed"><div><h2>Assumptions</h2><span class="tag badge divergent">per contract</span></div><div class="prose">
@@ -873,7 +963,7 @@ class Site:
 <p>Neither proved nor tested by hyperdrive:</p>
 <ul>
 <li><strong>solc</strong>, which turns Solidity into Yul. hyperdrive starts from solc's Yul, so a solc bug affects both chains alike.</li>
-<li><strong>The Yul parser and the Cairo printer</strong> in hyperdrive, and <strong>the Cairo compiler</strong> and <strong>Sierra-to-CASM compiler</strong>.</li>
+<li><strong>The Yul parser</strong> in hyperdrive, <strong>the Cairo compiler</strong> (that it runs the printed Cairo as the proof models it) and the <strong>Sierra-to-CASM compiler</strong>.</li>
 <li><strong>The Starknet OS</strong>, which runs the classes.</li>
 <li><strong>Sourcify</strong>, for the match between the source and the Ethereum bytecode. You can check that match yourself with any Solidity verifier.</li>
 </ul></div></div>
@@ -919,6 +1009,7 @@ class Site:
              "hyperdrive verify <ethereum address> --starknet <starknet address> --network sepolia"),
         ]
         lis = "".join(f'<li><h3>{t}</h3><p>{d}</p>{cmd(c)}</li>' for t, d, c in steps)
+        provider = self.provider_reference()
         body = f"""
 <div class="wrap">
 <section class="block narrow" style="padding-top:56px">
@@ -937,9 +1028,33 @@ class Site:
 <a class="card" href="{GITHUB}/issues"><h3>Registry listing</h3><p>Open an issue with the Ethereum addresses to add a contract to the registry.</p><span class="go">Open an issue</span></a>
 </div>
 </section>
+{provider}
 </div>"""
         self.page("/developers/", "Developers",
                   "Compile your Solidity protocol to Starknet with hyperdrive: check, test on Cairo, deploy and verify.", body, "/developers/")
+
+    def provider_reference(self):
+        """The EIP-1193 provider the apps use: how each Ethereum JSON-RPC method maps to Starknet."""
+        net = self.app_network()
+        if not net:
+            return ""
+        unsupported = ["eth_sign, personal_sign, eth_signTypedData*: a Starknet account has no secp256k1 key, and contracts see it as its low 160 bits",
+                       "eth_sendRawTransaction: Starknet transactions are signed by the account contract",
+                       "eth_getStorageAt: hyperdrive stores mapping slots under Poseidon hashes (HD0123)",
+                       "eth_subscribe, eth_newFilter, eth_feeHistory, contract creation"]
+        return f"""<section class="block" id="provider"><h2>EIP-1193 provider</h2>
+<p class="muted" style="margin-top:8px;max-width:720px">Each <a href="/apps/">app</a> is ethers v6 code against <code>window.hdEthereum</code> (also announced through EIP-6963), an EIP-1193 provider backed by a Starknet wallet (get-starknet: Ready, Braavos) and Starknet JSON-RPC. It answers EVM JSON-RPC the way hyperdrive contracts see the chain.</p>
+<div class="table"><table><thead><tr><th scope="col">Method</th><th scope="col">On Starknet</th></tr></thead><tbody>
+<tr><td><code>eth_chainId</code></td><td><code>{e(net.get("chain_id") or "")}</code>: the Starknet chain id, which <code>block.chainid</code> returns inside the contracts, so EIP-712 domains match</td></tr>
+<tr><td><code>eth_accounts</code></td><td>the connected account's low 160 bits: <code>msg.sender</code> in contracts built with the default address mode</td></tr>
+<tr><td><code>eth_call</code></td><td><code>starknet_call</code> of <code>__evm_call</code> on the address <code>HdRegistry.resolve_with</code> gives for the EVM address; reverts are error 3 with the revert data</td></tr>
+<tr><td><code>eth_sendTransaction</code></td><td>one wallet invoke of <code>__evm_call</code>; with value, <code>approve</code> of the value token and <code>__evm_call_value</code></td></tr>
+<tr><td><code>eth_estimateGas</code></td><td><code>starknet_estimateFee</code> (SKIP_VALIDATE): Starknet L2 gas, a different unit from EVM gas</td></tr>
+<tr><td><code>eth_getLogs</code>, receipts</td><td>Starknet events of registered contracts: keys are the topics as (high, low) pairs, data is <code>[len, 16-byte chunks]</code></td></tr>
+<tr><td><code>eth_getBalance</code></td><td>the value token balance (ETH on Sepolia) of the connected account or a registered contract; 0 for other addresses</td></tr>
+<tr><td><code>eth_getCode</code></td><td><code>0x00</code> for registered contracts, <code>0x</code> otherwise</td></tr>
+</tbody></table></div>
+<p class="faint sm">Not supported: {"; ".join(e(x) for x in unsupported)}.</p></section>"""
 
     # ------------------------------------------------------------ apps
 
@@ -979,13 +1094,6 @@ class Site:
             out.append((f"/apps/token/{slug}/", "ERC721: owned tokens, transfer", "erc721"))
         return out
 
-    def app_links(self, slug):
-        apps = self.app_kinds(slug)
-        if not apps:
-            return ""
-        links = " ".join(f'<a href="{p}">{e(label)}</a>' for p, label, _ in apps)
-        return f'<div class="callout note applink"><strong>{"App" if len(apps) == 1 else "Apps"}.</strong> {links}</div>'
-
     def app_network(self):
         key = self.index.get("network")
         net = self.network(key)
@@ -1006,14 +1114,15 @@ class Site:
         cfg = {**cfg, "network": {k: net.get(k) for k in ["key", "name", "chain_id", "rpc", "explorer", "registry", "value_token", "dev"]},
                "known": self.known_tokens()}
         cfg_json = json.dumps(cfg, separators=(",", ":")).replace("</", "<\\/")
-        crumb = f'<a href="/contracts/{e(slug)}/">{e(title)} contract</a>' if slug and slug in self.contracts else ""
+        meta = [e(net["name"]), '<span title="Storage started empty on Starknet; nothing from Ethereum carries over">Fresh state</span>']
+        if slug and slug in self.contracts:
+            meta.append(f'<a href="/contracts/{e(slug)}/">{"View verified contract" if self.attested(slug) else "View contract"}</a>')
         body = f"""<div class="wrap app">
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/apps/">Apps</a> / {e(kicker)}</nav>
 <p class="kicker">{e(kicker)}</p>
-<div class="chead">{self.logo(logo_slug or slug or "", kicker, "lg")}<h1>{e(title)}</h1><span class="kind">{e(kind)}</span></div>
+<div class="chead">{self.logo(logo_slug or slug or "", kicker, "lg")}<h1>{e(title)} on Starknet</h1><span class="kind">{e(kind)}</span></div>
 <p class="cdesc">{desc}</p>
-<p class="tm">hyperdrive is not affiliated with or endorsed by {e(self.project(logo_slug or slug or "", kicker))}. {TRADEMARK}</p>
-<p class="faint sm">{crumb}{" · " if crumb else ""}{e(net["name"])}. ethers v6 over the <a href="/apps/#provider">EIP-1193 provider</a>: every read is a <code>starknet_call</code> of <code>__evm_call</code>, every write one wallet transaction. Storage started empty on Starknet; nothing from Ethereum carries over.</p>
+<p class="faint sm">{" · ".join(meta)}</p>
 <div id="app-wallet"></div>
 <div id="app-main"><p class="faint">Loading…</p><noscript><p class="muted">The app needs JavaScript.</p></noscript></div>
 <script type="application/json" id="hd-app">{cfg_json}</script>
@@ -1048,23 +1157,23 @@ class Site:
                 if std in ("erc20", "erc721"):
                     tokens.append((slug, d, path, std))
                     self.app_page(path, d.get("name") or slug, d.get("protocol") or "", std.upper(), slug,
-                                  ("Balance, transfer, approve and allowance." if std == "erc20" else
-                                   "Tokens the account owns (" + ("tokenOfOwnerByIndex" if "tokenOfOwnerByIndex" in fn else "Transfer logs, checked with ownerOf") + ") and safeTransferFrom."),
+                                  (f"Balance, transfer and approve on the unmodified {e(d.get('name') or slug)} ERC20 contract." if std == "erc20" else
+                                   f"Owned tokens and transfers on the unmodified {e(d.get('name') or slug)} ERC721 contract."),
                                   {"app": "token", "standard": std, "contract": self.contract_cfg(dep, {"enumerable": "tokenOfOwnerByIndex" in fn}),
                                    "faucets": self.faucets(slug) if std == "erc20" else []})
                 elif std == "erc4626":
                     vaults.append((slug, d, path))
                     cool = "cooldownAssets" in fn
                     self.app_page(path, d.get("name") or slug, d.get("protocol") or "", "ERC-4626", slug,
-                                  "Deposit, withdraw and redeem with <code>preview*</code> before sending" + (
-                                      "; the cooldown flow (<code>cooldownAssets</code>, <code>cooldownShares</code>, <code>unstake</code>) when <code>cooldownDuration</code> is above 0." if cool else "."),
+                                  f"Deposit, withdraw and redeem on the unmodified {e(d.get('name') or slug)} ERC-4626 vault" + (
+                                      ", with its cooldown and unstake flow." if cool else "."),
                                   {"app": "vault", "contract": self.contract_cfg(dep, {"cooldown": cool})})
         lending = []
         morpho = self.deployment(MORPHO)
         if morpho and morpho["evm"]:
             lending.append(MORPHO)
             self.app_page("/apps/morpho/", "Morpho Blue", "Morpho", "lending", MORPHO,
-                          "Markets from <code>CreateMarket</code> logs; supply, withdraw, borrow, repay, supplyCollateral and withdrawCollateral; health from the market's oracle price and LLTV.",
+                          "Supply, borrow, repay and manage collateral on unmodified Morpho Blue markets.",
                           {"app": "morpho", "contract": self.contract_cfg(morpho), "faucets": self.faucets()})
         dex = []
         parts = {k: self.deployment(v) for k, v in UNISWAP.items()}
@@ -1073,7 +1182,7 @@ class Site:
             missing = [UNISWAP[k] for k, v in parts.items() if not v]
             u = {k: ({"slug": v["slug"] if v["in_registry"] else None, "evm": v["evm"], "deploy_block": v["deploy_block"]} if v and v["evm"] else None) for k, v in parts.items()}
             self.app_page("/apps/uniswap/", "Uniswap v4", "Uniswap v4", "dex", UNISWAP["poolManager"],
-                          "Pools from the PoolManager's <code>Initialize</code> logs; swaps through the UniversalRouter (<code>V4_SWAP</code>) with Permit2 allowances; liquidity through the PositionManager (<code>modifyLiquidities</code>)."
+                          "Swap and provide liquidity on unmodified Uniswap v4 contracts."
                           + (f" {len(missing)} of {len(parts)} contracts are not deployed yet; their parts of the page stay off." if missing else ""),
                           {"app": "uniswap", "uniswap": u, "faucets": self.faucets()})
         self.apps_index(tokens, vaults, lending, dex, parts)
@@ -1104,31 +1213,17 @@ class Site:
         counts = [(len(tokens), "token apps"), (len(vaults), "vault apps"), (len(lending) + len(dex), "protocol apps")]
         stats = "".join(f"<div><b>{n:,}</b><span>{e(label)}</span></div>" for n, label in counts if n > 0)
         body_secs = "".join(f'<section class="csec" id="{i}"><h2>{t}</h2><p class="muted">{e(p)}</p>{h}</section>' for i, t, p, h in secs)
-        unsupported = ["eth_sign, personal_sign, eth_signTypedData*: a Starknet account has no secp256k1 key, and contracts see it as its low 160 bits",
-                       "eth_sendRawTransaction: Starknet transactions are signed by the account contract",
-                       "eth_getStorageAt: hyperdrive stores mapping slots under Poseidon hashes (HD0123)",
-                       "eth_subscribe, eth_newFilter, eth_feeHistory, contract creation"]
-        provider = f"""<section class="csec" id="provider"><h2>EIP-1193 provider</h2>
-<p class="muted">Each app is ethers v6 code against <code>window.hdEthereum</code> (also announced through EIP-6963), an EIP-1193 provider backed by a Starknet wallet (get-starknet: Ready, Braavos) and Starknet JSON-RPC. It answers EVM JSON-RPC the way hyperdrive contracts see the chain.</p>
-<div class="table"><table><thead><tr><th scope="col">Method</th><th scope="col">On Starknet</th></tr></thead><tbody>
-<tr><td><code>eth_chainId</code></td><td><code>{e(net.get("chain_id") or "")}</code>: the Starknet chain id, which <code>block.chainid</code> returns inside the contracts, so EIP-712 domains match</td></tr>
-<tr><td><code>eth_accounts</code></td><td>the connected account's low 160 bits: <code>msg.sender</code> in contracts built with the default address mode</td></tr>
-<tr><td><code>eth_call</code></td><td><code>starknet_call</code> of <code>__evm_call</code> on the address <code>HdRegistry.resolve_with</code> gives for the EVM address; reverts are error 3 with the revert data</td></tr>
-<tr><td><code>eth_sendTransaction</code></td><td>one wallet invoke of <code>__evm_call</code>; with value, <code>approve</code> of the value token and <code>__evm_call_value</code></td></tr>
-<tr><td><code>eth_estimateGas</code></td><td><code>starknet_estimateFee</code> (SKIP_VALIDATE): Starknet L2 gas, a different unit from EVM gas</td></tr>
-<tr><td><code>eth_getLogs</code>, receipts</td><td>Starknet events of registered contracts: keys are the topics as (high, low) pairs, data is <code>[len, 16-byte chunks]</code></td></tr>
-<tr><td><code>eth_getBalance</code></td><td>the value token balance (ETH on Sepolia) of the connected account or a registered contract; 0 for other addresses</td></tr>
-<tr><td><code>eth_getCode</code></td><td><code>0x00</code> for registered contracts, <code>0x</code> otherwise</td></tr>
-</tbody></table></div>
-<p class="faint sm">Not supported: {"; ".join(e(x) for x in unsupported)}.</p></section>"""
+        protocols = (["Uniswap v4"] if dex else []) + (["Morpho Blue"] if lending else []) + sorted(
+            {d.get("protocol") or d.get("name") or s for s, d, _ in vaults})
+        names = ", ".join(protocols + ([f"{len(tokens)} Ethereum tokens (ERC20 and ERC721)"] if tokens else []))
+        names = re.sub(r", ([^,]*)$", r" and \1", names) if names else "the deployed contracts"
         body = f"""<div class="wrap">
 <section class="block narrow" style="padding-top:56px">
-<h1>Apps</h1>
-<p class="lead">Interfaces for the contracts deployed on {e(net["name"])}, written for Ethereum with ethers v6 and run against the Starknet deployments through an EIP-1193 provider. Reads need no wallet; writes are sent by a Starknet wallet.</p>
+<h1>Ethereum apps, running live on Starknet.</h1>
+<p class="lead">Use {e(names)} directly with your Starknet wallet. The frontends are standard Ethereum code (ethers.js v6) over an <a href="/developers/#provider">EIP-1193 provider</a>; the contracts are the unmodified Ethereum ones, with no Cairo rewrite. Reads need no wallet.</p>
 <div class="stats">{stats}</div>
 </section>
 {body_secs}
-{provider}
 </div>"""
         self.page("/apps/", "Apps", f"Token, vault, lending and DEX interfaces for the hyperdrive contracts deployed on {net['name']}.", body, "/apps/")
 

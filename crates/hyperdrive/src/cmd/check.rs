@@ -239,7 +239,12 @@ pub fn explain_markdown() -> Result<()> {
     Ok(())
 }
 
+/// Wrap at `width` columns; a blank line (`\n\n`) separates paragraphs.
 fn textwrap(s: &str, width: usize) -> String {
+    s.split("\n\n").map(|p| wrap_paragraph(p, width)).collect::<Vec<_>>().join("\n\n")
+}
+
+fn wrap_paragraph(s: &str, width: usize) -> String {
     let mut out = String::new();
     let mut line = 0;
     for w in s.split_whitespace() {

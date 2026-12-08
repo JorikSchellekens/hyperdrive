@@ -80,10 +80,16 @@ if (live) {
   build(data, out, join(SITE, "..", "state"));
   const { srv, base } = await serve(out);
   let p = await open(base, "/apps/");
-  await p.waitForSelector("#provider");
   const idx = await p.locator("main").innerText();
   assert.match(idx, /token apps/);
-  ok("/apps/ lists the apps and documents the provider");
+  assert.equal(await p.locator("a[href='/developers/#provider']").count(), 1);
+  ok("/apps/ lists the apps and links the provider reference");
+  await p.close();
+
+  p = await open(base, "/developers/");
+  await p.waitForSelector("#provider");
+  assert.match(await p.locator("#provider").innerText(), /eth_sendTransaction/);
+  ok("/developers/ documents the EIP-1193 provider");
   await p.close();
 
   p = await open(base, "/apps/token/ena/");

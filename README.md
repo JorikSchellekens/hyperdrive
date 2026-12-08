@@ -5,12 +5,13 @@
 <h1 align="center">hyperdrive</h1>
 
 <p align="center">
-  Compile Solidity to Starknet. Checked against the EVM, proved in Lean.
+  <b>Ethereum's ecosystem, native on Starknet.</b>
 </p>
 
 <p align="center">
-  <a href="https://hyperdrive.mempoolsurfer.com"><b>Registry and explorer: hyperdrive.mempoolsurfer.com</b></a>
-  <br>Starknet builds of popular Ethereum contracts: what builds, what differs from the EVM, and what is deployed.
+  <a href="https://hyperdrive.mempoolsurfer.com/apps/"><b>Live apps</b></a> ·
+  <a href="https://hyperdrive.mempoolsurfer.com"><b>Contract registry</b></a> ·
+  <a href="docs/guide.md"><b>Developer guide</b></a>
 </p>
 
 <p align="center">
@@ -21,16 +22,23 @@
 
 ---
 
-hyperdrive compiles unmodified Solidity (solc's Yul output) to a Starknet
-contract class. It reports every EVM dependency at its Solidity line, diffs
-calls against revm, splits contracts past Starknet's 81,920-felt class
-limit, and proves the core lowering in Lean 4.
+hyperdrive compiles unmodified Ethereum Solidity (solc's Yul output) to
+Starknet contract classes. As Ethereum ships new protocols, the same
+compiler brings them to Starknet.
 
-Compatibility: 43 of 50 widely used mainnet contracts (Uniswap v4, Permit2,
-Morpho Blue, Seaport, Balancer V3, EigenLayer, LayerZero, ...) build and fit
-from their Sourcify-verified sources; see the
-[registry](https://hyperdrive.mempoolsurfer.com) and
-[scripts/survey/results](scripts/survey/results/README.md).
+- **Compatibility:** 44 of 50 widely used Ethereum mainnet contracts
+  (Uniswap v4, Aave v3, Morpho Blue, Permit2, Seaport, EigenLayer, ...)
+  build and fit unmodified from their Sourcify-verified sources
+  ([survey](scripts/survey/results/README.md)). Uniswap v4, Morpho Blue,
+  Ethena USDe and sUSDe and more run on Starknet Sepolia, with apps at
+  [hyperdrive.mempoolsurfer.com/apps/](https://hyperdrive.mempoolsurfer.com/apps/).
+- **Gas:** through the raw `__evm_call` entry point, ERC721 transfers cost
+  less than native OpenZeppelin Cairo and an ERC20 transfer is 1.3x native
+  ([Performance](#performance)).
+- **Verification:** every EVM difference is reported at its Solidity line,
+  every call can be diffed against revm, and 450 Lean 4 theorems cover the
+  lowering, the Cairo printer, class splitting, library linking, the
+  runtime and the precompiles ([docs/proofs.md](docs/proofs.md)).
 
 ## Quick start
 
@@ -72,10 +80,11 @@ Solidity -> solc -> Yul -> check -> Cairo -> Sierra / CASM -> Starknet
 - **Differential testing (revm):** `hyperdrive diff` and `hyperdrive test`
   run the same calls on revm and compare return data, reverts, events, every
   storage slot and every balance.
-- **Formal verification (Lean 4):** the Yul-to-Cairo lowering and the runtime's
-  word arithmetic, memory, keccak layout and storage are proved in Lean
-  (`hyperdrive prove`). Each build writes the assumptions it relies on to
-  `ASSUMPTIONS.md`.
+- **Formal verification (Lean 4):** the Yul-to-Cairo lowering, the Cairo
+  printer, class splitting, library linking, the runtime and the
+  precompiles are proved in Lean (`hyperdrive prove`, theorem list in
+  [docs/proofs.md](docs/proofs.md)). Each build writes the assumptions it
+  relies on to `ASSUMPTIONS.md`.
 - **OpenZeppelin:** unmodified OpenZeppelin ERC20, ERC721, ERC1155,
   ERC4626, Governor and Timelock compile, and OpenZeppelin ERC20 and ERC721
   scenarios match the EVM call by call
