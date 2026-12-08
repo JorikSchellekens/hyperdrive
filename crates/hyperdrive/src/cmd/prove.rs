@@ -103,6 +103,9 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Precompiles/G2Smul.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/G2Smul.lean")),
     ("Hyperdrive/Precompiles/G1Smul.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/G1Smul.lean")),
     ("Hyperdrive/Precompiles/KzgEval.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/KzgEval.lean")),
+    ("Hyperdrive/Precompiles/BlsMillerOk.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/BlsMillerOk.lean")),
+    ("Hyperdrive/Precompiles/F12Norm.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/F12Norm.lean")),
+    ("Hyperdrive/Precompiles/BlsEasyOk.lean", include_str!("../../../../proofs/Hyperdrive/Precompiles/BlsEasyOk.lean")),
     ("Hyperdrive/Surface.lean", include_str!("../../../../proofs/Hyperdrive/Surface.lean")),
     ("Hyperdrive/Printer.lean", include_str!("../../../../proofs/Hyperdrive/Printer.lean")),
     ("Hyperdrive/PrinterProof.lean", include_str!("../../../../proofs/Hyperdrive/PrinterProof.lean")),
@@ -1172,6 +1175,30 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "KZG decompression returns (x, y) on y^2 = x^3 + 4 with y > (p - 1)/2 exactly when the sign flag is set (y != 0)",
     ),
     (
+        "PrecompileProof.BlsMillerOk.miller_spec",
+        "the Miller driver (any curve's ops) succeeds and keeps an invariant on f when the squaring, doubling and addition steps do, for the multiples k of Q the loop reaches",
+    ),
+    (
+        "PrecompileProof.BlsMillerOk.cairoMillerOf_ok",
+        "the bls12-381 Miller loop's circuits succeed on every list of pairs with y_P != 0 and Q on the twist with [r] Q = O (no tangent is vertical and no chord meets [k] Q = Q or -Q for 1 < k < |x|)",
+    ),
+    (
+        "PrecompileProof.F12Norm.inv12Arg_ne",
+        "the argument of the Fp12 inverse gate (the norm to Fp) is nonzero for every nonzero f, when N(xi) is neither a square nor a cube and p = 1 mod 3",
+    ),
+    (
+        "PrecompileProof.BlsEasyOk.cairoMillerOf_easy",
+        "on valid pairs the bls12-381 Miller loop succeeds with a unit of Fp12, so the Fp12 inverse in easy succeeds",
+    ),
+    (
+        "PrecompileProof.BlsEasyOk.bls_check_valid",
+        "PAIRING_CHECK: for pairs with y_P != 0 and Q of order r on the twist, final_exp(miller) == 1 exactly when the product of the textbook Miller values to (p^12-1)/r is 1; no hypothesis on the circuits",
+    ),
+    (
+        "PrecompileProof.BlsEasyOk.accepts_valid",
+        "KZG point evaluation for C and W in G1 accepts exactly when EIP-4844's pairing equation holds; no hypothesis on the circuits",
+    ),
+    (
         "PrecompileProof.BnMiller.miller_rel",
         "the bn254 Miller driver, transcribed 1:1, maps related steps to related runs (one text, three monads)",
     ),
@@ -1857,7 +1884,7 @@ pub fn run(file: Option<&Path>, opts: &Options) -> Result<()> {
     eprintln!();
 
     let Some(file) = file else {
-        ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting (with its dispatcher value resolution) and outlining (with the frame invariants of every builtin), library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the Miller loops of both curves (transcribed, differentially tested, equal to the textbook Miller functions after the final exponentiation), the final exponentiations of both curves (Fp12 inverse, cyclotomic and Karabina squarings, exp_x), the bls12-381 hash-to-curve maps (SWU, isogenies, square roots, psi) against RFC 9380, the default subgroup checks of bls12-381 G1 and G2 and bn254 G2 (the endomorphism tests of Scott and El Housni-Guillevic-Piellard) equal to [r] q = O, the bls12-381 G2 operations as the twist's group law, MAP_FP2_TO_G2 as [h_eff] of the isogeny's point, G2MSM's GLS scalar multiplication as [s] q (the group orders of both twists and the Frobenius relation proved by kernel-checked certificates), G1MSM's and KZG's window scalar multiplication as [s] p and both MSM loops as the sum of s_i p_i, MAP_FP_TO_G1 as [h_eff] of the isogeny's point, KZG's decompression and its pairing check as EIP-4844's equation (given that the Miller loop's circuits and the Fp12 inverse succeed),the proved mode (hyperdrive.toml [precompiles] proved_g2 = true: the same statements with direct [r] q = O checks), the ecdsa curve steps, the scalar-multiplication loops of ecMul (never exceptional for points of order r) and of ecrecover/P256VERIFY (u G + v Q, with the syscall fallback on exceptional steps), the associativity of the affine group law on nonsingular curves, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
+        ui::ok("the passes before the lowering (their fixed-point bounds, well-formedness checks and builtin hypotheses on the transcribed runtime included), the lowering, the Cairo printer, class splitting (with its dispatcher value resolution) and outlining (with the frame invariants of every builtin), library linking, and the runtime word arithmetic, memory, keccak layout, storage, call boundaries, call frames, create, the alias registry, the typed ABI codec and fast path, value transfers, the environment builtins, the precompiles modexp, blake2f, ripemd160 and ecAdd, the primality of the bn254 p and r and of the bls12-381, secp256k1 and secp256r1 base fields, the bn254 and bls12-381 tower-field circuits (Fp12 product, conjugation, Frobenius) and curve and Miller-loop steps (twist closure included), the Miller loops of both curves (transcribed, differentially tested, equal to the textbook Miller functions after the final exponentiation), the final exponentiations of both curves (Fp12 inverse, cyclotomic and Karabina squarings, exp_x), the bls12-381 hash-to-curve maps (SWU, isogenies, square roots, psi) against RFC 9380, the default subgroup checks of bls12-381 G1 and G2 and bn254 G2 (the endomorphism tests of Scott and El Housni-Guillevic-Piellard) equal to [r] q = O, the bls12-381 G2 operations as the twist's group law, MAP_FP2_TO_G2 as [h_eff] of the isogeny's point, G2MSM's GLS scalar multiplication as [s] q (the group orders of both twists and the Frobenius relation proved by kernel-checked certificates), G1MSM's and KZG's window scalar multiplication as [s] p and both MSM loops as the sum of s_i p_i, MAP_FP_TO_G1 as [h_eff] of the isogeny's point, KZG's decompression, the bls12-381 Miller loop's circuits and the Fp12 inverse of its final exponentiation (they never fail on valid inputs, so PAIRING_CHECK and KZG's pairing check are their pairing equations with no hypothesis), the proved mode (hyperdrive.toml [precompiles] proved_g2 = true: the same statements with direct [r] q = O checks), the ecdsa curve steps, the scalar-multiplication loops of ecMul (never exceptional for points of order r) and of ecrecover/P256VERIFY (u G + v Q, with the syscall fallback on exceptional steps), the associativity of the affine group law on nonsingular curves, and the input guards of ecMul, ecPairing, KZG and EIP-2537 are proved correct (no sorry, standard axioms only)");
         ui::hint("pass a contract to get its certificate: hyperdrive prove <file.sol>");
         return Ok(());
     };
@@ -1921,15 +1948,17 @@ fn certificate(b: &pipeline::Built, c: &Checked, opts: &Options) -> String {
         "proved mode (`[precompiles] proved_g2 = true`): the bls12-381 and bn254 subgroup checks are true exactly when \
          [r] q = O and MAP_FP2_TO_G2 is [h_eff] of the isogeny's point, with no hypothesis (ProvedMode.lean); G2MSM's GLS \
          scalar multiplication is [s] q (G2Smul.lean) and G1MSM's and KZG's g1_smul is [s] p (G1Smul.lean); the default \
-         mode is proved to the same statements. The pairing checks (ecPairing, PAIRING_CHECK, KZG) assume that the Miller \
-         loop's circuits and the Fp12 inverse succeed (tested)"
+         mode is proved to the same statements. PAIRING_CHECK and KZG are their pairing equations with no \
+         hypothesis (BlsMillerOk.lean, BlsEasyOk.lean); ecPairing assumes that the bn254 Miller loop's circuits and \
+         Fp12 inverse succeed (tested)"
     } else {
         "default mode: the subgroup checks of bls12-381 G1 and G2 and bn254 G2 (the endomorphism tests of Scott and \
          El Housni-Guillevic-Piellard) are true exactly when [r] q = O, and MAP_FP2_TO_G2 is [h_eff] of the isogeny's \
          point, and G2MSM's GLS scalar multiplication is [s] q, and G1MSM's and KZG's g1_smul is [s] p, with no \
          hypothesis (SubgroupOrder.lean, BnE2Order.lean, G1Order.lean, BlsE2Order.lean, G2Smul.lean, G1Smul.lean); \
-         `[precompiles] proved_g2 = true` selects the proved mode, which the proofs do not need. The pairing checks \
-         (ecPairing, PAIRING_CHECK, KZG) assume that the Miller loop's circuits and the Fp12 inverse succeed (tested)"
+         `[precompiles] proved_g2 = true` selects the proved mode, which the proofs do not need. PAIRING_CHECK and KZG \
+         are their pairing equations with no hypothesis (BlsMillerOk.lean, BlsEasyOk.lean); ecPairing assumes that the \
+         bn254 Miller loop's circuits and Fp12 inverse succeed (tested)"
     };
     let _ = writeln!(s, "- Precompiles, {mode}.");
     let _ = writeln!(

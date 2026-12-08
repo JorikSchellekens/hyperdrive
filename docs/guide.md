@@ -530,6 +530,16 @@ Proved:
   NAF of 6u + 2 with the two Frobenius lines; bls12-381: f_{|x|,Q}(P)),
   so `final_exp(miller(pairs)) = 1` is EIP-197's and EIP-2537's pairing
   check (`MillerFinal.bn_check`, `bls_check`).
+- The bls12-381 Miller loop and Fp12 inverse never fail on valid inputs:
+  for pairs with y_P != 0 and Q on the twist with [r] Q = O, every
+  tangent and chord the loop computes is defined (the loop's point is
+  [k] Q for k <= |x| < r, so it is never O, never 2-torsion and never
+  +-Q for 1 < k; `BlsMillerOk.cairoMillerOf_ok`), and its value is a
+  unit of Fp12 (lines have w^3 coefficient 1). The inverse gate's
+  argument is the norm of f to Fp, nonzero for f != 0 because N(xi) = 2
+  is neither a square nor a cube mod p (`F12Norm.inv12Arg_ne`). So
+  PAIRING_CHECK and KZG are their pairing equations with no hypothesis
+  (`BlsEasyOk.bls_check_valid`, `BlsEasyOk.accepts_valid`).
 - Scalar multiplication: the affine group law is associative on every
   nonsingular curve (`EcGroup.assoc`), so ecMul's window loop returns
   (s mod r) P, and the ecdsa Straus loop of ecrecover and P256VERIFY
@@ -552,10 +562,10 @@ Proved:
   (A-OUTLINE-RT is now only that the transcriptions match the runtime,
   which is differentially checked).
 
-Tested against revm, not proved: that the Miller loops' circuits and
-the Fp12 inverse of the final exponentiation never fail on valid
-pairing inputs (the hypotheses of `MillerFinal.bn_check` and
-`bls_check`), and every example and the OpenZeppelin tests. The sha256
+Tested against revm, not proved: that the bn254 Miller loop's circuits
+and the Fp12 inverse of its final exponentiation never fail on valid
+pairing inputs (the hypotheses of `MillerFinal.bn_check`; the NAF
+digits and the two Frobenius lines are not yet covered), and every example and the OpenZeppelin tests. The sha256
 and secp256k1/r1 operations are Starknet syscalls (trusted).
 
 - The Cairo printer: the printed Cairo runs as its Cairo-Core statement
@@ -598,12 +608,12 @@ input bytes to output bytes.
 | 0x07 | ECMUL | `Guards.ecMul_eq`, `Guards.nibbles_eq`, `Guards.schedule_eq`, `EcScalar.Bn.g1smul_total` | none |
 | 0x08 | ECPAIRING | `Guards.Pairing.pairing_eq`, `G2SubBn.inSubgroup_iff`, `MillerFinal.bn_check` | `bn_check` assumes the Miller loop's circuits and the Fp12 inverse in `easy` succeed (tested, not proved) |
 | 0x09 | BLAKE2F | `Blake2f.blake2f_eq` | none |
-| 0x0a | KZG point evaluation | `Guards.Kzg.kzg_pre_eq`, `Guards.Kzg.compressed_eq`, `KzgProof.decompress_none`, `KzgProof.decompress_some`, `KzgProof.big_rep`, `G1Bls.inG1_iff`, `G1Bls.g1Smul_eq`, `BlsG2.g2Smul_eq`, `KzgProof.gG2_r`, `KzgProof.pmy_eq`, `KzgProof.xmz_eq`, `KzgProof.accepts_iff`, `Guards.Kzg.kzg_out` | `accepts_iff` assumes the Miller loop's circuits and the Fp12 inverse succeed (tested); trusted: the sha256 syscall |
+| 0x0a | KZG point evaluation | `Guards.Kzg.kzg_pre_eq`, `Guards.Kzg.compressed_eq`, `KzgProof.decompress_none`, `KzgProof.decompress_some`, `KzgProof.big_rep`, `G1Bls.inG1_iff`, `G1Bls.g1Smul_eq`, `BlsG2.g2Smul_eq`, `KzgProof.gG2_r`, `KzgProof.pmy_eq`, `KzgProof.xmz_eq`, `KzgProof.accepts_iff`, `BlsEasyOk.accepts_valid`, `Guards.Kzg.kzg_out` | trusted: the sha256 syscall |
 | 0x0b | G1ADD | `Guards.Bls.read_fp_eq`, `BlsTower.g1_curve_eq`, `G1Bls.g1Add_eq`, `Guards.Bls.push_fp_eq` | none |
 | 0x0c | G1MSM | `Guards.Bls.records_eq`, `G1Bls.inG1_iff`, `G1Bls.g1Smul_eq`, `G1Bls.msm_fold` | none |
 | 0x0d | G2ADD | `Guards.Bls.read_fp_eq`, `BlsTower.g2_curve_eq`, `BlsG2.g2Add_eq` | none |
 | 0x0e | G2MSM | `Guards.Bls.records_eq`, `G2SubBls.inG2_iff`, `BlsG2.g2Smul_eq`, `BlsG2.msm_fold` | none |
-| 0x0f | PAIRING_CHECK | `Guards.Bls.records_eq`, `G1Bls.inG1_iff`, `G2SubBls.inG2_iff`, `MillerFinal.bls_check` | `bls_check` assumes the Miller loop's circuits and the Fp12 inverse succeed (tested) |
+| 0x0f | PAIRING_CHECK | `Guards.Bls.records_eq`, `G1Bls.inG1_iff`, `G2SubBls.inG2_iff`, `MillerFinal.bls_check`, `BlsMillerOk.cairoMillerOf_ok`, `BlsEasyOk.bls_check_valid` | none |
 | 0x10 | MAP_FP_TO_G1 | `BlsMapDriver.mapSwu1_spec`, `BlsMapDriver.mapIso1_spec`, `G1Bls.mapG1_some` | none |
 | 0x11 | MAP_FP2_TO_G2 | `BlsMapDriver.mapSwu2_spec`, `BlsMapDriver.mapIso2_spec`, `BlsG2.mapG2_some`, `BlsG2.mapG2Heff_eq_mapG2` | none |
 | 0x100 | P256VERIFY | `Wrappers.p256_guard`, `EcStraus.r1_mul2_eq`, `EcStraus.r1_gt_eq`, `EcStraus.r1_sel` | trusted: the secp256r1 syscalls (Q's curve check; the fallback), corelib `u256_inv_mod` and `u256_mul_mod_n` |

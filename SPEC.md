@@ -1469,7 +1469,19 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       (p^12 - 1)/r, is 1, given that the Miller loop's circuits and the
       Fp12 inverse succeed (the remaining hypothesis of `bls_check` and
       `bn_check`, tested). docs/guide.md lists every precompile entry
-      point with its theorems and remaining gap. `hyperdrive prove`: 23 min wall clock on this machine
+      point with its theorems and remaining gap. `hyperdrive prove`: 82 s wall clock on this machine (443 theorems; 23 min when the machine was swapping)
+      (try: `hyperdrive prove`)
+- [x] M8p the bls12-381 pairing checks without hypotheses (2026-12-08):
+      BlsMillerOk.lean: the Miller driver succeeds and keeps an invariant
+      when its steps do (`miller_spec`); on pairs with y_P != 0 and Q of
+      order r on the twist, the loop's point is [k] Q with k <= |x| < r, so
+      every tangent and chord is defined (`cairoMillerOf_ok`).
+      F12Norm.lean: the Fp12 inverse gate's argument (the norm to Fp) is
+      nonzero for f != 0 when N(xi) is neither a square nor a cube
+      (`inv12Arg_ne`). BlsEasyOk.lean: the loop's value is a unit, so
+      `easy` succeeds; PAIRING_CHECK and KZG are their pairing equations
+      with no hypothesis (`bls_check_valid`, `accepts_valid`). The bn254
+      loop (NAF digits, Frobenius lines) is still tested, not proved.
       (try: `hyperdrive prove`)
 - [x] M9 deployable and cheaper: `hyperdrive bench` prices every call in
       Starknet L2 gas and checks class sizes; every example and the

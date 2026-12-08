@@ -77,6 +77,9 @@ import Hyperdrive.Precompiles.G1Order
 import Hyperdrive.Precompiles.G2Smul
 import Hyperdrive.Precompiles.G1Smul
 import Hyperdrive.Precompiles.KzgEval
+import Hyperdrive.Precompiles.BlsMillerOk
+import Hyperdrive.Precompiles.F12Norm
+import Hyperdrive.Precompiles.BlsEasyOk
 import Hyperdrive.Surface
 import Hyperdrive.Printer
 import Hyperdrive.PrinterProof
