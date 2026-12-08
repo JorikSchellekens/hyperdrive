@@ -54,9 +54,12 @@ THRESHOLD=${THRESHOLD:-1000000000000000000}   # 1 vSTRK
 QUORUM=${QUORUM:-4}
 
 # Deployed on Starknet Sepolia (registry/state/sepolia.json, registry/native/sepolia.toml).
-MORPHO=0x06e8176ed6f95fb241dd67418b6a0f0850fb43e48d73a885e1478960afa3253a
-MORPHO_EVM=0xbe4b1E3036602Ad28c41171383C0a34F28781A3e
-POOL_MANAGER=0x035f909f982264784c8039d192ab8d76d5ee7ffa5a2f5149ab8b0800b34c4a51
+# Deployed addresses, from the registry's record for this network.
+STATE="$ROOT/registry/state/sepolia.json"
+addr() { python3 -c "import json,sys;c=json.load(open(sys.argv[1]))['contracts'].get(sys.argv[2]) or sys.exit('not deployed: '+sys.argv[2]);print(c[sys.argv[3]])" "$STATE" "$1" "$2"; }
+MORPHO=$(addr morpho-blue address)
+MORPHO_EVM=$(addr morpho-blue evm_address)
+POOL_MANAGER=$(addr uniswap-v4-pool-manager address)
 STRK=0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d
 STRK_EVM=0xEe98Ffb20C31f5cD61d6AB07201858F4287C938d
 PLACEHOLDER=0x000000000000000000000000000000000000dEaD

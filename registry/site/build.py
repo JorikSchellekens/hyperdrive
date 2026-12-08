@@ -64,9 +64,10 @@ MORPHO = "morpho-blue"
 # Test token faucets (registry/oracles/src/Faucet.sol): registry state slug ->
 # the slug of the token it gives. The Morpho, Uniswap and that token's pages
 # show "Get test <symbol>" once the faucet is in registry/state/<network>.json.
-FAUCETS = {"faucet-usde": "ethena-usde"}
+FAUCETS = {"faucet-tusd": "test-usd"}
 # Names of app contracts that may be deployed before they are in the catalog.
-STATE_NAMES = {"uniswap-v4-state-view": "StateView", "uniswap-v4-quoter": "V4Quoter", "weth9": "WETH9", "faucet-usde": "Test USDe faucet"}
+STATE_NAMES = {"uniswap-v4-state-view": "StateView", "uniswap-v4-quoter": "V4Quoter", "weth9": "WETH9", "faucet-tusd": "Test USD faucet",
+               "test-usd": "hyperdrive Test USD"}
 
 # The home page's "Live on Starknet" table: protocol, contract label, the
 # registry slugs it covers (a row shows once one of them is deployed) and the
@@ -74,8 +75,7 @@ STATE_NAMES = {"uniswap-v4-state-view": "StateView", "uniswap-v4-quoter": "V4Quo
 LIVE = [
     ("Uniswap v4", "PoolManager and periphery", ["uniswap-v4-pool-manager", "uniswap-v4-position-manager", "uniswap-universal-router-v2"], "Swap and LP"),
     ("Morpho", "Morpho Blue", ["morpho-blue"], "Lend and borrow"),
-    ("Ethena", "USDe and sUSDe", ["ethena-susde", "ethena-usde"], "Vault"),
-    ("Sky", "USDS", ["sky-usds"], "Token"),
+    ("Morpho", "MetaMorpho vault", ["metamorpho-steakhouse-usdc"], "Vault"),
     ("Uniswap", "Permit2", ["uniswap-permit2"], None),
 ]
 
@@ -567,6 +567,8 @@ class Site:
         elif d.get("undeployable"):
             fail = (f'<div class="callout fail"><strong>Builds, but not deployed on its own.</strong> {inline(cap(d["undeployable"]))}.'
                     + (f' {inline(cap(notes))}' if notes else "") + '</div>')
+        elif d.get("not_launched"):
+            fail = (f'<div class="callout note"><strong>Builds and passes its tests; not deployed.</strong> {inline(cap(d["not_launched"]))}.</div>')
         elif notes:
             fail = f'<div class="callout note"><strong>Deployment notes.</strong> {inline(cap(notes))}</div>'
         eth_links = []

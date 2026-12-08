@@ -1,0 +1,949 @@
+{
+  "network": "sepolia",
+  "chain_id": "SN_SEPOLIA",
+  "attestations": "0x0298a3967dee038c0ce85f00d4f9068ddbad73141549f578171aece8872924bb",
+  "hd_registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+  "contracts": {
+    "aave-gho": {
+      "address": "0x06754f0c7489e97bccaf45da30f4eaf8f2a78d33b96ae2527adf730981c18a99",
+      "evm_address": "0x6873Ee31a9D042714669a1FA112b81Ab0086e0fA",
+      "class_hash": "0x06880afd7cebd1c4e7b996deef711e78f917d688c227e4fecca3cced8003e637",
+      "deploy_tx": "0x07850ad2aed761a7f4f8b7195ba2453cf8d85ad5332f6fdf1b9bbc51bd067efe",
+      "deploy_block": 19263537,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T03:36:38Z",
+      "attestations": [
+        {
+          "id": 8,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x000ea1a9fe5b1b7bfe901b614e8c88336618a3ed62b87b703f38767134bee19c",
+          "time": "2026-12-07T04:27:57Z",
+          "kind": "rebuild",
+          "class_hash": "0x06880afd7cebd1c4e7b996deef711e78f917d688c227e4fecca3cced8003e637",
+          "config_hash": "0x178079d990958e60d715fc807d1283029d9c0aba95b9ce1ec757f427f0a7c5d",
+          "hyperdrive_commit": "3c83011762f60ddd93b06c6fe1281eed19268ccc-dirty"
+        },
+        {
+          "id": 33,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x028a97736f327d4736cf285acb90451c34e3ebd6dae7cda5eaacac7578b08de3",
+          "time": "2026-12-07T19:17:31Z",
+          "kind": "rebuild",
+          "class_hash": "0x06880afd7cebd1c4e7b996deef711e78f917d688c227e4fecca3cced8003e637",
+          "config_hash": "0x178079d990958e60d715fc807d1283029d9c0aba95b9ce1ec757f427f0a7c5d",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "azuki": {
+      "address": "0x033860c84c08b6ec7b42247b6ba69b8817b90b93d6eb313eafeaa913ed1cf61b",
+      "evm_address": "0xb3ba03A62Db4a550EC10758115d1250393E1a44b",
+      "class_hash": "0x05b0f073b3c8c502f991aeaaa6a1dcf03b3a5b236938c0ec601bcde638d20322",
+      "deploy_tx": "0x06612e2a2ee55ae0a74ef8b1ffd326cec76193cee2a7d5a3097f0f0742adf78d",
+      "deploy_block": 19262265,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T03:00:43Z",
+      "attestations": [
+        {
+          "id": 16,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x044fae737916a2c3916b781653065f60a47f030900471cfd5316bb9836c8840a",
+          "time": "2026-12-07T04:29:55Z",
+          "kind": "rebuild",
+          "class_hash": "0x05b0f073b3c8c502f991aeaaa6a1dcf03b3a5b236938c0ec601bcde638d20322",
+          "config_hash": "0x2334cc9e7b0f0a2c56b51515d82b15697dedb083bfb50088339b29815769fe",
+          "hyperdrive_commit": "3c83011762f60ddd93b06c6fe1281eed19268ccc-dirty"
+        },
+        {
+          "id": 41,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x0314e1ae57ce344ed7675451f6f82d98a30ad491ff8dab50d0b4979ed28526e0",
+          "time": "2026-12-07T19:23:59Z",
+          "kind": "rebuild",
+          "class_hash": "0x05b0f073b3c8c502f991aeaaa6a1dcf03b3a5b236938c0ec601bcde638d20322",
+          "config_hash": "0x2334cc9e7b0f0a2c56b51515d82b15697dedb083bfb50088339b29815769fe",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "chainlink-ccip-router": {
+      "address": "0x02f39c0c293d1ec9f235eacf1de3f50b762c61d7075e97c45a7df44e432127fe",
+      "evm_address": "0x7022E8BD9f3A4d3e5D67c5509C97a6bB2Fc6C698",
+      "class_hash": "0x05a23dbcf49a363fed4c49c2af53fde1420c726a8d6b98540c24d89da342d511",
+      "deploy_tx": "0x0018c09457c586174f58ddb3850310c74f1cd5aa15c10b29b88474a7351c39a8",
+      "deploy_block": 19262872,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T03:17:53Z",
+      "attestations": [
+        {
+          "id": 18,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x022061aced2aa0cc017460d340dfd3ced8025cb1fb1ad69fc8a04f4ac5b0f801",
+          "time": "2026-12-07T04:30:30Z",
+          "kind": "rebuild",
+          "class_hash": "0x05a23dbcf49a363fed4c49c2af53fde1420c726a8d6b98540c24d89da342d511",
+          "config_hash": "0x30b0bc4f3dc536cdea1f79bb2fab59af0ce1ee000a7eac7644f87a7afb542c2",
+          "hyperdrive_commit": "3c83011762f60ddd93b06c6fe1281eed19268ccc-dirty"
+        },
+        {
+          "id": 43,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x02688c58f72009d6ddf06faa2bf2b147b6093aa4aa6f5f7c689068f7d9c9bd08",
+          "time": "2026-12-07T19:24:54Z",
+          "kind": "rebuild",
+          "class_hash": "0x05a23dbcf49a363fed4c49c2af53fde1420c726a8d6b98540c24d89da342d511",
+          "config_hash": "0x30b0bc4f3dc536cdea1f79bb2fab59af0ce1ee000a7eac7644f87a7afb542c2",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "chainlink-eth-usd-aggregator": {
+      "address": "0x075b116922b19a68861272bcb3e995021b645b0695e44475d20944e9b9f4fab8",
+      "evm_address": "0x416cC304A2c6436dE040C051319fA3FeD9b46E4a",
+      "class_hash": "0x06afc243179061d766efecffe4b0f240cd0f8a6ee1b400a746256397590ae70a",
+      "deploy_tx": "0x0249388d6ca5735a4130ca8d378bca069f57dafa1443f791d1ce80cc50d79c32",
+      "deploy_block": 19349304,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-08T20:25:20Z"
+    },
+    "createx": {
+      "address": "0x0710a5d61e10460271d198f77c01eefab6edf4310a43e010be32261ebec770f7",
+      "evm_address": "0x32C7C926EB0f4d744b98e24769389caEA13E0ed1",
+      "class_hash": "0x04126d9823becee7ad522a69842ec0cee38e047777cee3d2e6eda9af05c0ef98",
+      "deploy_tx": "0x07198916a224ae8e29165f9caecc1c9d7ef12c017838479da385f2cf1be88f1a",
+      "deploy_block": 19262843,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T03:17:05Z",
+      "attestations": [
+        {
+          "id": 23,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x02e7fe55b5f1d985e5454e7f4873f9fa0109774a8a983440eed019524f61463b",
+          "time": "2026-12-07T04:31:26Z",
+          "kind": "rebuild",
+          "class_hash": "0x04126d9823becee7ad522a69842ec0cee38e047777cee3d2e6eda9af05c0ef98",
+          "config_hash": "0x2c746b3dae3faf2205acdc954162eaba2ed609caef75bb15fe20c84f0a4d564",
+          "hyperdrive_commit": "3c83011762f60ddd93b06c6fe1281eed19268ccc-dirty"
+        },
+        {
+          "id": 48,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x02d6e4808f3e0a737ea51b78ecb08fafd2741500e8fae529df6dd4d62f28896a",
+          "time": "2026-12-07T19:26:19Z",
+          "kind": "rebuild",
+          "class_hash": "0x04126d9823becee7ad522a69842ec0cee38e047777cee3d2e6eda9af05c0ef98",
+          "config_hash": "0x2c746b3dae3faf2205acdc954162eaba2ed609caef75bb15fe20c84f0a4d564",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "eigen": {
+      "address": "0x052baa135bac69695550ddb8f04cc0e4d27ea95524caefe32976919fdaf3808e",
+      "evm_address": "0xCda499C5F76F764408392Aca7c820fAC17333f88",
+      "class_hash": "0x06a32d88ceedd46458930369bda8fe7f21712d9613343c4192b6161103b9864e",
+      "deploy_tx": "0x04c69458b824728e8535505bf56ca69ec608eb52df72237b80dc1f312502d8aa",
+      "deploy_block": 19263094,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T03:24:09Z",
+      "attestations": [
+        {
+          "id": 10,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x04c92a10d98bf4c77a27758cf7cbd42b8682e9a6a36ab99e618d95e54b617fcf",
+          "time": "2026-12-07T04:28:22Z",
+          "kind": "rebuild",
+          "class_hash": "0x06a32d88ceedd46458930369bda8fe7f21712d9613343c4192b6161103b9864e",
+          "config_hash": "0x1aba3d97334fa12cc8ac707e119d019a87111728c23f1aa8f40a76981cac039",
+          "hyperdrive_commit": "3c83011762f60ddd93b06c6fe1281eed19268ccc-dirty"
+        },
+        {
+          "id": 35,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x06fe069080fe0af2f811008272166214220171ceadb56ce4909b2d9764238a37",
+          "time": "2026-12-07T19:19:37Z",
+          "kind": "rebuild",
+          "class_hash": "0x06a32d88ceedd46458930369bda8fe7f21712d9613343c4192b6161103b9864e",
+          "config_hash": "0x1aba3d97334fa12cc8ac707e119d019a87111728c23f1aa8f40a76981cac039",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "ena": {
+      "address": "0x00b9262ebebef5699679f7f5c0721d5cafc9712a8448b640a714191ad5ab3a1f",
+      "evm_address": "0x65d2E88fF6f68A069e79b821e9DA1AA534e9C440",
+      "class_hash": "0x03ba2e504eba0fe1712c45a071f05b2635236317f5dacfeac9d1f4a7c66b93cb",
+      "deploy_tx": "0x0093e3a9df61c6b2b9de843fc83f965f710cb175fdf746c888810bb8a1d5b26b",
+      "deploy_block": 19263836,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T03:45:04Z",
+      "attestations": [
+        {
+          "id": 11,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x010ce380d810c3e440a4b2c349f74bc65fe27d8b3cf2b6b31c62a3b2a6557676",
+          "time": "2026-12-07T04:28:31Z",
+          "kind": "rebuild",
+          "class_hash": "0x03ba2e504eba0fe1712c45a071f05b2635236317f5dacfeac9d1f4a7c66b93cb",
+          "config_hash": "0x3a1d57f88cfda9702f283fa4735778a2c5163c94da29392c81b9a994a47d7cc",
+          "hyperdrive_commit": "3c83011762f60ddd93b06c6fe1281eed19268ccc-dirty"
+        },
+        {
+          "id": 36,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x018c0ca2327f089b0c57da949731cb52da94488308b06abe6fbd80fcefd8fe05",
+          "time": "2026-12-07T19:20:08Z",
+          "kind": "rebuild",
+          "class_hash": "0x03ba2e504eba0fe1712c45a071f05b2635236317f5dacfeac9d1f4a7c66b93cb",
+          "config_hash": "0x3a1d57f88cfda9702f283fa4735778a2c5163c94da29392c81b9a994a47d7cc",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "ens-base-registrar": {
+      "address": "0x05c5acd35dc600d41145e5551cd7d59a88c6ca9e38a784777c4e848bf31b8bb9",
+      "evm_address": "0x94dAa772ad747d4839b5da7353De491698067FB3",
+      "class_hash": "0x048b4239da20347fa4f8112259163460ae086614d7381711623c314abcf5b65c",
+      "deploy_tx": "0x05f0a1d0c82569c8b3c203eb91b78abfa978232717c29b5f13f1ee76e6d0743c",
+      "deploy_block": 19349425,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-08T20:28:30Z"
+    },
+    "ens-eth-registrar-controller": {
+      "address": "0x04093ce78523ffbdc4e8e6ae02d4066ff7260923d095fe5666dfeb9a7a897eb2",
+      "evm_address": "0x37c614C8392083D1f1fcA076aA37F306b737f562",
+      "class_hash": "0x06f4b876818b15b8f5fa7279bc806fd14a562be735d5316c41848d248bed4248",
+      "deploy_tx": "0x02b8350b325443e5356dd016ac6937ac201c3d79a66dab7b4836f8ace885d139",
+      "deploy_block": 19349559,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-08T20:32:19Z"
+    },
+    "ens-name-wrapper": {
+      "address": "0x02c13971a8eca83bb7a62314c4c9872e6e308dd544fc67b640f80468602d528c",
+      "evm_address": "0x2C39ef463E826Acfdf6198686e7Fb5913272e13f",
+      "class_hash": "0x024da4407d739207c2a10f155cf115d8623256edc83cc6e5fff521536d4fd179",
+      "deploy_tx": "0x039adfdcc2be2c4db7c590bfb7c491db1b3e0e0d7b4fc9e4d472f453809eec86",
+      "deploy_block": 19349510,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-08T20:30:59Z"
+    },
+    "ens-price-oracle": {
+      "address": "0x014493c573c0cef7818de50bfe44d2b965da6173aaceba2db52e0dd65179ee7a",
+      "evm_address": "0x6f2dB569f35C2BCE959ad84086450A7220ED70cA",
+      "class_hash": "0x02a1743f32ac09e1e902e0817cce57e409ee770f58f461e359f97bcd782ed428",
+      "deploy_tx": "0x0711315f7ae7d5932ad86c037122b8db1c58dfdad2cdd71c9728405740f077ad",
+      "deploy_block": 19349357,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-08T20:26:31Z"
+    },
+    "ens-registry": {
+      "address": "0x00be27ad24a92db62b02b87d4188ef30dfa67e128f9f09435f770a8b3d39dbef",
+      "evm_address": "0xC66D3d392AC77b5D878aB57f2a9BD105d716F9ef",
+      "class_hash": "0x005f066fb167376849d70b855b8c4636cf32b46089d437b7a7c4bd01b3679c6f",
+      "deploy_tx": "0x03dab3165ee5b1ed2a4566644055c0d4f160289cc31ce436af507ba2ec826390",
+      "deploy_block": 19349163,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-08T20:20:58Z"
+    },
+    "ens-registry-old": {
+      "address": "0x024233b6472d9169099f3e0c4662f9014de65a21e9e2fadc84a2725acbd86c09",
+      "evm_address": "0x475dC84a2aa5C795faD920Ff8CEE15B6541Be033",
+      "class_hash": "0x00ce636e037da9d23b3f15cd2ee184e3887a5ab0a68fd929cf58671359a6cb3c",
+      "deploy_tx": "0x04bfb49e52b1d03e074a4877dca1c795c919cde08bd7ba1b397eeac24139b077",
+      "deploy_block": 19349133,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-08T20:20:06Z"
+    },
+    "ens-reverse-registrar": {
+      "address": "0x035a6b51a530672392029cca67116cf297cab169a76e66cd684c28204fa849c3",
+      "evm_address": "0x7e2b1E25F204F68E43C16bF93f8cF918C11D1F61",
+      "class_hash": "0x02f3d388e5067e58032f4274a43b22a052993b6581a2f6e989f806383d682064",
+      "deploy_tx": "0x06f5669e1fcc3bae14ddaefd09f6d10b7fb6a03f3566fd86824e92d0ee4500f1",
+      "deploy_block": 19349389,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-08T20:27:26Z"
+    },
+    "erc4337-entrypoint-v0-7": {
+      "address": "0x03254dfc56d252b1f27f8ea8914da2575c09dc089d52c00a2524cb3cdba51ecd",
+      "evm_address": "0xD39AcA0a643bb66FE2175D2C2C904518c7A81A3D",
+      "class_hash": "0x0107cf7fd71616949dc2c4333447b4148b41fbac3b64462a793da9619f82d60b",
+      "deploy_tx": "0x06484f65dbbead190b6e8174380caf7e8fd1500038a829079dda9287c05a7e27",
+      "deploy_block": 19263548,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T03:36:59Z",
+      "attestations": [
+        {
+          "id": 9,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x05789b1c2bf1202d16a3d37c9465b7b94dc02ac7ef1247813a304ced8c4fafe7",
+          "time": "2026-12-07T04:28:07Z",
+          "kind": "rebuild",
+          "class_hash": "0x0107cf7fd71616949dc2c4333447b4148b41fbac3b64462a793da9619f82d60b",
+          "config_hash": "0x155f0a88a582c19c53a2b707162e6ba04fb1392dc8d5b261375fa152cd6138f",
+          "hyperdrive_commit": "3c83011762f60ddd93b06c6fe1281eed19268ccc-dirty"
+        },
+        {
+          "id": 34,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x004719e92880e47ff3a904cf422ca7e4d8e5bf36dfbb7cac6e5071af1e9696c2",
+          "time": "2026-12-07T19:18:32Z",
+          "kind": "rebuild",
+          "class_hash": "0x0107cf7fd71616949dc2c4333447b4148b41fbac3b64462a793da9619f82d60b",
+          "config_hash": "0x155f0a88a582c19c53a2b707162e6ba04fb1392dc8d5b261375fa152cd6138f",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "ethena-susde": {
+      "address": "0x058eaacdda2e4a7dbd47b8fee8d5110f56c9c740a3b070a3d1e488b42602bfbc",
+      "evm_address": "0x1DabFEd719FE27C9b9d89f98f37Fa57B9948a85d",
+      "class_hash": "0x02808e00ba8bd09ad827d242cf9f8e8c812e4ee93c04b58f6cd960f2e204b8e2",
+      "deploy_tx": "0x02672540122953305fe4b259274013edf7a182a57e1f74d90728c9478990808c",
+      "deploy_block": 19262382,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T03:04:06Z",
+      "attestations": [
+        {
+          "id": 7,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x0418909165b2252daa95b9ac0e1ce8eab63c51f6b987b2ad673049ba330d401b",
+          "time": "2026-12-07T04:27:49Z",
+          "kind": "rebuild",
+          "class_hash": "0x02808e00ba8bd09ad827d242cf9f8e8c812e4ee93c04b58f6cd960f2e204b8e2",
+          "config_hash": "0xde8ae405cd49b47d42130673d2adaf9c64675be7c62ef93ae77458c8435d7e",
+          "hyperdrive_commit": "3c83011762f60ddd93b06c6fe1281eed19268ccc-dirty"
+        },
+        {
+          "id": 32,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x065d0b661888d18bb53f1e981f3b6d684bdce4ea14d18f1c57551ac23be7ba0c",
+          "time": "2026-12-07T19:17:07Z",
+          "kind": "rebuild",
+          "class_hash": "0x02808e00ba8bd09ad827d242cf9f8e8c812e4ee93c04b58f6cd960f2e204b8e2",
+          "config_hash": "0xde8ae405cd49b47d42130673d2adaf9c64675be7c62ef93ae77458c8435d7e",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "ethena-usde": {
+      "address": "0x04c2e55f7a5e1921dd906c70cce1b8da894fa3cc71a916137361375f6d508a8d",
+      "evm_address": "0x8f7504A261E55f7f125c5BDd70109c0738A7C0D8",
+      "class_hash": "0x01d39d2005be10b603faaf7e7563410d30631dccb04c86b71b4a5514d5cde29f",
+      "deploy_tx": "0x06810e4a41429cbc34ab6340cd2ec1cf4db1b0a328239c6a0083746b91f89d7b",
+      "deploy_block": 19261992,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T02:53:01Z",
+      "attestations": [
+        {
+          "id": 6,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x060d0e6d53c3543944c196c9d642d63dabbfec716f8808ed7ee2629ee254b9bb",
+          "time": "2026-12-07T04:27:15Z",
+          "kind": "rebuild",
+          "class_hash": "0x01d39d2005be10b603faaf7e7563410d30631dccb04c86b71b4a5514d5cde29f",
+          "config_hash": "0xcfa94f452ec36f6b7d0ab9ee046f6bd9c5d668476a064fe43d0201b02f5d46",
+          "hyperdrive_commit": "3c83011762f60ddd93b06c6fe1281eed19268ccc-dirty"
+        },
+        {
+          "id": 31,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x0403be8d1d21cc6721eb872c080f4d0221db78a258fdd5fdf603f09b981f1945",
+          "time": "2026-12-07T19:16:06Z",
+          "kind": "rebuild",
+          "class_hash": "0x01d39d2005be10b603faaf7e7563410d30631dccb04c86b71b4a5514d5cde29f",
+          "config_hash": "0xcfa94f452ec36f6b7d0ab9ee046f6bd9c5d668476a064fe43d0201b02f5d46",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "ethfi": {
+      "address": "0x020fe4a9d109346a95400f601f083e3bcb2dd0bb703f7ed3f944bc6fd3b47aa4",
+      "evm_address": "0x54579Bc6B6fb5a99d9cf9Dfd45BEFfa2E2b4A6f8",
+      "class_hash": "0x07a4bbdc81bfc65e569b7178edc59e24dea96925a5b08ab7de7d6c534df0a5a1",
+      "deploy_tx": "0x00bb1f67f4d386ba5fb6a030562f851a003f6ee3c08026961a49780f2e5a4370",
+      "deploy_block": 19263020,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T03:22:03Z",
+      "attestations": [
+        {
+          "id": 14,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x04ba89599f67db7da8f1a21dc92faff9d2d29a381ce7533c135505c027723309",
+          "time": "2026-12-07T04:29:16Z",
+          "kind": "rebuild",
+          "class_hash": "0x07a4bbdc81bfc65e569b7178edc59e24dea96925a5b08ab7de7d6c534df0a5a1",
+          "config_hash": "0x3e770e7c836cd0eb9dae5825f037502489536d5c651a268100882cee512c74a",
+          "hyperdrive_commit": "3c83011762f60ddd93b06c6fe1281eed19268ccc-dirty"
+        },
+        {
+          "id": 39,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x017e8772f58d4d4ebb018582da1871a779380211f8aea2455aa55cc7b4b4039c",
+          "time": "2026-12-07T19:22:34Z",
+          "kind": "rebuild",
+          "class_hash": "0x07a4bbdc81bfc65e569b7178edc59e24dea96925a5b08ab7de7d6c534df0a5a1",
+          "config_hash": "0x3e770e7c836cd0eb9dae5825f037502489536d5c651a268100882cee512c74a",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "faucet-usde": {
+      "address": "0x05a8699ec6815a47ff5952e2c9ba1052158d9c6a7f377e3c38395eed7eae5e4c",
+      "evm_address": "0xb269bb8eC4a2bC310a94f45388CEBF1Ad3d5f43c",
+      "class_hash": "0x07c289476c9e2bf64e7f145ba123274c46563a5bfd6319f9d52009a19949e44c",
+      "deploy_tx": "0x015dcf1c9c0f3401803fab84c00e7b4b3c559ff03c8b7144f49a3cce5f9281c2",
+      "deploy_block": 19348659,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-08T20:06:26Z"
+    },
+    "frax-sfrxeth": {
+      "address": "0x076bd851620dcff814e20f35e87bc2aec6971d21d3b41151d5a11dcb84a6c9a1",
+      "evm_address": "0x9e53c2e0D30E5ABbf241dF8e2a43fDdc31AC182D",
+      "class_hash": "0x07e23bb13bab4219f80493a3daf980e9413c1af6602173e8acd53b330bf6170b",
+      "deploy_tx": "0x07bcb92756e68da62e2b898477ff095a8eacca224abe00de8b2551c9ea3165be",
+      "deploy_block": 19263572,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T03:37:37Z",
+      "attestations": [
+        {
+          "id": 20,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x07cbba0ac250e4263364361f42fd9e5e1b5405584f09cff2a78745b3fb2ba6cf",
+          "time": "2026-12-07T04:31:00Z",
+          "kind": "rebuild",
+          "class_hash": "0x07e23bb13bab4219f80493a3daf980e9413c1af6602173e8acd53b330bf6170b",
+          "config_hash": "0x17e65e827d23f46ca6d99a5178c37d96f7e93ac14091c757a6e59db1b4c3932",
+          "hyperdrive_commit": "3c83011762f60ddd93b06c6fe1281eed19268ccc-dirty"
+        },
+        {
+          "id": 45,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x054b014abf5e1ec49b074130d66fe8d872189967de07d77fea79261e2820e05a",
+          "time": "2026-12-07T19:25:45Z",
+          "kind": "rebuild",
+          "class_hash": "0x07e23bb13bab4219f80493a3daf980e9413c1af6602173e8acd53b330bf6170b",
+          "config_hash": "0x17e65e827d23f46ca6d99a5178c37d96f7e93ac14091c757a6e59db1b4c3932",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "metamorpho-steakhouse-usdc": {
+      "address": "0x00e20667e1c96f6b5644343a1b02d02931a6414c04d32a712caff777c755ce73",
+      "evm_address": "0x2Be6Ffe2b226ee7bD6800Eeb7a571E170C1C7Fc6",
+      "class_hash": "0x04e375ef35c26bf3aa56b2a9d24604522da80bf0c9fd1b74bca8d255614e11aa",
+      "deploy_tx": "0x031bbe00dae380d2dfad3f8d35cf820bed9dd8e6f157bec74981e52156d4c33b",
+      "deploy_block": 19349720,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-08T20:37:01Z"
+    },
+    "morpho-adaptive-curve-irm": {
+      "address": "0x011ea04a87f01efefcd31c9b8d95744d8161f234557b4d11a361ea1b88f2c6be",
+      "evm_address": "0xE857646A2442396e7A7f131D1A57451baa30482F",
+      "class_hash": "0x07a7fc2e02496fc59b8a72a9df459bf49d773103efea821e4a2b4b1eb09aa980",
+      "deploy_tx": "0x05dbede38a16ff5afe1d352959adbd20cfb40febc84111345680794d261d3ecf",
+      "deploy_block": 19277112,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T10:02:04Z",
+      "attestations": [
+        {
+          "id": 51,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x0345d85e80ddffac645c3cde26236fa1ef947a90d01a4c21889c9135a9677c1d",
+          "time": "2026-12-07T19:26:47Z",
+          "kind": "rebuild",
+          "class_hash": "0x07a7fc2e02496fc59b8a72a9df459bf49d773103efea821e4a2b4b1eb09aa980",
+          "config_hash": "0x179da3b55d7b86fcb34b5f9fe52c8cada1119e06c6fd64699a15bf18f6c2b15",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "morpho-blue": {
+      "address": "0x06e8176ed6f95fb241dd67418b6a0f0850fb43e48d73a885e1478960afa3253a",
+      "evm_address": "0xbe4b1E3036602Ad28c41171383C0a34F28781A3e",
+      "class_hash": "0x07936ab46183b8304f27cba844109b49ed5ee2819c8eb4de374a077f8f1cbbd6",
+      "deploy_tx": "0x0296a81d57b8b80b0f1f0c1da520ed05f1bf567d52a46a52562cdf29ee269a28",
+      "deploy_block": 19263912,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T03:47:13Z",
+      "attestations": [
+        {
+          "id": 4,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x06ac77cf210f535c3690670891c13c185fbdc2c9703e903f541496cd69941a41",
+          "time": "2026-12-07T04:26:56Z",
+          "kind": "rebuild",
+          "class_hash": "0x07936ab46183b8304f27cba844109b49ed5ee2819c8eb4de374a077f8f1cbbd6",
+          "config_hash": "0x2ea3787d037ff1f677f4df894e092cdcf24281bcf8b84d508bd15d70a8ead45",
+          "hyperdrive_commit": "3c83011762f60ddd93b06c6fe1281eed19268ccc-dirty"
+        },
+        {
+          "id": 29,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x06ec0c060bcd78b80055764c4f62bf26656e3c69ffe568038a46537526faa7f8",
+          "time": "2026-12-07T19:15:26Z",
+          "kind": "rebuild",
+          "class_hash": "0x07936ab46183b8304f27cba844109b49ed5ee2819c8eb4de374a077f8f1cbbd6",
+          "config_hash": "0x2ea3787d037ff1f677f4df894e092cdcf24281bcf8b84d508bd15d70a8ead45",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "multicall3": {
+      "address": "0x078271f1dfb610130b06d9b7e635cb78d50f1dff252256c03c9c0aea783da15e",
+      "evm_address": "0x39E94097BF186314cf98cC748A19821c968A953F",
+      "class_hash": "0x07df11bcca3f0ff7f65f9757eb716a2b724fd70fecc18e12e99625c15ea9a527",
+      "deploy_tx": "0x00de00c83f0b7cc0ddddd2f30c1f2be1e9480294a8c4e0bbf764bbcdefbf2b72",
+      "deploy_block": 19262150,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T02:57:26Z",
+      "attestations": [
+        {
+          "id": 22,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "time": "2026-12-07T04:31:15Z",
+          "kind": "rebuild",
+          "class_hash": "0x07df11bcca3f0ff7f65f9757eb716a2b724fd70fecc18e12e99625c15ea9a527",
+          "config_hash": "0x285c4e4579715d5a738b93e0203b79f39b76980d80f7146183cc1753e875367",
+          "hyperdrive_commit": "3c83011762f60ddd93b06c6fe1281eed19268ccc-dirty"
+        },
+        {
+          "id": 47,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x015209d84c0a8b3d07df23ad92e6363bfeadd640c3c2d4b13aee8bfa368a6939",
+          "time": "2026-12-07T19:26:09Z",
+          "kind": "rebuild",
+          "class_hash": "0x07df11bcca3f0ff7f65f9757eb716a2b724fd70fecc18e12e99625c15ea9a527",
+          "config_hash": "0x285c4e4579715d5a738b93e0203b79f39b76980d80f7146183cc1753e875367",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "odos-router-v2": {
+      "address": "0x0441274a39c3e756c808e625e1bdb3387f06a8286cd883c3c254863c391e7feb",
+      "evm_address": "0xB6a3514B65b57f7AB0287Fd0703C02b9Da23af0C",
+      "class_hash": "0x019bd45e4fce52fc46908c5d2bb15727f5219d05245ecb7ffb66a339bce1451e",
+      "deploy_tx": "0x00e88b4a6b4d52c15922ff2e5f326ecff0b42298461b27e8467ae0fc71649e1c",
+      "deploy_block": 19263561,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T03:37:18Z",
+      "attestations": [
+        {
+          "id": 17,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x079d36b2fdfcae20018520fee3e0b76bfe62da12489451c86fcc44ddb325c269",
+          "time": "2026-12-07T04:30:21Z",
+          "kind": "rebuild",
+          "class_hash": "0x019bd45e4fce52fc46908c5d2bb15727f5219d05245ecb7ffb66a339bce1451e",
+          "config_hash": "0x198f1829c3341689dea00ae00d4326d150dbb2939e0d0ffb1aaabd5ad09c7af",
+          "hyperdrive_commit": "3c83011762f60ddd93b06c6fe1281eed19268ccc-dirty"
+        },
+        {
+          "id": 42,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x06af32b828ece09f1adf5bf0caa02697f379b1decc48983b0ea84b9c55373830",
+          "time": "2026-12-07T19:24:42Z",
+          "kind": "rebuild",
+          "class_hash": "0x019bd45e4fce52fc46908c5d2bb15727f5219d05245ecb7ffb66a339bce1451e",
+          "config_hash": "0x198f1829c3341689dea00ae00d4326d150dbb2939e0d0ffb1aaabd5ad09c7af",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "ondo": {
+      "address": "0x012fffc09d56d2869f3792019452154f51d5714f8283a13a18635ccced5e0f45",
+      "evm_address": "0x88005c4f92CFBE987A43b77168D13f313e2f7026",
+      "class_hash": "0x07f859c87a928fc2dfaa03bcaa3f07ec7dfcb6c699e0e00289cd13162636720b",
+      "deploy_tx": "0x073c73b62a6ba6012d051b0c00f8fc00d4d96be15c5f5dab05fbc18a6a83c918",
+      "deploy_block": 19263075,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T03:23:37Z",
+      "attestations": [
+        {
+          "id": 12,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x04fa7fdb4a9caffa62703c4140367bbbbce0fc54c829a8a8ef85ead1dba0160a",
+          "time": "2026-12-07T04:28:49Z",
+          "kind": "rebuild",
+          "class_hash": "0x07f859c87a928fc2dfaa03bcaa3f07ec7dfcb6c699e0e00289cd13162636720b",
+          "config_hash": "0x372d894ca14fb47b94d46bab18a90c40f138e32d038c39ad9edd5a60a383d8b",
+          "hyperdrive_commit": "3c83011762f60ddd93b06c6fe1281eed19268ccc-dirty"
+        },
+        {
+          "id": 37,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x0768c08ffbfaaa5889e553798b58b1eaa2ea032ead69b66b0b850795a5146ce3",
+          "time": "2026-12-07T19:21:35Z",
+          "kind": "rebuild",
+          "class_hash": "0x07f859c87a928fc2dfaa03bcaa3f07ec7dfcb6c699e0e00289cd13162636720b",
+          "config_hash": "0x372d894ca14fb47b94d46bab18a90c40f138e32d038c39ad9edd5a60a383d8b",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "pendle-router-v4": {
+      "address": "0x00d273f9e143ac6abbfa371e7a3ee117e90df7ced386aaeec2f9fba3b6a4e122",
+      "evm_address": "0x761bDaf1FCB2cc3bCBe88121149515a668915Ac5",
+      "class_hash": "0x01dedd87646f945ed0c0cfbce084bff7a109f1c70a737ca4430da18d7d7d776a",
+      "deploy_tx": "0x07b8881c646d497d1ca7dbe1c29d7421d8283d1ddbfaf53a45044e025b398a96",
+      "deploy_block": 19261849,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T02:48:54Z",
+      "attestations": [
+        {
+          "id": 3,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x047244956f75ef850c2ae544c495eb254e15216fff52c6cfc395153a76571942",
+          "time": "2026-12-07T04:26:44Z",
+          "kind": "rebuild",
+          "class_hash": "0x01dedd87646f945ed0c0cfbce084bff7a109f1c70a737ca4430da18d7d7d776a",
+          "config_hash": "0x2172b2da77638373b3e4c698ae94742ab6a20d07b5e866dfac0f7004f3b3cef",
+          "hyperdrive_commit": "3c83011762f60ddd93b06c6fe1281eed19268ccc-dirty"
+        }
+      ]
+    },
+    "pepe": {
+      "address": "0x07ca5c8fbf6d73e0f6eb92745b812bcd59059a4f821aff879e2cf84404c8c05f",
+      "evm_address": "0xc3b6e0E2481f57633f63711b58A556de54D0735d",
+      "class_hash": "0x0374387717289b54128760233aa71673de11b53802ffa05393acbc3340399e98",
+      "deploy_tx": "0x03f3551f2198f34ad7660cf83027c1ffff624e7e14b77c1df9eec8d466b1dccb",
+      "deploy_block": 19262125,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T02:56:48Z"
+    },
+    "pudgy-penguins": {
+      "address": "0x01433720fc634d3b038c323cbddcc9a2992adb70e66e1b3892298b23746023d7",
+      "evm_address": "0xE804743945780887A0AC185E37F7cF1ab30705e0",
+      "class_hash": "0x0447fc49df3d211da863b271d2fec617d474d10ca43565973987ececc0e78b00",
+      "deploy_tx": "0x04f2123fa7f006f2f4cb70f38d712ac15d114caf33b137ccb9749002c4f6fd7f",
+      "deploy_block": 19262967,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T03:20:35Z",
+      "attestations": [
+        {
+          "id": 15,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "time": "2026-12-07T04:29:35Z",
+          "kind": "rebuild",
+          "class_hash": "0x0447fc49df3d211da863b271d2fec617d474d10ca43565973987ececc0e78b00",
+          "config_hash": "0x1dd356539de394902a5a283277998e8e70c95f931cc7558c029579d558e438e",
+          "hyperdrive_commit": "3c83011762f60ddd93b06c6fe1281eed19268ccc-dirty"
+        },
+        {
+          "id": 40,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x0443cdbb62f7534847dc1d15a4b65310a922b078d6a9f2d25b6c0efc14307a22",
+          "time": "2026-12-07T19:23:15Z",
+          "kind": "rebuild",
+          "class_hash": "0x0447fc49df3d211da863b271d2fec617d474d10ca43565973987ececc0e78b00",
+          "config_hash": "0x1dd356539de394902a5a283277998e8e70c95f931cc7558c029579d558e438e",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "safe-4337-module": {
+      "address": "0x052bf7a0ba72d929f936487ef72c418e85703244d19a43c0603b9cb0d65890c4",
+      "evm_address": "0x0AAeEb46139b139aC366bC691C1D233fE13A002E",
+      "class_hash": "0x02b9437a66f32ca327cb4fa60861bc32fc1cfbc2e486abecbc76990710de217f",
+      "deploy_tx": "0x07316e45fcbb02ef2063d85302372eaf5c946d4ad9d9e85e9cc22247bf74c71c",
+      "deploy_block": 19263867,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T03:45:57Z",
+      "attestations": [
+        {
+          "id": 19,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "time": "2026-12-07T04:30:43Z",
+          "kind": "rebuild",
+          "class_hash": "0x02b9437a66f32ca327cb4fa60861bc32fc1cfbc2e486abecbc76990710de217f",
+          "config_hash": "0x28eb078e4e211d9fdf00877316c1544e2ee287750f979e30df2ba28553bd234",
+          "hyperdrive_commit": "3c83011762f60ddd93b06c6fe1281eed19268ccc-dirty"
+        },
+        {
+          "id": 44,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x06f557000210f48566e916c97548f95fdd7dead5a47b857ac525e36986b01096",
+          "time": "2026-12-07T19:25:13Z",
+          "kind": "rebuild",
+          "class_hash": "0x02b9437a66f32ca327cb4fa60861bc32fc1cfbc2e486abecbc76990710de217f",
+          "config_hash": "0x28eb078e4e211d9fdf00877316c1544e2ee287750f979e30df2ba28553bd234",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "sky-susds": {
+      "address": "0x03b9f2b414881a069ed5e48031c9a934db76c21f2a4cdb44c0a11d832373d098",
+      "evm_address": "0x33200cc7f0E73e164bb987dEe84DE8E9602F5D6a",
+      "class_hash": "0x06d874c023e08925ad2d667fa2d14644d3264f82a9f48a39f52c698467e09f2c",
+      "deploy_tx": "0x06e8af40c262229abec2ca04344d83a6dadbb9687f08b7dcfa571e8a2578b5e2",
+      "deploy_block": 19349632,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-08T20:34:25Z"
+    },
+    "sky-token": {
+      "address": "0x076ea511293c8ff4a900deeaf1e7d60869d1fe287faf0928e4e7cf38e02a83e9",
+      "evm_address": "0x7f82b0dB2D6867a5b6Be51CBd85276Cc7f0bb379",
+      "class_hash": "0x014e2e9f0dc74ffcfdb3617648ef6fa512a889f0f3815f80fe53c525566c3213",
+      "deploy_tx": "0x00fd273c00218fd216142d2da2dc9fe2c7a035632f1dd30ef770326246ebc1f3",
+      "deploy_block": 19262504,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T03:07:29Z",
+      "attestations": [
+        {
+          "id": 21,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x0007019e897a951db81872dd695a0e78ccf32d6f90c89ce3c31a80206802a014",
+          "time": "2026-12-07T04:31:09Z",
+          "kind": "rebuild",
+          "class_hash": "0x014e2e9f0dc74ffcfdb3617648ef6fa512a889f0f3815f80fe53c525566c3213",
+          "config_hash": "0x33933161894946435bade28ed12c83316e7fd71c4de160d6ba614ee5f15203a",
+          "hyperdrive_commit": "3c83011762f60ddd93b06c6fe1281eed19268ccc-dirty"
+        },
+        {
+          "id": 46,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x07db829d686b38d19d575dfa306ba532b0bedda05a9071f12eab0aec51d1db1c",
+          "time": "2026-12-07T19:25:55Z",
+          "kind": "rebuild",
+          "class_hash": "0x014e2e9f0dc74ffcfdb3617648ef6fa512a889f0f3815f80fe53c525566c3213",
+          "config_hash": "0x33933161894946435bade28ed12c83316e7fd71c4de160d6ba614ee5f15203a",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "sky-usds": {
+      "address": "0x06e8ec8bc84a6721033f8096b44de8aa312601af36045481ed9703791d259fff",
+      "evm_address": "0xF15fEeB8275D00A7de995796a7dD81d80957188B",
+      "class_hash": "0x0461ad7da398586df386dcbd2b3bd5e827b760d4e45bd56572cc907ff903f6ac",
+      "deploy_tx": "0x0049697ff54fdf21a948822b0989372ac221901c0e0376daecede1c0bbfcf864",
+      "deploy_block": 19262530,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T03:08:13Z",
+      "attestations": [
+        {
+          "id": 5,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x0423fe193383083e644d603a52e6ef7a4c04f1d5f232e35dd94c41a1e1c7975a",
+          "time": "2026-12-07T04:27:05Z",
+          "kind": "rebuild",
+          "class_hash": "0x0461ad7da398586df386dcbd2b3bd5e827b760d4e45bd56572cc907ff903f6ac",
+          "config_hash": "0x1d210dc0ce07c68428896c8b02a5493d9c19a152e2e5cd9c86c3b0c74389eaf",
+          "hyperdrive_commit": "3c83011762f60ddd93b06c6fe1281eed19268ccc-dirty"
+        },
+        {
+          "id": 30,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x0657312356171122b4848a8070a4a0cf57b1cdabb53c39e08e989bbf2da42bee",
+          "time": "2026-12-07T19:15:47Z",
+          "kind": "rebuild",
+          "class_hash": "0x0461ad7da398586df386dcbd2b3bd5e827b760d4e45bd56572cc907ff903f6ac",
+          "config_hash": "0x1d210dc0ce07c68428896c8b02a5493d9c19a152e2e5cd9c86c3b0c74389eaf",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "sky-usds-join": {
+      "address": "0x079cd488e8b5f8dee27d20dc5b5dc4c5f06b53b78f413271129f82f762e292c6",
+      "evm_address": "0x498929AB816eB46aca3b32c9e451bEcFd2e78A15",
+      "class_hash": "0x0217c9d74800764514cd94df0b0fd1400f99609f5bf8b735923293dceb10ce40",
+      "deploy_tx": "0x00746fb86c1d604a3429c389fb961a320faa8e1b284e4570658aec1e9eb4b3d4",
+      "deploy_block": 19349587,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-08T20:33:08Z"
+    },
+    "uniswap-permit2": {
+      "address": "0x0455c484cb732c69f6ca2915c2e606630d8ca3493acad4bd9c00f4955ba4feff",
+      "evm_address": "0xB7f8167ba217830c098cC33A90D517F0c36cfF18",
+      "class_hash": "0x0073bfc5bc4940fe2f070f92548dd829cedea26e7b505ed10c44691b51533005",
+      "deploy_tx": "0x02af56087e48c6465bd0ba97e4b726eb27ab9dd943bcdd2beb79d5eaf8bf0137",
+      "deploy_block": 19261964,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T02:52:12Z",
+      "attestations": [
+        {
+          "id": 2,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "time": "2026-12-07T04:26:38Z",
+          "kind": "rebuild",
+          "class_hash": "0x0073bfc5bc4940fe2f070f92548dd829cedea26e7b505ed10c44691b51533005",
+          "config_hash": "0xa4ef5f5738c297c1102dc47947033fa95ede4fb441fd0beeee2ad961cb4f1d",
+          "hyperdrive_commit": "3c83011762f60ddd93b06c6fe1281eed19268ccc-dirty"
+        }
+      ]
+    },
+    "uniswap-universal-router-v2": {
+      "address": "0x034e76e50fac1bf57a639239bd54ad436427f2b16ab1529796017b13392bd63d",
+      "evm_address": "0x249AA026Da371187C607b4a0Ec85944B314e5201",
+      "class_hash": "0x061027f46ed6210978ce7a2b760590e3c407306db71ebb8fe795f967bca59d0f",
+      "deploy_tx": "0x07abb7b83866ca7b1aa38569d31357a5e6e3436915aee09cafd876af3de8ebb6",
+      "deploy_block": 19295854,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T18:57:13Z",
+      "attestations": [
+        {
+          "id": 26,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x0393e863aae51eda267c8719087ce629bb28d2c5eabdc97c6967dba67824b486",
+          "time": "2026-12-07T19:13:12Z",
+          "kind": "rebuild",
+          "class_hash": "0x061027f46ed6210978ce7a2b760590e3c407306db71ebb8fe795f967bca59d0f",
+          "config_hash": "0xe361dd77cdb64e687b4e283e5f0331517dc13f11b29bff4ff06d0af89d84e6",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "uniswap-v4-pool-manager": {
+      "address": "0x035f909f982264784c8039d192ab8d76d5ee7ffa5a2f5149ab8b0800b34c4a51",
+      "evm_address": "0x9e18a5640a3f0AF8F88570fd6fA92853bc1e6153",
+      "class_hash": "0x0474c57408c120c21b35b01799720cad77f33b009495c568d991410fb5918aee",
+      "deploy_tx": "0x072589036d35a0e01eb70f52a46efcad8ef2363178c6187cc2301b806ec848f9",
+      "deploy_block": 19261933,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T02:51:16Z",
+      "attestations": [
+        {
+          "id": 1,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x01841a5b2b01ce35182c39fae642f939ec839b9ce0bbba04b69eaeeb4bc17948",
+          "time": "2026-12-07T04:26:12Z",
+          "kind": "rebuild",
+          "class_hash": "0x0474c57408c120c21b35b01799720cad77f33b009495c568d991410fb5918aee",
+          "config_hash": "0x88abd74ebc94bf25b70d851304c7c2167dc53db1b1f1a4a70839306ffa0c91",
+          "hyperdrive_commit": "3c83011762f60ddd93b06c6fe1281eed19268ccc-dirty"
+        },
+        {
+          "id": 24,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x014c665560556816dd971bb1945325fcf1e2dbaaadaa8697abd8156e560b4ac6",
+          "time": "2026-12-07T19:11:43Z",
+          "kind": "rebuild",
+          "class_hash": "0x0474c57408c120c21b35b01799720cad77f33b009495c568d991410fb5918aee",
+          "config_hash": "0x88abd74ebc94bf25b70d851304c7c2167dc53db1b1f1a4a70839306ffa0c91",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "uniswap-v4-position-manager": {
+      "address": "0x03a528f12aa8749a92df832fde2b2bacdf13c2115bdf1dbc2465e288effe17c2",
+      "evm_address": "0xD437EBd78c6331C6F3d1b19fbFC1fDccAd067Bdc",
+      "class_hash": "0x0150b7578f5ba11f3a95bc607ede0b000f915696c4fa91f4d7bff7447a859bf4",
+      "deploy_tx": "0x02add9c9a968211f3e04cf4ac9f3d79c583262b4d48ce72f3e16aa8cdb44b3ad",
+      "deploy_block": 19295650,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T18:51:19Z",
+      "attestations": [
+        {
+          "id": 25,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x0443496e1aed83c664aad4ca66e9aade50d26c2a52335dccf32a8274004f812d",
+          "time": "2026-12-07T19:12:54Z",
+          "kind": "rebuild",
+          "class_hash": "0x0150b7578f5ba11f3a95bc607ede0b000f915696c4fa91f4d7bff7447a859bf4",
+          "config_hash": "0x2dbecd2b57fa7a09fa306a38bc6c719b97b8c80da1a923018ac8af53c0c125",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "uniswap-v4-quoter": {
+      "address": "0x07fde0047ed0401974995894c1e45e5449be23994fe3f49f860ce56e03b799e7",
+      "evm_address": "0x88a3b0B710826871e8Ac966B087FD838A19863bE",
+      "class_hash": "0x071f01ea5542192e75926ae462db44e9f6eace2e28ed8fc549ea13bcd92b1faa",
+      "deploy_tx": "0x035f547003ed31bfc2b80cda01aba621c214ca3cfbd4f9af5dd1edf0f921b79e",
+      "deploy_block": 19295768,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T18:54:45Z",
+      "attestations": [
+        {
+          "id": 50,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x04d5db557d6c2d6abdd4ce92a8d9308a3ea64e0f8c43bbed4f233643a3e82e0b",
+          "time": "2026-12-07T19:26:36Z",
+          "kind": "rebuild",
+          "class_hash": "0x071f01ea5542192e75926ae462db44e9f6eace2e28ed8fc549ea13bcd92b1faa",
+          "config_hash": "0x1bc04b2f0a867f7257bf519cc842f39a1d6c64bee7a4c3debc78887ecad63b7",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "uniswap-v4-state-view": {
+      "address": "0x048295d3441ae6afe97c4e2002b008085b70d7c7b8d75513c6d40bfdab0e1829",
+      "evm_address": "0xCCE9BEB2F7Ad2400288D0a3003aB96b7b5553cDC",
+      "class_hash": "0x01b515e1e9cc301328290d331c811b6e4118eb6c957c890767265d58386a7057",
+      "deploy_tx": "0x03b6c99093e0723ebc8092a16f94ee7125701ef39dfc09e108add82db8645c78",
+      "deploy_block": 19295707,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T18:52:59Z",
+      "attestations": [
+        {
+          "id": 49,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x03774143a1988d951b198620b379a44f48cd0669548e9d179b1027df02de4047",
+          "time": "2026-12-07T19:26:28Z",
+          "kind": "rebuild",
+          "class_hash": "0x01b515e1e9cc301328290d331c811b6e4118eb6c957c890767265d58386a7057",
+          "config_hash": "0x23765faa56647275f03ba47613957e9a1a69f2c29e22242b715b3f80c876672",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "uniswapx-v2-dutch-reactor": {
+      "address": "0x06f4d3103f4da18fafbcdcfbb7dcfb9e7ccd5870be27ca4eed49f51d99c2a23f",
+      "evm_address": "0x3B48DBE4dE89F9944Be58645C6F15881E6355cC3",
+      "class_hash": "0x05199b1b549d6247e08bdf7722289bec550b6cd720cbfee6aad35903611bd105",
+      "deploy_tx": "0x0380d014a1dddd960e18bd52bf350b70d44d681616d265fb20a70dd9265b37c8",
+      "deploy_block": 19262903,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T03:18:45Z"
+    },
+    "weth9": {
+      "address": "0x03a29a461757f97051ef2241feea357df778a720d3a5fe01d7c6e73c150dc880",
+      "evm_address": "0x6A465588d015072bDAA016F87F52550a4FB2B35e",
+      "class_hash": "0x01895b0be55618a21b0270c3e80d15f237de0142e0b29e05f54e1a1460e99da8",
+      "deploy_tx": "0x01720b82259acb660d1b35f9f54c6d1df088900ea4a22371c22895923e842b0c",
+      "deploy_block": 19295560,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T18:48:44Z",
+      "attestations": [
+        {
+          "id": 52,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x052949b243b1f6949556891945830966206d33ccd2ee6dcbad703d745acca93e",
+          "time": "2026-12-07T19:27:11Z",
+          "kind": "rebuild",
+          "class_hash": "0x01895b0be55618a21b0270c3e80d15f237de0142e0b29e05f54e1a1460e99da8",
+          "config_hash": "0x1c4f728357c5b7b4c0160d57b1d92178d90e4c5b1bfeebfc626f3e371e999b0",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    },
+    "wld": {
+      "address": "0x00771785b096a89a9bd234f2987bc5289cbecb5dea76771ece28937533bac14e",
+      "evm_address": "0xFc993366636f16f8c6165e5a93F9f1d3E3674764",
+      "class_hash": "0x074289f8c42c465424d4eff7b9b7d1f7b4a922e8322b2f39844749a0004e2780",
+      "deploy_tx": "0x050147cdaa82c149470a8eaeebab931b0ab397428df9b58ecfe4ed5c510bd52f",
+      "deploy_block": 19262476,
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-07T03:06:43Z",
+      "attestations": [
+        {
+          "id": 13,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x018d403ddc0c15d73696fe7345e5fb37b6b105591e12568dff40cf82c4acafc4",
+          "time": "2026-12-07T04:28:58Z",
+          "kind": "rebuild",
+          "class_hash": "0x074289f8c42c465424d4eff7b9b7d1f7b4a922e8322b2f39844749a0004e2780",
+          "config_hash": "0x2af5beed31c228430f296dab0b4ec7c718949ff2490399e42444b9625aee530",
+          "hyperdrive_commit": "3c83011762f60ddd93b06c6fe1281eed19268ccc-dirty"
+        },
+        {
+          "id": 38,
+          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+          "tx": "0x01fd90e0f643acb588e5f52eddb82da2ab871da6e0d0c738a2233dedf705f9e5",
+          "time": "2026-12-07T19:21:54Z",
+          "kind": "rebuild",
+          "class_hash": "0x074289f8c42c465424d4eff7b9b7d1f7b4a922e8322b2f39844749a0004e2780",
+          "config_hash": "0x2af5beed31c228430f296dab0b4ec7c718949ff2490399e42444b9625aee530",
+          "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
+        }
+      ]
+    }
+  }
+}

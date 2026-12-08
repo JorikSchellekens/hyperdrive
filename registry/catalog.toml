@@ -282,6 +282,7 @@ why = "Morpho Blue singleton lending protocol"
 
 [[contract]]
 slug = "sky-usds"
+not_launched = "a token Sky issues: launching it on Starknet is Sky's decision"
 name = "USDS"
 protocol = "Sky"
 kind = "stablecoin"
@@ -301,6 +302,7 @@ why = "Sky (Maker) USDS stablecoin implementation"
 
 [[contract]]
 slug = "sky-susds"
+not_launched = "a token Sky issues: launching it on Starknet is Sky's decision"
 name = "sUSDS"
 protocol = "Sky"
 kind = "stablecoin"
@@ -321,6 +323,7 @@ why = "Sky savings USDS (ERC4626) implementation"
 
 [[contract]]
 slug = "sky-usds-join"
+not_launched = "it mints USDS, a token Sky issues: launching USDS on Starknet is Sky's decision"
 name = "UsdsJoin"
 protocol = "Sky"
 kind = "stablecoin"
@@ -333,6 +336,7 @@ args = "0x35D1b3F3D7966A1DFe207aa4514C12a259A0492B, $sky-usds"
 
 [[contract]]
 slug = "ethena-usde"
+not_launched = "a token Ethena issues: launching it on Starknet is Ethena's decision"
 name = "USDe"
 protocol = "Ethena"
 kind = "stablecoin"
@@ -352,6 +356,7 @@ why = "Ethena synthetic dollar"
 
 [[contract]]
 slug = "ethena-susde"
+not_launched = "a token Ethena issues: launching it on Starknet is Ethena's decision"
 name = "sUSDe"
 protocol = "Ethena"
 kind = "stablecoin"
@@ -371,6 +376,7 @@ why = "Ethena staked USDe (ERC4626 with cooldown)"
 
 [[contract]]
 slug = "aave-gho"
+not_launched = "a token Aave issues: launching it on Starknet is Aave's decision"
 name = "GHO"
 protocol = "Aave"
 kind = "stablecoin"
@@ -390,6 +396,7 @@ why = "Aave's GHO stablecoin"
 
 [[contract]]
 slug = "paypal-pyusd"
+not_launched = "a token PayPal issues: launching it on Starknet is PayPal's decision"
 name = "PYUSD"
 protocol = "PayPal"
 kind = "stablecoin"
@@ -449,6 +456,7 @@ why = "EigenLayer operator delegation and withdrawals"
 
 [[contract]]
 slug = "etherfi-weeth"
+not_launched = "a token ether.fi issues: launching it on Starknet is ether.fi's decision"
 name = "weETH"
 protocol = "ether.fi"
 kind = "restaking"
@@ -668,6 +676,7 @@ HD0151 = "name expiries are Unix seconds; Starknet block timestamps are Unix sec
 
 [[contract]]
 slug = "pepe"
+not_launched = "a token the Pepe community issues: launching it on Starknet is the Pepe community's decision"
 name = "PEPE"
 protocol = "Pepe"
 kind = "token"
@@ -686,6 +695,7 @@ why = "most traded meme token on 0.8"
 
 [[contract]]
 slug = "eigen"
+not_launched = "a token EigenLayer issues: launching it on Starknet is EigenLayer's decision"
 name = "EIGEN"
 protocol = "EigenLayer"
 kind = "restaking"
@@ -706,6 +716,7 @@ why = "EigenLayer token implementation"
 
 [[contract]]
 slug = "ena"
+not_launched = "a token Ethena issues: launching it on Starknet is Ethena's decision"
 name = "ENA"
 protocol = "Ethena"
 kind = "token"
@@ -725,6 +736,7 @@ why = "Ethena governance token"
 
 [[contract]]
 slug = "ondo"
+not_launched = "a token Ondo Finance issues: launching it on Starknet is Ondo Finance's decision"
 name = "ONDO"
 protocol = "Ondo Finance"
 kind = "token"
@@ -744,6 +756,7 @@ why = "Ondo governance token"
 
 [[contract]]
 slug = "wld"
+not_launched = "a token Worldcoin issues: launching it on Starknet is Worldcoin's decision"
 name = "WLD"
 protocol = "Worldcoin"
 kind = "token"
@@ -763,6 +776,7 @@ why = "Worldcoin token"
 
 [[contract]]
 slug = "ethfi"
+not_launched = "a token ether.fi issues: launching it on Starknet is ether.fi's decision"
 name = "ETHFI"
 protocol = "ether.fi"
 kind = "token"
@@ -781,6 +795,7 @@ why = "ether.fi governance token"
 
 [[contract]]
 slug = "pudgy-penguins"
+not_launched = "a token Pudgy Penguins issues: launching it on Starknet is Pudgy Penguins's decision"
 name = "Pudgy Penguins"
 protocol = "Pudgy Penguins"
 kind = "nft"
@@ -804,6 +819,7 @@ notes = "Sourcify source unit names are absolute (/usr/src/app/...)"
 
 [[contract]]
 slug = "azuki"
+not_launched = "a token Azuki issues: launching it on Starknet is Azuki's decision"
 name = "Azuki"
 protocol = "Azuki"
 kind = "nft"
@@ -976,6 +992,7 @@ why = "Safe's ERC-4337 module (Safe 1.4.1 and 1.5.0 themselves are solc 0.7.6, o
 
 [[contract]]
 slug = "frax-sfrxeth"
+not_launched = "a token Frax issues: launching it on Starknet is Frax's decision"
 name = "sfrxETH"
 protocol = "Frax"
 kind = "staking"
@@ -995,6 +1012,7 @@ why = "Frax staked ETH, an ERC-4626 liquid staking vault (solmate)"
 
 [[contract]]
 slug = "sky-token"
+not_launched = "a token Sky issues: launching it on Starknet is Sky's decision"
 name = "SKY"
 protocol = "Sky"
 kind = "token"
@@ -1013,6 +1031,7 @@ why = "SKY, the MKR successor governance token"
 
 [[contract]]
 slug = "otherdeed"
+not_launched = "a token Yuga Labs issues: launching it on Starknet is Yuga Labs's decision"
 name = "Otherdeed"
 protocol = "Yuga Labs"
 kind = "nft"
@@ -1081,8 +1100,8 @@ description = "A MetaMorpho ERC-4626 vault that lends USDC across Morpho Blue ma
 chain = 1
 address = "0xBEEF01735c132Ada46AA9aA4c54623cAA92A64CB"
 featured = false
-notes = "USDC is not in the registry: the registry's USDe stands in as the asset. Uses the registry's Morpho Blue; the deployer is the owner; timelock 1 day."
-args = "$deployer, $morpho-blue, 86400, $ethena-usde, \"Steakhouse USDC\", \"steakUSDC\""
+notes = "Mainnet's vault code with hyperdrive's own name and asset: the asset is test-usd (\"hyperdrive Test USD\", registry/oracles/src/TestToken.sol, no value), the vault is \"hyperdrive Test USD Vault\" (hdtUSD); Steakhouse's name and USDC are not used. Uses the registry's Morpho Blue; the deployer is the owner and curator; timelock 1 day."
+args = "$deployer, $morpho-blue, 86400, $test-usd, \"hyperdrive Test USD Vault\", \"hdtUSD\""
 [contract.acknowledge]
 HD0151 = "timelocks and interest accrual are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
 [contract.survey]
@@ -1187,6 +1206,7 @@ HD0151 = "the rate at target adapts over elapsed Unix seconds; Starknet block ti
 
 [[contract]]
 slug = "weth9"
+not_launched = "Wrapped Ether: on a registry whose value token is STRK it would wrap STRK under the WETH name"
 name = "WETH"
 protocol = "Wrapped Ether"
 kind = "token"

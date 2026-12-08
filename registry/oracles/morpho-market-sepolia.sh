@@ -43,10 +43,13 @@ HDREG="$ROOT/target/debug/hdreg"
 NET=sepolia
 
 # Deployed on Starknet Sepolia (registry/state/sepolia.json).
-MORPHO=0x06e8176ed6f95fb241dd67418b6a0f0850fb43e48d73a885e1478960afa3253a
-USDE=0x04c2e55f7a5e1921dd906c70cce1b8da894fa3cc71a916137361375f6d508a8d
-USDE_EVM=0x8f7504A261E55f7f125c5BDd70109c0738A7C0D8
-MORPHO_EVM=0xbe4b1E3036602Ad28c41171383C0a34F28781A3e
+# Deployed addresses, from the registry's record for this network.
+STATE="$ROOT/registry/state/sepolia.json"
+addr() { python3 -c "import json,sys;c=json.load(open(sys.argv[1]))['contracts'].get(sys.argv[2]) or sys.exit('not deployed: '+sys.argv[2]);print(c[sys.argv[3]])" "$STATE" "$1" "$2"; }
+MORPHO=$(addr morpho-blue address)
+USDE=$(addr ethena-usde address)
+USDE_EVM=$(addr ethena-usde evm_address)
+MORPHO_EVM=$(addr morpho-blue evm_address)
 # Pragma's oracle, linked at the low 160 bits of its Starknet address (hyperdrive.toml).
 PRAGMA_ALIAS=0xaf622c848b2499b66b41d611bac95e13cfca131a
 ETH_USD=0x4554482f555344   # 'ETH/USD'

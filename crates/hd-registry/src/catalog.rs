@@ -66,6 +66,11 @@ pub struct Entry {
     /// that calls contracts the registry lacks); `hdreg deploy` skips it.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub undeployable: String,
+    /// Why hyperdrive does not deploy this contract although it could (a
+    /// token another project issues: launching it is that project's
+    /// decision); `hdreg deploy` skips it, the build and tests still run.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub not_launched: String,
     /// Build with this solc instead of the deployed one (solc's IR pipeline
     /// is incomplete before 0.8.13). Such a build never verifies.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -222,6 +227,9 @@ pub fn block(e: &Entry) -> String {
     if !e.undeployable.is_empty() {
         let _ = writeln!(s, "undeployable = {}", toml_str(&e.undeployable));
     }
+    if !e.not_launched.is_empty() {
+        let _ = writeln!(s, "not_launched = {}", toml_str(&e.not_launched));
+    }
     if !e.acknowledge.is_empty() {
         s.push_str("[contract.acknowledge]\n");
         for (k, v) in &e.acknowledge {
@@ -312,6 +320,7 @@ mod tests {
             init: String::new(),
             setup: Vec::new(),
             undeployable: String::new(),
+            not_launched: String::new(),
             solc: None,
             headline: None,
             acknowledge: BTreeMap::from([("HD0151".into(), "deadlines in \"seconds\"".into())]),

@@ -424,6 +424,7 @@ fn add(path: &Path, address: &str, chain: u64, slug: Option<String>, name: Optio
         init: String::new(),
         setup: Vec::new(),
         undeployable: String::new(),
+        not_launched: String::new(),
         solc: None,
         headline: None,
         acknowledge: Default::default(),
@@ -622,6 +623,10 @@ fn deploy(reg: &Path, c: &Catalog, e: &Entry, network: &str, acct: &Acct, dry_ru
         println!("{:<28} skipped: not deployable on its own: {}", e.slug, e.undeployable);
         return Ok(true);
     }
+    if !e.not_launched.is_empty() {
+        println!("{:<28} skipped: not launched: {}", e.slug, e.not_launched);
+        return Ok(true);
+    }
     let main = r.main_class().context("no main class in the result")?.to_string();
     if let Some(d) = NetworkState::load(reg, network)?.contracts.get(&e.slug)
         && d.class_hash == main
@@ -731,6 +736,11 @@ fn plan(reg: &Path, c: &Catalog, entries: &[&Entry], network: &str, acct: &Acct,
         }
         if !e.undeployable.is_empty() {
             row.note = format!("not deployable on its own: {}", e.undeployable);
+            rows.push(row);
+            continue;
+        }
+        if !e.not_launched.is_empty() {
+            row.note = format!("not launched: {}", e.not_launched);
             rows.push(row);
             continue;
         }
@@ -870,7 +880,10 @@ fn write_site(reg: &Path, c: &Catalog, network: &str, out: &Path, sample: bool) 
     let mut hd: Vec<Value> = c.contracts.iter().filter_map(|e| SyncResult::load(reg, &e.slug)).map(|r| r.verify["hyperdrive"].clone()).filter(|v| !v.is_null()).collect();
     hd.dedup();
     let hyperdrive = if hd.len() == 1 { hd.remove(0) } else { hyperdrive_version() };
-    let n = site::write(out, &c.contracts, reg, &st, &now(), hyperdrive, sample)?;
+    // Contracts hyperdrive does not launch (other projects' tokens) stay
+    // in the catalog and its builds, not on the site.
+    let shown: Vec<Entry> = c.contracts.iter().filter(|e| e.not_launched.is_empty()).cloned().collect();
+    let n = site::write(out, &shown, reg, &st, &now(), hyperdrive, sample)?;
     println!("wrote {n} contracts to {}", out.display());
     Ok(())
 }
@@ -916,6 +929,7 @@ fn status(reg: &Path, c: &Catalog, network: &str) -> Result<bool> {
                 None if r.tests_pass() == Some(false) => "scenario does not match the EVM".into(),
                 None if d.is_some() && !current => "deployed class is not this build: hdreg deploy".into(),
                 None if d.is_none() && !e.undeployable.is_empty() => format!("not deployable on its own: {}", e.undeployable).chars().take(70).collect(),
+                None if d.is_none() && !e.not_launched.is_empty() => format!("not launched: {}", e.not_launched).chars().take(70).collect(),
                 None if d.is_none() => "ready to deploy".into(),
                 None if attest == "-" => "deployed, not attested: hdreg attest".into(),
                 None if !reg.join("scenarios").join(format!("{}.scenario", e.slug)).exists() => "no scenario (no gas, no diff test)".into(),
