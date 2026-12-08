@@ -577,9 +577,13 @@ Tested against revm, not proved: every example and the OpenZeppelin
 tests. The sha256 and secp256k1/r1 operations are Starknet syscalls
 (trusted).
 
-- The Cairo printer: the printed Cairo runs as its Cairo-Core statement
-  (temporaries keep Yul's right-to-left order, `?` carries halts), and name
-  mangling is injective and avoids Cairo keywords and runtime names.
+The Cairo printer is proved, not only tested: the printed surface code runs
+as its Cairo-Core statement, ending in the same world state with Yul
+variables in their mangled names (`Surface.print_ok`), and mangling is
+injective and avoids Cairo keywords and runtime names
+(`Surface.text_injective`, `text_not_reserved`, `fn_not_reserved`). That
+the Cairo compiler runs the printed text as its surface code is trusted
+(below).
 
 Transcribed and differentially checked: the Lean lowering and printer print
 random Yul programs to the same text as the Rust compiler; the Lean word,

@@ -942,6 +942,48 @@ async fn call_async(abi: &JsonAbi, out: &Path, addr: hd_check::config::Addresses
     Ok(true)
 }
 
+/// Parses one raw felt argument: decimal, or `0x` hex.
+fn parse_felt(s: &str) -> Result<Felt> {
+    let s = s.trim();
+    if let Some(h) = s.strip_prefix("0x").or_else(|| s.strip_prefix("0X")) {
+        return Felt::from_hex(&format!("0x{h}")).map_err(|_| anyhow!("not a felt: {s}"));
+    }
+    Felt::from_dec_str(s).map_err(|_| anyhow!("not a felt: {s} (decimal or 0x hex)"))
+}
+
+/// `hyperdrive starknet-invoke`: a transaction to a native Cairo entry point
+/// with raw felt arguments. Simulates first, like `invoke`.
+pub fn starknet_invoke(network: &str, address: &str, entry: &str, args: &[String], spec: AccountSpec, dry_run: bool) -> Result<bool> {
+    let to = parse_felt(address).context("the address")?;
+    let calldata = args.iter().map(|s| parse_felt(s)).collect::<Result<Vec<_>>>()?;
+    let call = Call { to, selector: get_selector_from_name(entry)?, calldata };
+    runtime()?.block_on(async move {
+        let state = State::load()?;
+        let net = Net::resolve(network, &state)?;
+        let client = net.client()?;
+        let chain_id = net::call_chain_id(&client, &net).await?;
+        let (acct, who) = net::account(&spec, &net, &client, chain_id).await?;
+        let calls = vec![call];
+        ui::row("account", "", &who);
+        if let Err(e) = acct.execute_v3(calls.clone()).estimate_fee().await {
+            ui::row(entry, "reverted", &format!("{} (estimated; nothing sent)", net::explain_revert(&format!("{e:?}"), &[])));
+            return Ok(false);
+        }
+        if dry_run {
+            let e = acct.execute_v3(calls.clone()).estimate_fee().await.map_err(|e| anyhow!("{e:?}"))?;
+            ui::row(entry, "fee", &format!("estimated {} (dry run; nothing sent)", strk(e.overall_fee)));
+            return Ok(true);
+        }
+        let sent = net::retry_stale(|| async { acct.execute_v3(calls.clone()).send().await }).await.map_err(|e| tx_error(entry, e))?;
+        let r = net::wait(&client, sent.transaction_hash).await.map_err(|e| anyhow!("{e}"))?;
+        ui::row(entry, "tx", &format!("{} (fee {})", hexf(sent.transaction_hash), net::fee(&r.receipt)));
+        if let Some(l) = net.link("tx", sent.transaction_hash) {
+            ui::row("explorer", "", &l);
+        }
+        Ok(true)
+    })
+}
+
 /// The result of the call into `at` in an invocation tree.
 fn find_result(inv: &FunctionInvocation, at: Felt) -> Option<Vec<Felt>> {
     if inv.contract_address == at {
@@ -953,6 +995,14 @@ fn find_result(inv: &FunctionInvocation, at: Felt) -> Option<Vec<Felt>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn raw_felts_parse_decimal_and_hex() {
+        assert_eq!(parse_felt("1000").unwrap(), Felt::from(1000u64));
+        assert_eq!(parse_felt("0x3e8").unwrap(), Felt::from(1000u64));
+        assert!(parse_felt("1e3").is_err());
+        assert!(parse_felt("0xzz").is_err());
+    }
 
     fn link(adapter: Option<u64>) -> NativeLink {
         NativeLink {

@@ -300,6 +300,25 @@ Exits with 1 when a class exceeds Starknet's class size limit.")]
         #[command(flatten)]
         sel: Select,
     },
+    /// Send a transaction to a native Starknet (Cairo) contract entry point
+    /// with raw felt arguments, e.g. approving a spender on a native token:
+    /// `starknet-invoke 0x0471..c938d approve 0x06e8..253a 1000000000000000000000 0`
+    /// (a u256 is two felts, low then high). Simulates first.
+    StarknetInvoke {
+        /// The contract's Starknet address.
+        contract: String,
+        /// The entry point name.
+        entry: String,
+        /// Arguments as felts (decimal or 0x hex).
+        args: Vec<String>,
+        #[command(flatten)]
+        net: NetArgs,
+        #[command(flatten)]
+        acct: AccountArgs,
+        /// Simulate and estimate the fee; send nothing.
+        #[arg(long)]
+        dry_run: bool,
+    },
     /// Rebuild a Sourcify-verified Ethereum contract and check a Starknet deployment against it.
     ///
     /// Fetches the verified sources and compiler input from Sourcify, lays
@@ -603,6 +622,9 @@ fn main() {
         Cmd::Invoke { file, call, net, acct, at, dry_run, sel } => {
             let a = cmd::deploy::CallArgs { network: &net.network, call: &call, at: at.as_deref(), account: Some(acct.spec()), dry_run };
             cmd::deploy::call(&file, &sel.options(solc), a)
+        }
+        Cmd::StarknetInvoke { contract, entry, args, net, acct, dry_run } => {
+            cmd::deploy::starknet_invoke(&net.network, &contract, &entry, &args, acct.spec(), dry_run)
         }
     };
     timings::report();

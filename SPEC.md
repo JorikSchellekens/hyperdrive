@@ -787,6 +787,19 @@ turns its Transfer and Approval events into EVM logs. Tested: StarkAccount
 crates/hyperdrive/tests/fork_native.rs on a devnet fork of Sepolia (the
 deployed Morpho Blue and PoolManager with real STRK and ETH).
 
+Live on Starknet Sepolia (2026-12-08). `hyperdrive deploy
+registry/native/src/NativeTokens.sol` linked STRK, ETH and USDC and set
+their adapters (5 transactions, 54.55 STRK; NativeTokens at
+0x01031cf5...a65b reads decimals 18/18/6 and balances through them). A
+second PragmaOracle (STRK/USD, 0x053b5e9c...46a8, EVM 0xa45dd218...40E1)
+prices a Morpho Blue market: loan USDe, collateral native STRK
+(0xEe98Ffb2...938d), AdaptiveCurveIrm, LLTV 77%, seeded with 50,000 USDe.
+Exercised from the deployer account: `hyperdrive starknet-invoke` approved
+Morpho on the STRK contract itself, `supplyCollateral` pulled 1,000 STRK
+through the adapter, `borrow` paid out 20 USDe. `hyperdrive
+starknet-invoke <address> <entry point> [felts]` sends a transaction to
+any native Cairo entry point (raw felts; a u256 is low then high).
+
 ### Value (implemented)
 The registry admin sets the network's value token once (`set_value_token`:
 ETH or STRK; the local runner deploys `HdValue`, a minimal ERC20). Value
