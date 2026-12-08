@@ -836,6 +836,15 @@
           "hyperdrive_commit": "d39a4c97f124b345e82592b0f56b342bfa698229"
         }
       ]
+    },
+    "faucet-usde": {
+      "address": "0x05a8699ec6815a47ff5952e2c9ba1052158d9c6a7f377e3c38395eed7eae5e4c",
+      "evm_address": "0xb269bb8eC4a2bC310a94f45388CEBF1Ad3d5f43c",
+      "class_hash": "0x07c289476c9e2bf64e7f145ba123274c46563a5bfd6319f9d52009a19949e44c",
+      "deploy_block": 19348659,
+      "deploy_tx": "0x015dcf1c9c0f3401803fab84c00e7b4b3c559ff03c8b7144f49a3cce5f9281c2",
+      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
+      "deployed_at": "2026-12-08T20:06:26Z"
     }
   }
 }
