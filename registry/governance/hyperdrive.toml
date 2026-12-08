@@ -1,0 +1,16 @@
+# Governance by STRK holders on Starknet Sepolia: vSTRK as an ERC-5805
+# votes source (src/VSTRKVotes.sol), an OpenZeppelin Governor
+# (src/HyperGovernor.sol) and TimelockController (src/GovTimelock.sol),
+# and cancellable token streams paid by the timelock (src/TokenStreams.sol).
+# Governance.scenario runs them against a mock votes token on Cairo and revm.
+#
+# The native token links (STRK, ETH, USDC) come from registry/native: a
+# proposal can make the timelock call STRK at its alias.
+include = ["../native/sepolia.toml"]
+
+[acknowledge]
+HD0151 = "the Governor's clock is block.timestamp in Unix seconds, as vSTRK keys its checkpoints; voting delay and period are seconds. Starknet block timestamps are Unix seconds, only the block cadence differs"
+
+[links]
+# vSTRK, the STRK locking contract (OpenZeppelin Cairo ERC20Votes), Starknet Sepolia.
+VSTRK = { evm = "0x1C84b22281Fb3246f714475496d74E644f35D492", native = "0x035c332b8de00874e702b4831c84b22281fb3246f714475496d74e644f35d492", adapter = "IVSTRK" }

@@ -121,8 +121,10 @@ pub struct Chain {
     tx: u64,
     /// `hd.slot_trace` events (test builds with Poseidon storage slots):
     /// `[slot.high, slot.low, len, chunks...]` of each slot hash's
-    /// preimage. Kept out of the events `drain_events` returns.
-    pub slot_trace: Vec<Vec<Felt252>>,
+    /// preimage, with the contract that emitted it (whose storage the slot
+    /// is in; a library call emits as the calling contract). Kept out of
+    /// the events `drain_events` returns.
+    pub slot_trace: Vec<(Felt252, Vec<Felt252>)>,
 }
 
 const GAS: usize = 4_000_000_000;
@@ -721,7 +723,7 @@ impl Chain {
             let nd = felt_u64(&out[1 + nk])? as usize;
             let data = out[2 + nk..2 + nk + nd].to_vec();
             if keys.len() == 1 && keys[0] == Felt252::from_bytes_be_slice(b"hd.slot_trace") {
-                self.slot_trace.push(data);
+                self.slot_trace.push((addr, data));
                 continue;
             }
             events.push(Event { keys, data });

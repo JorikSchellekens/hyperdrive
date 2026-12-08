@@ -106,6 +106,8 @@ pub enum Step {
     Permit { signer: String, target: Option<String>, args: String },
     /// `roll <n>`: the following calls run in block n on both engines.
     Roll(u64),
+    /// `warp <t>`: the following calls run at block timestamp t on both engines.
+    Warp(u64),
 }
 
 fn is_ident(s: &str) -> bool {
@@ -143,6 +145,10 @@ pub fn parse_step(line: &str) -> Result<Step> {
     if let Some(n) = line.strip_prefix("roll ") {
         let n = n.trim().parse().map_err(|_| anyhow!("`roll <block number>`: `{}` is not a block number", n.trim()))?;
         return Ok(Step::Roll(n));
+    }
+    if let Some(t) = line.strip_prefix("warp ") {
+        let t = t.trim().parse().map_err(|_| anyhow!("`warp <unix timestamp>`: `{}` is not a timestamp", t.trim()))?;
+        return Ok(Step::Warp(t));
     }
     if let Some(who) = line.strip_prefix("from ") {
         return Ok(Step::From(who.trim().to_string()));
@@ -978,10 +984,13 @@ impl Engine<'_> {
             return Ok(());
         }
         // Poseidon storage slots (HD0123) are compared at the slot the EVM
-        // computed with keccak256, renamed (crate::slotmap).
-        let map = crate::slotmap::SlotMap::new(&self.chain.slot_trace)?;
+        // computed with keccak256, renamed (crate::slotmap). The map is per
+        // contract: a contract built with keccak256 slots keeps the EVM slot
+        // even when another contract renamed the same keccak256 slot.
         for i in &self.instances {
             let Some(ea) = i.evm else { continue };
+            let own: Vec<_> = self.chain.slot_trace.iter().filter(|(a, _)| *a == i.sn).map(|(_, r)| r.clone()).collect();
+            let map = crate::slotmap::SlotMap::new(&own)?;
             for slot in e.storage_slots(ea) {
                 self.stats.slots += 1;
                 let want = e.sload(ea, slot)?;
@@ -1129,6 +1138,12 @@ pub fn execute(file: &Path, opts: &Options, args: &RunArgs) -> Result<Stats> {
                     e.number = n;
                 }
             }
+            Step::Warp(t) => {
+                eng.chain.timestamp = t;
+                if let Some(e) = eng.evm.as_mut() {
+                    e.timestamp = t;
+                }
+            }
         }
     }
     eng.compare_storage()?;
@@ -1184,6 +1199,8 @@ mod tests {
         assert_eq!(parse_step("from bob").unwrap(), Step::From("bob".into()));
         assert_eq!(parse_step("roll 300").unwrap(), Step::Roll(300));
         assert!(parse_step("roll x").is_err());
+        assert_eq!(parse_step("warp 1700000600").unwrap(), Step::Warp(1_700_000_600));
+        assert!(parse_step("warp soon").is_err());
         assert_eq!(
             parse_step("bob: token.transfer(vault, 5)").unwrap(),
             Step::Call { from: Some("bob".into()), target: Some("token".into()), text: "transfer(vault, 5)".into() }

@@ -195,7 +195,10 @@ deposit{value: 1 ether}()                     # attach value
 from erin                                     # erin signs with an Ethereum key
 erin signs token.permit(bob, 300, 1800000000) # an EIP-2612 permit, signed by erin
 roll 5000                                     # set the block number on both chains
+warp 1700000600                               # set the block timestamp on both chains
 ```
+
+Both chains start at block 1, timestamp 1,700,000,000.
 
 Accounts `alice`, `bob`, `carol`, `dave` and `erin` each start with 100
 ether. `hyperdrive run` and `hyperdrive diff` take the same steps on the
@@ -244,7 +247,7 @@ still works: `invoke` checks for a revert with a fee estimate instead.
 |---|---|
 | 160-bit addresses | Kept. A registry gives every contract its EVM CREATE address as an alias. An account is the low 160 bits of its Starknet address; with `ethereum_accounts = true`, accounts with an Ethereum key are seen at the address they claimed ([addresses](#addresses)) |
 | Hard-coded addresses | `[links]` in `hyperdrive.toml`: deploy a translated contract at the alias, or point it at an existing Starknet contract |
-| `msg.value`, balances | The network's value token (ETH or STRK), moved by approve and pull |
+| `msg.value`, balances | The network's value token (STRK by default; set once per registry), moved by approve and pull |
 | Storage | One felt per EVM word below 2^251 at a Poseidon-derived key; larger words take two |
 | Events | Starknet events: topics in the keys, data in the data |
 | `call`, `staticcall` | Calls between hyperdrive contracts, with EVM return and revert data |

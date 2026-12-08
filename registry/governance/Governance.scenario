@@ -1,0 +1,123 @@
+# HyperGovernor, GovTimelock and TokenStreams on Cairo and revm, with
+# MockVotes standing in for vSTRK (timestamp clock, as measured on vSTRK).
+# Parameters as in the Sepolia demo: voting delay 60 s, voting period
+# 300 s, proposal threshold 1 vote, quorum 4%, timelock delay 60 s.
+#
+# The deploys come first and in this order: proposal ids hash the target
+# addresses, which are alice's CREATE addresses (votes 0x6b182f14..,
+# timelock 0x55EB3F05.., gov 0xE64Bd5C4.., morpho 0xfc14A300..,
+# streams 0x0C7F7040.., tok 0x239F229c..). Calldata and ids from cast:
+#   cast calldata "enableLltv(uint256)" 915000000000000000
+#   cast keccak "<description>"
+#   cast keccak $(cast abi-encode "f(address[],uint256[],bytes[],bytes32)" <targets> <values> <calldatas> <description hash>)
+deploy MockVotes() as votes
+deploy GovTimelock(60, [], [0x0000000000000000000000000000000000000000], alice) as timelock
+deploy HyperGovernor("STRK Governor", votes, timelock, 60, 300, 1000000000000000000, 4) as gov
+deploy MockMorpho() as morpho
+deploy TokenStreams() as streams
+deploy MockToken() as tok
+
+# Voters at t = 1700000000: alice 600, bob 300, carol 100, dave 0.5 (below the threshold).
+votes.mint(alice, 600000000000000000000)
+votes.mint(bob, 300000000000000000000)
+votes.mint(carol, 100000000000000000000)
+votes.mint(dave, 500000000000000000)
+alice: votes.delegate(alice)
+bob: votes.delegate(bob)
+carol: votes.delegate(carol)
+dave: votes.delegate(dave)
+
+# The governor proposes and cancels on the timelock; the deployer gives up
+# its admin role. The timelock owns Morpho and holds 10 STK.
+timelock.grantRole(0xb09aa5aeb3702cfd50b6b62bc4532604938f21248a27a1d5ca736082b6819cc1, gov)
+timelock.grantRole(0xfd643c72710c63c0180259aba6b2d05451e3591a24e58b62239378085726f783, gov)
+timelock.renounceRole(0x0000000000000000000000000000000000000000000000000000000000000000, alice)
+timelock.grantRole(0xb09aa5aeb3702cfd50b6b62bc4532604938f21248a27a1d5ca736082b6819cc1, alice)   # no admin left: reverts
+morpho.setOwner(timelock)
+tok.mint(timelock, 10000000000000000000)
+gov.clock()
+gov.CLOCK_MODE()
+gov.votingDelay()
+gov.votingPeriod()
+gov.proposalThreshold()
+
+# Proposal 1: Morpho enableLltv(91.5%).
+warp 1700000010
+dave: gov.propose([morpho], [0], [0x4d98a93b0000000000000000000000000000000000000000000000000cb2bba6f17b8000], "Enable LLTV 91.5% on Morpho")   # 0.5 votes < 1: reverts
+alice: gov.propose([morpho], [0], [0x4d98a93b0000000000000000000000000000000000000000000000000cb2bba6f17b8000], "Enable LLTV 91.5% on Morpho")
+gov.state(76675508972693938776520204005009175910244815607193602840706599508032602221393)        # Pending
+gov.proposalSnapshot(76675508972693938776520204005009175910244815607193602840706599508032602221393)
+gov.proposalDeadline(76675508972693938776520204005009175910244815607193602840706599508032602221393)
+bob: gov.castVote(76675508972693938776520204005009175910244815607193602840706599508032602221393, 1)   # not active yet: reverts
+warp 1700000071
+gov.state(76675508972693938776520204005009175910244815607193602840706599508032602221393)        # Active
+alice: gov.castVote(76675508972693938776520204005009175910244815607193602840706599508032602221393, 1)
+bob: gov.castVote(76675508972693938776520204005009175910244815607193602840706599508032602221393, 0)
+carol: gov.castVote(76675508972693938776520204005009175910244815607193602840706599508032602221393, 2)
+alice: gov.castVote(76675508972693938776520204005009175910244815607193602840706599508032602221393, 1)   # twice: reverts
+gov.proposalVotes(76675508972693938776520204005009175910244815607193602840706599508032602221393)    # against 300, for 600, abstain 100
+gov.quorum(1700000070)                                                                               # 4% of 1000.5
+gov.getVotes(bob, 1700000070)
+gov.queue([morpho], [0], [0x4d98a93b0000000000000000000000000000000000000000000000000cb2bba6f17b8000], 0x7e7a7f8869f07ca71e83422def8d572ac45af2c8db55444eae9c813f4dea0b22)   # still active: reverts
+warp 1700000371
+gov.state(76675508972693938776520204005009175910244815607193602840706599508032602221393)        # Succeeded
+gov.queue([morpho], [0], [0x4d98a93b0000000000000000000000000000000000000000000000000cb2bba6f17b8000], 0x7e7a7f8869f07ca71e83422def8d572ac45af2c8db55444eae9c813f4dea0b22)
+gov.state(76675508972693938776520204005009175910244815607193602840706599508032602221393)        # Queued
+gov.proposalEta(76675508972693938776520204005009175910244815607193602840706599508032602221393)
+gov.execute([morpho], [0], [0x4d98a93b0000000000000000000000000000000000000000000000000cb2bba6f17b8000], 0x7e7a7f8869f07ca71e83422def8d572ac45af2c8db55444eae9c813f4dea0b22)   # before the eta: reverts
+warp 1700000431
+bob: gov.execute([morpho], [0], [0x4d98a93b0000000000000000000000000000000000000000000000000cb2bba6f17b8000], 0x7e7a7f8869f07ca71e83422def8d572ac45af2c8db55444eae9c813f4dea0b22)
+gov.state(76675508972693938776520204005009175910244815607193602840706599508032602221393)        # Executed
+morpho.isLltvEnabled(915000000000000000)
+alice: morpho.enableLltv(800000000000000000)                                                         # not the owner: reverts
+
+# Proposal 2: the timelock approves TokenStreams and starts a stream of
+# 0.001 STK per second for 3600 s to dave.
+warp 1700001000
+alice: gov.propose([tok, streams], [0, 0], [0x095ea7b30000000000000000000000000c7f7040bbfc098538ff17e05c1863f213d1197800000000000000000000000000000000000000000000000031f5c4ed27680000, 0xc3c5351c000000000000000000000000000000000000000000000000000000000000da5e000000000000000000000000239f229ca0f2e66cef42e83b31e52f4457caade600000000000000000000000000000000000000000000000000038d7ea4c680000000000000000000000000000000000000000000000000000000000000000e10], "Stream 3.6 STK to dave over 1 hour")
+warp 1700001061
+alice: gov.castVote(40206190954247844841511446921975992014596688313561161450218599871034899418736, 1)
+warp 1700001361
+gov.queue([tok, streams], [0, 0], [0x095ea7b30000000000000000000000000c7f7040bbfc098538ff17e05c1863f213d1197800000000000000000000000000000000000000000000000031f5c4ed27680000, 0xc3c5351c000000000000000000000000000000000000000000000000000000000000da5e000000000000000000000000239f229ca0f2e66cef42e83b31e52f4457caade600000000000000000000000000000000000000000000000000038d7ea4c680000000000000000000000000000000000000000000000000000000000000000e10], 0x94de7fd62b3d974250fc0a085755ef276c9a4b3c4e67b6f3374e709dabe61fc9)
+warp 1700001421
+gov.execute([tok, streams], [0, 0], [0x095ea7b30000000000000000000000000c7f7040bbfc098538ff17e05c1863f213d1197800000000000000000000000000000000000000000000000031f5c4ed27680000, 0xc3c5351c000000000000000000000000000000000000000000000000000000000000da5e000000000000000000000000239f229ca0f2e66cef42e83b31e52f4457caade600000000000000000000000000000000000000000000000000038d7ea4c680000000000000000000000000000000000000000000000000000000000000000e10], 0x94de7fd62b3d974250fc0a085755ef276c9a4b3c4e67b6f3374e709dabe61fc9)
+streams.streams(0)
+tok.balanceOf(streams)                                                                               # 3.6 STK
+tok.balanceOf(timelock)                                                                              # 6.4 STK
+
+# 1000 s later: 1 STK has accrued.
+warp 1700002421
+streams.withdrawable(0)
+dave: streams.withdraw(0)
+bob: streams.withdraw(0)                                                                             # not the recipient: reverts
+alice: streams.cancel(0)                                                                             # not the payer: reverts
+
+# Proposal 3: the timelock cancels the stream at t = 1700002921 (1500 s in):
+# 2.1 STK back to the timelock, 0.5 STK left for dave.
+warp 1700002500
+alice: gov.propose([streams], [0], [0x40e58ee50000000000000000000000000000000000000000000000000000000000000000], "Cancel stream 0")
+warp 1700002561
+alice: gov.castVote(44858806502738453009457408696977517842886496481090011729410277121741097013929, 1)
+warp 1700002861
+gov.queue([streams], [0], [0x40e58ee50000000000000000000000000000000000000000000000000000000000000000], 0xe80b3c44589f476417fa386b5daeb96da135040c74cbd1d0a0029a45ebfa47be)
+warp 1700002921
+gov.execute([streams], [0], [0x40e58ee50000000000000000000000000000000000000000000000000000000000000000], 0xe80b3c44589f476417fa386b5daeb96da135040c74cbd1d0a0029a45ebfa47be)
+tok.balanceOf(timelock)                                                                              # 8.5 STK
+streams.withdrawable(0)                                                                              # 0.5 STK
+warp 1700009000
+streams.withdrawable(0)                                                                              # still 0.5 STK: the stream stopped
+dave: streams.withdraw(0)
+tok.balanceOf(dave)                                                                                  # 1.5 STK
+streams.withdrawable(0)
+
+# TokenStreams directly: bad parameters, an unknown stream, cancel after the end.
+tok.mint(alice, 1000)
+tok.approve(streams, 1000)
+streams.create(bob, tok, 0, 10)                                                                      # rate 0: reverts
+streams.create(0x0000000000000000000000000000000000000000, tok, 1, 10)                               # no recipient: reverts
+streams.create(bob, tok, 10, 100)                                                                    # deposit 1000
+streams.withdrawable(7)                                                                              # no stream 7: reverts
+warp 1700009100
+streams.cancel(1)                                                                                    # ended: reverts
+bob: streams.withdraw(1)
+streams.count()

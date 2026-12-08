@@ -127,6 +127,45 @@ fn native_vault_pulls_from_starknet_account() {
     assert!(line("balanceOf(alice)").ends_with("(100000000000000000100)"), "{all}");
 }
 
+/// `diff` renames a keccak256 slot to its Poseidon slot only in the
+/// contract that computed the Poseidon slot: a contract built with keccak256
+/// slots (HD0124) holding an entry at the same EVM slot is compared at that
+/// slot. (Before the slot map was per contract, KeccakSlots' entry was read
+/// at PoseidonSlots' Poseidon slot and reported as a mismatch.)
+#[test]
+fn slot_map_is_per_contract() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+    let out = Command::new(env!("CARGO_BIN_EXE_hyperdrive"))
+        .args(["diff", "tests/rt/SlotMapPerContract.sol", "deploy PoseidonSlots() as p", "deploy KeccakSlots() as k", "p.set(5)", "k.set(7)", "k.raw(alice)"])
+        .env("NO_COLOR", "1")
+        .current_dir(root)
+        .output()
+        .expect("running hyperdrive");
+    let all = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    assert!(out.status.success(), "{all}");
+    assert!(all.contains("2 storage slots compared, 0 mismatch(es)"), "{all}");
+}
+
+/// HyperGovernor, GovTimelock and TokenStreams (registry/governance) against
+/// the EVM: three proposals through propose, vote, queue and execute, with
+/// `warp`. Slow (about 8 minutes, 3.3 GB peak):
+///
+///     cargo test -p hyperdrive --test scenarios governance_matches_evm -- --ignored
+#[test]
+#[ignore = "slow: compiles and runs an OpenZeppelin Governor, timelock and streams"]
+fn governance_matches_evm() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+    let out = Command::new(env!("CARGO_BIN_EXE_hyperdrive"))
+        .args(["test", "registry/governance/Governance.scenario"])
+        .current_dir(root)
+        .output()
+        .expect("running hyperdrive");
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{stdout}\n{stderr}");
+    assert_eq!(stdout.matches("pass ").count(), 2, "{stdout}");
+}
+
 /// Unmodified OpenZeppelin ERC20, ERC721, ERC4626 and ERC1155 contracts against the EVM. Needs
 /// `scripts/fetch-oz.sh` once; skipped (with a note) otherwise.
 #[test]

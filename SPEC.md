@@ -809,7 +809,12 @@ SWAP_EXACT_IN_SINGLE) paid out 189.83 STRK from the PoolManager.
 
 ### Value (implemented)
 The registry admin sets the network's value token once (`set_value_token`:
-ETH or STRK; the local runner deploys `HdValue`, a minimal ERC20). Value
+STRK by default, ETH or any ERC20; the local runner deploys `HdValue`, a
+minimal ERC20). STRK is the default because it is Starknet's native token,
+the one fees are paid in, as ether is on Ethereum: WETH9 wraps STRK, a
+Uniswap v4 pool on `address(0)` is a native-STRK pool, and payable
+functions take STRK. One value token per registry keeps every value
+transfer between contracts in the same unit. Value
 moves by pull, so a failing callee takes nothing, as on the EVM:
 
 - An external call with value: the account approves the contract, then
@@ -914,7 +919,7 @@ their Serde felts, for every supported type.
 `hyperdrive deploy <file.sol> --network <name|url> --account ...`
 (crates/hyperdrive/src/cmd/deploy.rs, net.rs, starknet-rust):
 1. Once per network, idempotent, recorded in `~/.hyperdrive/networks.toml`:
-   declare and deploy `HdRegistry` (UDC), set its value token (ETH by
+   declare and deploy `HdRegistry` (UDC), set its value token (STRK by
    default, `--value-token`), declare the shared classes (precompiles and
    the typed-ABI codec HdAbi) and register them with `registry.declare`. Each step is skipped when the chain
    already has it.
@@ -1792,3 +1797,34 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       state: the Starknet deployment starts empty.
       Next: find popular new Ethereum contracts automatically and deploy
       their equivalents on Starknet.
+- [x] M13 governance by STRK holders, demoed on a devnet fork of Sepolia
+      (2026-12-08; registry/governance/README.md). vSTRK (the STRK
+      locking contract, 0x035c332b...d492, OZ Cairo ERC20Votes) keys its
+      checkpoints by block timestamp: measured read-only on Sepolia, a
+      checkpoint's key equals the timestamp of the block that wrote it
+      (key 1707314165 = block 31262), a block-number timepoint reads 0, a
+      future timestamp reverts "Votes: future Lookup"; vSTRK has no
+      `clock`. VSTRKVotes reads vSTRK through a native link with an
+      adapter (IVSTRK) and adds `clock() = block.timestamp`,
+      `CLOCK_MODE() = "mode=timestamp"`. HyperGovernor (OZ 5.1.0 Governor,
+      Settings, CountingSimple, Votes, VotesQuorumFraction,
+      TimelockControl; split into 3 classes), GovTimelock
+      (TimelockController) and TokenStreams (cancellable streams, spec in
+      the contract) build unmodified. Governance.scenario: three proposals
+      through propose, vote, queue, execute against a mock votes token,
+      identical to revm (73 calls, 86 slots, optimized and unoptimized);
+      scenarios gained `warp <timestamp>`. `diff` now maps Poseidon slots
+      per contract (a keccak-slot contract sharing an EVM slot with a
+      Poseidon-slot contract was read at the wrong key and reported as a
+      mismatch; tests/rt/SlotMapPerContract.sol). Fork test
+      (crates/hyperdrive/tests/fork_governance.rs): two accounts lock 300
+      and 100 STRK with `lock_and_delegate`; Morpho Blue and the
+      PoolManager move to the timelock; Morpho `enableLltv(91.5%)` and a
+      0.001 STRK/s stream from the timelock pass and execute; the
+      recipient withdraws STRK. 27 transactions, 22.13 STRK at devnet
+      prices. Limitation: a read-only call has no transaction account, so
+      VSTRKVotes' `getVotes(account)` reads 0 off-chain (votes are read
+      correctly inside `propose` and `castVote`). registry/governance/
+      sepolia.sh (dry run by default) estimates 388.86 STRK on Sepolia for
+      the steps it can simulate, 99.7% of it class declarations; not run
+      with --send.

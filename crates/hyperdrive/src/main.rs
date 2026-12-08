@@ -256,8 +256,9 @@ Exits with 1 when a class exceeds Starknet's class size limit.")]
         #[arg(long)]
         dry_run: bool,
         /// The token msg.value moves, when this creates the network's
-        /// registry: eth, strk, none or an ERC20 address.
-        #[arg(long, default_value = "eth")]
+        /// registry: strk (Starknet's native token, the default), eth, none
+        /// or an ERC20 address.
+        #[arg(long, default_value = "strk")]
         value_token: String,
         /// Deployment salt (default: random).
         #[arg(long)]

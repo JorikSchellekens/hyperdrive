@@ -12,6 +12,9 @@ cairo/attestations.cairo    HdAttestations, the on-chain attestation registry
 oracles/              Morpho Blue oracles over native Starknet feeds (Pragma, Chainlink) through
                       adapters, a test collateral token, their scenario, and
                       morpho-market-sepolia.sh (deploys and sets up a Morpho market; --dry-run)
+governance/           an OpenZeppelin Governor + timelock voted with vSTRK (locked STRK), token
+                      streams, their scenario, and sepolia.sh (hands Morpho Blue and the
+                      PoolManager to the timelock; dry run by default)
 SCHEMA.md             the data contract with the explorer site
 site/                 the explorer site (build.py)
 work/<slug>/          scratch: sources from Sourcify and the build (ignored)
