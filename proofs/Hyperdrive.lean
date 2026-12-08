@@ -80,6 +80,7 @@ import Hyperdrive.Precompiles.KzgEval
 import Hyperdrive.Precompiles.BlsMillerOk
 import Hyperdrive.Precompiles.F12Norm
 import Hyperdrive.Precompiles.BlsEasyOk
+import Hyperdrive.Precompiles.BnMillerOk
 import Hyperdrive.Surface
 import Hyperdrive.Printer
 import Hyperdrive.PrinterProof

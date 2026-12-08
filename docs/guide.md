@@ -540,6 +540,17 @@ Proved:
   is neither a square nor a cube mod p (`F12Norm.inv12Arg_ne`). So
   PAIRING_CHECK and KZG are their pairing equations with no hypothesis
   (`BlsEasyOk.bls_check_valid`, `BlsEasyOk.accepts_valid`).
+- The bn254 Miller loop and Fp12 inverse never fail on valid inputs: for
+  pairs with P on y^2 = x^3 + 3 (so y_P != 0: -3 is not a cube mod p,
+  `BnMillerOk.y_ne`) and Q on the twist with [r] Q = O, the loop's point
+  over the NAF digits of 6u + 2 is [k] Q with 1 <= k < 2^70 < r, so every
+  tangent, chord with Q and chord with -Q is defined; the two Frobenius
+  lines meet [6u + 2] Q, pi(Q) = [p mod r] Q and -pi^2(Q), which are never
+  equal or opposite (kernel-checked; `BnMillerOk.cairoMiller_spec`). The
+  value is a unit of Fp12, and N(xi) = N(9 + u) = 82 is neither a square
+  nor a cube mod p, so `easy`'s inverse succeeds. ECPAIRING is its pairing
+  equation with no hypothesis (`BnMillerOk.bn_check_valid`,
+  `BnMillerOk.bn_check_curve`).
 - Scalar multiplication: the affine group law is associative on every
   nonsingular curve (`EcGroup.assoc`), so ecMul's window loop returns
   (s mod r) P, and the ecdsa Straus loop of ecrecover and P256VERIFY
@@ -562,11 +573,9 @@ Proved:
   (A-OUTLINE-RT is now only that the transcriptions match the runtime,
   which is differentially checked).
 
-Tested against revm, not proved: that the bn254 Miller loop's circuits
-and the Fp12 inverse of its final exponentiation never fail on valid
-pairing inputs (the hypotheses of `MillerFinal.bn_check`; the NAF
-digits and the two Frobenius lines are not yet covered), and every example and the OpenZeppelin tests. The sha256
-and secp256k1/r1 operations are Starknet syscalls (trusted).
+Tested against revm, not proved: every example and the OpenZeppelin
+tests. The sha256 and secp256k1/r1 operations are Starknet syscalls
+(trusted).
 
 - The Cairo printer: the printed Cairo runs as its Cairo-Core statement
   (temporaries keep Yul's right-to-left order, `?` carries halts), and name
@@ -606,7 +615,7 @@ input bytes to output bytes.
 | 0x05 | MODEXP | `Modexp.modexp_eq` | moduli above 32 bytes are not supported (the call fails); length words and offsets must fit 32 bits |
 | 0x06 | ECADD | `Bn254.ecAdd_eq`, `Bn254.point_eq` | none |
 | 0x07 | ECMUL | `Guards.ecMul_eq`, `Guards.nibbles_eq`, `Guards.schedule_eq`, `EcScalar.Bn.g1smul_total` | none |
-| 0x08 | ECPAIRING | `Guards.Pairing.pairing_eq`, `G2SubBn.inSubgroup_iff`, `MillerFinal.bn_check` | `bn_check` assumes the Miller loop's circuits and the Fp12 inverse in `easy` succeed (tested, not proved) |
+| 0x08 | ECPAIRING | `Guards.Pairing.pairing_eq`, `G2SubBn.inSubgroup_iff`, `MillerFinal.bn_check`, `BnMillerOk.cairoMiller_spec`, `BnMillerOk.bn_check_valid`, `BnMillerOk.bn_check_curve` | none |
 | 0x09 | BLAKE2F | `Blake2f.blake2f_eq` | none |
 | 0x0a | KZG point evaluation | `Guards.Kzg.kzg_pre_eq`, `Guards.Kzg.compressed_eq`, `KzgProof.decompress_none`, `KzgProof.decompress_some`, `KzgProof.big_rep`, `G1Bls.inG1_iff`, `G1Bls.g1Smul_eq`, `BlsG2.g2Smul_eq`, `KzgProof.gG2_r`, `KzgProof.pmy_eq`, `KzgProof.xmz_eq`, `KzgProof.accepts_iff`, `BlsEasyOk.accepts_valid`, `Guards.Kzg.kzg_out` | trusted: the sha256 syscall |
 | 0x0b | G1ADD | `Guards.Bls.read_fp_eq`, `BlsTower.g1_curve_eq`, `G1Bls.g1Add_eq`, `Guards.Bls.push_fp_eq` | none |

@@ -1093,8 +1093,10 @@ M8n proves the last cited theorems and hypotheses of both precompile modes.
 M8o proves the remaining scalar multiplications (bls12-381 `g1_smul`,
 MAP_FP_TO_G1's clearing) and KZG end to end up to one hypothesis shared
 with both pairing checks: that the Miller loop's circuits and the Fp12
-inverse do not fail on valid inputs (tested). docs/guide.md has the
-table of theorems per precompile address.
+inverse do not fail on valid inputs (tested). M8p proves it for
+bls12-381 and M8q for bn254, so no precompile pairing check has a
+hypothesis on its circuits. docs/guide.md has the table of theorems per
+precompile address.
 
 The printer is proved (proofs/Hyperdrive/Surface.lean to Render.lean):
 Surface.lean models the Cairo fragment the printer emits (let, let mut,
@@ -1483,6 +1485,22 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       with no hypothesis (`bls_check_valid`, `accepts_valid`). The bn254
       loop (NAF digits, Frobenius lines) is still tested, not proved.
       (try: `hyperdrive prove`)
+- [x] M8q the bn254 pairing check without hypotheses (2026-12-08):
+      BnMillerOk.lean: the bn254 Miller driver succeeds and keeps an
+      invariant when its steps do (`miller_spec`: NAF digits of 6u + 2,
+      digit -1 as T - Q, then the two Frobenius lines). On pairs with
+      y_P != 0 and Q of order r on the twist, the loop's point is [k] Q
+      with 1 <= k < 2^70 < r (prefixes checked by the kernel, `kRun`), so
+      every tangent and chord with +-Q is defined; pi(Q) = psi(Q) =
+      [p mod r] Q, and the chords through [6u + 2] Q and pi(Q), then
+      [6u + 2 + p] Q and -pi^2(Q), are defined (`frob_step`,
+      `cairoMiller_spec`). The loop's value is a unit and N(9 + u) = 82 is
+      neither a square nor a cube mod p, so `easy` succeeds
+      (`cairoMillerOf_easy`). ECPAIRING is EIP-197's pairing equation with
+      no hypothesis (`bn_check_valid`; `bn_check_curve` for P on
+      y^2 = x^3 + 3, where y != 0 as -3 is not a cube mod p).
+      `hyperdrive prove`: 7 min 21 s wall clock on this machine (450
+      theorems) (try: `hyperdrive prove`)
 - [x] M9 deployable and cheaper: `hyperdrive bench` prices every call in
       Starknet L2 gas and checks class sizes; every example and the
       OpenZeppelin ERC20, ERC721, ERC1155, ERC4626, Governor, Timelock and
