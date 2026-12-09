@@ -679,6 +679,61 @@ dl.mprev .arr { color: var(--text-3); }
 @media (max-width: 960px) {
   .mgrid { grid-template-columns: minmax(0, 1fr); }
   .mside { position: static; order: -1; }
+/* Seaport app (js/src/apps/seaport.js) */
+.sp-stats { margin-top: 20px; }
+.sp-stats:empty { display: none; }
+.sp-status { margin-top: 10px; }
+.sp-nav { margin-top: 20px; }
+.sp-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; justify-content: space-between; }
+.sp-bar h2 { margin: 0; }
+.sp-filters { display: flex; flex-wrap: wrap; gap: 8px 10px; }
+.sp-filters .fld { min-width: 180px; }
+.sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 16px; margin-top: 16px; }
+.sp-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: hidden; color: var(--text); transition: box-shadow .15s, transform .15s; }
+a.sp-card:hover { text-decoration: none; box-shadow: var(--shadow); transform: translateY(-2px); border-color: var(--line-2); }
+.sp-art { aspect-ratio: 1 / 1; background: var(--bg-2); }
+.sp-art svg { display: block; width: 100%; height: 100%; }
+.sp-cb { display: grid; gap: 1px; padding: 10px 12px 12px; min-width: 0; }
+.sp-cb .t { font-weight: 650; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-cb .c, .sp-cb .e { font-size: 12.5px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-cb .p { margin-top: 6px; font-weight: 650; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.sp-skel .sp-art, .sp-skel .sp-cb span { background: linear-gradient(90deg, var(--bg-2), var(--line), var(--bg-2)); background-size: 200% 100%; animation: sp-shine 1.2s linear infinite; }
+.sp-skel .sp-cb span { height: 12px; border-radius: 4px; margin: 3px 0; }
+.sp-skel .sp-cb .c { width: 60%; }
+@keyframes sp-shine { to { background-position: -200% 0; } }
+.sp-empty { border: 1px dashed var(--line-2); border-radius: var(--radius); padding: 28px 20px; font-size: 14px; }
+.sp-item { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px; margin-top: 16px; align-items: start; }
+.sp-item > div > .sp-art { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.sp-title { font-size: 28px; line-height: 1.2; margin: 4px 0 4px; overflow-wrap: anywhere; }
+.sp-box { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 16px 18px; margin-top: 16px; min-width: 0; }
+.sp-box h3 { font-size: 13px; font-weight: 600; color: var(--text-2); margin: 0 0 10px; }
+.sp-box .apanel { margin-top: 14px; }
+.sp-price { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; overflow-wrap: anywhere; }
+.sp-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+.sp-acts .btn { flex: 1 1 180px; justify-content: center; cursor: pointer; font-family: inherit; }
+.sp-acts .note { flex-basis: 100%; }
+.sp-row { margin-top: 0 !important; }
+dl.sp-sum { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 12px 0 0; font-size: 13.5px; }
+dl.sp-sum dt { color: var(--text-3); }
+dl.sp-sum dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.sp-tag { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--neutral-bg); color: var(--neutral); white-space: nowrap; }
+.sp-tag.sale { background: var(--exact-bg); color: var(--exact); }
+.sp-tag.list { background: var(--mapped-bg); color: var(--mapped); }
+.sp-tag.offer { background: var(--divergent-bg); color: var(--divergent); }
+.sp-tag.cancel { background: var(--blocked-bg); color: var(--blocked); }
+.sp-it { display: flex; align-items: center; gap: 10px; min-width: 0; text-align: left; }
+.sp-it a { font-weight: 600; }
+.sp-thumb { width: 36px; height: 36px; flex: none; border-radius: 6px; overflow: hidden; }
+.sp-thumb svg { display: block; width: 100%; height: 100%; }
+.sp-t td { vertical-align: middle !important; }
+@media (max-width: 720px) {
+  .sp-item { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .sp-item .sp-left { display: contents; }
+  .sp-item .sp-right { order: 1; }
+  .sp-item .sp-details { order: 2; }
+  .sp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .sp-filters, .sp-filters .fld { width: 100%; }
+  .sp-title, .sp-price { font-size: 23px; }
 }
 
 @media (max-width: 960px) {

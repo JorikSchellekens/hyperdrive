@@ -17,6 +17,7 @@ const APPS = {
   uniswap: () => import("./apps/uniswap.js"),
   governance: () => import("./apps/governance.js"),
   ens: () => import("./apps/ens.js"),
+  seaport: () => import("./apps/seaport.js"),
 };
 
 async function main() {

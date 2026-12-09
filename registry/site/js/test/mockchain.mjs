@@ -75,7 +75,10 @@ export class MockChain {
       case "starknet_blockNumber": return this.head;
       case "starknet_chainId": return "0x534e5f5345504f4c4941";
       case "starknet_getNonce": return "0x" + (this.sent.length + 1).toString(16);
-      case "starknet_estimateFee": return [{ l2_gas_consumed: "0x100", l1_gas_consumed: "0x0", l1_data_gas_consumed: "0x0", overall_fee: "0x1", unit: "FRI" }];
+      case "starknet_estimateFee":
+        // onEstimate(invoke) may throw this.revert(...) to make the check fail.
+        if (this.onEstimate) this.onEstimate(params[0][0]);
+        return [{ l2_gas_consumed: "0x100", l1_gas_consumed: "0x0", l1_data_gas_consumed: "0x0", overall_fee: "0x1", unit: "FRI" }];
       case "starknet_call": return this.call(params[0]);
       case "starknet_getEvents": {
         const f = params[0];

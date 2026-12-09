@@ -74,6 +74,15 @@ ENS = {"controller": "ens-eth-registrar-controller", "registry": "ens-registry",
 # chain (the catalog name is the Ethereum original's). Their pages are the
 # Morpho app opened on the vault; /apps/morpho/ lists them under Earn.
 METAMORPHO = {"metamorpho-steakhouse-usdc": "hyperdrive Test USD Vault"}
+# Seaport: the marketplace contract, the NFT collections its app lists
+# (slug -> name, standard, how the app names items), the ENS registrar
+# controller (its NameRegistered logs name .eth tokens) and the test
+# stablecoin listings and offers are priced in.
+SEAPORT = "seaport-1-6"
+SEAPORT_NFTS = {"ens-base-registrar": ("ENS .eth names", "erc721", "ens-registrar"), "ens-name-wrapper": ("ENS wrapped names", "erc1155", "ens-wrapper"),
+                "uniswap-v4-position-manager": ("Uniswap v4 positions", "erc721", "v4-position")}
+ENS_CONTROLLER = "ens-eth-registrar-controller"
+TUSD = "test-usd"
 # Test token faucets (registry/oracles/src/Faucet.sol): registry state slug ->
 # the slug of the token it gives. The Morpho, Uniswap and that token's pages
 # show "Get test <symbol>" once the faucet is in registry/state/<network>.json.
@@ -97,6 +106,7 @@ LIVE = [
     ("Morpho", "Morpho Blue", ["morpho-blue"], "Lend and borrow"),
     ("Morpho", "MetaMorpho vault", ["metamorpho-steakhouse-usdc"], "Vault"),
     ("ENS", "ETHRegistrarController and NameWrapper", ["ens-eth-registrar-controller", "ens-name-wrapper"], "Register names"),
+    ("Seaport", "Seaport 1.6", [SEAPORT], "NFT marketplace"),
     ("Uniswap", "Permit2", ["uniswap-permit2"], None),
 ]
 
@@ -1110,6 +1120,8 @@ class Site:
         """The apps of one contract: [(path, label, standard)]."""
         d = self.contracts.get(slug) or {}
         dep = self.deployment(slug)
+        if slug == SEAPORT and dep and dep["evm"]:
+            return [("/apps/seaport/", "Seaport: NFT listings, offers and sales", "nft-market")]
         ens = [("/apps/ens/", "ENS: register and manage .eth names", "names")] if slug in ENS.values() and self.ens_ready() else []
         if not (dep and dep["evm"] and d.get("abi")):
             if ens:
@@ -1264,7 +1276,8 @@ class Site:
                           + (f" {len(missing)} of {len(parts)} contracts are not deployed yet; their parts of the page stay off." if missing else ""),
                           {"app": "uniswap", "uniswap": u, "faucets": self.faucets()})
         gov = self.governance_app(morpho, parts["poolManager"])
-        self.apps_index(tokens, vaults, lending, dex, parts, gov, names)
+        market = self.seaport_app()
+        self.apps_index(tokens, vaults, lending, dex, parts, gov, names, market)
 
     def governance_app(self, morpho, pool_manager):
         """/apps/governance/ once the Governor is deployed (registry state, GOVERNANCE). Returns the deployed parts."""
@@ -1282,11 +1295,33 @@ class Site:
                       "which owns the registry's Morpho Blue and Uniswap v4 PoolManager and pays token streams.", cfg)
         return gov
 
+    def seaport_app(self):
+        """/apps/seaport/: the NFT marketplace over Seaport 1.6, when it is deployed. Returns [slug] or []."""
+        dep = self.deployment(SEAPORT)
+        if not (dep and dep["evm"]):
+            return []
+        cols = []
+        for slug, (name, std, special) in SEAPORT_NFTS.items():
+            c = self.deployment(slug)
+            if c and c["evm"]:
+                cols.append({"slug": slug, "name": name, "evm": c["evm"], "deploy_block": c["deploy_block"], "standard": std, "special": special})
+        ctl, tusd = self.deployment(ENS_CONTROLLER), self.deployment(TUSD)
+        # logo_slug "-" (no logo): a monogram, not the original marketplace's logo.
+        self.app_page("/apps/seaport/", "Seaport", "Seaport", "nft-market", SEAPORT,
+                      "Buy, list and make offers on NFTs through the unmodified Seaport 1.6 contract. Orders are recorded with "
+                      "Seaport's <code>validate</code> instead of EIP-712 signatures. "
+                      + (f"Collections: {e(', '.join(c['name'] for c in cols))}." if cols else "No NFT collection is deployed yet."),
+                      {"app": "seaport", "contract": self.contract_cfg(dep), "collections": cols,
+                       "ensController": {"evm": ctl["evm"], "deploy_block": ctl["deploy_block"]} if ctl and ctl["evm"] else None,
+                       "tusd": {"evm": tusd["evm"]} if tusd and tusd["evm"] else None,
+                       "valueSymbol": "STRK", "faucets": self.faucets(TUSD)}, logo_slug="-")
+        return [SEAPORT]
+
     def value_symbol(self):
         """The symbol of msg.value on the site's network: index.json `networks[key].value_symbol`, else STRK."""
         return self.network(self.index.get("network")).get("value_symbol") or "STRK"
 
-    def apps_index(self, tokens, vaults, lending, dex, parts, gov=None, ens_names=()):
+    def apps_index(self, tokens, vaults, lending, dex, parts, gov=None, ens_names=(), market=()):
         net = self.app_network()
         def row(slug, d, path, kind):
             return (f'<tr><td class="cname"><div class="cn">{self.logo(slug, d.get("protocol") or d.get("name"))}<div>'
@@ -1320,10 +1355,14 @@ class Site:
             d = self.contracts.get(ENS["controller"]) or {"name": "ETHRegistrarController", "protocol": "ENS"}
             secs.append(("names", "Names", f".eth names: search, register with commit and reveal, renew, records. Rent in {self.value_symbol()}.",
                          table([row(ENS["controller"], d, "/apps/ens/", "ENS")])))
-        counts = [(len(tokens), "token apps"), (len(vaults), "vault apps"), (len(lending) + len(dex) + (1 if gov else 0) + len(ens_names), "protocol apps")]
+        if market:
+            d = self.contracts.get(SEAPORT) or {"name": "Seaport", "protocol": "Seaport"}
+            secs.append(("nft", "NFT marketplace", "Seaport 1.6: listings, offers and sales of ENS names and Uniswap v4 positions, validated on-chain.",
+                         table([row(SEAPORT, d, "/apps/seaport/", "Seaport 1.6")])))
+        counts = [(len(tokens), "token apps"), (len(vaults), "vault apps"), (len(lending) + len(dex) + (1 if gov else 0) + len(ens_names) + len(market), "protocol apps")]
         stats = "".join(f"<div><b>{n:,}</b><span>{e(label)}</span></div>" for n, label in counts if n > 0)
         body_secs = "".join(f'<section class="csec" id="{i}"><h2>{t}</h2><p class="muted">{e(p)}</p>{h}</section>' for i, t, p, h in secs)
-        protocols = (["Uniswap v4"] if dex else []) + (["Morpho Blue"] if lending else []) + (["ENS"] if ens_names else []) + (["STRK-holder governance"] if gov else []) + sorted(
+        protocols = (["Uniswap v4"] if dex else []) + (["Morpho Blue"] if lending else []) + (["ENS"] if ens_names else []) + (["Seaport"] if market else []) + (["STRK-holder governance"] if gov else []) + sorted(
             {d.get("protocol") or d.get("name") or s for s, d, _ in vaults})
         names = ", ".join(protocols + ([f"{len(tokens)} Ethereum tokens (ERC20 and ERC721)"] if tokens else []))
         names = re.sub(r", ([^,]*)$", r" and \1", names) if names else "the deployed contracts"
