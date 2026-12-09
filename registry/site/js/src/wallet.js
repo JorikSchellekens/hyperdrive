@@ -1,5 +1,7 @@
 // Starknet wallets through get-starknet (wallet standard + injected
-// window.starknet_* objects: Ready (Argent X), Braavos, ...). A signer is
+// window.starknet_* objects: Ready (Argent X), Braavos, ...; Cartridge
+// Controller through cartridge.js, which hands over the same wallet-standard
+// object). A signer is
 // { name, icon, address, chainId, execute(calls) -> tx hash }, where calls
 // are { contract_address, entry_point, calldata: hex[] }.
 
@@ -22,9 +24,11 @@ function api(w) {
   return w.features["starknet:walletApi"];
 }
 
-export async function connect(w, chainId) {
+/// opts.silent: reconnect without opening the wallet's UI; rejects when the
+/// wallet has no account connected to this site.
+export async function connect(w, chainId, opts = {}) {
   const req = (type, params) => api(w).request(params === undefined ? { type } : { type, params });
-  const accounts = await req("wallet_requestAccounts", {});
+  const accounts = await req("wallet_requestAccounts", opts.silent ? { silent_mode: true } : {});
   if (!accounts || !accounts.length) throw new Error("the wallet returned no account");
   let chain = await req("wallet_requestChainId");
   if (chainId && BigInt(chain) !== BigInt(chainId)) {

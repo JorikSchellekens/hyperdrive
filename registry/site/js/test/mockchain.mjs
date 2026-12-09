@@ -119,6 +119,9 @@ export class MockChain {
     const to = BigInt(contract_address);
     const cd = calldata.map(BigInt);
     if (to === this.registry) {
+      // onRegistry(selector, calldata) -> felts | undefined: extra entry points.
+      const extra = this.onRegistry && this.onRegistry(sel, cd);
+      if (extra) return extra.map((v) => F.hex(BigInt(v)));
       if (sel === SEL.resolveWith) {
         const a = cd[0] + (cd[1] << 128n);
         const sn = this.byAlias.get(a);

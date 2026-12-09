@@ -152,6 +152,7 @@ The browser code is `js/src/*.js`. Dependencies, pinned in
 |---|---|---|
 | @noble/hashes (keccak256) | 2.4.0 | explorer.js, apps.js |
 | @starknet-io/get-starknet-core | 6.1.0 | wallet chunk, loaded on "Connect wallet" |
+| @cartridge/controller | 0.14.2 | apps only: a chunk loaded on "Cartridge Controller" (or on a reload after connecting with it) |
 | ethers | 6.17.0 | apps only: a chunk the app modules load; also the tests |
 | esbuild | 0.28.2 | build only |
 | starknet (starknet.js) | 10.8.0 | devsigner.js only |
@@ -164,7 +165,8 @@ npm test                                          # ABI codec vs ethers, felt la
 npm run test:live                                 # the provider against Sepolia, read-only
 npm run test:apps [-- site data dir]             # headless Chrome: app pages live (read-only) and on a mock chain
 npm run test:ens [-- --shots DIR]                 # headless Chrome: the ENS app on a mock ENS deployment (sample data)
-npm run test:uniswap [-- --shots DIR]            # headless Chrome: the Uniswap app on a mock chain (no data dir needed)
+npm run test:uniswap [-- --shots DIR]            # headless Chrome: the Uniswap app on a mock chain (no data dir needed),
+                                                  # and Cartridge Controller (real SDK, stand-in keychain)
 ```
 
 `npm run bundle` prints sizes. Measured 2026-12-07, JS a page loads from
@@ -177,6 +179,12 @@ wallet chunk 16.3 KiB (5.9 KiB gzip), loaded only when connecting;
 `devsigner.js` 281.9 KiB, never in a production build.
 get-starknet's MetaMask Snap adapter is replaced by a stub
 (`js/src/no-metamask.js`): it loads remote code at run time.
+The Cartridge Controller chunk (`js/src/cartridge.js` and
+@cartridge/controller with starknet.js) is 505.9 KiB (143.8 KiB gzip),
+measured 2026-12-09 with esbuild's metafile; the app page's initial JS grew
+0.9 KiB (0.3 KiB gzip) for the button. Its prebuilt dist bundles the Module
+Federation runtime (from get-starknet-core 5) with no remotes configured;
+the alias above cannot reach it.
 Commit the regenerated `static/` files with the source change.
 
 ## Apps
@@ -219,6 +227,15 @@ data, else from `registry/state/<network>.json` (`--state`, matched by
 the next build; a part whose contract is not deployed says so and stays
 off. The apps are ethers v6 code (`js/src/apps/`) over the EIP-1193
 provider below; nothing in them knows about Starknet except the wallet bar.
+The wallet bar lists the get-starknet wallets of the browser (Ready,
+Braavos) and Cartridge Controller (`js/src/cartridge.js`): a passkey account
+in an iframe from x.cartridge.gg, no extension. Controller goes through the
+same `wallet_requestAccounts` / `wallet_addInvokeTransaction` calls as the
+extensions, without session policies, so the user approves each transaction
+in its window. Its built-in Sepolia RPC (api.cartridge.gg/x/starknet/sepolia)
+answers HTTP 410, so the page passes the network's own RPC as its `chains`
+entry. After a Controller connection, `localStorage["hd-wallet"]` makes a
+reload reconnect it without a click.
 The provider's method table for users is on `/developers/#provider`.
 The home page's "Live on" table is `LIVE` in build.py (protocol, slugs,
 app label); a row shows once one of its slugs is deployed, and its status

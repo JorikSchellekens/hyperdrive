@@ -3,7 +3,9 @@
 // input), Explore (pool stats from Swap and ModifyLiquidity logs, 24 h window
 // from block timestamps), the pool page, positions (status, fees owed,
 // collect, remove, add) and new positions (existing pool, new pool). Every
-// wallet transaction the page sends is decoded and checked.
+// wallet transaction the page sends is decoded and checked. Cartridge
+// Controller: connect, swaps (a value call, a 3-call batch), register_account
+// and the silent reconnect through the real SDK and a stand-in keychain.
 //
 //   node test/uniswap-e2e.mjs [--shots DIR]
 //
@@ -19,6 +21,7 @@ import { join, extname } from "node:path";
 import { tmpdir } from "node:os";
 import { Interface, AbiCoder, keccak256, getBytes, MaxUint256, toBeHex } from "ethers";
 import { MockChain, handler } from "./mockchain.mjs";
+import { buildSync } from "esbuild";
 import * as F from "../src/felt.js";
 import * as V4 from "../src/apps/v4.js";
 
@@ -478,6 +481,96 @@ p = await open("#/positions/new", 390);
 await p.waitForSelector(".uni-tier");
 await shot(p, "new-position-mobile");
 await p.close();
+
+// ---------------------------------------------------------------- Cartridge Controller
+// The real @cartridge/controller SDK in the page; https://x.cartridge.gg/*
+// is routed to test/fixtures/fake-keychain.js (no network access to
+// Cartridge), whose approved executes go to the mock chain.
+
+const keychainJs = buildSync({ entryPoints: [new URL("./fixtures/fake-keychain.js", import.meta.url).pathname], bundle: true, format: "iife", write: false, logLevel: "error" }).outputFiles[0].text;
+const keychainLog = [];
+const execs = () => keychainLog.filter((e) => e.m === "execute").map((e) => e.sync);
+// HdRegistry.account_of(low160) answers the account once register_account was sent.
+let registered = false;
+chain.onRegistry = (sel, cd) => {
+  if (BigInt(sel) === BigInt(F.snSelector("account_of"))) return [registered && (cd[0] | (cd[1] << 128n)) === BigInt(ME) ? BigInt(ACCOUNT) : 0n];
+};
+chain.onExecute = (calls) => {
+  if (calls.some((c) => BigInt(c.contract_address) === BigInt(REG) && c.entry_point === "register_account")) registered = true;
+};
+p = await open("");
+const cartridgeReqs = [];
+p.on("request", (r) => { if (r.url().startsWith("https://x.cartridge.gg/")) cartridgeReqs.push(r.url()); });
+await p.route("https://x.cartridge.gg/**", async (route) => {
+  const u = new URL(route.request().url());
+  if (u.pathname === "/__hd_execute") return route.fulfill({ status: 200, contentType: "text/plain", body: chain.execute(JSON.parse(route.request().postData())) });
+  if (u.pathname === "/__hd_log") { keychainLog.push(JSON.parse(route.request().postData())); return route.fulfill({ status: 204 }); }
+  await route.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><script>window.__hdAccount=${JSON.stringify(ACCOUNT)}</script><script>${keychainJs}</script>` });
+});
+await page_ready(p);
+await p.click("#app-wallet button:has-text('Connect wallet')");
+const cbtn = p.locator("#app-wallet .wbtn.cartridge");
+await cbtn.waitFor();
+assert.equal(await cbtn.innerText(), "Cartridge Controller");
+assert.deepEqual(cartridgeReqs, [], "nothing from x.cartridge.gg before the click");
+await cbtn.click();
+await p.waitForSelector("#app-wallet .dot.ok");
+assert.match(await p.locator("#app-wallet").innerText(), /Controller\s+0x0123/);
+assert.deepEqual(keychainLog.map((e) => e.m), ["connect"]);
+ok("cartridge: \"Cartridge Controller\" loads @cartridge/controller on click and connects through the keychain iframe");
+
+// Value: native STRK in (wallet_sendCalls with value) is STRK.approve + __evm_call_value, approved in the Controller window.
+await p.fill("[data-role=sell]", "10");
+await ctaText(p, /^Review swap$/);
+await cta(p).click();
+await p.waitForSelector("dialog.uni-dlg >> text=Confirm swap");
+sent = await oneTx(p, () => p.click("dialog.uni-dlg button:has-text('Confirm swap')"));
+assert.deepEqual(sent.map((c) => [c.to, c.entry]), [[BigInt(native.STRK.evm), "approve"], [BigInt(ROUTER), "__evm_call_value"]]);
+assert.equal(sent[1].value, 10n * E18);
+assert.deepEqual(execs(), [false, true], "without session policies the SDK asks the keychain, then opens its approval window");
+ok("cartridge: swap 10 STRK is one Controller transaction: STRK.approve + __evm_call_value with value 10 STRK, approved in the Controller window");
+
+// A batch: tUSD in is tUSD.approve, Permit2.approve, execute in one transaction.
+await p.click(".uni-box >> nth=0 >> .uni-tok");
+await p.click(`dialog.uni-dlg .uni-item[data-addr="${TUSD}"]`);
+await p.click(".uni-box >> nth=1 >> .uni-tok");
+await p.click(`dialog.uni-dlg .uni-item[data-addr="${V4.ZERO}"]`);
+await p.fill("[data-role=sell]", "100");
+await ctaText(p, /^Review swap$/);
+await cta(p).click();
+await p.waitForSelector("dialog.uni-dlg >> text=Confirm swap");
+sent = await oneTx(p, () => p.click("dialog.uni-dlg button:has-text('Confirm swap')"));
+assert.deepEqual(sent.map((c) => [c.to, c.tx.signature]), [[BigInt(TUSD), "approve(address,uint256)"], [BigInt(P2), "approve(address,address,uint160,uint48)"], [BigInt(ROUTER), "execute(bytes,bytes[],uint256)"]]);
+ok("cartridge: swap 100 tUSD (wallet_sendCalls of 3 calls) is one Controller transaction: tUSD.approve, Permit2.approve, execute");
+
+// register_account from the wallet bar (wallet.js execute, outside the shim).
+const before = chain.sent.length;
+await p.click("#app-wallet button:has-text('Enable receiving from contracts')");
+await p.waitForSelector("#app-wallet >> text=receiving enabled", { timeout: 20000 });
+assert.equal(chain.sent.length, before + 1);
+assert.deepEqual(chain.sent.at(-1), [{ contract_address: F.hex64(REG), entry_point: "register_account", calldata: [] }]);
+ok("cartridge: \"Enable receiving from contracts\" sends HdRegistry.register_account() through Controller");
+
+// A reload reconnects without a click (keychain probe); Disconnect ends it.
+await p.reload();
+await p.waitForSelector("#app-wallet .dot.ok");
+assert.match(await p.locator("#app-wallet").innerText(), /Controller/);
+assert.equal(keychainLog.filter((e) => e.m === "connect").length, 1, "no second connect");
+await p.click("#app-wallet button:has-text('Disconnect')");
+await p.waitForSelector("#app-wallet button:has-text('Connect wallet')");
+await p.waitForFunction(() => !localStorage.getItem("hd-wallet"));
+assert.ok(keychainLog.some((e) => e.m === "disconnect"), "keychain logged out");
+await p.reload();
+await page_ready(p);
+await p.waitForTimeout(500);
+assert.equal(await p.locator("#app-wallet .dot.ok").count(), 0);
+ok("cartridge: a reload reconnects silently; Disconnect logs out of the keychain and the next reload stays disconnected");
+await p.close();
+// Two console.error lines the SDK logs by design: the keychain's probe
+// rejection (no account yet), and on disconnect starknet.js 10's WalletAccount
+// reading accounts[0] of an empty list, which the SDK catches (provider.ts
+// emitAccountsChanged).
+for (let i = errors.length - 1; i >= 0; i--) if (/not connected|accountsChanged listener failed/.test(errors[i])) errors.splice(i, 1);
 
 assert.ok(quotes.includes("in2") || quotes.includes("out2"));
 await browser.close();

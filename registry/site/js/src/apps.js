@@ -48,9 +48,31 @@ async function main() {
   }
 }
 
+// localStorage key: "controller" while a Cartridge Controller account is
+// connected, so a reload reconnects it without opening its window.
+const LAST = "hd-wallet";
+const store = {
+  get: () => { try { return localStorage.getItem(LAST); } catch (e) { return null; } },
+  set: (v) => { try { v ? localStorage.setItem(LAST, v) : localStorage.removeItem(LAST); } catch (e) { /* storage off */ } },
+};
+
 function walletBar(env) {
   const { shim, net } = env;
   const bar = h("div", { class: "signer" });
+  const use = (signer) => {
+    shim.setSigner(signer);
+    signer.onchange = () => { shim.emit("accountsChanged", shim.accountsList()); render(); };
+    render();
+  };
+  // Cartridge Controller: cartridge.js and @cartridge/controller load on
+  // the first click (or on a reload after a Controller connection).
+  const controller = async (silent) => {
+    const [{ connect }, { controllerWallet, disconnectController }] = await Promise.all([import("./wallet.js"), import("./cartridge.js")]);
+    const signer = await connect(controllerWallet(net), net.chain_id, { silent });
+    signer.disconnect = disconnectController;
+    store.set("controller");
+    use(signer);
+  };
   const render = () => {
     const s = shim.signer;
     if (s) {
@@ -61,7 +83,12 @@ function walletBar(env) {
         h("span", null, s.name, " "), h("span", { class: "mono", title: F.hex64(s.address) }, short(F.hex64(s.address))), copyBtn(F.hex64(s.address), "Starknet account address"),
         h("span", { class: "faint sm" }, "msg.sender "), h("span", { class: "mono sm", title: evm }, short(evm)), copyBtn(evm, "EVM address"),
         ...(wrong ? [h("span", { class: "vbad sm" }, `wallet is on another network; switch it to ${net.name}`)] : []),
-        h("button", { type: "button", class: "lnk", onclick: () => { shim.setSigner(null); render(); } }, "Disconnect"),
+        h("button", { type: "button", class: "lnk", onclick: () => {
+          if (s.disconnect) s.disconnect().catch(() => {});
+          store.set(null);
+          shim.setSigner(null);
+          render();
+        } }, "Disconnect"),
         receiving(env, s),
       );
       return;
@@ -71,20 +98,32 @@ function walletBar(env) {
     btn.addEventListener("click", async () => {
       menu.replaceChildren();
       const { wallets, connect } = await import("./wallet.js");
-      const ws = wallets();
+      // Controller registers itself with the wallet standard once loaded;
+      // it has its own button below.
+      const ws = wallets().filter((w) => w.name !== "Controller");
       for (const w of ws) {
         menu.append(h("button", { type: "button", class: "wbtn", onclick: async () => {
           try {
-            const signer = await connect(w, net.chain_id);
-            shim.setSigner(signer);
-            signer.onchange = () => { shim.emit("accountsChanged", shim.accountsList()); render(); };
-            render();
+            use(await connect(w, net.chain_id));
           } catch (e) {
             menu.append(h("p", { class: "note err" }, `Not connected: ${e.message || e}`));
           }
         } }, w.icon ? h("img", { src: w.icon, alt: "", width: "20", height: "20" }) : null, w.name));
       }
-      if (!ws.length) menu.append(h("p", { class: "faint sm" }, "No Starknet wallet found in this browser. Install Ready (formerly Argent X) or Braavos, then reload."));
+      const cbtn = h("button", { type: "button", class: "wbtn cartridge", title: "Passkey Starknet account in a window from x.cartridge.gg. No browser extension." }, "Cartridge Controller");
+      cbtn.addEventListener("click", async () => {
+        cbtn.disabled = true;
+        cbtn.textContent = "Cartridge Controller: loading...";
+        try {
+          await controller(false);
+        } catch (e) {
+          cbtn.disabled = false;
+          cbtn.textContent = "Cartridge Controller";
+          menu.append(h("p", { class: "note err" }, `Not connected: ${e.message || e}`));
+        }
+      });
+      menu.append(cbtn);
+      if (!ws.length) menu.append(h("p", { class: "faint sm" }, "No Starknet wallet extension found in this browser. Use Cartridge Controller (passkey, no extension), or install Ready or Braavos and reload."));
       if (net.dev && window.__hdDevSigner) {
         menu.append(h("button", { type: "button", class: "wbtn dev", onclick: async () => {
           try {
@@ -100,6 +139,7 @@ function walletBar(env) {
   };
   shim.requestSigner = null;
   render();
+  if (store.get() === "controller") controller(true).catch(() => store.set(null));
   return bar;
 }
 

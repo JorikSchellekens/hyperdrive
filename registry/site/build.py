@@ -1141,7 +1141,7 @@ class Site:
                        "eth_getStorageAt: hyperdrive stores mapping slots under Poseidon hashes (HD0123)",
                        "eth_subscribe, eth_newFilter, eth_feeHistory, contract creation"]
         return f"""<section class="block" id="provider"><h2>EIP-1193 provider</h2>
-<p class="muted" style="margin-top:8px;max-width:720px">Each <a href="/apps/">app</a> is ethers v6 code against <code>window.hdEthereum</code> (also announced through EIP-6963), an EIP-1193 provider backed by a Starknet wallet (get-starknet: Ready, Braavos) and Starknet JSON-RPC. It answers EVM JSON-RPC the way hyperdrive contracts see the chain.</p>
+<p class="muted" style="margin-top:8px;max-width:720px">Each <a href="/apps/">app</a> is ethers v6 code against <code>window.hdEthereum</code> (also announced through EIP-6963), an EIP-1193 provider backed by a Starknet wallet (get-starknet: Ready, Braavos; or Cartridge Controller) and Starknet JSON-RPC. It answers EVM JSON-RPC the way hyperdrive contracts see the chain.</p>
 <div class="table"><table><thead><tr><th scope="col">Method</th><th scope="col">On Starknet</th></tr></thead><tbody>
 <tr><td><code>eth_chainId</code></td><td><code>{e(net.get("chain_id") or "")}</code>: the Starknet chain id, which <code>block.chainid</code> returns inside the contracts, so EIP-712 domains match</td></tr>
 <tr><td><code>eth_accounts</code></td><td>the connected account's low 160 bits: <code>msg.sender</code> in contracts built with the default address mode</td></tr>
