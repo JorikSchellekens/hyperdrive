@@ -1,0 +1,15 @@
+# Seaport's ConduitController pattern: the constructor hashes Leaf's
+# creation code and creates it with CREATE2, both copies reading one
+# let-bound dataoffset("Leaf") (hd-lower dataprop.rs). Before that pass the
+# constructor reverted with 'hd: create of unknown object'.
+deploy ChildOffset() as c
+c.leafCodeHash()
+c.first()
+leaf.creator()
+leaf.tag()
+make(0x0000000000000000000000000000000000000000000000000000000000000001)
+make(0x0000000000000000000000000000000000000000000000000000000000000001)   # taken: reverts
+make(0x0000000000000000000000000000000000000000000000000000000000000002)
+c.count()
+c.leaves(1)
+leaf3.creator()

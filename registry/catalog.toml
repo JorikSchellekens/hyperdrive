@@ -578,7 +578,7 @@ description = "OpenSea's marketplace protocol: settles signed orders that trade 
 chain = 1
 address = "0x0000000000000068F116a894984e2DB1123eB395"
 featured = false
-undeployable = "its constructor reads the conduit code hashes from the registry's ConduitController, which does not deploy yet (see seaport-conduit-controller)"
+undeployable = "the constructor's transient-storage probe (ReentrancyGuard `_prepareTloadTest`) deploys 10 bytes of hand-written EVM init code with create(0, 22, 10), and hyperdrive can create only contracts compiled into the creator: it reverts with 'hd: create of unknown object' (measured on a local starknet-devnet, 2026-12-09, after the ConduitController deployed)"
 notes = "Builds and fits (2026-12-08 sync). The constructor reads the conduit code hashes from the registry's ConduitController. Starknet accounts cannot sign orders (EIP-712 needs a secp256k1 key), so offerers list on-chain with validate(); fulfillers pay in STRK (msg.value) or ERC20s. Use conduit key 0: conduit addresses are derived from an EVM CREATE2 preimage (HD0169)."
 args = "$seaport-conduit-controller"
 [contract.acknowledge]
@@ -1269,8 +1269,7 @@ description = "Creates and manages Seaport conduits, the contracts that move app
 chain = 1
 address = "0x00000000F9490004C11Cef243f5400493c00Ad63"
 featured = false
-notes = "Sourcify match, solc 0.8.14 (via IR), contracts/conduit/ConduitController.sol:ConduitController. No constructor arguments: it creates the zero-salt Conduit (`new Conduit{salt: 0}()`, a compiled-in child) and records its code hash, which Seaport reads. Conduit addresses are derived from an EVM CREATE2 preimage (HD0169), so Seaport is used with conduit key 0."
-undeployable = "the constructor's `new Conduit{salt: 0}()` reverts with 'hd: create of unknown object' (measured on a Sepolia-forked devnet, 2026-12-09): solc's via-IR optimizer binds dataoffset(\"Conduit\") to a variable that the second copy reuses, and the lowering recognises a child creation only as datacopy(t, dataoffset(\"Child\"), s) with the literal inline (crates/hd-lower/src/lower.rs, creation_object). Deploys once the lowering follows the variable."
+notes = "Sourcify match, solc 0.8.14 (via IR), contracts/conduit/ConduitController.sol:ConduitController. No constructor arguments: it creates the zero-salt Conduit (`new Conduit{salt: 0}()`, a compiled-in child) and records its code hash, which Seaport reads. solc binds the Conduit's code offset to a variable (hd-lower dataprop.rs follows it). Deployed on a local starknet-devnet (2026-12-09): the constructor creates the Conduit, createConduit creates and registers a second one. Conduit addresses are derived from an EVM CREATE2 preimage (HD0169), so Seaport is used with conduit key 0."
 [contract.acknowledge]
 HD0141 = "codehash is only compared with the codehash of a Conduit this contract created (on Starknet both are the Conduit's class hash), to tell whether a conduit exists"
 HD0150 = "the Conduit it creates passes gasleft() to its token calls (TokenTransferrer) as their gas bound; on Starknet that bound is in Starknet gas units and call gas arguments are ignored"

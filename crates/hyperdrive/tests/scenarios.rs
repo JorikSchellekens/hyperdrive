@@ -127,6 +127,24 @@ fn native_vault_pulls_from_starknet_account() {
     assert!(line("balanceOf(alice)").ends_with("(100000000000000000100)"), "{all}");
 }
 
+/// `new Child` whose code offset solc's optimizer bound to a variable
+/// (Seaport's ConduitController constructor; hd-lower dataprop.rs): the
+/// constructor's CREATE2 and a later one match the EVM. Before the pass the
+/// optimized build's constructor failed with 'hd: create of unknown object'.
+#[test]
+fn child_offset_through_a_variable() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+    let out = Command::new(env!("CARGO_BIN_EXE_hyperdrive"))
+        .args(["test", "tests/rt/ChildOffset.scenario"])
+        .current_dir(root)
+        .output()
+        .expect("running hyperdrive");
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{stdout}\n{stderr}");
+    assert_eq!(stdout.matches("pass ").count(), 2, "optimized and unoptimized Yul: {stdout}");
+}
+
 /// `diff` renames a keccak256 slot to its Poseidon slot only in the
 /// contract that computed the Poseidon slot: a contract built with keccak256
 /// slots (HD0124) holding an entry at the same EVM slot is compared at that

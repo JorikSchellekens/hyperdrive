@@ -135,6 +135,7 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Pipeline/MemFwd.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/MemFwd.lean")),
     ("Hyperdrive/Pipeline/WF.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/WF.lean")),
     ("Hyperdrive/Pipeline/Passes.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Passes.lean")),
+    ("Hyperdrive/Pipeline/DataProp.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/DataProp.lean")),
     ("Hyperdrive/Pipeline/Builtins.lean", include_str!("../../../../proofs/Hyperdrive/Pipeline/Builtins.lean")),
 ];
 
@@ -1815,6 +1816,18 @@ pub const THEOREMS: &[(&str, &str)] = &[
     (
         "PipelineProof.pipeline_correct",
         "passes::run followed by the lowering: every run of the input Yul is matched by the lowered Cairo-Core program, same outcome and halting reason, with no well-formedness hypothesis",
+    ),
+    (
+        "PipelineProof.DataProp.dataprop_correct",
+        "child-offset propagation (dataprop.rs transcribed: a never-assigned `let x := dataoffset(l)` puts `dataoffset(l)` back at every read of x) gives a program with every execution of the original, same outcomes and final states, at every call depth, on well-scoped Yul with no function named dataoffset, when dataoffset(l) is a constant that leaves the state alone",
+    ),
+    (
+        "PipelineProof.DataProp.dataG_sim",
+        "child-offset propagation with its check (dataprop.rs `propagate_object`: skipped when the input is not well scoped or defines dataoffset) simulates its input for every program",
+    ),
+    (
+        "PipelineProof.DataProp.pipeline_data_correct",
+        "child-offset propagation, passes::run, then the lowering: every run of the input Yul is matched by the lowered Cairo-Core program, same outcome and halting reason, final states equal except on scratch bytes",
     ),
     (
         "PipelineProof.Builtins.foldPure_of_rt",

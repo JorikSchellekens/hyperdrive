@@ -107,6 +107,22 @@ Yul -> Yul passes (hd-lower `passes.rs`) run on each object before it is
 lowered; `HD_NO_OPT=fold,memfwd,scratch` (or `all`) switches them off to measure
 them. Each is separate from the lowering and justified on its own:
 
+- Child-offset propagation (`dataprop.rs`, always on; only
+  `HD_NO_OPT=dataprop` switches it off): `let x := dataoffset(l)` with `x`
+  never assigned puts `dataoffset(l)` back at every read of `x`, keeping the
+  `let`. The lowering recognises `new Child` by the syntax
+  `datacopy(t, dataoffset("Child"), s)` (-> `rt::create::prepare`); solc's
+  via-IR optimizer may bind the offset to a variable that two copies read
+  (Seaport's ConduitController constructor hashes `type(Conduit).creationCode`
+  and then creates the Conduit from the same `_4`), which the syntactic rule
+  missed: the copy became a plain `codecopy` and `create2` reverted with
+  'hd: create of unknown object'. `dataoffset(l)` is a constant that reads
+  and changes no state (0 in rt::ctx), so the rewrite keeps every
+  execution (Lean `PipelineProof.DataProp.dataprop_correct`, assuming
+  `DataConst`). hd-check runs the same pass and reports a `datacopy` it
+  still cannot resolve to a child (an offset passed through a function
+  argument) as HD0165, blocked. `datasize` needs nothing: its argument is
+  always a literal and its lowering depends only on it.
 - Constant folding (`fold.rs`): a pure builtin applied to literals becomes
   the literal of its EVM value (Lean `PassesProof.fold_call`; `eval` is
   tested against revm opcode by opcode and proved equal to the Yellow
@@ -841,9 +857,11 @@ the Uniswap v4, Morpho, ENS and ready-for-integration entries, runs each
 entry's `after` wiring, funds the faucet, initializes and seeds the pool at
 Pragma's price, creates and supplies the market, submits the vault cap and
 hands Morpho Blue and the PoolManager to the timelock. Verified end to end
-on a Sepolia-forked starknet-devnet; Seaport is skipped until the lowering
-follows a variable bound to `dataoffset("Child")` (ConduitController's
-constructor, see its catalog entry). Bridges and oracle networks (Chainlink,
+on a Sepolia-forked starknet-devnet. The ConduitController deploys since
+the lowering follows a variable bound to `dataoffset("Child")` (hd-lower
+`dataprop.rs`, 2026-12-09, local devnet); Seaport 1.6 is still skipped:
+its constructor's transient-storage probe creates 10 bytes of hand-written
+EVM init code, which hyperdrive cannot create (see its catalog entry). Bridges and oracle networks (Chainlink,
 CCIP, LayerZero, Stargate, Across, ERC-4337) are shown as "Ready for
 integration" (catalog `integration`) with what their operators must add.
 
@@ -1168,6 +1186,14 @@ What is proved (proofs/, Lean 4 core, no Mathlib, no `sorry`):
   (BTreeMap order, in place, bounded by |fns| + 1) returns the same set
   (`resultIter_closed`, `result_functions_eq`). Generic argument:
   `Fix.stable_after`.
+  `PipelineProof.DataProp.dataprop_correct` (dataprop.rs transcribed: the
+  rewritten program has every execution of the original, same outcomes and
+  final states, at every call depth, on well-scoped Yul without a function
+  named `dataoffset`, given `DataConst`: `dataoffset(l)` returns a constant
+  and leaves the state alone, which rt::ctx::dataoffset does, returning
+  0; assumed, as it is not among the transcribed builtins of
+  Pipeline/Builtins.lean), `dataG_sim` (with its check) and
+  `pipeline_data_correct` (then `passes::run` and the lowering).
   `PipelineProof.passes_correct` / `pipeline_correct`: `passes::run` for
   any number of rounds, then the lowering, matches every run of the input
   Yul, final states equal except on scratch bytes 0..63, with no

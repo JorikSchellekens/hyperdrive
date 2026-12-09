@@ -1,7 +1,7 @@
 # Proofs
 
 `hyperdrive prove` builds the Lean 4 proof in `proofs/` and checks that each
-of its 450 listed theorems uses no `sorry` and only Lean's standard axioms
+of its 453 listed theorems uses no `sorry` and only Lean's standard axioms
 (`propext`, `Quot.sound`, `Classical.choice`). It prints each theorem with
 a one-line reading. With a contract, `hyperdrive prove <file.sol>` writes
 `out/<Name>/CERTIFICATE.md`: the theorems, the hypotheses on the
@@ -42,7 +42,9 @@ The summary is in the guide:
   to a library has the EVM DELEGATECALL outcome of its code run in the
   caller's context (assuming no contract alias equals a library address).
 - The passes before the lowering, as whole program transformations:
-  constant folding (with its evaluator equal to the Yellow Paper), the
+  child-offset propagation (`new Child` recognised when solc binds the
+  child's code offset to a variable; assuming `dataoffset` of a name is a
+  constant), constant folding (with its evaluator equal to the Yellow Paper), the
   condition shortcuts of the lowering, the analysis that lets functions
   which cannot halt successfully drop `Result`, memory forwarding and dead
   scratch store elimination, and all of them composed with the lowering.

@@ -8,7 +8,9 @@
 //! when it is not well formed, so the first pass always runs.
 //!
 //! `HD_NO_OPT=fold,memfwd,scratch` (or `all`) switches passes off, for measuring what
-//! each one pays.
+//! each one pays. Child-offset propagation (crate::dataprop) is not an
+//! optimisation: `all` leaves it on, only `HD_NO_OPT=dataprop` (for
+//! comparing the bare lowering with its Lean transcription) switches it off.
 
 use hd_yul::Object;
 
@@ -44,8 +46,11 @@ fn scratch(o: &Object) -> Object {
 }
 
 /// Run the enabled passes on one object's code (not its nested objects).
+/// Child-offset propagation (crate::dataprop, Lean `dataG`) always runs
+/// first: which runtime call a `datacopy` lowers to depends on it.
 pub fn run(o: &Object) -> Object {
-    let mut o = o.clone();
+    let no_dataprop = std::env::var("HD_NO_OPT").is_ok_and(|v| v.split(',').any(|p| p == "dataprop"));
+    let mut o = if no_dataprop { o.clone() } else { crate::dataprop::propagate_object(o) };
     // Forwarding exposes literal offsets (0x80, 0xa0, ...) that folding
     // propagates, which lets forwarding see further; a few rounds reach a
     // fixed point on solc's output.

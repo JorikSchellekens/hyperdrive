@@ -186,3 +186,36 @@ fn value_recipient_note() {
     let r = check(&compile_src("Q", q), &Config::default());
     assert!(!codes(&r).contains(&"HD0112"), "{:?}", codes(&r));
 }
+
+/// HD0165. Seaport's ConduitController pattern (tests/rt/ChildOffset.sol):
+/// solc binds `dataoffset("Leaf")` to a variable that both copies of the
+/// child's code read. check follows it as the lowering does (hd-lower
+/// dataprop.rs): the creation is mapped (HD0166) and nothing is blocked.
+#[test]
+fn child_offset_through_a_variable() {
+    let src = std::fs::read_to_string(format!("{}/../../tests/rt/ChildOffset.sol", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let o = compile_src("ChildOffset", &src);
+    // The Yul really has the let-bound form this test is about.
+    let yul = hd_yul::print_block(&o.code);
+    let bound = yul.lines().find_map(|l| l.trim().strip_prefix("let ").and_then(|r| r.split_once(" := dataoffset(\"Leaf_")).map(|(v, _)| v.to_string()));
+    let v = bound.unwrap_or_else(|| panic!("no let-bound dataoffset(\"Leaf_..\") in\n{yul}"));
+    assert!(yul.matches(&format!(", {v}, ")).count() >= 2, "both copies read `{v}`:\n{yul}");
+    let r = check(&o, &Config::default());
+    assert!(codes(&r).contains(&"HD0166"), "{:?}", codes(&r));
+    assert!(!codes(&r).contains(&"HD0165"), "{:?}", codes(&r));
+    assert!(r.is_clean(), "{:#?}", r.findings);
+}
+
+/// HD0165: a child's offset that reaches `datacopy` other than through a
+/// never-assigned variable (here a function argument) is a creation the
+/// lowering cannot resolve, so check blocks it instead of passing it.
+#[test]
+fn unresolved_child_copy_is_blocked() {
+    let o = hd_yul::parse_object(
+        "object \"A\" { code { function f(off) { datacopy(0, off, datasize(\"B_1\")) sstore(0, create(0, 0, datasize(\"B_1\"))) } f(dataoffset(\"B_1\")) } object \"B_1\" { code { } } object \"A_deployed\" { code { } } }",
+    )
+    .unwrap();
+    let r = check(&o, &Config::default());
+    assert!(codes(&r).contains(&"HD0165"), "{:?}", codes(&r));
+    assert!(!r.is_clean());
+}

@@ -374,8 +374,8 @@ fn normalize(s: &str) -> String {
 #[test]
 fn printer_matches_lean() {
     let Some(exe) = hddiff() else { return };
-    // The Lean model prints the lowering without the optimisation passes.
-    unsafe { std::env::set_var("HD_NO_OPT", "all") };
+    // The Lean model prints the lowering without any pass (dataprop too).
+    unsafe { std::env::set_var("HD_NO_OPT", "all,dataprop") };
     let n: u64 = std::env::var("HD_LEAN_DIFF_N").ok().and_then(|s| s.parse().ok()).unwrap_or(2000);
     let t0 = std::time::Instant::now();
     let mut inputs = Vec::new();
@@ -433,7 +433,7 @@ fn printer_matches_lean() {
 fn builtins_match_lean() {
     let Some(exe) = hddiff() else { return };
     // Without the passes, which may drop a call whose value is unused.
-    unsafe { std::env::set_var("HD_NO_OPT", "all") };
+    unsafe { std::env::set_var("HD_NO_OPT", "all,dataprop") };
     let out = Command::new(&exe).arg("builtins").output().unwrap();
     assert!(out.status.success(), "hddiff builtins failed: {}", String::from_utf8_lossy(&out.stderr));
     let text = String::from_utf8(out.stdout).unwrap();

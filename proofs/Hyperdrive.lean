@@ -108,4 +108,5 @@ import Hyperdrive.Pipeline.Scratch
 import Hyperdrive.Pipeline.MemFwd
 import Hyperdrive.Pipeline.WF
 import Hyperdrive.Pipeline.Passes
+import Hyperdrive.Pipeline.DataProp
 import Hyperdrive.Pipeline.Builtins

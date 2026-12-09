@@ -2,6 +2,7 @@
 
 pub mod adapter;
 pub mod contract;
+pub mod dataprop;
 pub mod fold;
 pub mod halts;
 pub mod link;

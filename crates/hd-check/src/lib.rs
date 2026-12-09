@@ -179,11 +179,19 @@ struct Cx {
     ecrecovers: Vec<(Loc, Phase, Option<String>)>,
     /// Literal prefix bytes of an EVM CREATE or CREATE2 address preimage.
     predictions: Vec<(Loc, Phase, Option<String>)>,
+    /// The current object has nested creation objects (`new Child`).
+    has_children: bool,
 }
 
 impl Cx {
     fn object(&mut self, o: &Object, phase: Phase) {
+        // What the lowering sees: offsets of child objects bound to
+        // variables are put back at their uses (hd-lower dataprop.rs), so
+        // a `datacopy` is a child creation here exactly when the lowering
+        // emits rt::create::prepare for it.
+        let o = &hd_lower::dataprop::propagate_object(o);
         self.phase = Some(phase);
+        self.has_children = o.objects.iter().any(|c| hd_lower::lower::child_name(&c.name).is_some());
         let mut fns = HashMap::new();
         collect_functions(&o.code, &mut fns);
         self.reverting = reverting_functions(&fns);
@@ -371,6 +379,10 @@ impl Cx {
             "datacopy" if matches!(args.get(1), Some(Expr::Call { name, args: a, .. }) if name.name == "dataoffset" && child_object(a.first())) => {
                 self.op_exact()
             }
+            // Any other datacopy lowers to a codecopy: in a constructor, or
+            // beside `new Child`, that is a child creation the lowering
+            // cannot resolve (HD0165).
+            "datacopy" if !runtime || self.has_children => self.report(CREATE_UNRESOLVED, loc),
             "codesize" | "codecopy" | "datasize" | "dataoffset" | "datacopy" if runtime => self.report(CODE_INTROSPECTION, loc),
             _ if n.starts_with("verbatim") => self.report(VERBATIM, loc),
             _ => self.op_exact(),

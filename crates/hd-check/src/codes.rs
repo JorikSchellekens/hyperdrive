@@ -294,6 +294,15 @@ codes! {
          The Starknet address itself differs. Value works as for create. With `[addresses] \
          contract_aliases = \"starknet\"` the child is the low 160 bits of its Starknet address \
          instead, a function of the creator, the salt and the init code hash (HD0169).";
+    CREATE_UNRESOLVED = "HD0165", Blocked,
+        "copies contract code from an offset that is not a known child contract",
+        "hyperdrive follows a child's code offset only through a variable that is never reassigned; report the contract",
+        "hyperdrive embeds the EVM creation code of each contract this one creates and \
+         recognises `new Contract` where that code is copied: `datacopy(t, \
+         dataoffset(\"Contract\"), s)`, also when solc's optimizer bound the offset to a \
+         variable that is never reassigned (hd-lower `dataprop.rs`). Any other `datacopy` \
+         would copy no code, so the following `create` would fail with 'hd: create of \
+         unknown object'. Reported where the copy is.";
     CREATE_PREDICTION = "HD0169", Divergent,
         "computes an EVM CREATE or CREATE2 address, but contracts are the low 160 bits of their Starknet address here",
         "set `[addresses] contract_aliases = \"create\"` (the default), or acknowledge HD0169 if the computed address is never compared with a real one",
