@@ -3,6 +3,7 @@ use hd_cairo::{Project, compile, toolchain};
 #[test]
 fn runtime_compiles() {
     let corelib = toolchain::find_corelib().unwrap().expect("run `hyperdrive doctor` first");
+    hd_lower::runtime::assert_current(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../runtime"));
     let mut files: Vec<(String, String)> =
         hd_lower::runtime::FILES.iter().map(|(p, t)| (p.to_string(), t.to_string())).collect();
     files.push(("slot_trace.cairo".into(), hd_lower::contract::slot_trace(true)));

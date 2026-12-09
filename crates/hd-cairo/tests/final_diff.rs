@@ -184,6 +184,8 @@ fn final_exp_matches_lean() {
         data.extend(c.input.iter().map(|v| Arg::Value(*v)));
     }
 
+    hd_lower::runtime::assert_current(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../runtime"));
+
     let mut files: Vec<(String, String)> = hd_lower::runtime::FILES
         .iter()
         .map(|(p, t)| {

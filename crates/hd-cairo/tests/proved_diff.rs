@@ -287,6 +287,7 @@ fn proved_mode_matches_fast_path() {
     assert!(cases.len() > members.iter().sum::<usize>() + 7, "every curve needs points outside the subgroup");
 
     let t0 = std::time::Instant::now();
+    hd_lower::runtime::assert_current(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../runtime"));
     let mut files: Vec<(String, String)> = hd_lower::runtime::FILES
         .iter()
         .map(|(p, t)| {

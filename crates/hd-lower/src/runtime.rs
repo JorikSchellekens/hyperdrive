@@ -26,6 +26,46 @@ pub const FILES: &[(&str, &str)] = &[
     ("precompiles.cairo", include_str!("../../../runtime/precompiles.cairo")),
 ];
 
+/// The embedded runtime files whose text differs from the files under
+/// `dir` (the repository's runtime/ directory) on disk. Nonempty means this
+/// build of hd-lower is stale: cargo decides rebuilds by modification time,
+/// so a runtime file that changed while a build was compiling hd-lower can
+/// leave the old text compiled in, and later builds keep it. Seen
+/// 2026-12-09: main's lean_diff compiled the runtime from before a merge
+/// and failed against the merged Lean model. Tests that compare the
+/// runtime with a model check this first.
+pub fn stale_files(dir: &std::path::Path) -> Vec<&'static str> {
+    FILES
+        .iter()
+        .chain(std::iter::once(&("forge.cairo", FORGE)))
+        .filter(|(p, t)| std::fs::read_to_string(dir.join(p)).map_or(true, |d| d != *t))
+        .map(|(p, _)| *p)
+        .collect()
+}
+
+/// Panics with the fix if this build of hd-lower embeds runtime sources
+/// other than `dir`'s (see [`stale_files`]).
+pub fn assert_current(dir: &std::path::Path) {
+    let stale = stale_files(dir);
+    assert!(
+        stale.is_empty(),
+        "this build of hd-lower embeds older runtime sources than {} has ({}): a runtime file changed during a build. \
+         Rebuild it with `cargo clean -p hd-lower`, then rerun",
+        dir.display(),
+        stale.join(", ")
+    );
+}
+
+#[cfg(test)]
+mod tests {
+    /// The embedded runtime is the one on disk (a stale build fails here
+    /// instead of in the differential tests).
+    #[test]
+    fn embedded_runtime_is_current() {
+        super::assert_current(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../runtime"));
+    }
+}
+
 /// The shared classes of runtime/precompiles.cairo: (contract, registry
 /// name, what it serves). Each is declared once per network and registered
 /// with the HdRegistry as `declare(name, class_hash)`; contracts run them

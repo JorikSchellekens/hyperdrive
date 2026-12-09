@@ -143,6 +143,8 @@ fn miller_matches_lean() {
     let data: Vec<Arg> =
         lines.next().unwrap_or("").split_whitespace().map(|t| Arg::Value(Felt::from_dec_str(t).unwrap())).collect();
 
+    hd_lower::runtime::assert_current(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../runtime"));
+
     let mut files: Vec<(String, String)> = hd_lower::runtime::FILES
         .iter()
         .map(|(p, t)| {
