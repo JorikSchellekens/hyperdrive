@@ -57,9 +57,13 @@ DEFAULT_RPC = {
 }
 ETH = {1: ("Ethereum", "https://etherscan.io"), 11155111: ("Sepolia", "https://sepolia.etherscan.io")}
 # The /apps/ pages: which registry slugs each part of an app uses.
+# WETH9 is not a part: the PositionManager and UniversalRouter are deployed
+# with WETH 0x0 (WRAP/UNWRAP revert; native STRK is currency 0).
 UNISWAP = {"poolManager": "uniswap-v4-pool-manager", "permit2": "uniswap-permit2", "router": "uniswap-universal-router-v2",
-           "positionManager": "uniswap-v4-position-manager", "stateView": "uniswap-v4-state-view", "quoter": "uniswap-v4-quoter",
-           "weth9": "weth9"}
+           "positionManager": "uniswap-v4-position-manager", "stateView": "uniswap-v4-state-view", "quoter": "uniswap-v4-quoter"}
+UNISWAP_TOKENS = ["test-usd"]
+# Starknet's native tokens linked as ERC20s (registry/native/<file>.toml [links]), by network.
+NATIVE_LINKS = {"SN_SEPOLIA": "sepolia.toml"}
 MORPHO = "morpho-blue"
 # The ENS app (/apps/ens/): the page exists once the controller is deployed;
 # the PublicResolver is optional (without it names register with no resolver).
@@ -223,6 +227,17 @@ def load_state(state_dir, network):
         if st.get("chain_id") == network:
             out.update(st.get("contracts") or {})
     return out
+
+
+def native_links(network):
+    """[(symbol, evm alias)] of the native token links of a network, from registry/native/<network>.toml."""
+    name = NATIVE_LINKS.get(network)
+    path = REPO / "registry" / "native" / name if name else None
+    if not path or not path.exists():
+        return []
+    import tomllib
+    links = tomllib.loads(path.read_text()).get("links") or {}
+    return [(sym, v["evm"]) for sym, v in links.items() if isinstance(v, dict) and v.get("evm")]
 
 
 def load(data):
@@ -1177,7 +1192,7 @@ class Site:
                     continue  # /apps/ens/, below
                 d = self.contracts[slug]
                 dep = self.deployment(slug)
-                fn = {i.get("name") for i in d["abi"] if i.get("type") == "function"}
+                fn = {i.get("name") for i in d.get("abi") or [] if i.get("type") == "function"}
                 if std in ("erc20", "erc721"):
                     tokens.append((slug, d, path, std))
                     self.app_page(path, d.get("name") or slug, d.get("protocol") or "", std.upper(), slug,
@@ -1218,8 +1233,13 @@ class Site:
             dex.append(UNISWAP["poolManager"])
             missing = [UNISWAP[k] for k, v in parts.items() if not v]
             u = {k: ({"slug": v["slug"] if v["in_registry"] else None, "evm": v["evm"], "deploy_block": v["deploy_block"]} if v and v["evm"] else None) for k, v in parts.items()}
+            # Tokens the swap and position selectors offer besides the pools'
+            # own currencies: the test stablecoin and the native token links.
+            utokens = [{"evm": d["evm"], "slug": s} for s in UNISWAP_TOKENS if (d := self.deployment(s)) and d["evm"]]
+            utokens += [{"evm": evm, "native_link": sym} for sym, evm in native_links(self.index.get("network"))]
+            u["tokens"] = utokens
             self.app_page("/apps/uniswap/", "Uniswap v4", "Uniswap v4", "dex", UNISWAP["poolManager"],
-                          "Swap and provide liquidity on unmodified Uniswap v4 contracts."
+                          "Swap, explore pools and manage liquidity positions on unmodified Uniswap v4 contracts."
                           + (f" {len(missing)} of {len(parts)} contracts are not deployed yet; their parts of the page stay off." if missing else ""),
                           {"app": "uniswap", "uniswap": u, "faucets": self.faucets()})
         gov = self.governance_app(morpho, parts["poolManager"])

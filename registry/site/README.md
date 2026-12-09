@@ -164,6 +164,7 @@ npm test                                          # ABI codec vs ethers, felt la
 npm run test:live                                 # the provider against Sepolia, read-only
 npm run test:apps [-- site data dir]             # headless Chrome: app pages live (read-only) and on a mock chain
 npm run test:ens [-- --shots DIR]                 # headless Chrome: the ENS app on a mock ENS deployment (sample data)
+npm run test:uniswap [-- --shots DIR]            # headless Chrome: the Uniswap app on a mock chain (no data dir needed)
 ```
 
 `npm run bundle` prints sizes. Measured 2026-12-07, JS a page loads from
@@ -188,9 +189,18 @@ transfer, approve, allowance) and ERC721 (owned tokens by
 withdraw, redeem with `preview*`; for vaults with a cooldown, as in
 StakedUSDeV2, `cooldownAssets`, `cooldownShares`, `unstake`), `/apps/morpho/` (markets from `CreateMarket`
 logs, the six position calls, health from the oracle price and LLTV) and
-`/apps/uniswap/` (pools from `Initialize` logs, price from StateView or the
-latest Swap log, swaps through UniversalRouter `V4_SWAP` with Permit2
-allowances, liquidity through PositionManager `modifyLiquidities`) and
+`/apps/uniswap/` (Swap, Explore and Positions, routed by the URL hash: a
+swap card with exact input or output over direct and two-pool routes
+quoted by the V4Quoter, price impact, slippage and deadline settings;
+pools from `Initialize` logs with price and liquidity from StateView,
+pooled tokens from `ModifyLiquidity` logs and 24 h volume and fees from
+`Swap` logs since the first block of the last 24 hours, a pool page with a
+price chart; positions from PositionManager `Transfer` logs with range,
+in-range status and fees owed from StateView, add, remove, collect, and a
+new position flow that can create the pool. The token list is tUSD, native
+STRK (currency 0) and the native links in `registry/native/<network>.toml`,
+plus the pools' currencies. WETH is 0x0 on this deployment, so no
+WRAP/UNWRAP) and
 `/apps/ens/` (`.eth` search with availability and rent in the value token
 and USD, the commit, wait `minCommitmentAge`, register flow, "My names"
 from `NameRegistered` and transfer logs with renewal, a name page with
@@ -220,8 +230,10 @@ once allowances are in place):
 
 | action | calls |
 |---|---|
-| Uniswap swap | `token.approve(Permit2, max)`, `Permit2.approve(token, UniversalRouter, amount, 30 days)`, `UniversalRouter.execute(V4_SWAP)` |
-| Uniswap add liquidity | the two approvals for each token, then `PositionManager.modifyLiquidities(MINT_POSITION, SETTLE_PAIR)` |
+| Uniswap swap | `token.approve(Permit2, max)`, `Permit2.approve(token, UniversalRouter, amount, 30 days)`, `UniversalRouter.execute(V4_SWAP)` (native STRK in: value, no approvals; exact output adds `SWEEP`) |
+| Uniswap new position | the two approvals for each token, `PositionManager.initializePool` for a new pool, then `PositionManager.modifyLiquidities(MINT_POSITION, SETTLE_PAIR)` (`SWEEP` with native STRK) |
+| Uniswap add to a position | the approvals, then `modifyLiquidities(INCREASE_LIQUIDITY, CLOSE_CURRENCY, CLOSE_CURRENCY)` |
+| Uniswap remove, collect fees | `modifyLiquidities(DECREASE_LIQUIDITY, TAKE_PAIR)` (liquidity 0 collects fees only) |
 | Morpho supply, repay | `loanToken.approve(Morpho, amount)`, `Morpho.supply` / `Morpho.repay` |
 | Morpho supplyCollateral | `collateralToken.approve(Morpho, amount)` (a native token's own `approve` entry point), `Morpho.supplyCollateral` |
 | Vault deposit | `asset.approve(vault, amount)`, `vault.deposit` |

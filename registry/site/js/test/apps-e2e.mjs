@@ -7,8 +7,8 @@
 // written by `hdreg site`):
 // - live: token, NFT and vault pages read the Sepolia deployments (read-only:
 //   starknet_call and starknet_getEvents only; no wallet, nothing sent).
-// - mock: Morpho Blue and Uniswap v4 against test/mockchain.mjs (markets,
-//   pools, periphery, a position, a native token and a faucet), with a test
+// - mock: Morpho Blue against test/mockchain.mjs (markets,
+//   a native token and a faucet; Uniswap v4 is test/uniswap-e2e.mjs), with a test
 //   signer whose calls are decoded and checked: each action is exactly one
 //   wallet transaction with its approvals in order. The network is marked
 //   dev so the page offers the signer.
@@ -125,7 +125,7 @@ if (live) {
   srv.close();
 }
 
-// ---------------------------------------------------------------- mock chain: Morpho Blue and Uniswap v4
+// ---------------------------------------------------------------- mock chain: Morpho Blue
 
 const index = JSON.parse(readFileSync(join(data, "index.json")));
 const contract = (slug) => JSON.parse(readFileSync(join(data, "contracts", slug + ".json")));
@@ -398,86 +398,7 @@ ok("morpho: supplyCollateral 5 native STRK is one transaction: STRK approve entr
 await shot(p, "morpho");
 await p.close();
 
-// Uniswap v4
-const sent0 = chain.sent.length;
-p = await mockPage("/apps/uniswap/");
-await p.waitForSelector("td:has-text('TUSD / TWETH')");
-assert.match(await p.locator(".apanel table").nth(1).innerText(), /1 TUSD = 1 TWETH/);
-// Each periphery row is "deployed" with an EVM address or "not deployed yet" with none.
-const rows = p.locator(".apanel table").first().locator("tbody tr");
-const nRows = await rows.count();
-assert.ok(nRows >= 6);
-let undeployed = 0;
-for (let i = 0; i < nRows; i++) {
-  const t = await rows.nth(i).innerText();
-  if (/not deployed yet/.test(t)) { undeployed++; assert.match(t, /\t-\t/); } else assert.match(t, /deployed/);
-}
-ok(`uniswap: pool from Initialize logs, price from StateView; periphery from registry state (${nRows - undeployed} of ${nRows} deployed)`);
-await connect(p);
-await p.waitForSelector(".fstatus:has-text('Your next claim opens in 23 h')");
-assert.ok(await p.locator(".apanel button:has-text('Get test USDe')").isDisabled());
-ok("uniswap: the faucet panel shows the account's cooldown and keeps the button off");
-const swap = p.locator(".aforms .apanel").filter({ has: p.locator("h2:text-is('Swap')") });
-await swap.locator("input").first().fill("1");
-await p.waitForSelector("text=quote");
-await p.waitForFunction(() => [...document.querySelectorAll(".aforms input")].some((i) => i.value.startsWith("0.992")));
-ok("uniswap: V4Quoter quote 0.997 TWETH and the minimum out with 0.5% slippage");
-await swap.locator("button:has-text('Swap')").click();
-sent = await oneTx(p, sent0, 1);
-const s1 = decodeAll(sent, all);
-assert.equal(s1.length, 3);
-assert.equal(s1[0].tx.signature, "approve(address,uint256)");
-assert.equal(s1[0].to, BigInt(TUSD));
-assert.equal(s1[0].tx.args[0].toLowerCase(), P2.toLowerCase());
-assert.equal(s1[0].tx.args[1], MaxUint256);
-assert.equal(s1[1].to, BigInt(P2));
-assert.equal(s1[1].tx.signature, "approve(address,address,uint160,uint48)");
-assert.equal(s1[1].tx.args[0].toLowerCase(), TUSD.toLowerCase());
-assert.equal(s1[1].tx.args[1].toLowerCase(), ROUTER.toLowerCase());
-assert.equal(s1[1].tx.args[2], E18);
-assert.equal(s1[2].to, BigInt(ROUTER));
-assert.equal(s1[2].tx.name, "execute");
-assert.equal(s1[2].tx.args[0], "0x10");
-const [acts] = coder.decode(["bytes", "bytes[]"], s1[2].tx.args[1][0]);
-assert.deepEqual([...getBytes(acts)], [0x06, 0x0c, 0x0f]);
-const shown = await listed(p);
-assert.equal(shown.length, 3);
-assert.match(shown[0], /^TUSD\.approve\(Permit2, unlimited\)$/);
-assert.match(shown[1], /^Permit2\.approve\(TUSD, UniversalRouter, 1 TUSD, 30 days\)$/);
-assert.match(shown[2], /^UniversalRouter\.execute\(V4_SWAP/);
-assert.match(await p.locator(".txlist .tx").first().innerText(), /1 transaction, 3 calls, executed in order/);
-ok("uniswap: swap is ONE transaction: TUSD.approve(Permit2), Permit2.approve(TUSD, router), router.execute(V4_SWAP: SWAP_EXACT_IN_SINGLE, SETTLE_ALL, TAKE_ALL), listed in the page");
-
-const liq = p.locator(".aforms .apanel").filter({ has: p.locator("h2:text-is('Add liquidity')") });
-await liq.locator("input").nth(2).fill("1");
-await liq.locator("input").nth(3).fill("1");
-await p.waitForSelector("text=uses 1 TUSD");
-const sent1 = chain.sent.length;
-await liq.locator("button:has-text('Add liquidity')").click();
-sent = await oneTx(p, sent1, 2);
-const s2 = decodeAll(sent, all);
-assert.deepEqual(s2.map((c) => [c.to, c.tx.signature]), [
-  [BigInt(TUSD), "approve(address,uint256)"], [BigInt(P2), "approve(address,address,uint160,uint48)"],
-  [BigInt(TWETH), "approve(address,uint256)"], [BigInt(P2), "approve(address,address,uint160,uint48)"],
-  [BigInt(POSM), "modifyLiquidities(bytes,uint256)"],
-]);
-assert.equal(s2[1].tx.args[1].toLowerCase(), POSM.toLowerCase());
-assert.equal(s2[3].tx.args[0].toLowerCase(), TWETH.toLowerCase());
-const [macts] = coder.decode(["bytes", "bytes[]"], s2[4].tx.args[0]);
-assert.deepEqual([...getBytes(macts)], [0x02, 0x0d]);
-ok("uniswap: add liquidity is ONE transaction: approve(Permit2) and Permit2.approve(PositionManager) per token, then modifyLiquidities(MINT_POSITION, SETTLE_PAIR)");
-
-await p.waitForSelector("td:has-text('#7')");
-assert.match(await p.locator("tr:has-text('#7')").innerText(), /\[-600, 600\]/);
-const sent2 = chain.sent.length;
-await p.locator("tr:has-text('#7') button:has-text('Remove')").click();
-sent = await oneTx(p, sent2, 3);
-assert.equal(sent.length, 1);
-const [racts] = coder.decode(["bytes", "bytes[]"], decodeSent(sent[0], all).args[0]);
-assert.deepEqual([...getBytes(racts)], [0x03, 0x11]);
-ok("uniswap: position #7 from Transfer logs; removing 100% is BURN_POSITION, TAKE_PAIR");
-await shot(p, "uniswap");
-await p.close();
+// Uniswap v4: test/uniswap-e2e.mjs (self-contained, its own mock pools and positions).
 
 // Token page: the faucet shows on its token's page only.
 p = await mockPage("/apps/token/ethena-usde/");
