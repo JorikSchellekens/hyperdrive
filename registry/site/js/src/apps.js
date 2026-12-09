@@ -62,6 +62,7 @@ function walletBar(env) {
         h("span", { class: "faint sm" }, "msg.sender "), h("span", { class: "mono sm", title: evm }, short(evm)), copyBtn(evm, "EVM address"),
         ...(wrong ? [h("span", { class: "vbad sm" }, `wallet is on another network; switch it to ${net.name}`)] : []),
         h("button", { type: "button", class: "lnk", onclick: () => { shim.setSigner(null); render(); } }, "Disconnect"),
+        receiving(env, s),
       );
       return;
     }
@@ -100,6 +101,51 @@ function walletBar(env) {
   shim.requestSigner = null;
   render();
   return bar;
+}
+
+// HdRegistry `register_account` (SPEC "Value", "Recipients"): a contract can
+// pay native value to an account only if it is the transaction's sender or
+// has registered its EVM address once. `account_of(low160) == account` means
+// it has. Registries deployed before the entry point existed answer with an
+// error; the control then stays hidden.
+const SEL_ACCOUNT_OF = "0x03a8811430aebb75d552578aa4b5de4d0be0630bc4d3f4d82ea3fd41242de6f9";
+function receiving(env, s) {
+  const { shim, net } = env;
+  const slot = h("span", { class: "sm" });
+  if (!net.registry) return slot;
+  const low = BigInt(s.address) & ((1n << 160n) - 1n);
+  const mask = (1n << 128n) - 1n;
+  shim.starkCall(net.registry, SEL_ACCOUNT_OF, [low & mask, low >> 128n]).then((r) => {
+    if (BigInt(r[0]) === BigInt(s.address)) {
+      slot.replaceChildren(h("span", { class: "faint", title: "Contracts can pay this account native STRK, whoever sends the transaction." }, "receiving enabled"));
+      return;
+    }
+    const b = h("button", { type: "button", class: "lnk", title: "One transaction: HdRegistry.register_account(). Lets contracts (a marketplace paying a seller, a lending market paying a receiver) send native STRK to this account when someone else sends the transaction." }, "Enable receiving from contracts");
+    b.addEventListener("click", async () => {
+      b.disabled = true;
+      b.textContent = "confirm in your wallet...";
+      try {
+        const hash = await s.execute([{ contract_address: F.hex64(net.registry), entry_point: "register_account", calldata: [] }]);
+        b.textContent = "sent, waiting...";
+        await env.rpc.call("starknet_getTransactionReceipt", [F.hex64(BigInt(hash))]).catch(() => null);
+        for (let i = 0; i < 60; i++) {
+          const r2 = await shim.starkCall(net.registry, SEL_ACCOUNT_OF, [low & mask, low >> 128n]);
+          if (BigInt(r2[0]) === BigInt(s.address)) {
+            slot.replaceChildren(h("span", { class: "faint" }, "receiving enabled"));
+            return;
+          }
+          await new Promise((res) => setTimeout(res, 3000));
+        }
+        b.disabled = false;
+        b.textContent = "Enable receiving from contracts (not confirmed yet; retry)";
+      } catch (e) {
+        b.disabled = false;
+        b.textContent = `Enable receiving from contracts (${e.message || e})`;
+      }
+    });
+    slot.replaceChildren(b);
+  }).catch(() => {});
+  return slot;
 }
 
 main();

@@ -13,6 +13,7 @@ Read SPEC.md first. It holds goals, design decisions and milestone status.
 - Cargo.lock pins `salsa-macro-rules = 0.28.6` (cairo-lang 2.22 breaks with 0.28.7). Do not `cargo update` it blindly.
 - The build profile strips debug info from dependencies to keep `target/` under ~1GB; the disk on this machine is tight.
 - Tests that compile Solidity need `hyperdrive doctor` to have run once (solc + Cairo corelib in ~/.hyperdrive).
+- The runtime is embedded with `include_str!` and cargo rebuilds by mtime: a build that races a merge of runtime/ can embed the old runtime. After merging runtime changes, run `cargo clean -p hd-lower` before tests and before any deploy (`embedded_runtime_is_current` catches it in tests only).
 - Copy (README, docs, site, announcements) follows "Copy and docs style" in
   AGENTS.md: engineer-grade, literal headings, numbers and commands first,
   no "Not X, not Y", no rhetorical headings, no 0 in a hero metric.
