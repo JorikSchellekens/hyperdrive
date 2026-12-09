@@ -4,6 +4,7 @@
 pub mod cache;
 pub mod class_hash;
 pub mod compile;
+pub mod declare_limits;
 pub mod run;
 pub mod toolchain;
 

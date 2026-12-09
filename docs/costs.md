@@ -4,7 +4,7 @@
 every call with Starknet v0.14.5 pricing: 100 L2 gas per Cairo step, plus
 the Starknet OS work for each syscall, plus calldata and event data.
 Account validation and the fee transfer are not included. It also checks
-each class against Starknet's size limit (81,920 CASM felts) and runs native
+each class against Starknet's declare limits (81,920 CASM felts, 81,920 Sierra felts, 4,089,446 bytes of class JSON) and runs native
 Cairo baselines on the same runner.
 
 ```sh

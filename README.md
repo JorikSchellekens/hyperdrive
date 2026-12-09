@@ -93,7 +93,7 @@ Solidity -> solc -> Yul -> check -> Cairo -> Sierra / CASM -> Starknet
   ERC4626, Governor and Timelock compile, and OpenZeppelin ERC20 and ERC721
   scenarios match the EVM call by call
   (`scripts/fetch-oz.sh && hyperdrive test tests/oz`).
-- **Class splitting and precompiles:** contracts over the 81,920-felt class limit are split by
+- **Class splitting and precompiles:** contracts over Starknet's declare limits (81,920 CASM or Sierra felts, 4,089,446 bytes of class JSON) are split by
   function selector automatically. Precompiles (ecrecover, bn254 pairing,
   bls12-381, KZG, P256, ...) live in shared classes declared once per network.
 

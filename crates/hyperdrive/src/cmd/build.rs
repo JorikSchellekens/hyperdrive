@@ -88,7 +88,9 @@ pub fn build(file: &Path, opts: &Options) -> Result<pipeline::Built> {
     // hashes are embedded in the classes that call them.
     for l in &b.libraries {
         for c in &l.classes {
-            anyhow::ensure!(c.casm_len <= LIMIT, "library class {} is {} CASM felts, over Starknet's {LIMIT}-felt class size limit", c.name, c.casm_len);
+            // Built and split with the library's own [split] settings: check the limits themselves.
+            let m = measure(&c.sierra_json, &c.casm_json, Some("[]"), &Default::default())?;
+            anyhow::ensure!(m.size <= LIMIT, "library class {} is over Starknet's declare limits: {}", c.name, m.over);
             std::fs::write(b.out_dir.join(format!("{}.contract_class.json", c.name)), &c.sierra_json)?;
             std::fs::write(b.out_dir.join(format!("{}.compiled_contract_class.json", c.name)), &c.casm_json)?;
             ui::row("library", &c.name, &format!("{:#x} ({} CASM felts)", c.class_hash, c.casm_len));
@@ -191,8 +193,40 @@ const HOT: &[&str] = &[
     "swap(uint256)",
 ];
 
-/// CASM felts of a class Starknet will still declare.
-const LIMIT: usize = 81_920;
+/// CASM felts of a class Starknet will still declare. The splitter sizes
+/// classes in CASM felts; a class whose Sierra or serialized size is the
+/// fuller limit counts as its `Measured::size` instead.
+const LIMIT: usize = hd_cairo::declare_limits::CASM_FELTS.max;
+
+/// A class measured against every declare-time limit (hd_cairo::declare_limits).
+#[derive(Clone, Debug)]
+struct Measured {
+    /// Its size in CASM felts, scaled up when another declare limit is
+    /// fuller (Sizes::equivalent_casm): at most [`LIMIT`] exactly when the
+    /// class is under every cap. Equal to the CASM felts for every class
+    /// whose CASM size binds, so those split as before.
+    size: usize,
+    /// The limits it is over, "" when none.
+    over: String,
+}
+
+/// How full a class of `unit` may be: the declare limits less
+/// hd_cairo::declare_limits::MARGIN, and `[split] max_class_bytes`.
+fn budget(unit: &crate::project::Unit) -> hd_cairo::declare_limits::Budget {
+    hd_cairo::declare_limits::Budget { max_class_bytes: unit.config.split.max_class_bytes, ..Default::default() }
+}
+
+/// Measure a class declared with `abi` (`None`: the ABI in its Sierra file).
+fn measure(sierra_json: &str, casm_json: &str, abi: Option<&str>, budget: &hd_cairo::declare_limits::Budget) -> Result<Measured> {
+    let s = hd_cairo::declare_limits::measure_class(sierra_json, casm_json, abi)?;
+    Ok(Measured { size: s.equivalent_casm(budget), over: s.describe_over(budget) })
+}
+
+/// Measure the main class: it is declared with the constructor's typed ABI.
+fn measure_main(b: &pipeline::Built, a: &hd_cairo::compile::ContractArtifacts) -> Result<Measured> {
+    let sierra = hd_lower::typed::patch_abi(&a.sierra_json, &b.lowered.ctor_abi)?;
+    measure(&sierra, &a.casm_json, None, &budget(&b.unit))
+}
 
 /// Build the main class; if it is over Starknet's class size limit, split
 /// it by selector (hd_lower::split) until every class fits, writing the
@@ -224,19 +258,21 @@ pub(crate) fn fit_unit(unit: crate::project::Unit) -> Result<(pipeline::Built, h
     let ident = b.lowered.name.replace('$', "_S");
     remove_stale_parts(&b.out_dir, &ident);
     let art = class1(&b.project, &b.corelib, &path(&b, &ident))?;
-    if art.casm_len <= LIMIT {
+    let whole = measure_main(&b, &art)?;
+    let whole_size = whole.size;
+    if whole_size <= LIMIT {
         return Ok((b, art));
     }
     // Measuring only: keep the class whole to see its unsplit size.
     if std::env::var_os("HD_NO_SPLIT").is_some() {
-        ui::hint(&format!("{ident} is {} CASM felts unsplit (HD_NO_SPLIT)", art.casm_len));
+        ui::hint(&format!("{ident} is {} CASM felts unsplit (HD_NO_SPLIT), over {}", art.casm_len, whole.over));
         return Ok((b, art));
     }
     // Starknet would refuse to declare an oversized class: never succeed with one.
     let Some(sh) = b.unit.yul.runtime().and_then(split::shared) else {
         anyhow::bail!(
-            "{ident} is {} CASM felts, over Starknet's {LIMIT}-felt class size limit, and its runtime object has no selector dispatcher (`switch` on `shr(224, calldataload(0))`) to split it by",
-            art.casm_len
+            "{ident} is over Starknet's declare limits ({}), and its runtime object has no selector dispatcher (`switch` on `shr(224, calldataload(0))`) to split it by",
+            whole.over
         );
     };
     // The typed entry points stay in the main class whatever the split:
@@ -247,9 +283,10 @@ pub(crate) fn fit_unit(unit: crate::project::Unit) -> Result<(pipeline::Built, h
         raw.config.abi.typed = false;
         let rb = lower_quiet(&raw)?;
         let ra = class1(&rb.project, &rb.corelib, &path(&rb, &ident))?;
-        (ra.casm_len, art.casm_len.saturating_sub(ra.casm_len))
+        let raw_size = measure_main(&rb, &ra)?.size;
+        (raw_size, whole_size.saturating_sub(raw_size))
     } else {
-        (art.casm_len, 0)
+        (whole_size, 0)
     };
     // Felts per unit of Yul weight, from the unsplit class; aim below the limit.
     let per = code_len as f64 / sh.total().max(1) as f64;
@@ -266,7 +303,7 @@ pub(crate) fn fit_unit(unit: crate::project::Unit) -> Result<(pipeline::Built, h
     // only when its own class came out too large; the rounds stop when the
     // plan no longer changes (compiling it again would give the same sizes).
     let mut main_capacity = capacity;
-    let mut last: Option<(Vec<Vec<alloy_primitives::U256>>, Vec<Vec<String>>, Vec<(String, usize)>)> = None;
+    let mut last: Option<(Vec<Vec<alloy_primitives::U256>>, Vec<Vec<String>>, Vec<(String, usize, String)>)> = None;
     // Outlining (hd_lower::outline) for external functions too large for a
     // class alone: per selector, the functions outlined and the fraction of
     // the limit aimed at.
@@ -274,7 +311,7 @@ pub(crate) fn fit_unit(unit: crate::project::Unit) -> Result<(pipeline::Built, h
     let mut outlined: std::collections::BTreeMap<alloy_primitives::U256, (Vec<Vec<String>>, f64, usize)> = Default::default();
     for round in 1..=8 {
         let Some(parts) = split::assign_shared(&sh, main_extra, main_capacity, capacity, &prefer) else {
-            anyhow::bail!("{ident} cannot be split under the class size limit: one external function alone is too large");
+            anyhow::bail!("{ident} cannot be split under Starknet's declare limits (unsplit: {}): one external function alone is too large", whole.over);
         };
         // The functions outlined for every selector, packed together (the
         // choices for different selectors overlap).
@@ -291,13 +328,13 @@ pub(crate) fn fit_unit(unit: crate::project::Unit) -> Result<(pipeline::Built, h
         ui::step("Splitting", &format!("round {round}: compiling {} part classes", plan.class_names(&ident).len()));
         let r = compile_plan(&unit, &plan, &ident, &lower_quiet)?;
         let sizes = r.sizes();
-        let list: Vec<String> = sizes.iter().map(|(n, c)| format!("{n} {c}")).collect();
+        let list = r.list();
         if sizes.iter().all(|(_, c)| *c <= LIMIT) {
-            ui::step("Split", &format!("into {} classes by selector to fit Starknet's {LIMIT}-felt limit: {} CASM felts", sizes.len(), list.join(", ")));
+            ui::step("Split", &format!("into {} classes by selector to fit Starknet's declare limits: {list}", sizes.len()));
             let r = compact(&unit, r, &ident, &lower_quiet)?;
             return Ok((r.built, r.main));
         }
-        ui::step("Split", &format!("round {round}: {} (over the limit; packing tighter)", list.join(", ")));
+        ui::step("Split", &format!("round {round}: {list} (over a declare limit; packing tighter)"));
         // sizes: main, constructor, parts, outline classes.
         let n = plan.parts.len();
         if sizes[0].1 > LIMIT {
@@ -328,7 +365,7 @@ pub(crate) fn fit_unit(unit: crate::project::Unit) -> Result<(pipeline::Built, h
                 }
             }
         }
-        last = Some((plan.parts.clone(), plan.outline.clone(), sizes));
+        last = Some((plan.parts.clone(), plan.outline.clone(), r.report()));
     }
     let (parts, _, sizes) = last.expect("at least one round");
     anyhow::bail!("{}", too_large(&ident, &b.unit.contract.abi, &parts, &sizes))
@@ -341,17 +378,49 @@ struct Compiled {
     built: pipeline::Built,
     main: hd_cairo::compile::ContractArtifacts,
     parts: Vec<(String, hd_cairo::compile::ContractArtifacts)>,
+    /// Every class's declare-time measures, main class first.
+    measures: Vec<Measured>,
 }
 
 impl Compiled {
+    /// Each class's `Measured::size` (its CASM felts unless another limit
+    /// is fuller): the splitter's size, at most [`LIMIT`] when it fits.
     fn sizes(&self) -> Vec<(String, usize)> {
-        let mut v = vec![(self.built.lowered.name.replace('$', "_S"), self.main.casm_len)];
-        v.extend(self.parts.iter().map(|(n, a)| (n.clone(), a.casm_len)));
+        self.names().into_iter().zip(&self.measures).map(|(n, m)| (n, m.size)).collect()
+    }
+
+    /// Each class: name, `Measured::size`, and the limits it is over ("" if none).
+    fn report(&self) -> Vec<(String, usize, String)> {
+        self.names().into_iter().zip(&self.measures).map(|(n, m)| (n, m.size, m.over.clone())).collect()
+    }
+
+    fn names(&self) -> Vec<String> {
+        let mut v = vec![self.built.lowered.name.replace('$', "_S")];
+        v.extend(self.parts.iter().map(|(n, _)| n.clone()));
         v
     }
 
+    /// CASM felts declared in all: what packing (compact) minimizes.
     fn total(&self) -> usize {
-        self.sizes().iter().map(|s| s.1).sum()
+        self.main.casm_len + self.parts.iter().map(|(_, a)| a.casm_len).sum::<usize>()
+    }
+
+    /// "Name 70123, Name_P1 65000 (over: ...) CASM felts": CASM
+    /// felts per class, and the limits a class is over.
+    fn list(&self) -> String {
+        let mut casm = vec![self.main.casm_len];
+        casm.extend(self.parts.iter().map(|(_, a)| a.casm_len));
+        self.names()
+            .iter()
+            .zip(casm)
+            .zip(&self.measures)
+            .map(|((n, c), m)| {
+                let over = &m.over;
+                if over.is_empty() { format!("{n} {c}") } else { format!("{n} {c} (over: {over})") }
+            })
+            .collect::<Vec<_>>()
+            .join(", ")
+            + " CASM felts"
     }
 }
 
@@ -411,7 +480,11 @@ fn compile_plan(
     std::fs::write(&plan_file, plan.to_json())?;
     let built = lower(unit)?;
     let main = class1(&built.project, &built.corelib, &format!("hd_out::{}::{ident}", built.lowered.module))?;
-    Ok(Compiled { plan, built, main, parts })
+    let mut measures = vec![measure_main(&built, &main)?];
+    for (_, a) in &parts {
+        measures.push(measure(&a.sierra_json, &a.casm_json, Some("[]"), &budget(unit))?);
+    }
+    Ok(Compiled { plan, built, main, parts, measures })
 }
 
 /// A function's name as two classes of one contract both compile it: the
@@ -520,17 +593,24 @@ fn compact(
     let mut on_disk_is_cur = true;
     while misses < MAX_FAILED {
         let plan = hd_lower::split::Plan { hashes: Vec::new(), ..cur.plan.clone() };
-        let art = |i: usize| &cur.parts[i].1;
+        // Class i of `cur.parts` and its Measured::size; the main class is `main`.
+        let art = |i: usize| (&cur.parts[i].1, cur.measures[i + 1].size);
+        let main = (&cur.main, cur.measures[0].size);
         let mut cands: Vec<(usize, Merge)> = Vec::new();
         let n = plan.parts.len();
-        let mut consider = |m: Merge, a: &hd_cairo::compile::ContractArtifacts, b: &hd_cairo::compile::ContractArtifacts| {
+        let mut consider = |m: Merge, (a, sa): (&hd_cairo::compile::ContractArtifacts, usize), (b, sb): (&hd_cairo::compile::ContractArtifacts, usize)| {
             let est = merged_estimate(a, b);
-            if est + MARGIN <= LIMIT && !failed.contains(&(plan.clone(), m.clone())) {
+            // A declare limit fuller than CASM in either class: scale the
+            // estimate by the larger size per CASM felt (1 when CASM binds).
+            let ratio = |x: &hd_cairo::compile::ContractArtifacts, s: usize| s as f64 / x.casm_len.max(1) as f64;
+            let r = ratio(a, sa).max(ratio(b, sb));
+            let size = if r <= 1.0 { est } else { (est as f64 * r).ceil() as usize };
+            if size + MARGIN <= LIMIT && !failed.contains(&(plan.clone(), m.clone())) {
                 cands.push(((a.casm_len + b.casm_len).saturating_sub(est), m));
             }
         };
         if plan.ctor_class() {
-            consider(Merge::CtorToMain, &cur.main, art(0));
+            consider(Merge::CtorToMain, main, art(0));
             for k in 1..=n {
                 consider(Merge::CtorToPart(k), art(plan.part_index(k)), art(0));
             }
@@ -539,7 +619,7 @@ fn compact(
             for j in i + 1..=n {
                 consider(Merge::Parts(i, j), art(plan.part_index(i)), art(plan.part_index(j)));
             }
-            consider(Merge::PartToMain(i), &cur.main, art(plan.part_index(i)));
+            consider(Merge::PartToMain(i), main, art(plan.part_index(i)));
         }
         let Some((_, m)) = cands.into_iter().max_by_key(|(saved, m)| (*saved, std::cmp::Reverse(format!("{m:?}")))) else { break };
         let next = m.apply(&plan);
@@ -556,16 +636,15 @@ fn compact(
     }
     // Leave the files and split.json of the plan kept (from the build cache).
     let kept = if on_disk_is_cur { cur } else { compile_plan(unit, &cur.plan, ident, lower)? };
-    let list: Vec<String> = kept.sizes().iter().map(|(n, c)| format!("{n} {c}")).collect();
     if kept.total() < start {
-        ui::step("Packed", &format!("into {} classes, {} -> {} CASM felts in all: {}", list.len(), start, kept.total(), list.join(", ")));
+        ui::step("Packed", &format!("into {} classes, {} -> {} CASM felts in all: {}", kept.measures.len(), start, kept.total(), kept.list()));
     }
     Ok(kept)
 }
 
 /// Why a split did not fit: each class over the limit, and for a part with
 /// one function, that function.
-fn too_large(ident: &str, abi: &serde_json::Value, parts: &[Vec<alloy_primitives::U256>], sizes: &[(String, usize)]) -> String {
+fn too_large(ident: &str, abi: &serde_json::Value, parts: &[Vec<alloy_primitives::U256>], sizes: &[(String, usize, String)]) -> String {
     let abi: alloy_json_abi::JsonAbi = serde_json::from_value(abi.clone()).unwrap_or_default();
     let sig = |s: alloy_primitives::U256| {
         abi.functions()
@@ -574,26 +653,23 @@ fn too_large(ident: &str, abi: &serde_json::Value, parts: &[Vec<alloy_primitives
             .unwrap_or_else(|| format!("{s:#010x}"))
     };
     let mut why = Vec::new();
-    for (i, (n, c)) in sizes.iter().enumerate() {
+    for (i, (n, c, over)) in sizes.iter().enumerate() {
         if *c <= LIMIT {
             continue;
         }
         match i {
             0 => why.push(format!(
-                "{n} is {c} CASM felts: the code outside the selector dispatcher (fallback, receive, shared helpers) and the typed entry points (`[abi] typed = false` leaves them out)"
+                "{n} is over ({over}): the code outside the selector dispatcher (fallback, receive, shared helpers) and the typed entry points (`[abi] typed = false` leaves them out)"
             )),
-            1 => why.push(format!("{n} (the constructor) is {c} CASM felts")),
+            1 => why.push(format!("{n} (the constructor) is over ({over})")),
             _ => match parts.get(i - 2).map(|p| p.as_slice()) {
-                Some([one]) => why.push(format!("{n} is {c} CASM felts for one external function, {}, with the code it reaches", sig(*one))),
-                Some(p) => why.push(format!("{n} is {c} CASM felts for {} functions", p.len())),
-                None => why.push(format!("{n} is {c} CASM felts")),
+                Some([one]) => why.push(format!("{n} is over ({over}) for one external function, {}, with the code it reaches", sig(*one))),
+                Some(p) => why.push(format!("{n} is over ({over}) for {} functions", p.len())),
+                None => why.push(format!("{n} is over ({over})")),
             },
         }
     }
-    format!(
-        "{ident} could not be split under Starknet's {LIMIT}-felt class size limit (the split plan stopped changing): {}",
-        why.join("; ")
-    )
+    format!("{ident} could not be split under Starknet's declare limits (the split plan stopped changing): {}", why.join("; "))
 }
 
 pub(crate) fn assumptions_md(b: &pipeline::Built) -> String {

@@ -33,8 +33,10 @@ use crate::ui;
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const COMMIT: &str = env!("HD_COMMIT");
 
-/// CASM felts of a class Starknet will still declare.
-const LIMIT: usize = 81_920;
+/// How full a class may be for Starknet to declare it (hd_cairo::declare_limits).
+fn budget() -> hd_cairo::declare_limits::Budget {
+    hd_cairo::declare_limits::Budget::default()
+}
 
 pub struct VerifyArgs<'a> {
     pub address: &'a str,
@@ -289,7 +291,7 @@ fn check_and_build(file: &Path, opts: &Options, report: &mut Value) -> bool {
     report["build"]["seconds"] = json!((t.elapsed().as_secs_f64() * 10.0).round() / 10.0);
     match classes_json(&b) {
         Ok((classes, infra)) => {
-            let fits = classes.iter().all(|c| c["casm_felts"].as_u64().is_some_and(|n| n as usize <= LIMIT));
+            let fits = classes.iter().all(|c| c["over_limits"].as_str() == Some(""));
             let hashes: Vec<Felt> = classes.iter().filter_map(|c| Felt::from_hex(c["class_hash"].as_str()?).ok()).collect();
             report["build"]["ok"] = json!(true);
             report["build"]["fits"] = json!(fits);
@@ -374,12 +376,15 @@ fn classes_json(b: &crate::pipeline::Built) -> Result<(Vec<Value>, Vec<Value>)> 
         let sierra = b.out_dir.join(format!("{n}.contract_class.json"));
         let casm_text = std::fs::read_to_string(b.out_dir.join(format!("{n}.compiled_contract_class.json")))?;
         let casm: Value = serde_json::from_str(&casm_text)?;
+        let declare = hd_cairo::declare_limits::measure_class(&std::fs::read_to_string(&sierra)?, &casm_text, None)?;
         let (blake, _) = hd_cairo::class_hash::compiled_class_hashes(&casm_text)?;
         Ok(json!({
             "name": n,
             "class_hash": hexf(deploy::class_hash_of(&sierra)?),
             "compiled_class_hash": hexf(blake),
             "casm_felts": casm["bytecode"].as_array().map(Vec::len),
+            "declare": declare,
+            "over_limits": declare.describe_over(&budget()),
         }))
     };
     let mut classes = Vec::new();
@@ -504,7 +509,8 @@ fn human(r: &Value) {
     ui::blank();
     let classes = r["build"]["classes"].as_array().cloned().unwrap_or_default();
     for c in &classes {
-        ui::row("class", c["name"].as_str().unwrap_or(""), &format!("{} ({} CASM felts)", c["class_hash"].as_str().unwrap_or(""), c["casm_felts"]));
+        let over = c["over_limits"].as_str().filter(|s| !s.is_empty()).map(|s| format!(", over: {s}")).unwrap_or_default();
+        ui::row("class", c["name"].as_str().unwrap_or(""), &format!("{} ({} CASM felts{over})", c["class_hash"].as_str().unwrap_or(""), c["casm_felts"]));
     }
     for c in r["build"]["infrastructure"].as_array().into_iter().flatten() {
         ui::row("network", c["name"].as_str().unwrap_or(""), c["class_hash"].as_str().unwrap_or(""));

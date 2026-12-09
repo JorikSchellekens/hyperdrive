@@ -259,7 +259,7 @@ still works: `invoke` checks for a revert with a fee estimate instead.
 | Native Cairo contracts | A link with `adapter = "IFace"` calls them through a generated adapter |
 | Precompiles | Every Osaka precompile, with the EVM's results: ecrecover, sha256, ripemd160, identity, modexp, bn254, blake2f, KZG point evaluation, bls12-381, P256VERIFY |
 | `selfdestruct` | Cancun semantics: the balance goes to the beneficiary |
-| Large contracts | Starknet limits a class to 81,920 CASM felts. `build` splits a larger contract by function selector into classes that call each other by library call |
+| Large contracts | Starknet limits a class to 81,920 CASM felts, 81,920 Sierra felts and 4,089,446 bytes of class JSON. `build` splits a larger contract by function selector into classes that call each other by library call |
 | `block.*`, `gasleft`, ... | Reported by `check`. Divergent ones need an acknowledgement, blocked ones a source change ([diagnostics](diagnostics.md)) |
 
 `hyperdrive build` writes `ASSUMPTIONS.md` next to the class: the mapped
@@ -400,6 +400,7 @@ slots = "auto"           # "keccak": keep solc's keccak256 mapping slots (no Pos
 
 [split]
 main = ["transfer(address,uint256)"]   # functions kept in the main class when a contract is split
+# max_class_bytes = 3_000_000          # split until each class's Sierra class JSON is at most this many bytes
 
 [precompiles]
 proved_g2 = false        # true: subgroup checks by [r] q = O and MAP_FP2_TO_G2 by [h_eff] (dearer; both modes are proved)

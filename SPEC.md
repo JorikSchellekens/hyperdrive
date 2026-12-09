@@ -298,10 +298,27 @@ every slot revm touched at its renamed place.
 
 ### Fitting Starknet's class size limit
 
-Starknet refuses to declare a class over 81,920 CASM felts
-(`gateway.max_contract_bytecode_size`). Measured at about 9 CASM felts per
-byte of EVM runtime code, a contract over roughly 6 KB of EVM code does not
-fit in one class. Three measures, each separate from the lowering:
+Starknet refuses to declare a class over any of these limits
+(starkware-libs/sequencer main 690cc6a, 2026-12-07; the Sepolia and mainnet
+overlays override none of them; hd-cairo `declare_limits.rs` measures each
+the way the sequencer does):
+
+| Limit (sequencer config) | Where | What is counted | Max |
+|---|---|---|---|
+| `max_sierra_program_size` | apollo_http_server | decompressed `sierra_program` JSON bytes | 4,194,304 |
+| `max_contract_bytecode_size` | apollo_gateway stateless validator | Sierra felts (`sierra_program.len()`) | 81,920 |
+| `max_contract_class_object_size` | apollo_gateway stateless validator | `serde_json::to_string(SierraContractClass)` bytes | 4,089,446 |
+| `max_bytecode_size` | apollo_compile_to_casm (`--max-bytecode-size`) | CASM bytecode felts | 81,920 |
+| `max_compiled_contract_class_object_size` | apollo_class_manager | compact JSON bytes of the compiled class with pythonic hints | 4,089,446 |
+
+`build` splits until every class is under each felt limit and under 97% of
+each byte limit (`declare_limits::MARGIN`; `[split] max_class_bytes` caps
+the Sierra class JSON lower). The splitter sizes classes in CASM felts; a
+class whose fullest limit is another one counts as that fill times 81,920,
+so classes whose CASM size binds split exactly as before. Measured at about
+9 CASM felts per byte of EVM runtime code, a contract over roughly 6 KB of
+EVM code does not fit in one class. Three measures, each separate from the
+lowering:
 
 - The precompiles live in shared classes declared once per network and are
   run by library call (see Calls), so a contract that makes calls carries

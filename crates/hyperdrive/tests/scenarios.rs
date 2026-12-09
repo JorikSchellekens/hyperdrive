@@ -3,6 +3,55 @@
 
 use std::process::Command;
 
+/// `build` splits a class that is under the CASM limit but over a byte
+/// limit (here `[split] max_class_bytes`, standing in for Starknet's
+/// `max_contract_class_object_size`), every class it writes is under it,
+/// and when no split can get there the error names the limit.
+#[test]
+fn build_splits_until_every_declare_limit_holds() {
+    let root = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
+    let dir = std::env::temp_dir().join(format!("hd-declare-limits-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::copy(root.join("tests/rt/Outline.sol"), dir.join("Outline.sol")).unwrap();
+    let build = |cap: Option<usize>| {
+        let toml = cap.map(|c| format!("[split]\nmax_class_bytes = {c}\n")).unwrap_or_default();
+        std::fs::write(dir.join("hyperdrive.toml"), toml).unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_hyperdrive")).args(["build", "Outline.sol"]).env("NO_COLOR", "1").current_dir(&dir).output().unwrap();
+        (out.status.success(), format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)))
+    };
+    let measure = |name: &str| {
+        let o = dir.join("out/Outline");
+        let s = std::fs::read_to_string(o.join(format!("{name}.contract_class.json"))).unwrap();
+        let c = std::fs::read_to_string(o.join(format!("{name}.compiled_contract_class.json"))).unwrap();
+        hd_cairo::declare_limits::measure_class(&s, &c, None).unwrap()
+    };
+    // Unsplit, it fits every published limit.
+    let (ok, all) = build(None);
+    assert!(ok, "{all}");
+    assert!(!dir.join("out/Outline/split.json").exists(), "{all}");
+    let whole = measure("Outline");
+    assert!(whole.fits(&Default::default()), "{whole:?}");
+    // One byte under its Sierra class JSON: split, and every class fits.
+    let cap = whole.class_object_bytes - 1;
+    let (ok, all) = build(Some(cap));
+    assert!(ok, "{all}");
+    assert!(all.contains("to fit Starknet's declare limits"), "{all}");
+    let plan = std::fs::read_to_string(dir.join("out/Outline/split.json")).unwrap();
+    let plan = hd_lower::split::Plan::from_json(&plan).unwrap();
+    assert!(plan.is_split(), "{all}");
+    let budget = hd_cairo::declare_limits::Budget { max_class_bytes: Some(cap), ..Default::default() };
+    for n in std::iter::once("Outline".to_string()).chain(plan.class_names("Outline")) {
+        let m = measure(&n);
+        assert!(m.class_object_bytes <= cap && m.fits(&budget), "{n}: {m:?}\n{all}");
+    }
+    // A cap no class can meet: the error names the limit.
+    let (ok, all) = build(Some(1_000));
+    assert!(!ok, "{all}");
+    assert!(all.contains("max_contract_class_object_size"), "{all}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn examples_match_evm() {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");

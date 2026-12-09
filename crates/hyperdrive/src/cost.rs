@@ -21,8 +21,9 @@ pub const STARKNET_VERSION: &str = "0.14.5";
 pub const STEP_GAS: u64 = 100;
 /// The most L2 gas one transaction's execution may use.
 pub const MAX_EXECUTE_GAS: u64 = 1_110_000_000;
-/// The most felts of CASM bytecode a class may have.
-pub const MAX_BYTECODE_FELTS: usize = 81_920;
+/// The most felts of CASM bytecode a class may have (the other declare
+/// limits: hd_cairo::declare_limits).
+pub const MAX_BYTECODE_FELTS: usize = hd_cairo::declare_limits::CASM_FELTS.max;
 /// L2 gas per felt of calldata or event data (event keys count twice).
 pub const DATA_FELT_GAS: u64 = 5_120;
 

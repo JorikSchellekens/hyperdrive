@@ -2786,6 +2786,7 @@ dependencies = [
  "ark-bn254",
  "ark-ec",
  "ark-ff 0.6.0",
+ "cairo-lang-casm",
  "cairo-lang-compiler",
  "cairo-lang-defs",
  "cairo-lang-diagnostics",

@@ -146,6 +146,11 @@ pub struct Split {
     /// part class costs. Common token functions are kept by default.
     #[serde(default)]
     pub main: Vec<String>,
+    /// Split until every class's Sierra class JSON (as the gateway measures
+    /// `max_contract_class_object_size`) is at most this many bytes, below
+    /// the published 4,089,446-byte limit less its margin.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_class_bytes: Option<usize>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

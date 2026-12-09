@@ -48,8 +48,12 @@ fn is_infra(class: &str) -> bool {
 }
 
 /// CASM bytecode felts of each class `hyperdrive build` wrote for `sol`:
-/// the contract's own classes, then the infrastructure classes.
-fn class_sizes(sol: &Path) -> (Vec<(String, usize)>, Vec<(String, usize)>) {
+/// the contract's own classes, then the infrastructure classes; then the
+/// declare limits each class is over (hd_cairo::declare_limits, with the
+/// margin `build` keeps), for the classes over any.
+type ClassSizes = (Vec<(String, usize)>, Vec<(String, usize)>, std::collections::BTreeMap<String, String>);
+
+fn class_sizes(sol: &Path) -> ClassSizes {
     // `out/` sits at the project root (tests/oz/out for tests/oz/src/X.sol):
     // the nearest ancestor that has one.
     let parent = sol.parent().unwrap_or(Path::new("."));
@@ -63,8 +67,8 @@ fn class_sizes(sol: &Path) -> (Vec<(String, usize)>, Vec<(String, usize)>) {
             dir = e.path();
         }
     }
-    let (mut own, mut infra) = (Vec::new(), Vec::new());
-    let Ok(entries) = std::fs::read_dir(&dir) else { return (own, infra) };
+    let (mut own, mut infra, mut over) = (Vec::new(), Vec::new(), std::collections::BTreeMap::new());
+    let Ok(entries) = std::fs::read_dir(&dir) else { return (own, infra, over) };
     for e in entries.flatten() {
         let p = e.path();
         let name = p.file_name().unwrap_or_default().to_string_lossy().to_string();
@@ -75,10 +79,22 @@ fn class_sizes(sol: &Path) -> (Vec<(String, usize)>, Vec<(String, usize)>) {
             let to = if is_infra(class) { &mut infra } else { &mut own };
             to.push((class.to_string(), b.len()));
         }
+        let sierra = std::fs::read_to_string(dir.join(format!("{class}.contract_class.json")));
+        let measured = sierra.ok().and_then(|s| hd_cairo::declare_limits::measure_class(&s, &text, None).ok());
+        // Without a readable Sierra file, only the CASM felts are known.
+        let casm = v["bytecode"].as_array().map(Vec::len).unwrap_or(0);
+        let why = match measured {
+            Some(m) => m.describe_over(&Default::default()),
+            None if casm > cost::MAX_BYTECODE_FELTS => format!("{casm} CASM felts > {}", cost::MAX_BYTECODE_FELTS),
+            None => String::new(),
+        };
+        if !why.is_empty() {
+            over.insert(class.to_string(), why);
+        }
     }
     own.sort();
     infra.sort();
-    (own, infra)
+    (own, infra, over)
 }
 
 /// One benchmarked scenario: its calls and its contract's own classes.
@@ -170,11 +186,14 @@ pub fn run(paths: &[PathBuf], solc: &str, csv: Option<&Path>, profile: usize, js
     let mut native: Vec<CallCost> = Vec::new();
     let mut over = Vec::new();
     println!(
-        "Starknet v{} pricing: {} L2 gas per step, execution limit {} L2 gas per transaction, classes up to {} CASM felts.",
+        "Starknet v{} pricing: {} L2 gas per step, execution limit {} L2 gas per transaction, classes up to {} CASM felts, {} Sierra felts and {} bytes of class JSON ({}% margin on bytes).",
         cost::STARKNET_VERSION,
         cost::STEP_GAS,
         cost::MAX_EXECUTE_GAS,
-        cost::MAX_BYTECODE_FELTS
+        cost::MAX_BYTECODE_FELTS,
+        hd_cairo::declare_limits::SIERRA_FELTS.max,
+        hd_cairo::declare_limits::CLASS_OBJECT_BYTES.max,
+        ((1.0 - hd_cairo::declare_limits::MARGIN) * 100.0).round()
     );
     println!("L2 gas = contract code + Starknet OS work per syscall + calldata/event data; account validation and fee transfer excluded.\n");
     for f in &files {
@@ -196,18 +215,20 @@ pub fn run(paths: &[PathBuf], solc: &str, csv: Option<&Path>, profile: usize, js
         let stem = sc.path.file_stem().unwrap_or_default().to_string_lossy().to_string();
         let mut casm = Vec::new();
         if built.is_ok() {
-            let (own, infra) = class_sizes(&sc.sol);
+            let (own, infra, limits) = class_sizes(&sc.sol);
             casm = own.clone();
             for (class, n) in own {
-                let fits = n <= cost::MAX_BYTECODE_FELTS;
-                let note = if fits { "fits".to_string() } else { format!("{:.1}x over the limit", n as f64 / cost::MAX_BYTECODE_FELTS as f64) };
+                let note = match limits.get(&class) {
+                    None => "fits".to_string(),
+                    Some(why) => format!("over: {why}"),
+                };
                 println!("  class {class}: {n} CASM felts ({note})");
-                if !fits {
+                if limits.contains_key(&class) {
                     over.push(class);
                 }
             }
             // Shared by every contract, declared once per network.
-            let infra_over: Vec<&String> = infra.iter().filter(|(_, n)| *n > cost::MAX_BYTECODE_FELTS).map(|(c, _)| c).collect();
+            let infra_over: Vec<&String> = infra.iter().filter(|(c, _)| limits.contains_key(c)).map(|(c, _)| c).collect();
             let list: Vec<String> = infra.iter().map(|(c, n)| format!("{c} {n}")).collect();
             if !list.is_empty() {
                 println!(
@@ -387,9 +408,8 @@ pub fn run(paths: &[PathBuf], solc: &str, csv: Option<&Path>, profile: usize, js
     }
     if !over.is_empty() {
         ui::error(&format!(
-            "{} class(es) exceed Starknet's {}-felt CASM limit and cannot be declared: {}",
+            "{} class(es) exceed Starknet's declare limits and cannot be declared: {}",
             over.len(),
-            cost::MAX_BYTECODE_FELTS,
             over.join(", ")
         ));
     }
