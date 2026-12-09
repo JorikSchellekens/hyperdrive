@@ -2,7 +2,11 @@
 # The registry's Starknet Sepolia launch, in one run, in dependency order:
 #
 #   0  HdRegistry (value token STRK; created by the first `hyperdrive deploy`)
-#      and NativeTokens (links native STRK, ETH and USDC)
+#      and the shared classes every `hyperdrive deploy` declares and registers
+#      when the registry lacks them (hd-lower runtime::PRECOMPILE_CLASSES:
+#      HdPrecompiles, HdPrecompilesBls, HdAbi, and HdTloadProbe, which
+#      Seaport's constructor creates), and NativeTokens (links native STRK,
+#      ETH and USDC)
 #   1  hyperdrive Test USD (tUSD) and its faucet, funded with 1,000,000 tUSD
 #   2  Pragma STRK/USD: PragmaOracle (Morpho) and PragmaAggregatorV3 (ENS)
 #   3  Multicall3, Permit2
@@ -19,7 +23,8 @@
 #   7  ENS: registries, registrars, price oracle (PragmaAggregatorV3),
 #      NameWrapper, ETHRegistrarController, PublicResolver; their wiring is
 #      each entry's `after` in registry/catalog.toml
-#   8  Seaport 1.6 over the ConduitController
+#   8  Seaport 1.6 over the ConduitController (its constructor creates a
+#      TLOAD probe: HdTloadProbe, registered in step 0)
 #   9  Ready for integration (on-chain only): Chainlink aggregator and CCIP
 #      router, LayerZero EndpointV2 and the Stargate pool, ERC-4337 entry
 #      points and SimpleAccountFactories (Across needs a proxy: skipped)
@@ -55,7 +60,7 @@ while [ $# -gt 0 ]; do
     --dry-run) SEND="" ;;
     --account) ACCOUNT=$2; shift ;;
     --network) NET=$2; shift ;;
-    -h|--help) sed -n '2,46p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,52p' "$0"; exit 0 ;;
     *) echo "unknown option $1"; exit 2 ;;
   esac
   shift

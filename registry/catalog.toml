@@ -578,8 +578,7 @@ description = "OpenSea's marketplace protocol: settles signed orders that trade 
 chain = 1
 address = "0x0000000000000068F116a894984e2DB1123eB395"
 featured = false
-undeployable = "the constructor's transient-storage probe (ReentrancyGuard `_prepareTloadTest`) deploys 10 bytes of hand-written EVM init code with create(0, 22, 10), and hyperdrive can create only contracts compiled into the creator: it reverts with 'hd: create of unknown object' (measured on a local starknet-devnet, 2026-12-09, after the ConduitController deployed)"
-notes = "Builds and fits (2026-12-08 sync). The constructor reads the conduit code hashes from the registry's ConduitController. Starknet accounts cannot sign orders (EIP-712 needs a secp256k1 key), so offerers list on-chain with validate(); fulfillers pay in STRK (msg.value) or ERC20s. Use conduit key 0: conduit addresses are derived from an EVM CREATE2 preimage (HD0169)."
+notes = "Builds and fits (2026-12-08 sync). The constructor reads the conduit code hashes from the registry's ConduitController and creates its transient-storage probe from 10 bytes of raw init code (0x6002601e613d5c3d52f3): hyperdrive deploys the shared class HdTloadProbe for it (HD0174), so `_tstoreInitialSupport` is true and the reentrancy guard uses TSTORE, as on Ethereum. Deployed on a local starknet-devnet (2026-12-09) over the ConduitController: validate and getOrderStatus, and a fulfillOrder of 100 ERC20 tokens for 1000 wei of STRK, worked. Starknet accounts cannot sign orders (EIP-712 needs a secp256k1 key), so offerers list on-chain with validate(); fulfillers pay in STRK (msg.value) or ERC20s. Use conduit key 0: conduit addresses are derived from an EVM CREATE2 preimage (HD0169)."
 args = "$seaport-conduit-controller"
 [contract.acknowledge]
 HD0150 = "gasleft() only bounds the gas of the transient-storage probe and of low-level token calls; on Starknet those are Starknet gas units"

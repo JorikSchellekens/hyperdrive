@@ -219,3 +219,46 @@ fn unresolved_child_copy_is_blocked() {
     assert!(codes(&r).contains(&"HD0165"), "{:?}", codes(&r));
     assert!(!r.is_clean());
 }
+
+/// HD0174: Seaport 1.6's TLOAD probe (tests/rt/tload/TloadProbe.sol, the
+/// ReentrancyGuard sequence): `mstore(0, 0x6002601e613d5c3d52f3)` then
+/// `create(0, 22, 10)`, in the constructor and in a function. Both creates
+/// are the known payload (mapped), none is blocked. They come from one
+/// Solidity assembly block, so check reports one finding for both.
+#[test]
+fn tload_probe_is_known_init_code() {
+    let src = std::fs::read_to_string(format!("{}/../../tests/rt/tload/TloadProbe.sol", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let r = check(&compile_src("TloadProbe", &src), &Config::default());
+    let n = r.findings.iter().filter(|f| f.code.code == "HD0174").count();
+    assert_eq!(n, 1, "{:#?}", r.findings);
+    assert!(!codes(&r).contains(&"HD0173"), "{:?}", codes(&r));
+    assert!(!codes(&r).contains(&"HD0163"), "{:?}", codes(&r));
+    assert!(r.findings.iter().all(|f| f.code.tier != Tier::Blocked), "{:#?}", r.findings);
+}
+
+/// HD0173: any other raw init code in a contract without child objects is
+/// blocked: a different payload, the probe's bytes at another offset or
+/// length, init code that is not a literal, and a literal written in
+/// another function.
+#[test]
+fn raw_create_is_blocked() {
+    for (what, body) in [
+        ("other payload", "mstore(0, 0x6002601e613d5c3d52f4) sstore(0, create(0, 22, 10))"),
+        ("other offset", "mstore(0, 0x6002601e613d5c3d52f3) sstore(0, create(0, 21, 10))"),
+        ("other length", "mstore(0, 0x6002601e613d5c3d52f3) sstore(0, create(0, 22, 9))"),
+        ("calldata", "calldatacopy(0, 0, 10) sstore(0, create2(0, 0, 10, 1))"),
+        ("probe in another function", "function f() { mstore(0, 0x6002601e613d5c3d52f3) } f() sstore(0, create(0, 22, 10))"),
+    ] {
+        let o = hd_yul::parse_object(&format!("object \"A\" {{ code {{ {body} }} object \"A_deployed\" {{ code {{ }} }} }}")).unwrap();
+        let r = check(&o, &Config::default());
+        assert!(codes(&r).contains(&"HD0173"), "{what}: {:?}", codes(&r));
+        assert!(!codes(&r).contains(&"HD0174"), "{what}: {:?}", codes(&r));
+        assert!(!r.is_clean(), "{what}");
+    }
+    let o = hd_yul::parse_object(
+        "object \"A\" { code { mstore(0, 0x6002601e613d5c3d52f3) sstore(0, create(0, 22, 10)) } object \"A_deployed\" { code { } } }",
+    )
+    .unwrap();
+    assert!(codes(&check(&o, &Config::default())).contains(&"HD0174"));
+    assert!(!codes(&check(&o, &Config::default())).contains(&"HD0173"));
+}

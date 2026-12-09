@@ -145,6 +145,26 @@ fn child_offset_through_a_variable() {
     assert_eq!(stdout.matches("pass ").count(), 2, "optimized and unoptimized Yul: {stdout}");
 }
 
+/// Seaport 1.6's TLOAD probe (tests/rt/tload): `create(0, 22, 10)` of the
+/// raw init code 0x6002601e613d5c3d52f3 deploys the shared class
+/// HdTloadProbe at the EVM's CREATE address, and staticcall, call,
+/// delegatecall to it and the TSTORE reentrancy guard match revm. Before
+/// rt::create::known_init the constructor reverted with 'hd: create of
+/// unknown object'.
+#[test]
+fn seaport_tload_probe() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+    let out = Command::new(env!("CARGO_BIN_EXE_hyperdrive"))
+        .args(["test", "tests/rt/tload/TloadProbe.scenario"])
+        .current_dir(root)
+        .output()
+        .expect("running hyperdrive");
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{stdout}\n{stderr}");
+    assert_eq!(stdout.matches("pass ").count(), 2, "optimized and unoptimized Yul: {stdout}");
+}
+
 /// `diff` renames a keccak256 slot to its Poseidon slot only in the
 /// contract that computed the Poseidon slot: a contract built with keccak256
 /// slots (HD0124) holding an entry at the same EVM slot is compared at that

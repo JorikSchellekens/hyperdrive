@@ -303,6 +303,26 @@ codes! {
          variable that is never reassigned (hd-lower `dataprop.rs`). Any other `datacopy` \
          would copy no code, so the following `create` would fail with 'hd: create of \
          unknown object'. Reported where the copy is.";
+    RAW_CREATE = "HD0173", Blocked,
+        "creates a contract from raw EVM init code, which hyperdrive cannot run",
+        "create contracts with `new Contract(...)` so hyperdrive compiles the child; report the contract if the init code is a fixed probe like Seaport's",
+        "hyperdrive creates only contracts it compiled: the creator carries the child's \
+         creation code as a nested object (`new Contract`). In a contract without such \
+         children, `create`/`create2` can only receive hand-written EVM init code, which \
+         hyperdrive cannot execute: at run time the creation reverts with 'hd: create of \
+         unknown object'. Exception: init code in hyperdrive's table of known payloads \
+         (HD0174) is created as a shared class that behaves as its runtime code.";
+    KNOWN_INIT_CODE = "HD0174", Mapped,
+        "creates Seaport's TLOAD probe from raw init code: deployed as the shared class HdTloadProbe",
+        "no action needed; `hyperdrive deploy` declares HdTloadProbe once per network ('hd.probe.tload')",
+        "The init code 0x6002601e613d5c3d52f3 (Seaport 1.6 ReentrancyGuard \
+         `_prepareTloadTest`) returns the runtime code 0x3d5c: RETURNDATASIZE TLOAD STOP. \
+         Every call to it succeeds with no return data where TLOAD exists, so Seaport \
+         finds transient storage supported. hyperdrive's `create` recognises exactly these \
+         10 bytes (rt::create::known_init) and deploys the shared class HdTloadProbe, \
+         whose entry points do the same (tload, no data); the probe gets the EVM's CREATE \
+         address and is registered like any created contract. Transient storage itself is \
+         HD0121. Any other raw init code is HD0173.";
     CREATE_PREDICTION = "HD0169", Divergent,
         "computes an EVM CREATE or CREATE2 address, but contracts are the low 160 bits of their Starknet address here",
         "set `[addresses] contract_aliases = \"create\"` (the default), or acknowledge HD0169 if the computed address is never compared with a real one",

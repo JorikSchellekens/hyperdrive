@@ -25,6 +25,15 @@
 //! code), so the child's address is a function of (creator, salt, init
 //! code) and a second CREATE2 with the same salt and init code fails, as on
 //! the EVM. Nothing is pinned in the registry.
+//!
+//! Known raw init code (`known_init`, a shim outside the lowering): init
+//! code that is not a child object (no `prepare` ran) is compared with a
+//! fixed table of hand-written EVM init codes. A match deploys the shared
+//! class registered for it, whose entry points behave as the runtime code
+//! that init code returns; it is created, aliased and registered as any
+//! child. Every other raw init code reverts with 'hd: create of unknown
+//! object', as before. The table has one entry: Seaport 1.6's TLOAD probe
+//! (HdTloadProbe in runtime/precompiles.cairo).
 
 use starknet::syscalls::{call_contract_syscall, deploy_syscall};
 use starknet::SyscallResultTrait;
@@ -42,6 +51,43 @@ pub fn prepare(ref ctx: Ctx, name: felt252, code: Bytes, t: u256, f: u256, s: u2
         memory::copy_from_bytes(ref ctx.mem, off32(t), @code, src, len);
     }
     ctx::set_child(ref ctx, name, code.len);
+}
+
+/// Registry name of HdTloadProbe (runtime/precompiles.cairo), the class
+/// `create` deploys for TLOAD_PROBE_INIT.
+pub const TLOAD_PROBE: felt252 = 'hd.probe.tload';
+
+/// Seaport 1.6's TLOAD probe (seaport-types ConsiderationConstants
+/// `_TLOAD_TEST_PAYLOAD`, created by ReentrancyGuard `_prepareTloadTest`
+/// with `mstore(0, payload)` then `create(0, 22, 10)`): the 10 bytes
+/// 0x6002601e613d5c3d52f3, left-aligned in a word.
+///   60 02     PUSH1 2
+///   60 1e     PUSH1 30
+///   61 3d5c   PUSH2 0x3d5c
+///   3d        RETURNDATASIZE  (0 in a fresh creation frame)
+///   52        MSTORE          memory[0..32] := 0x3d5c, so memory[30..32] = 3d 5c
+///   f3        RETURN(30, 2)   runtime code 0x3d5c
+/// Runtime 0x3d5c: RETURNDATASIZE TLOAD, then the end of the code (STOP):
+/// every call succeeds with no return data where TLOAD exists (Cancun on)
+/// and fails as an undefined instruction where it does not.
+pub const TLOAD_PROBE_INIT: u256 = 0x6002601e613d5c3d52f300000000000000000000000000000000000000000000;
+pub const TLOAD_PROBE_INIT_LEN: u256 = 10;
+
+/// The registry name of the shared class standing in for raw init code
+/// memory[p..p+n], or 0 if it is not in the table. Exact match: length and
+/// every byte.
+#[inline(never)]
+pub fn known_init(ref ctx: Ctx, p: u256, n: u256) -> felt252 {
+    if n != TLOAD_PROBE_INIT_LEN {
+        return 0;
+    }
+    let code = ctx::read(ref ctx, p, n);
+    // load_word pads with zeros past the 10 bytes.
+    if bytes::load_word(@code, 0) == TLOAD_PROBE_INIT {
+        TLOAD_PROBE
+    } else {
+        0
+    }
 }
 
 /// create(v, p, n) -> address of the new contract, or 0 if it failed
@@ -63,10 +109,18 @@ fn registry_call(sel: felt252, args: Span<felt252>) -> Span<felt252> {
 fn deploy(ref ctx: Ctx, v: u256, p: u256, n: u256, salt: Option<u256>) -> u256 {
     ctx::forget_caller(ref ctx);
     ctx::require_not_static(ref ctx);
-    let name = ctx.f.child;
-    assert(name != 0, 'hd: create of unknown object');
-    let code_len: u256 = ctx.f.child_len.into();
+    let child = ctx.f.child;
+    let child_len: u256 = ctx.f.child_len.into();
     ctx::set_child(ref ctx, 0, 0);
+    // A child object (`prepare` ran), or raw init code from the table
+    // (`known_init`): the whole init code then is the code, no arguments.
+    let (name, code_len, shim) = if child != 0 {
+        (child, child_len, false)
+    } else {
+        let k = known_init(ref ctx, p, n);
+        assert(k != 0, 'hd: create of unknown object');
+        (k, n, true)
+    };
     assert(n >= code_len, 'hd: init code too short');
     if v != 0 {
         // Too small a balance: fails before the nonce advances, as on the EVM.
@@ -105,15 +159,26 @@ fn deploy(ref ctx: Ctx, v: u256, p: u256, n: u256, salt: Option<u256>) -> u256 {
     // ordinary call: on failure Starknet rolls back its effects (alias
     // registration, storage, claimed value) and returns the revert data.
     let enc = bytes::to_felts(@args);
-    // `[-2, registry]`: a deferred deployment (rt::abi::ctor_data).
-    let calldata = array![-2, super::alias::registry()];
+    // `[-2, registry]`: a deferred deployment (rt::abi::ctor_data). A
+    // shim class takes `[registry]`, and its `__hd_init` the address mode
+    // to register in: this contract's.
+    let calldata = if shim {
+        array![super::alias::registry()]
+    } else {
+        array![-2, super::alias::registry()]
+    };
     if sn_salt == 0 {
         sn_salt = super::alias::next_salt();
     }
     let deployed = match deploy_syscall(class.try_into().unwrap(), sn_salt, calldata.span(), false) {
         Ok((addr, _)) => {
-            let mut init = array![enc.len().into()];
-            init.append_span(enc.span());
+            let mut init = array![];
+            if shim {
+                init.append(crate::addr_mode::MODE.into());
+            } else {
+                init.append(enc.len().into());
+                init.append_span(enc.span());
+            }
             match call_contract_syscall(addr, selector!("__hd_init"), init.span()) {
                 Ok(_) => Ok(addr),
                 Err(panic) => Err(panic),

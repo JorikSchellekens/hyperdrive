@@ -1,7 +1,7 @@
 # Proofs
 
 `hyperdrive prove` builds the Lean 4 proof in `proofs/` and checks that each
-of its 453 listed theorems uses no `sorry` and only Lean's standard axioms
+of its 468 listed theorems uses no `sorry` and only Lean's standard axioms
 (`propext`, `Quot.sound`, `Classical.choice`). It prints each theorem with
 a one-line reading. With a contract, `hyperdrive prove <file.sol>` writes
 `out/<Name>/CERTIFICATE.md`: the theorems, the hypotheses on the
@@ -29,6 +29,12 @@ The summary is in the guide:
 - Calldata, returndata, revert data and event data cross a Starknet call
   unchanged; call frames, rollback, CREATE and CREATE2 addresses and nonces
   behave as on the EVM.
+- Known raw init code (a shim outside the lowering): Seaport 1.6's TLOAD
+  probe init code 0x6002601e613d5c3d52f3 returns the runtime code 0x3d5c,
+  which with TLOAD stops with no output and changes nothing (and without
+  TLOAD halts exceptionally), and `create` recognises exactly those 10
+  bytes. That the shared class HdTloadProbe does what the runtime code does
+  is tested against revm (tests/rt/tload), not proved.
 - Splitting a contract into classes and outlining functions keep
   behaviour: each call reaches the class that serves its selector and has
   the unsplit contract's outcome (including that every dispatcher switch

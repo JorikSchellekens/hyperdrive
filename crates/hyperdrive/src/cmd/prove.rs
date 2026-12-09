@@ -34,6 +34,7 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Boundary.lean", include_str!("../../../../proofs/Hyperdrive/Boundary.lean")),
     ("Hyperdrive/Registry.lean", include_str!("../../../../proofs/Hyperdrive/Registry.lean")),
     ("Hyperdrive/Create.lean", include_str!("../../../../proofs/Hyperdrive/Create.lean")),
+    ("Hyperdrive/TloadProbe.lean", include_str!("../../../../proofs/Hyperdrive/TloadProbe.lean")),
     ("Hyperdrive/Frames.lean", include_str!("../../../../proofs/Hyperdrive/Frames.lean")),
     ("Hyperdrive/Passes.lean", include_str!("../../../../proofs/Hyperdrive/Passes.lean")),
     ("Hyperdrive/Slots.lean", include_str!("../../../../proofs/Hyperdrive/Slots.lean")),
@@ -355,6 +356,22 @@ pub const THEOREMS: &[(&str, &str)] = &[
     (
         "CreateProof.init_twice",
         "the deferred Solidity constructor (`__hd_init`) runs at most once",
+    ),
+    (
+        "TloadProbeProof.probe_init",
+        "Seaport's TLOAD probe init code 0x6002601e613d5c3d52f3 returns the runtime code 0x3d5c (RETURNDATASIZE TLOAD)",
+    ),
+    (
+        "TloadProbeProof.probe_runtime",
+        "with transient storage, the probe's runtime code stops with no output and changes nothing: what the shared class HdTloadProbe does (a shim outside the lowering)",
+    ),
+    (
+        "TloadProbeProof.probe_runtime_no_tload",
+        "without TLOAD the probe's runtime code halts exceptionally, which is what Seaport's probe detects",
+    ),
+    (
+        "TloadProbeProof.known_init_exact",
+        "rt::create::known_init accepts exactly the probe's 10 bytes; any other raw init code still reverts",
     ),
     (
         "FramesProof.call_outcome",

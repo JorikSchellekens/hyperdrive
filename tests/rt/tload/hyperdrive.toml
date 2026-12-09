@@ -1,0 +1,2 @@
+[acknowledge]
+HD0150 = "gasleft() / 10 is only the gas bound of the probe's staticcall, as in Seaport; on Starknet call gas arguments are ignored"

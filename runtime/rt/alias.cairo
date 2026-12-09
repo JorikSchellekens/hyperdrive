@@ -62,6 +62,14 @@ pub fn deployer(caller: felt252) -> felt252 {
 /// moved to this contract: the constructor's `msg.value`.
 #[inline(never)]
 pub fn init(registry: felt252, deployer: felt252) -> u256 {
+    init_with(registry, deployer, crate::addr_mode::MODE)
+}
+
+/// `init` with address mode `mode` given: for a shared class (such as
+/// HdTloadProbe in runtime/precompiles.cairo), which registers in the mode
+/// of the contract that created it rather than in a mode of its own.
+#[inline(never)]
+pub fn init_with(registry: felt252, deployer: felt252, mode: u8) -> u256 {
     write_slot(NS, SLOT_REGISTRY, registry.into());
     let tx: felt252 = starknet::get_execution_info().tx_info.transaction_hash;
     write_slot(NS, SLOT_CREATED_IN, tx.into());
@@ -74,7 +82,7 @@ pub fn init(registry: felt252, deployer: felt252) -> u256 {
     let ret = call_contract_syscall(
         registry.try_into().unwrap(),
         selector!("register_with"),
-        array![deployer, crate::addr_mode::MODE.into()].span(),
+        array![deployer, mode.into()].span(),
     )
         .unwrap_syscall();
     write_slot(NS, SLOT_SELF, u256 { low: (*ret[0]).try_into().unwrap(), high: (*ret[1]).try_into().unwrap() });

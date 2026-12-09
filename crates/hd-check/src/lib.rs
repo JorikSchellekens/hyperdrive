@@ -181,6 +181,9 @@ struct Cx {
     predictions: Vec<(Loc, Phase, Option<String>)>,
     /// The current object has nested creation objects (`new Child`).
     has_children: bool,
+    /// `mstore(offset, value)` with literal operands seen so far in the
+    /// current function: where raw init code for `create` comes from.
+    mem_lits: Vec<(U256, U256)>,
 }
 
 impl Cx {
@@ -196,6 +199,7 @@ impl Cx {
         collect_functions(&o.code, &mut fns);
         self.reverting = reverting_functions(&fns);
         self.function = None;
+        self.mem_lits.clear();
         self.block(&o.code);
     }
 
@@ -223,7 +227,9 @@ impl Cx {
             Stmt::Block(b) => self.block(b),
             Stmt::Function(f) => {
                 let outer = self.function.replace(f.name.name.clone());
+                let lits = std::mem::take(&mut self.mem_lits);
                 self.block(&f.body);
+                self.mem_lits = lits;
                 self.function = outer;
             }
             Stmt::Let { vars, value: Some(e), .. } | Stmt::Assign { vars, value: e, .. } => {
@@ -263,7 +269,15 @@ impl Cx {
                 self.block(body);
                 self.block(post);
             }
-            Stmt::Expr(e) => self.expr(e, Ctx::default()),
+            Stmt::Expr(e) => {
+                if let Expr::Call { name, args, .. } = e
+                    && name.name == "mstore"
+                    && let [Expr::Lit(a), Expr::Lit(v)] = args.as_slice()
+                {
+                    self.mem_lits.push((a.value, v.value));
+                }
+                self.expr(e, Ctx::default())
+            }
         }
     }
 
@@ -366,6 +380,16 @@ impl Cx {
             }
             "delegatecall" => self.report(DELEGATECALL, loc),
             "callcode" => self.report(CALLCODE, loc),
+            // Without nested creation objects, no `new Child` prepared the
+            // init code: it is raw EVM code, which only the known payloads
+            // of rt::create::known_init can be (HD0174); else HD0173.
+            "create" | "create2" if !self.has_children => {
+                if self.known_init(args.get(1), args.get(2)) {
+                    self.report(KNOWN_INIT_CODE, loc)
+                } else {
+                    self.report(RAW_CREATE, loc)
+                }
+            }
             "create" => self.report(CREATE, loc),
             "create2" => self.report(CREATE2, loc),
             "selfdestruct" => {
@@ -387,6 +411,24 @@ impl Cx {
             _ if n.starts_with("verbatim") => self.report(VERBATIM, loc),
             _ => self.op_exact(),
         }
+    }
+
+    /// `create(v, p, n)` with literal p and n whose bytes memory[p..p+n]
+    /// were written by an earlier literal `mstore` of this function and are
+    /// a payload of [`KNOWN_INIT_CODES`].
+    fn known_init(&self, p: Option<&Expr>, n: Option<&Expr>) -> bool {
+        let (Some(Expr::Lit(p)), Some(Expr::Lit(n))) = (p, n) else { return false };
+        let (Ok(p), Ok(n)) = (usize::try_from(p.value), usize::try_from(n.value)) else { return false };
+        // The last literal mstore covering [p, p + n).
+        let Some((a, v)) = self.mem_lits.iter().rev().find_map(|(a, v)| {
+            let a = usize::try_from(*a).ok()?;
+            (a <= p && p.checked_add(n)? <= a + 32).then_some((a, *v))
+        }) else {
+            return false;
+        };
+        let word = v.to_be_bytes::<32>();
+        let code = &word[p - a..p - a + n];
+        KNOWN_INIT_CODES.iter().any(|k| *k == code)
     }
 
     /// A literal that looks like an address used as a call target.
@@ -416,6 +458,12 @@ impl Cx {
         block_reverts(b, &self.reverting)
     }
 }
+
+/// Raw EVM init codes that `create` deploys as a shared class
+/// (rt::create::known_init; HD0174). Seaport 1.6's TLOAD probe:
+/// PUSH1 2 PUSH1 30 PUSH2 0x3d5c RETURNDATASIZE MSTORE RETURN, which returns
+/// the runtime code 0x3d5c (RETURNDATASIZE TLOAD STOP).
+pub const KNOWN_INIT_CODES: &[&[u8]] = &[&[0x60, 0x02, 0x60, 0x1e, 0x61, 0x3d, 0x5c, 0x3d, 0x52, 0xf3]];
 
 #[derive(Default, Clone, Copy)]
 struct Ctx {

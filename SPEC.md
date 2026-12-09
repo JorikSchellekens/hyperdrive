@@ -727,6 +727,37 @@ a failed creation refunds it, and too small a balance fails before the nonce
 advances. The registry emits `Registered` for every contract,
 which the runner uses to adopt created children as instances.
 
+Known raw init code (implemented 2026-12-09, a shim outside the lowering):
+`create`/`create2` of init code that no `new Child` prepared reverts with
+'hd: create of unknown object', except for init code in a fixed table
+(rt::create::known_init, exact length and bytes), which deploys a shared
+class standing in for the runtime code that init code returns. The table
+has one entry: Seaport 1.6's TLOAD probe (ReentrancyGuard
+`_prepareTloadTest`, `mstore(0, 0x6002601e613d5c3d52f3)` then
+`create(0, 22, 10)`). Those 10 bytes are PUSH1 2, PUSH1 30, PUSH2 0x3d5c,
+RETURNDATASIZE, MSTORE, RETURN: the runtime code is 0x3d5c, RETURNDATASIZE
+TLOAD (then STOP), so every call to it succeeds with no data on an EVM with
+transient storage and fails without one. Its stand-in is HdTloadProbe
+(runtime/precompiles.cairo, registry name `'hd.probe.tload'`, declared once
+per network with the precompile classes): `__evm_call`, `__evm_staticcall`,
+`__evm_call_value` and `__evm_delegatecall` read transient slot 0 and
+return no data. It is created in two phases like any child (constructor
+`[registry]`, then `__hd_init(mode)` with the creator's address mode), so
+it gets the EVM's CREATE or CREATE2 address, takes value sent along and
+emits `Registered`. hyperdrive has transient storage (HD0121), so Seaport's
+`_tstoreInitialSupport` is true, as on Ethereum since Cancun, and its
+reentrancy guard uses TSTORE/TLOAD. hd-check reports the probe as HD0174
+(mapped) and any other `create`/`create2` in an object without child
+objects as HD0173 (blocked); in an object with child objects a raw create
+is not told apart statically and is still reported as HD0163/HD0166.
+Proved (TloadProbe.lean, a model of the six instructions involved):
+`probe_init` (the init code returns 0x3d5c), `probe_runtime` (with TLOAD
+the runtime code stops with no output and changes nothing),
+`probe_runtime_no_tload`, and `known_init_exact` (known_init's word
+comparison accepts exactly those 10 bytes). That HdTloadProbe's Cairo
+entry points do what `probe_runtime` says is checked by test
+(tests/rt/tload, against revm), not proved.
+
 ### Links (implemented)
 An address literal used as a call target (HD0170) must be named in
 `hyperdrive.toml`, otherwise the build stops (HD0172):
@@ -859,9 +890,10 @@ Pragma's price, creates and supplies the market, submits the vault cap and
 hands Morpho Blue and the PoolManager to the timelock. Verified end to end
 on a Sepolia-forked starknet-devnet. The ConduitController deploys since
 the lowering follows a variable bound to `dataoffset("Child")` (hd-lower
-`dataprop.rs`, 2026-12-09, local devnet); Seaport 1.6 is still skipped:
-its constructor's transient-storage probe creates 10 bytes of hand-written
-EVM init code, which hyperdrive cannot create (see its catalog entry). Bridges and oracle networks (Chainlink,
+`dataprop.rs`, 2026-12-09, local devnet), and Seaport 1.6 after it since
+`create` recognises its constructor's transient-storage probe (10 bytes of
+hand-written EVM init code; HdTloadProbe, see Calls; 2026-12-09, local
+devnet: validate, getOrderStatus and a fulfillOrder with native STRK). Bridges and oracle networks (Chainlink,
 CCIP, LayerZero, Stargate, Across, ERC-4337) are shown as "Ready for
 integration" (catalog `integration`) with what their operators must add.
 
@@ -1069,7 +1101,8 @@ their Serde felts, for every supported type.
 1. Once per network, idempotent, recorded in `~/.hyperdrive/networks.toml`:
    declare and deploy `HdRegistry` (UDC), set its value token (STRK by
    default, `--value-token`), declare the shared classes (precompiles and
-   the typed-ABI codec HdAbi) and register them with `registry.declare`. Each step is skipped when the chain
+   the typed-ABI codec HdAbi and HdTloadProbe, hd-lower
+   `runtime::PRECOMPILE_CLASSES`) and register them with `registry.declare`. Each step is skipped when the chain
    already has it.
 2. Declare the split part classes, then the main class (Blake2s compiled
    class hash, retried with the Poseidon one when the node rejects it).

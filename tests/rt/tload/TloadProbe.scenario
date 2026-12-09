@@ -1,0 +1,17 @@
+# Seaport 1.6's TLOAD probe (ReentrancyGuard): the constructor creates the
+# raw init code 0x6002601e613d5c3d52f3 with create(0, 22, 10) and
+# staticcalls it. hyperdrive deploys the shared class HdTloadProbe for it
+# (rt::create::known_init); before, the constructor reverted with
+# 'hd: create of unknown object'.
+deploy TloadProbe() as t
+t.initialSupport()
+t.testContract()
+t.probe()
+t.callProbe(0xdeadbeef)
+t.callProbe(0x)
+t.delegateProbe()
+t.another()
+t.another()
+t.guarded(false)
+t.guarded(true)
+t.entered()
