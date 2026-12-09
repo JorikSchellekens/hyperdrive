@@ -302,6 +302,28 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "value sent to an address without code goes only to the alias's registered address, a contract with its low bits, the transaction's account, or a deployed contract at its number; otherwise the payment fails",
     ),
     (
+        "RegistryProof.register_account_ok",
+        "`register_account` keeps the accounts index sound (an entry is an account with those low 160 bits) and disjoint from aliases and contracts' low bits",
+    ),
+    (
+        "RegistryProof.register_with_acfree",
+        "a contract's registration, with its guards, leaves registered accounts' low 160 bits free",
+    ),
+    ("RegistryProof.claim_acfree", "`claim` leaves registered accounts' low 160 bits free"),
+    ("RegistryProof.link_acfree", "`link`, with its guards, leaves registered accounts' low 160 bits free"),
+    (
+        "RegistryProof.resolve_registered_account",
+        "an account that registered its low 160 bits resolves back from them at any size, in every address mode, for every transaction",
+    ),
+    (
+        "RegistryProof.adapter_registered_account",
+        "a native token behind an adapter reaches an account that registered its low 160 bits, whoever sends the transaction",
+    ),
+    (
+        "RegistryProof.payee_registered_account",
+        "value reaches an account that registered its low 160 bits, at any size, whoever sends the transaction",
+    ),
+    (
         "RegistryProof.payee_tx",
         "value reaches the transaction's account from its alias, at any size (A-ALIAS for its low bits)",
     ),

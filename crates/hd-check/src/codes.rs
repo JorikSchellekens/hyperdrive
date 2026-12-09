@@ -102,13 +102,14 @@ codes! {
         "address.balance and selfbalance() read the value token balance of the address.";
     VALUE_RECIPIENT = "HD0112", Mapped,
         "value is paid only to a contract or a known Starknet account",
-        "no action needed if value goes to msg.sender or to contracts; a third-party account must be the transaction's sender or deployed at its 160-bit address",
+        "no action needed if value goes to msg.sender or to contracts; any other receiving account calls HdRegistry.register_account() once",
         "A call with value (and selfdestruct) to an address without a hyperdrive contract pays \
          the Starknet account behind that address. A Starknet account is seen at the low 160 \
          bits of its address, and the full address cannot be recovered from them, so the \
          account is known only if it is the transaction's account (msg.sender of a direct call, \
-         tx.origin), an account registered in the alias registry (a claimed Ethereum address, \
-         with `ethereum_accounts = true`), or a contract deployed at exactly that number. To \
+         tx.origin), an account that registered its low 160 bits in the alias registry \
+         (`register_account()`, one call per account), an account that claimed its Ethereum \
+         address (with `ethereum_accounts = true`), or a contract deployed at exactly that number. To \
          any other address the payment fails instead of losing the value: `call{value: v}` \
          returns false, `transfer` and `send`-and-require revert, selfdestruct reverts with \
          'hd: unknown beneficiary'. On the EVM the value would arrive. Typical case: a \

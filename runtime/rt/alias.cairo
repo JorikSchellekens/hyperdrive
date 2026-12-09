@@ -7,7 +7,9 @@
 //! address). The registry maps both ways. Accounts use the low 160 bits of
 //! their Starknet address, so small test accounts keep their own number;
 //! with `ethereum_accounts = true` an account that claimed an Ethereum
-//! address is seen at that address instead.
+//! address is seen at that address instead. An account above 2^160 can
+//! be resolved back from its low 160 bits only if it is the transaction's
+//! account or registered them (registry `register_account`).
 //! Registered addresses never share an alias and resolve back to themselves
 //! (proofs/Hyperdrive/Registry.lean). Assumption A-ALIAS is what remains: an
 //! unregistered account's low 160 bits are not a registered alias.
@@ -259,9 +261,10 @@ pub fn resolve(alias: u256) -> (felt252, bool) {
 /// `resolve`, plus the adapter class of a native link (0 if none).
 ///
 /// Spec (Registry.lean `resolveTx`): this contract's own alias is itself;
-/// else the registry's `resolve_with(alias, MODE)`; else, if the alias is
-/// the low 160 bits of the transaction's account, that account (an account
-/// above 2^160 cannot be recovered from its low bits by the registry, but
+/// else the registry's `resolve_with(alias, MODE)` (a registered contract,
+/// a claimed alias, or an account that registered its low 160 bits); else,
+/// if the alias is the low 160 bits of the transaction's account, that
+/// account (an unregistered account above 2^160 cannot be recovered from its low bits by the registry, but
 /// the one that sent the transaction is known: `msg.sender` of a top-level
 /// call, the payer of `transferFrom(msg.sender, ...)`); else the alias's
 /// own number. For accounts below 2^160 the last two cases agree
@@ -303,8 +306,9 @@ pub fn tx_account_or(a: u256) -> felt252 {
 /// Whether value may be paid to `addr`, the Starknet address that
 /// `resolve_adapter` gave alias `a` with no contract there (Registry.lean
 /// `payeeOf`, `payee_sound`). Spec: yes if `addr` is not the alias's own
-/// number (the registry's account or the transaction's account, the only
-/// other answers); else yes only if a contract (an account) is deployed at
+/// number (the registry's account, claimed or registered with
+/// `register_account`, or the transaction's account: the only other
+/// answers); else yes only if a contract (an account) is deployed at
 /// that number (class hash nonzero, as for the local runner's accounts).
 /// Otherwise no: a Starknet account above 2^160 is seen at its low 160
 /// bits, and value sent to that number would be lost (A-ALIAS). The caller
@@ -326,7 +330,8 @@ pub fn can_pay(addr: felt252, a: u256) -> bool {
 /// names (rt::adapter::arg_address; Registry.lean `adapterAddr`), the same
 /// for every address mode so one adapter class serves every contract:
 /// the registry's `resolve_with(alias, 2)` (a claimed Ethereum address is
-/// its account; a registered contract's low 160 bits are that contract);
+/// its account; a registered contract's low 160 bits are that contract; an
+/// account that registered its low 160 bits is that account);
 /// else the transaction's account if the alias is its low 160 bits; else
 /// the alias's own number if a contract is deployed there (the class hash
 /// is nonzero); else None. The adapter fails closed on None for functions

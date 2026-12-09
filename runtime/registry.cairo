@@ -37,6 +37,10 @@ pub mod HdRegistry {
         /// that see every contract at those bits (`contract_aliases =
         /// "starknet"`) reach contracts registered under another alias.
         by_low: Map<u256, felt252>,
+        /// Low 160 bits of an account's Starknet address -> that account,
+        /// recorded by the account itself (`register_account`): how a
+        /// contract that sees the account at those bits pays it value.
+        accounts: Map<u256, felt252>,
     }
 
     /// Address mode bits (rt::alias, hyperdrive.toml `[addresses]`): the
@@ -61,6 +65,44 @@ pub mod HdRegistry {
     fn free_alias(self: @ContractState, alias: u256) {
         assert(alias != 0 && alias == alias & LOW160, 'hd: bad alias');
         assert(self.by_alias.read(alias) == 0, 'hd: alias taken');
+        assert(self.accounts.read(alias) == 0, 'hd: alias taken');
+    }
+
+    /// An account makes itself payable by contracts that see it at the low
+    /// 160 bits of its Starknet address (every account, by default): it
+    /// records `accounts[low160(caller)] := caller`, which `resolve_with`
+    /// returns as a non-contract. Without it a contract cannot recover an
+    /// account above 2^160 from those bits, and value sent to it fails
+    /// (HD0112). No arguments: the caller registers only itself. Refused if
+    /// those bits are a registered alias (contract, link, claim), the low
+    /// bits of a registered contract, or another account's, or if the
+    /// caller is a registered contract. Calling it again is a no-op.
+    #[external(v0)]
+    fn register_account(ref self: ContractState) {
+        let me: felt252 = get_caller_address().into();
+        let l = low160(me);
+        assert(l != 0, 'hd: bad alias');
+        let own = self.by_address.read(me);
+        assert(own == 0 || self.claimed.read(own), 'hd: registered contract');
+        let prev = self.accounts.read(l);
+        if prev == me {
+            return;
+        }
+        assert(prev == 0, 'hd: alias taken');
+        assert(self.by_alias.read(l) == 0, 'hd: alias taken');
+        assert(self.by_low.read(l) == 0, 'hd: alias taken');
+        self.accounts.write(l, me);
+        // Event `AccountRegistered`: data [account, alias.low, alias.high].
+        starknet::syscalls::emit_event_syscall(
+            array![selector!("AccountRegistered")].span(), array![me, l.low.into(), l.high.into()].span(),
+        )
+            .unwrap();
+    }
+
+    /// The account registered under `alias` (`register_account`), or 0.
+    #[external(v0)]
+    fn account_of(self: @ContractState, alias: u256) -> felt252 {
+        self.accounts.read(alias)
     }
 
     /// Admin: the next contract `deployer` deploys is registered under
@@ -117,6 +159,7 @@ pub mod HdRegistry {
     fn link(ref self: ContractState, alias: u256, target: felt252) {
         only_admin(@self);
         free_alias(@self, alias);
+        assert(self.accounts.read(low160(target)) == 0, 'hd: alias taken');
         self.by_alias.write(alias, target);
         if self.by_address.read(target) == 0 {
             self.by_address.write(target, alias);
@@ -212,6 +255,10 @@ pub mod HdRegistry {
         };
         assert(a != 0, 'hd: bad alias');
         assert(self.by_alias.read(a) == 0, 'hd: alias taken');
+        // Registered accounts keep their low 160 bits: neither the alias
+        // nor the contract's own low bits (`by_low`) may be one of them.
+        assert(self.accounts.read(a) == 0, 'hd: alias taken');
+        assert(self.accounts.read(low160(me)) == 0, 'hd: alias taken');
         self.by_alias.write(a, me);
         self.by_address.write(me, a);
         record_low(ref self, me);
@@ -318,7 +365,8 @@ pub mod HdRegistry {
                     return (l, true, 0);
                 }
             }
-            return (0, false, 0);
+            // An account that registered its low 160 bits, in every mode.
+            return (self.accounts.read(alias), false, 0);
         }
         (a, !claimed, self.adapters.read(alias))
     }
@@ -329,7 +377,10 @@ pub mod HdRegistry {
     #[external(v0)]
     fn resolve(self: @ContractState, alias: u256) -> (felt252, bool, felt252) {
         let a = self.by_alias.read(alias);
-        (a, a != 0 && !self.claimed.read(alias), self.adapters.read(alias))
+        if a == 0 {
+            return (self.accounts.read(alias), false, 0);
+        }
+        (a, !self.claimed.read(alias), self.adapters.read(alias))
     }
 
     /// Admin: calls to the native contract linked at `alias` go through

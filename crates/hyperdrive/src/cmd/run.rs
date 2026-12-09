@@ -108,6 +108,10 @@ pub enum Step {
     Roll(u64),
     /// `warp <t>`: the following calls run at block timestamp t on both engines.
     Warp(u64),
+    /// `register <account>`: the account calls HdRegistry's
+    /// `register_account()`, so contracts can pay it value (HD0112). Nothing
+    /// happens on the EVM, where every address can receive value.
+    Register(String),
 }
 
 fn is_ident(s: &str) -> bool {
@@ -149,6 +153,11 @@ pub fn parse_step(line: &str) -> Result<Step> {
     if let Some(t) = line.strip_prefix("warp ") {
         let t = t.trim().parse().map_err(|_| anyhow!("`warp <unix timestamp>`: `{}` is not a timestamp", t.trim()))?;
         return Ok(Step::Warp(t));
+    }
+    if let Some(who) = line.strip_prefix("register ")
+        && !who.contains('(')
+    {
+        return Ok(Step::Register(who.trim().to_string()));
     }
     if let Some(who) = line.strip_prefix("from ") {
         return Ok(Step::From(who.trim().to_string()));
@@ -1132,6 +1141,14 @@ pub fn execute(file: &Path, opts: &Options, args: &RunArgs) -> Result<Stats> {
             }
             Step::Call { from, target, text } => eng.call(from.as_deref(), target.as_deref(), &text)?,
             Step::Permit { signer, target, args } => eng.permit(&signer, target.as_deref(), &args)?,
+            Step::Register(who) => {
+                let sn = eng.names.account(&who)?;
+                let shown = match eng.chain.register_account(sn) {
+                    Ok(()) => "registered".to_string(),
+                    Err(e) => format!("refused: {e:#}"),
+                };
+                Block::new(false, true, format!("{who:<6} {:<28} {shown}", "register_account()")).print(eng.quiet);
+            }
             Step::Roll(n) => {
                 eng.chain.number = n;
                 if let Some(e) = eng.evm.as_mut() {
@@ -1197,6 +1214,7 @@ mod tests {
             Step::Deploy { contract: Some("PriceFeed".into()), args: "5".into(), name: Some("feed".into()), at: Some("FEED".into()) }
         );
         assert_eq!(parse_step("from bob").unwrap(), Step::From("bob".into()));
+        assert_eq!(parse_step("register frank").unwrap(), Step::Register("frank".into()));
         assert_eq!(parse_step("roll 300").unwrap(), Step::Roll(300));
         assert!(parse_step("roll x").is_err());
         assert_eq!(parse_step("warp 1700000600").unwrap(), Step::Warp(1_700_000_600));

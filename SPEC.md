@@ -777,7 +777,8 @@ exactly that number), `adapter_tx`, `adapter_registered`. A-ALIAS is
 unchanged; it now also covers the transaction's account. Limitation: an
 account that is neither the transaction's sender nor registered cannot be
 paid through an adapter (Morpho `borrow(..., receiver = someone else)`
-reverts). registry/native/sepolia.toml holds the STRK, ETH and USDC links
+reverts until the receiver calls the registry's `register_account()`, see
+"Value"). registry/native/sepolia.toml holds the STRK, ETH and USDC links
 for any project (`include` in hyperdrive.toml merges `[links]`); the
 site's EIP-1193 provider answers ERC20 reads of a native token from its
 entry points, sends approve/transfer/transferFrom to the token itself and
@@ -882,7 +883,8 @@ alias's number, where no account lives, and the value was lost without a
 revert (a Seaport seller or a Morpho receiver that is not the
 transaction's sender). Divergence from the EVM, where the value would
 arrive: a contract can pay value only to the transaction's sender,
-contracts, claimed accounts in `ethereum_accounts` mode, and accounts
+contracts, claimed accounts in `ethereum_accounts` mode, accounts that
+registered their low 160 bits (`register_account`, below), and accounts
 deployed at their 160-bit number. `check` notes HD0112 at every `call`
 with a non-literal-zero value and at selfdestruct. Foundry tests: an
 address named by `makeAddr`/`vm.addr`, `deal`, `label` or `prank` gets the
@@ -899,20 +901,60 @@ now cover known recipients. Native adapters already failed closed on
 unknown accounts (rt::alias::resolve_account); a create endowment goes to
 the new registered contract, so neither changes.
 
-Registering an account (design, not implemented). In the default mode
-nothing on chain maps a low-160 alias back to an account above 2^160
-other than the transaction's sender. A registry entry point
-`register_account()` would let an account record `accounts[low160(caller)]
-:= caller` (caller only, refused if those bits are a registered alias or
-another account's, and for a contract), consulted by `resolve_with` after
-`by_alias` (and `by_low`) as a non-contract answer, in every mode. The
-forward direction is unchanged (an account is still its low 160 bits), so
-the resolve-back theorems extend with one more registered-account case,
-and `can_pay` and the native adapters would accept such accounts without
-any runtime change (both trust a registry answer that differs from the
-number). It needs a new HdRegistry class: the deployed registry is not
-upgradeable, so every contract would move to a new registry. Deferred to
-the next registry deployment.
+Registered accounts (implemented 2026-12-09, needs the new HdRegistry
+class). An account makes itself payable by contracts with one call to
+the registry: `register_account()`, which records `accounts[low160(caller)]
+:= caller`. `resolve_with` (every mode) and `resolve` return it as a
+non-contract when no alias (and, in `contract_aliases = "starknet"` mode,
+no contract's low bits) holds those bits, so `rt::alias::resolve_adapter`,
+`can_pay` and the native adapters (`resolve_account`) reach it with no
+runtime change: a contract pays it value, and a native token behind an
+adapter transfers to it, whoever sends the transaction (a Seaport seller,
+a Morpho receiver). The forward direction is unchanged: an account is
+still its low 160 bits for `msg.sender`, `tx.origin` and typed address
+arguments.
+
+- Entry point: `register_account()`, Starknet invoke to the registry,
+  selector `0x0297498bcd1cb0ce4f46fe386626f2f21aeee49ee647c8bf29575f5b60588eda`
+  (`sn_keccak("register_account")`), empty calldata. The caller registers
+  only itself. Calling it again is a no-op.
+- Refusals: `'hd: bad alias'` (the caller's low 160 bits are 0),
+  `'hd: registered contract'` (the caller is a registered contract; a
+  claimed account may register), `'hd: alias taken'` (the bits are
+  another account's, a registered alias: contract, link or claim, or a
+  registered contract's low bits, `by_low`).
+- The other entry points keep the bits free: `free_alias` (`pin`, `link`,
+  `claim`) refuses an account's bits, `register_with` refuses an alias or
+  a contract whose own low 160 bits are an account's, and `link` refuses a
+  target whose low bits are an account's (a 2^-160 event for honest
+  deployments).
+- View: `account_of(alias: u256) -> felt252` (selector
+  `0x03a8811430aebb75d552578aa4b5de4d0be0630bc4d3f4d82ea3fd41242de6f9`,
+  calldata `[alias.low, alias.high]`): the account registered under the
+  bits, or 0. A wallet UI checks `account_of(low160(account)) ==
+  account` to show whether receiving is enabled.
+- Event `AccountRegistered`: keys `[sn_keccak("AccountRegistered")]` =
+  `0x00d794ec410de16b00270557d3f2f0a9447efec1a50a4b41262e8699a47569bd`,
+  data `[account, alias.low, alias.high]`.
+- Scenarios: `register <account>` runs it (nothing on revm, where every
+  address can receive value); examples/Piggy.scenario pays frank (above
+  2^160) after `register frank`, compared with revm.
+
+Proofs (Registry.lean): `register_account_ok` (the index only maps bits to
+an account with those bits, `AcOk`, and stays disjoint from aliases and the
+contracts' low-bits index, `AcFree`), `register_with_acfree`,
+`claim_acfree`, `link_acfree` (the other writes keep it disjoint, given
+their new guards), `resolve_registered_account` (a registered account
+resolves back from its low 160 bits at any size, in every mode, for every
+transaction, with no assumption on its bits), `adapter_registered_account`,
+`payee_registered_account`; `resolveWith`, `resolveTx`, `adapterAddr` and
+`payeeOf` take the index, and the earlier resolve-back theorems for
+unregistered accounts gain the hypothesis that no other account registered
+their bits (`nac`), part of A-ALIAS. The Lean-Cairo registry differential
+(crates/hd-cairo/tests/lean_diff.rs, suite `registry`) runs
+`register_account` with colliding and Starknet-sized addresses against
+the model's guards and checks `resolve`, `resolve_with` and rt::alias's
+resolution afterwards.
 
 Without a value token every balance is 0 and every value transfer fails.
 `diff` and `test` fund each test account with 100 ether on both chains and

@@ -313,6 +313,17 @@ fn registry_case(ref d: Span<felt252>, ref bad: Array<felt252>, salt: felt252) {
             if as_word(r, 0) != e || rt::alias::alias_of_at(x, 1) != e_at {
                 bad.append(id);
             }
+        } else if kind == 4 {
+            let x = felt(ref d);
+            let code = felt(ref d);
+            let id = felt(ref d);
+            let got = match call_from(x, reg, selector!("register_account"), array![]) {
+                Option::None => 0,
+                Option::Some(_) => 1,
+            };
+            if got != code {
+                bad.append(id);
+            }
         } else {
             let q = word(ref d);
             let by_alias = felt(ref d);

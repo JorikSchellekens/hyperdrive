@@ -607,7 +607,10 @@ impl Chain {
         let r = self.registry;
         let mut out = Vec::new();
         for e in self.drain_events(r)? {
-            // data: [contract, alias.low, alias.high]
+            // `Registered` only (not `AccountRegistered`), data: [contract, alias.low, alias.high]
+            if e.keys.first() != Some(&selector("Registered")) {
+                continue;
+            }
             let [c, lo, hi] = e.data.as_slice() else { continue };
             let lo: u128 = lo.to_biguint().try_into()?;
             let hi: u128 = hi.to_biguint().try_into()?;
@@ -643,6 +646,13 @@ impl Chain {
     pub fn link(&mut self, alias: [u8; 20], target: Felt252) -> Result<()> {
         let (lo, hi) = split_alias(alias);
         self.registry_admin("link", &[lo, hi, target])
+    }
+
+    /// `account` calls the registry's `register_account()`: contracts that
+    /// see it at the low 160 bits of its address can then pay it value.
+    pub fn register_account(&mut self, account: Felt252) -> Result<()> {
+        let r = self.registry;
+        self.invoke(account, r, "register_account", &[]).map(|_| ())
     }
 
     /// `account` claims Ethereum address `eth` as its alias with a

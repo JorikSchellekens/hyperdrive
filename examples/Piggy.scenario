@@ -22,3 +22,9 @@ piggy.forward{value: 4}(dave)          # to an account: plain transfer
 erin: piggy.deposit{value: 9 ether}()  # Ethereum-key account
 erin: piggy.withdraw(4000000000000000000)
 piggy.total()
+
+# frank's Starknet address is above 2^160: contracts see its low 160 bits
+# and cannot pay that number. Once frank registers them in HdRegistry
+# (`register_account()`), value sent to frank reaches its account.
+register frank
+piggy.forward{value: 1 ether}(frank)

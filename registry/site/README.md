@@ -322,6 +322,33 @@ hashes, HD0123), `eth_subscribe`, filters (`eth_newFilter` and friends),
 with value, and value sent to an account. `wallet_switchEthereumChain`
 accepts only the page's chain.
 
+### Receiving value from contracts
+
+A contract can pay native value (STRK) or a native token behind an adapter
+only to an account it can resolve from its 160-bit address (SPEC "Value",
+HD0112). A connected account above 2^160 (every real Starknet account) is
+resolvable only while it sends the transaction, unless it registers its
+low 160 bits once in HdRegistry. An "Enable receiving from contracts"
+action is that one wallet call:
+
+| field | value |
+|---|---|
+| contract | the network's HdRegistry (`registry` in `registry/state/<network>.json`) |
+| entry point | `register_account`, selector `0x0297498bcd1cb0ce4f46fe386626f2f21aeee49ee647c8bf29575f5b60588eda` |
+| calldata | empty: `[]` |
+
+To show the current state, call `account_of(alias)` (selector
+`0x03a8811430aebb75d552578aa4b5de4d0be0630bc4d3f4d82ea3fd41242de6f9`,
+calldata `[alias & (2^128 - 1), alias >> 128]` with `alias` the account's
+low 160 bits): it returns the registered account, or 0. Enabled when it
+returns the connected account. The call is a no-op when already enabled.
+It fails with `hd: alias taken` when another account, a registered alias
+or a contract holds those bits, and with `hd: registered contract` for a
+registered contract. On success the registry emits `AccountRegistered`
+(key `0x00d794ec410de16b00270557d3f2f0a9447efec1a50a4b41262e8699a47569bd`,
+data `[account, alias.low, alias.high]`). Registries deployed before
+2026-12-09 do not have the entry point.
+
 Tests: `test/eip1193.test.js` replays `test/fixtures/sepolia.json`
 (recorded with `node test/eip1193-live.mjs --record`) through ethers
 `BrowserProvider` and checks the mappings against hand-made responses;

@@ -440,7 +440,10 @@ against `byAddr` and `aliasWith`; `[3, a, addr, contract, m0, m1, m2, m3,
 tx, rt, id]`: the registry's `resolve` and `resolve_with` in the four modes
 (an unknown alias read as its own number, as rt::alias does) against
 `resolveWith`, and rt::alias::resolve with transaction account tx against
-`resolveTx`. No account claims an address here
+`resolveTx`; `[4, x, code, id]`: account x calls `register_account` (code
+0: refused, 1: registered or already its own; the guards of
+RegistryProof.register_account_ok, and the accounts index `ac` the
+registry's other guards keep free). No account claims an address here
 (a claim needs a secp256k1 signature), so `cl` is false. -/
 def registrySuite : Suite where
   name := "registry"
@@ -454,6 +457,7 @@ def registrySuite : Suite where
     for ci in [0:n] do
       let mut r : RegistryProof.Reg := ⟨fun _ => 0, fun _ => 0⟩
       let mut low : Nat → Nat := fun _ => 0
+      let mut ac : Nat → Nat := fun _ => 0
       let k := 10
       out := out ++ #[5, 3 * k]
       for j in [0:k] do
@@ -462,18 +466,25 @@ def registrySuite : Suite where
         let (c, g3) := g2.next
         g := g3
         let al := aliases.getD (b % aliases.length) 0
-        if a % 3 ≠ 0 then
+        if a % 5 = 4 then
+          let x := addrs.getD (c % addrs.length) 1
+          let l := x % LOW
+          let ok := l ≠ 0 ∧ r.byAddr x = 0 ∧ (ac l = x ∨ (ac l = 0 ∧ r.byAlias l = 0 ∧ low l = 0))
+          if ok then
+            ac := RegistryProof.registerAccount ac x
+          out := out ++ #[4, x, if ok then 1 else 0, id]
+        else if a % 3 ≠ 0 then
           let me := addrs.getD (c % addrs.length) 1
           let dep := 0x9000 + ci * 16 + j
-          let pinOk := al ≠ 0 ∧ al < LOW ∧ r.byAlias al = 0
-          let code := if ¬ pinOk then 0 else if r.byAddr me ≠ 0 then 1 else 2
+          let pinOk := al ≠ 0 ∧ al < LOW ∧ r.byAlias al = 0 ∧ ac al = 0
+          let code := if ¬ pinOk then 0 else if r.byAddr me ≠ 0 ∨ ac (me % LOW) ≠ 0 then 1 else 2
           if code = 2 then
             r := RegistryProof.register r me al
             low := RegistryProof.recordLow low me
           out := out ++ #[0, me] ++ (wf al).toArray ++ #[dep, code, id]
         else
           let t := addrs.getD (c % addrs.length) 1
-          let ok := al ≠ 0 ∧ al < LOW ∧ r.byAlias al = 0
+          let ok := al ≠ 0 ∧ al < LOW ∧ r.byAlias al = 0 ∧ ac al = 0 ∧ ac (t % LOW) = 0
           if ok then
             r := RegistryProof.link r al t
             low := RegistryProof.recordLow low t
@@ -485,13 +496,13 @@ def registrySuite : Suite where
         let q := (aliases ++ [0x105, 2 ^ 160 + 3]).getD (c / 4096 % (aliases.length + 2)) 1
         let q := if q % LOW = 0 then 3 else q
         let qa := q % LOW
-        let m := fun (acc st : Bool) => RegistryProof.resolveWith r cl low acc st qa
+        let m := fun (acc st : Bool) => RegistryProof.resolveWith r cl low ac acc st qa
         -- The transaction's account: one of the addresses (Starknet-sized ones
         -- whose low bits may be a registered alias or the queried one), or 0.
         let tx := ([0] ++ addrs).getD (c / 262144 % (addrs.length + 1)) 0
         out := out ++ #[3] ++ (wf q).toArray ++
-          #[r.byAlias qa, if r.byAlias qa ≠ 0 then 1 else 0, m false false, m true false, m false true, m true true,
-            tx, RegistryProof.resolveTx r cl low true false tx q, id]
+          #[if r.byAlias qa ≠ 0 then r.byAlias qa else ac qa, if r.byAlias qa ≠ 0 then 1 else 0, m false false, m true false, m false true, m true true,
+            tx, RegistryProof.resolveTx r cl low ac true false tx q, id]
         id := id + 1
     return (out.toList, g, id)
 

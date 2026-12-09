@@ -478,14 +478,15 @@ listed in its certificate.
 - Value to accounts (HD0112): a contract pays native value (`call{value:
   v}`, `transfer`, `selfdestruct`) to an address without a contract only
   if it is a known Starknet account: the transaction's sender, an account
-  that claimed its Ethereum address (with `ethereum_accounts = true`), or
-  an account deployed at exactly its 160-bit address. A Starknet account
+  that registered its low 160 bits (one call to the registry,
+  `register_account()`), an account that claimed its Ethereum address
+  (with `ethereum_accounts = true`), or an account deployed at exactly
+  its 160-bit address. A Starknet account
   is seen at the low 160 bits of its address, which do not determine the
   account, so any other recipient makes the payment fail (`call` returns
   false, `transfer` reverts) rather than lose the value. A marketplace
   paying a seller who is not the buyer, or a vault withdrawing native
-  value to another receiver, reverts. Pay the transaction's sender, or
-  pay ERC20 tokens through a native adapter, which has the same rule.
+  value to another receiver, reverts until the receiver has registered.
 - `addr.code.length` is non-zero only for hyperdrive contracts: Starknet
   accounts read as EOAs, and so do native Starknet contracts and smart
   wallets, which have code on Ethereum (HD0143).

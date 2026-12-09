@@ -334,3 +334,47 @@ fn value_to_unknown_account_fails() {
     assert!(line("smash(frank)").contains("hd: unknown beneficiary"), "{all}");
     assert!(line("smash(dave)").ends_with("()"), "{all}");
 }
+
+/// An account that registered its low 160 bits (HdRegistry
+/// `register_account`) is paid by contracts whoever sends the transaction:
+/// call with value and selfdestruct. Registering twice is a no-op.
+#[test]
+fn registered_account_receives_value() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+    let out = Command::new(env!("CARGO_BIN_EXE_hyperdrive"))
+        .args([
+            "run",
+            "examples/Piggy.sol",
+            "deploy Piggy() as piggy",
+            "piggy.forward{value: 1 ether}(frank)",
+            "register frank",
+            "register frank",
+            "piggy.forward{value: 2 ether}(frank)",
+            "frank: piggy.balanceOf(frank)",
+            "piggy.balanceOf(alice)",
+        ])
+        .env("NO_COLOR", "1")
+        .current_dir(root)
+        .output()
+        .expect("running hyperdrive");
+    let all = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    assert!(out.status.success(), "{all}");
+    let lines = |call: &str| all.lines().filter(|l| l.contains(call)).map(str::to_string).collect::<Vec<_>>();
+    assert!(lines("forward{value: 1 ether}(frank)")[0].contains("reverted"), "{all}");
+    let reg = lines("register_account()");
+    assert_eq!(reg.len(), 2, "{all}");
+    assert!(reg.iter().all(|l| l.ends_with("registered")), "{all}");
+    assert!(lines("forward{value: 2 ether}(frank)")[0].ends_with("()"), "{all}");
+    assert!(lines("balanceOf(frank)")[0].ends_with("(102000000000000000000)"), "{all}");
+    assert!(lines("balanceOf(alice)")[0].ends_with("(98000000000000000000)"), "{all}");
+
+    let out = Command::new(env!("CARGO_BIN_EXE_hyperdrive"))
+        .args(["run", "examples/Jar.sol", "deploy Jar() as jar", "deposit{value: 3 ether}()", "register frank", "smash(frank)"])
+        .env("NO_COLOR", "1")
+        .current_dir(root)
+        .output()
+        .expect("running hyperdrive");
+    let all = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    assert!(out.status.success(), "{all}");
+    assert!(all.lines().any(|l| l.contains("smash(frank)") && l.ends_with("()")), "{all}");
+}

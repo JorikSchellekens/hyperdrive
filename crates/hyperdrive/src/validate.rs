@@ -97,6 +97,9 @@ pub fn check(built: &Built, abis: &[JsonAbi], steps: &[(Option<usize>, String, S
                 instances.push((name, idx));
             }
             Step::Roll(_) | Step::Warp(_) => {}
+            Step::Register(who) => {
+                names.account(who).map_err(fail)?;
+            }
             Step::From(who) => {
                 names.account(who).map_err(fail)?;
                 from = who.clone();
