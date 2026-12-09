@@ -348,6 +348,9 @@ impl Cx {
             }
             "call" | "staticcall" => {
                 self.report(CALL, loc);
+                if n == "call" && !matches!(args.get(2), Some(Expr::Lit(l)) if l.value == U256::ZERO) {
+                    self.report(VALUE_RECIPIENT, loc);
+                }
                 if !ctx.result_forwarded {
                     self.report(CALL_FAILURE, loc);
                 }
@@ -357,7 +360,10 @@ impl Cx {
             "callcode" => self.report(CALLCODE, loc),
             "create" => self.report(CREATE, loc),
             "create2" => self.report(CREATE2, loc),
-            "selfdestruct" => self.report(SELFDESTRUCT, loc),
+            "selfdestruct" => {
+                self.report(SELFDESTRUCT, loc);
+                self.report(VALUE_RECIPIENT, loc);
+            }
             "linkersymbol" => self.report(LIBRARY, loc),
             // `new Child(...)`: the size and offset of a nested creation
             // object, and copying it, only prepare the `create` (HD0163).

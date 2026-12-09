@@ -281,3 +281,56 @@ fn outlined_functions_match_evm() {
     assert!(src.contains("pub mod Outline_O2"), "no outline class in the Cairo source\n{all}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Value to an address with no known Starknet account fails and moves
+/// nothing (HD0112): frank's account is above 2^160, so a contract sees
+/// only its low 160 bits, and paying that number would lose the value.
+/// Before the fix `forward` succeeded and alice's ether vanished. frank
+/// himself (the transaction's account), dave (deployed at his number) and
+/// contracts are still paid. No revm twin: the EVM would pay every address.
+#[test]
+fn value_to_unknown_account_fails() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+    let run = |file: &str, steps: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_hyperdrive"))
+            .arg("run")
+            .arg(file)
+            .args(steps)
+            .env("NO_COLOR", "1")
+            .current_dir(root)
+            .output()
+            .expect("running hyperdrive");
+        let all = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        assert!(out.status.success(), "{all}");
+        all
+    };
+    let all = run(
+        "examples/Piggy.sol",
+        &[
+            "deploy Piggy() as piggy",
+            "piggy.forward{value: 1 ether}(frank)",
+            "piggy.forward{value: 1 ether}(erin)",
+            "piggy.forward{value: 1 ether}(0x0000000000000000000000000000000000c0ffee)",
+            "piggy.balanceOf(alice)",
+            "frank: piggy.forward{value: 2 ether}(frank)",
+            "frank: piggy.balanceOf(frank)",
+            "piggy.forward{value: 3 ether}(dave)",
+            "piggy.balanceOf(dave)",
+            "piggy.total()",
+        ],
+    );
+    let line = |call: &str| all.lines().find(|l| l.contains(call)).unwrap_or_default().to_string();
+    assert!(line("alice  forward{value: 1 ether}(frank)").contains("reverted"), "{all}");
+    assert!(line("forward{value: 1 ether}(erin)").contains("reverted"), "{all}");
+    assert!(line("forward{value: 1 ether}(0x").contains("reverted"), "{all}");
+    assert!(line("balanceOf(alice)").ends_with("(100000000000000000000)"), "{all}");
+    assert!(line("frank  forward{value: 2 ether}(frank)").ends_with("()"), "{all}");
+    assert!(line("balanceOf(frank)").ends_with("(100000000000000000000)"), "{all}");
+    assert!(line("balanceOf(dave)").ends_with("(103000000000000000000)"), "{all}");
+    assert!(line("total()").ends_with("(0)"), "{all}");
+
+    let all = run("examples/Jar.sol", &["deploy Jar() as jar", "deposit{value: 3 ether}()", "smash(frank)", "smash(dave)"]);
+    let line = |call: &str| all.lines().find(|l| l.contains(call)).unwrap_or_default().to_string();
+    assert!(line("smash(frank)").contains("hd: unknown beneficiary"), "{all}");
+    assert!(line("smash(dave)").ends_with("()"), "{all}");
+}

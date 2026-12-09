@@ -289,10 +289,13 @@ pub fn selfdestruct(ref ctx: super::Ctx, b: u256) {
     if bal == 0 {
         return;
     }
-    let (to, _) = super::alias::resolve(b & 0xffffffffffffffffffffffffffffffffffffffff);
+    let target = b & 0xffffffffffffffffffffffffffffffffffffffff;
+    let (to, is_contract) = super::alias::resolve(target);
     if to == me {
         return;
     }
+    // Only to a contract or known account (rt::alias::can_pay, HD0112).
+    assert(is_contract || super::alias::can_pay(to, target), 'hd: unknown beneficiary');
     assert(super::value::transfer(to, bal), 'hd: selfdestruct transfer');
 }
 

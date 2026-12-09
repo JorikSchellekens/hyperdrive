@@ -27,6 +27,10 @@ if the callee fails; value in a static frame is an exceptional halt):
     flag the EVM's balances and flag would be, with no allowance left;
   - `value_native_halts`: value to a precompile or a native link halts the
     frame (a documented refusal, never a wrong transfer);
+  - `value_unknown_fails`: value to an alias with no known Starknet
+    address (Registry.lean `payeeOf` is none) fails, or halts in a static
+    frame, and moves nothing (the EVM would pay that address; here the
+    tokens would be lost);
   - `create_value_eq`: `new C{value: v}` (escrow in the registry, payout
     on registration, refund in `create_failed`) moves exactly the EVM's
     balances, and leaves no escrow or allowance behind.
@@ -112,7 +116,8 @@ theorem receive_eq (token : Nat) (t : Tok) (src me v : Nat) (htok : token ≠ 0)
 inductive Target
   | precompile
   | native (a : Nat)     -- a native Cairo contract behind a link (adapter)
-  | codeless (a : Nat)   -- an address without code
+  | codeless (a : Nat)   -- an address without code, a known account (Registry.lean `payeeOf`)
+  | unknown              -- an address without code that no known account has (`payeeOf` none)
   | contract (c : Nat)   -- a hyperdrive contract
 
 /-- How the calling frame goes on: an exceptional halt, or a success flag
@@ -132,6 +137,7 @@ def Rt.call (token : Nat) (t : Tok) (st : Bool) (me v : Nat) (tgt : Target) (bod
   | .native _ => if v ≠ 0 then .halt else .done true t
   | .codeless a =>
     if v ≠ 0 then let r := Rt.transfer token t me a v; .done r.1 r.2 else .done true t
+  | .unknown => if v ≠ 0 then .done false t else .done true t
   | .contract c =>
     if v ≠ 0 then
       let a := Rt.approve token t me c v
@@ -154,6 +160,7 @@ def Spec.call (token : Nat) (t : Tok) (st : Bool) (me v : Nat) (tgt : Target) (b
   | .precompile => .done true t
   | .native _ => .done true t
   | .codeless a => .done true (if v ≠ 0 then FramesProof.transfer t me a v else t)
+  | .unknown => .done true t  -- without value only (value: `value_unknown_fails`)
   | .contract c =>
     let t1 := if v ≠ 0 then FramesProof.transfer t me c v else t
     match body t1 with
@@ -184,12 +191,14 @@ theorem unapprove_eq (t : Tok) (me c v : Nat) (h0 : t.allow me c = 0) :
     · simp [h]
 
 /-- A call with value in every branch the EVM defines (not to a precompile
-or native link) ends as the EVM's: same halt or success flag, same token
-state. The hypothesis `h0` is the invariant `FramesProof.value_call`
-maintains: no allowance from this contract to the callee is outstanding. -/
+or native link, nor with value to an unknown address) ends as the EVM's:
+same halt or success flag, same token state. The hypothesis `h0` is the
+invariant `FramesProof.value_call` maintains: no allowance from this
+contract to the callee is outstanding. -/
 theorem call_value_eq (token : Nat) (t : Tok) (st : Bool) (me v : Nat) (tgt : Target)
     (body : Tok → Option Tok)
     (htgt : ∀ a, tgt ≠ .precompile ∧ tgt ≠ .native a)
+    (hu : tgt = .unknown → v = 0)
     (h0 : ∀ c, tgt = .contract c → t.allow me c = 0) :
     Rt.call token t st me v tgt body = Spec.call token t st me v tgt body := by
   unfold Rt.call Spec.call evmBal
@@ -210,6 +219,9 @@ theorem call_value_eq (token : Nat) (t : Tok) (st : Bool) (me v : Nat) (tgt : Ta
       have hb : v ≤ t.bal me := by simp [Rt.balanceOf, htok] at hbal; omega
       simp [Rt.transfer, tokenCall, htok, erc20Transfer, hb]
     · rfl
+  | unknown =>
+    have hv := hu rfl
+    simp [hv]
   | contract c =>
     simp only
     have hc := h0 c rfl
@@ -239,6 +251,15 @@ theorem value_native_halts (token : Nat) (t : Tok) (st : Bool) (me v a : Nat) (b
   · simp [hv, hs]
   · have : ¬ Rt.balanceOf token t me < v := by omega
     simp [hv, hs, this]
+
+/-- Value to an alias with no known Starknet address never moves tokens:
+the call halts in a static frame and otherwise fails with the token state
+unchanged (Solidity's `transfer` then reverts, `call` returns false). -/
+theorem value_unknown_fails (token : Nat) (t : Tok) (st : Bool) (me v : Nat) (body : Tok → Option Tok)
+    (hv : v ≠ 0) :
+    Rt.call token t st me v .unknown body = (if st then .halt else .done false t) := by
+  unfold Rt.call
+  cases st <;> simp [hv]
 
 /-! ## create with value (rt::create::deploy, HdRegistry) -/
 
@@ -333,11 +354,13 @@ theorem create_value_eq (token : Nat) (t : Tok) (st : Bool) (me reg ch v : Nat) 
 /-! ## selfdestruct (rt::env::selfdestruct, HD0164) -/
 
 /-- `selfdestruct(b)` in contract `me`, beneficiary `to` (resolved alias);
-`created` is `created_this_tx()`. none is a halt. -/
-def Rt.selfdestruct (token : Nat) (t : Tok) (st created : Bool) (me dst : Nat) : Option Tok :=
+`created` is `created_this_tx()`; `known` is whether the beneficiary is a
+contract or a known account (Registry.lean `payeeOf`). none is a halt. -/
+def Rt.selfdestruct (token : Nat) (t : Tok) (st created known : Bool) (me dst : Nat) : Option Tok :=
   if st then none else if created then none else
   let bal := Rt.balanceOf token t me
   if bal = 0 then some t else if dst = me then some t else
+  if ¬ known then none else
   let r := Rt.transfer token t me dst bal
   if r.1 then some r.2 else none
 
@@ -352,7 +375,7 @@ def Spec.selfdestruct (token : Nat) (t : Tok) (st : Bool) (me dst : Nat) : Optio
 in the same transaction, which the EVM would delete, halts instead: the
 documented refusal). -/
 theorem selfdestruct_eq (token : Nat) (t : Tok) (st : Bool) (me dst : Nat) :
-    (Rt.selfdestruct token t st false me dst).map (evmBal token) = Spec.selfdestruct token t st me dst := by
+    (Rt.selfdestruct token t st false true me dst).map (evmBal token) = Spec.selfdestruct token t st me dst := by
   unfold Rt.selfdestruct Spec.selfdestruct
   cases st
   · simp only [Bool.false_eq_true, ↓reduceIte]
@@ -375,5 +398,21 @@ theorem selfdestruct_eq (token : Nat) (t : Tok) (st : Bool) (me dst : Nat) :
           simp only [Rt.balanceOf, htok, ↓reduceIte] at hb
           simp [Rt.transfer, tokenCall, htok, Rt.balanceOf, hc, hb, evmBal]
   · rfl
+
+/-- selfdestruct to a beneficiary with no known Starknet address halts
+(when there is a balance to move) and never moves tokens. -/
+theorem selfdestruct_unknown (token : Nat) (t t' : Tok) (st created : Bool) (me dst : Nat)
+    (h : Rt.selfdestruct token t st created false me dst = some t') : t' = t := by
+  unfold Rt.selfdestruct at h
+  by_cases a : st = true
+  · simp [a] at h
+  by_cases b : created = true
+  · simp [b] at h
+  simp only [a, b, Bool.false_eq_true, ↓reduceIte] at h
+  split at h
+  · exact (Option.some.inj h).symm
+  split at h
+  · exact (Option.some.inj h).symm
+  simp at h
 
 end Hyperdrive.ValueProof

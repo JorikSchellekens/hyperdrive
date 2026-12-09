@@ -215,6 +215,8 @@ fn pranked(ref ctx: Ctx, a: u256, v: u256, i: u256, isz: u256, o: u256, osz: u25
     let (ok, data) = if !is_contract {
         if v == 0 {
             (true, bytes::empty())
+        } else if !rt::alias::can_pay(addr, target) {
+            (false, bytes::empty())
         } else {
             (token_call(token, selector!("transfer"), array![addr, v.low.into(), v.high.into()]), bytes::empty())
         }
@@ -276,6 +278,7 @@ fn cheat(ref ctx: Ctx, g: u256, is_static: bool, v: u256, i: u256, isz: u256, o:
         testing::set_block_number(n.try_into().expect('roll: block number > u64'));
         write_slot(0, SLOT_NUMBER, n);
     } else if sel == 0xc88a5e6d { // deal(address,uint256)
+        place_account(arg(@input, 0));
         deal(arg(@input, 0), arg(@input, 1));
     } else if sel == 0xf4844814 { // expectRevert()
         write_slot(NS, S_EXPECT, 1);
@@ -301,8 +304,11 @@ fn cheat(ref ctx: Ctx, g: u256, is_static: bool, v: u256, i: u256, isz: u256, o:
     } else if sel == 0x70ca10bb { // store(address,bytes32,bytes32)
         as_contract(arg(@input, 0), false, arg(@input, 1), arg(@input, 2));
     } else if sel == 0xc657c718 { // label(address,string): labels are for traces
+        place_account(arg(@input, 0));
     } else if sel == 0xffa18649 { // addr(uint256)
-        out.append(addr_of(arg(@input, 0)));
+        let a = addr_of(arg(@input, 0));
+        place_account(a);
+        out.append(a);
     } else if sel == 0xe341eaa4 { // sign(uint256,bytes32)
         let (v_, r, s) = sign(arg(@input, 0), arg(@input, 1));
         out.append(v_);
@@ -334,6 +340,7 @@ fn arg(input: @Bytes, k: u32) -> u256 {
 }
 
 fn set_prank(mode: u256, sender: u256, origin: u256) {
+    place_account(sender);
     write_slot(NS, S_PRANK, mode);
     write_slot(NS, S_PRANK_SENDER, sender & LOW160);
     write_slot(NS, S_PRANK_ORIGIN, origin & LOW160);
@@ -524,6 +531,28 @@ fn as_contract(who: u256, read: bool, slot: u256, value: u256) -> u256 {
     };
     testing::set_contract_address(me);
     r
+}
+
+/// An address a test names (makeAddr, deal, label, prank) is an account,
+/// as in Foundry, where any address can hold and receive value: this test
+/// contract's class is placed there unless a contract is registered under
+/// the alias or something is deployed at its number, so rt::alias::can_pay
+/// accepts it as a payee. On a network only real accounts are payees.
+fn place_account(a: u256) {
+    let (addr, is_contract) = rt::alias::resolve(a & LOW160);
+    if is_contract || addr == 0 {
+        return;
+    }
+    let at = as_addr(addr);
+    let class: felt252 = starknet::syscalls::get_class_hash_at_syscall(at).unwrap_syscall().into();
+    if class != 0 {
+        return;
+    }
+    let me = get_contract_address();
+    let mine = starknet::syscalls::get_class_hash_at_syscall(me).unwrap_syscall();
+    testing::set_contract_address(at);
+    starknet::syscalls::replace_class_syscall(mine).unwrap_syscall();
+    testing::set_contract_address(me);
 }
 
 /// addr(pk): the Ethereum address of secp256k1 private key `pk`.

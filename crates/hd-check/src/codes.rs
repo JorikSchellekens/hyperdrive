@@ -94,11 +94,26 @@ codes! {
         "Starknet has no native value. msg.value is the amount of the value token (an ERC20 named \
          by the alias registry) that the caller approved and the contract pulled on entry \
          (`__evm_call_value`). A call with value approves the callee, which pulls the amount; \
-         a callee that fails takes nothing. Sending value to an account is a plain transfer.";
+         a callee that fails takes nothing. Sending value to an account is a plain transfer, \
+         to known accounts only (HD0112).";
     BALANCE = "HD0111", Mapped,
         "balance reads the value token balance",
         "no action needed",
         "address.balance and selfbalance() read the value token balance of the address.";
+    VALUE_RECIPIENT = "HD0112", Mapped,
+        "value is paid only to a contract or a known Starknet account",
+        "no action needed if value goes to msg.sender or to contracts; a third-party account must be the transaction's sender or deployed at its 160-bit address",
+        "A call with value (and selfdestruct) to an address without a hyperdrive contract pays \
+         the Starknet account behind that address. A Starknet account is seen at the low 160 \
+         bits of its address, and the full address cannot be recovered from them, so the \
+         account is known only if it is the transaction's account (msg.sender of a direct call, \
+         tx.origin), an account registered in the alias registry (a claimed Ethereum address, \
+         with `ethereum_accounts = true`), or a contract deployed at exactly that number. To \
+         any other address the payment fails instead of losing the value: `call{value: v}` \
+         returns false, `transfer` and `send`-and-require revert, selfdestruct reverts with \
+         'hd: unknown beneficiary'. On the EVM the value would arrive. Typical case: a \
+         marketplace paying a seller, or a vault withdrawing to a receiver, who is not the \
+         sender of the transaction.";
     STORAGE = "HD0120", Exact,
         "storage slot mapped through the hyperdrive storage hash",
         "",
@@ -296,7 +311,9 @@ codes! {
         "Since Cancun, selfdestruct only moves the contract's balance to the beneficiary and \
          stops; the contract and its storage stay. hyperdrive does exactly that. Only a contract \
          created in the same transaction is deleted on the EVM, which Starknet cannot do, so \
-         that case fails the transaction ('hd: selfdestruct new contract') instead of diverging.";
+         that case fails the transaction ('hd: selfdestruct new contract') instead of diverging. \
+         The beneficiary must be a contract or a known account (HD0112), else selfdestruct \
+         reverts ('hd: unknown beneficiary').";
     LINK_LITERAL = "HD0170", Mapped,
         "hardcoded address resolved through a link",
         "the [links] entry in hyperdrive.toml says what the address is on Starknet",

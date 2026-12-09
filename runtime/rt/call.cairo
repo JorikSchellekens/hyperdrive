@@ -10,7 +10,11 @@
 //! A call with value moves value tokens (rt::value): to an address without
 //! code by a plain transfer, to a contract by approving it and calling its
 //! `__evm_call_value`, which pulls the amount. With too small a balance the
-//! call fails without running the callee, as on the EVM.
+//! call fails without running the callee, as on the EVM. Value to an
+//! address without code is paid only to a known account (the transaction's
+//! account, a registered account, or a contract deployed at the alias's
+//! number: rt::alias::can_pay); to any other address the call fails and
+//! nothing moves, where the EVM would pay it (HD0112).
 
 use starknet::SyscallResultTrait;
 use starknet::syscalls::{call_contract_syscall, get_class_hash_at_syscall, library_call_syscall};
@@ -92,6 +96,11 @@ fn invoke(ref ctx: Ctx, a: u256, v: u256, i: u256, isz: u256, o: u256, osz: u256
         // An address without code: the EVM call succeeds with no data.
         ctx::set_returndata(ref ctx, bytes::empty());
         if v != 0 {
+            // Only to a known account: else the value would be lost
+            // (rt::alias::can_pay). The call fails and nothing moves.
+            if !super::alias::can_pay(addr, target) {
+                return 0;
+            }
             return if super::value::transfer(addr, v) { 1 } else { 0 };
         }
         return 0_u256 + 1;

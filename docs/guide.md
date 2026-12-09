@@ -247,7 +247,7 @@ still works: `invoke` checks for a revert with a fee estimate instead.
 |---|---|
 | 160-bit addresses | Kept. A registry gives every contract its EVM CREATE address as an alias. An account is the low 160 bits of its Starknet address; with `ethereum_accounts = true`, accounts with an Ethereum key are seen at the address they claimed ([addresses](#addresses)) |
 | Hard-coded addresses | `[links]` in `hyperdrive.toml`: deploy a translated contract at the alias, or point it at an existing Starknet contract |
-| `msg.value`, balances | The network's value token (STRK by default; set once per registry), moved by approve and pull |
+| `msg.value`, balances | The network's value token (STRK by default; set once per registry), moved by approve and pull. Paid only to contracts and known accounts ([limitations](#limitations)) |
 | Storage | One felt per EVM word below 2^251 at a Poseidon-derived key; larger words take two |
 | Events | Starknet events: topics in the keys, data in the data |
 | `call`, `staticcall` | Calls between hyperdrive contracts, with EVM return and revert data |
@@ -475,6 +475,17 @@ listed in its certificate.
   `extcodecopy` reads zero bytes, since hyperdrive contracts have no EVM
   bytecode (HD0142); `block.prevrandao` is the Starknet block hash 10
   blocks back, which is not randomness (HD0155).
+- Value to accounts (HD0112): a contract pays native value (`call{value:
+  v}`, `transfer`, `selfdestruct`) to an address without a contract only
+  if it is a known Starknet account: the transaction's sender, an account
+  that claimed its Ethereum address (with `ethereum_accounts = true`), or
+  an account deployed at exactly its 160-bit address. A Starknet account
+  is seen at the low 160 bits of its address, which do not determine the
+  account, so any other recipient makes the payment fail (`call` returns
+  false, `transfer` reverts) rather than lose the value. A marketplace
+  paying a seller who is not the buyer, or a vault withdrawing native
+  value to another receiver, reverts. Pay the transaction's sender, or
+  pay ERC20 tokens through a native adapter, which has the same rule.
 - `addr.code.length` is non-zero only for hyperdrive contracts: Starknet
   accounts read as EOAs, and so do native Starknet contracts and smart
   wallets, which have code on Ethereum (HD0143).

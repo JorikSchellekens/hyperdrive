@@ -11,7 +11,6 @@ note(erin, "hello")
 erin: note(bob, "hi")
 viaChild()
 erin: viaChild()
-pay{value: 1 gwei}(erin)                 # to the Ethereum address, not to erin's account
 pay{value: 2 gwei}(dave)
 isContract(who)
 isContract(erin)

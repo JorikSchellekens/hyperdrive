@@ -61,7 +61,9 @@ The summary is in the guide:
 - The typed ABI: the codec (HdAbi) and the static fast path write exactly
   solc's ABI encoding of the arguments and read results back into their
   Serde felts, for every supported type; both paths agree.
-- Value transfers (with failure and rollback), the environment and call
+- Value transfers (with failure and rollback; value goes only to a
+  contract or a known account, else fails with nothing moved), the
+  environment and call
   builtins, and the precompile routing; modexp, blake2f, ripemd160 and
   ecAdd equal their EIPs (the bn254 p and r are proved prime), and
   ecrecover, sha256, P256VERIFY, ecMul, ecPairing, KZG point evaluation

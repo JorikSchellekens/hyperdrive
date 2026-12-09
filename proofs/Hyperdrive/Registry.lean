@@ -350,4 +350,66 @@ theorem adapter_registered (r : Reg) (h : Consistent r) (low : Nat → Nat) (dep
   unfold adapterAddr
   simp [Nat.mod_eq_of_lt small, h x hx rx, hx]
 
+/-! ## Value recipients (rt::alias::can_pay)
+
+A call with value (or a selfdestruct) to an alias that resolves to no
+contract pays the address `resolveTx` gives, but only if that address is
+known to belong to the alias: the registry's answer or the transaction's
+account (both differ from the alias's own number unless the account is
+below 2^160), or the alias's own number when a contract (an account) is
+deployed there (`dep`). Otherwise the payment fails and nothing moves: an
+account above 2^160 is seen at its low 160 bits, and value sent to that
+number would be lost. -/
+def payeeOf (r : Reg) (cl : Nat → Bool) (low : Nat → Nat) (dep : Nat → Bool) (acc st : Bool) (tx a : Nat) :
+    Option Nat :=
+  if resolveTx r cl low acc st tx a ≠ a % LOW ∨ (a % LOW ≠ 0 ∧ dep (a % LOW) = true) then
+    some (resolveTx r cl low acc st tx a)
+  else none
+
+/-- Value is paid only to the alias's registered address, a registered
+contract with its low 160 bits, the transaction's account with its low 160
+bits, or a deployed contract at exactly its number. Never to an address
+nothing ties to the alias. -/
+theorem payee_sound (r : Reg) (cl : Nat → Bool) (low : Nat → Nat) (hl : LowOk low) (dep : Nat → Bool)
+    (acc st : Bool) (tx a y : Nat) (h : payeeOf r cl low dep acc st tx a = some y) :
+    r.byAlias (a % LOW) = y ∨ (low (a % LOW) = y ∧ y % LOW = a % LOW) ∨ (y = tx ∧ y % LOW = a % LOW) ∨
+      (dep y = true ∧ y = a % LOW) := by
+  unfold payeeOf at h
+  by_cases c : resolveTx r cl low acc st tx a ≠ a % LOW ∨ (a % LOW ≠ 0 ∧ dep (a % LOW) = true)
+  · rw [if_pos c, Option.some.injEq] at h
+    subst h
+    unfold resolveTx at c ⊢
+    by_cases b : r.byAlias (a % LOW) ≠ 0 ∧ ¬ (cl (a % LOW) = true ∧ acc = true)
+    · rw [if_pos b]; exact Or.inl rfl
+    · rw [if_neg b] at c ⊢
+      by_cases l : st = true ∧ low (a % LOW) ≠ 0
+      · rw [if_pos l]; exact Or.inr (Or.inl ⟨rfl, hl _ l.2⟩)
+      · rw [if_neg l] at c ⊢
+        by_cases t : tx ≠ 0 ∧ a % LOW = tx % LOW
+        · rw [if_pos t]; exact Or.inr (Or.inr (Or.inl ⟨rfl, t.2.symm⟩))
+        · rw [if_neg t] at c ⊢
+          rcases c with c | c
+          · exact absurd rfl c
+          · exact Or.inr (Or.inr (Or.inr ⟨c.2, rfl⟩))
+  · rw [if_neg c] at h; exact absurd h (by simp)
+
+/-- The transaction's account is paid from the alias the contract sees for
+it, at any size (under resolve_tx_account's hypotheses: A-ALIAS for its low
+bits, A-LOW160 in `contract_aliases = "starknet"` mode); an account below
+2^160 is a deployed contract at its own number. -/
+theorem payee_tx (r : Reg) (cl : Nat → Bool) (low : Nat → Nat) (dep : Nat → Bool) (acc st : Bool) (x : Nat)
+    (hx : x ≠ 0) (seen : aliasWith r cl acc st x = x % LOW)
+    (free : r.byAlias (x % LOW) = 0 ∨ (cl (x % LOW) = true ∧ acc = true))
+    (nolow : st = false ∨ low (x % LOW) = 0) (hd : x < LOW → dep x = true) :
+    payeeOf r cl low dep acc st x (aliasWith r cl acc st x) = some x := by
+  have e := resolve_tx_account r cl low acc st x hx seen free nolow
+  unfold payeeOf
+  rw [e, seen, Nat.mod_mod]
+  by_cases big : x < LOW
+  · have m : x % LOW = x := Nat.mod_eq_of_lt big
+    rw [if_pos (Or.inr ⟨by rw [m]; exact hx, by rw [m]; exact hd big⟩)]
+  · have m : x % LOW ≠ x := by
+      intro m; exact big (m ▸ Nat.mod_lt _ (by unfold LOW; exact Nat.two_pow_pos 160))
+    rw [if_pos (Or.inl (Ne.symm m))]
+
 end Hyperdrive.RegistryProof

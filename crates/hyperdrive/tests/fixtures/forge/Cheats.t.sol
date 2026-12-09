@@ -41,6 +41,18 @@ contract CheatsTest is Test {
         box.store(1);
     }
 
+    /// makeAddr names an account, so it can receive value. An address no
+    /// account has cannot: the payment fails and nothing moves (HD0112).
+    function test_PayMadeAddr() public {
+        address payable bob = payable(makeAddr("bob"));
+        vm.deal(address(this), 3);
+        bob.transfer(2);
+        assertEq(bob.balance, 2);
+        (bool ok, ) = payable(address(0x1234567)).call{value: 1}("");
+        assertTrue(!ok);
+        assertEq(address(this).balance, 1);
+    }
+
     function test_StateFromSetUp() public view {
         assertEq(box.value(), 1);
         assertEq(box.lastSender(), address(this));

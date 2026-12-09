@@ -298,6 +298,14 @@ pub const THEOREMS: &[(&str, &str)] = &[
         "an adapter's address argument is the alias's registered address, a contract with its low bits, the transaction's account, or a deployed contract at its number; otherwise the call reverts",
     ),
     (
+        "RegistryProof.payee_sound",
+        "value sent to an address without code goes only to the alias's registered address, a contract with its low bits, the transaction's account, or a deployed contract at its number; otherwise the payment fails",
+    ),
+    (
+        "RegistryProof.payee_tx",
+        "value reaches the transaction's account from its alias, at any size (A-ALIAS for its low bits)",
+    ),
+    (
         "RegistryProof.adapter_tx",
         "a native token behind an adapter reaches the transaction's account from its alias, at any size (A-ALIAS for its low bits)",
     ),
@@ -401,11 +409,19 @@ pub const THEOREMS: &[(&str, &str)] = &[
     ),
     (
         "ValueProof.call_value_eq",
-        "a call with value ends as the EVM's in every branch (static halt, insufficient balance, address without code, callee returns or fails with rollback): same success flag and balances, no approval left behind, under H-ERC20",
+        "a call with value ends as the EVM's in every branch (static halt, insufficient balance, known account without code, callee returns or fails with rollback): same success flag and balances, no approval left behind, under H-ERC20",
     ),
     (
         "ValueProof.value_native_halts",
         "value sent to a precompile or a native link halts the frame instead of moving tokens wrongly",
+    ),
+    (
+        "ValueProof.value_unknown_fails",
+        "value sent to an address with no known Starknet account fails the call (or halts a static frame) and moves nothing, instead of paying the alias's number",
+    ),
+    (
+        "ValueProof.selfdestruct_unknown",
+        "selfdestruct to a beneficiary with no known Starknet account moves nothing",
     ),
     (
         "ValueProof.create_value_eq",
@@ -413,7 +429,7 @@ pub const THEOREMS: &[(&str, &str)] = &[
     ),
     (
         "ValueProof.selfdestruct_eq",
-        "selfdestruct moves exactly the EIP-6780 balances (whole balance to the beneficiary, nothing to itself, halts in a static frame)",
+        "selfdestruct moves exactly the EIP-6780 balances (whole balance to a contract or known account, nothing to itself, halts in a static frame)",
     ),
     (
         "EnvProof.calldataload_eq",

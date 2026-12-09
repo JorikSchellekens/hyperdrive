@@ -168,3 +168,21 @@ fn create2_prediction_with_starknet_aliases() {
     let r = check(&o, &c);
     assert!(!codes(&r).contains(&"HD0169"), "{:?}", codes(&r));
 }
+
+/// HD0112: a call with value and selfdestruct get a note (value is paid
+/// only to contracts and known accounts); a call without value does not.
+#[test]
+fn value_recipient_note() {
+    let src = "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.24;\n\
+               contract P { function pay(address payable to) external payable { to.transfer(msg.value); }\n\
+               function ping(address to) external { (bool ok, ) = to.call(\"\"); require(ok); }\n\
+               function end(address payable to) external { selfdestruct(to); } }";
+    let r = check(&compile_src("P", src), &Config::default());
+    let n = r.findings.iter().filter(|f| f.code.code == "HD0112").count();
+    assert_eq!(n, 2, "{:#?}", r.findings);
+    assert!(r.findings.iter().filter(|f| f.code.code == "HD0112").all(|f| f.src().is_some()));
+    let q = "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.24;\n\
+             contract Q { function ping(address to) external { (bool ok, ) = to.call(\"\"); require(ok); } }";
+    let r = check(&compile_src("Q", q), &Config::default());
+    assert!(!codes(&r).contains(&"HD0112"), "{:?}", codes(&r));
+}

@@ -300,6 +300,28 @@ pub fn tx_account_or(a: u256) -> felt252 {
     a.try_into().unwrap()
 }
 
+/// Whether value may be paid to `addr`, the Starknet address that
+/// `resolve_adapter` gave alias `a` with no contract there (Registry.lean
+/// `payeeOf`, `payee_sound`). Spec: yes if `addr` is not the alias's own
+/// number (the registry's account or the transaction's account, the only
+/// other answers); else yes only if a contract (an account) is deployed at
+/// that number (class hash nonzero, as for the local runner's accounts).
+/// Otherwise no: a Starknet account above 2^160 is seen at its low 160
+/// bits, and value sent to that number would be lost (A-ALIAS). The caller
+/// fails the payment instead (`call` returns 0, selfdestruct reverts).
+#[inline(never)]
+pub fn can_pay(addr: felt252, a: u256) -> bool {
+    let n: felt252 = (a & LOW160).try_into().unwrap();
+    if addr != n {
+        return true;
+    }
+    if n == 0 {
+        return false;
+    }
+    let class: felt252 = starknet::syscalls::get_class_hash_at_syscall(n.try_into().unwrap()).unwrap_syscall().into();
+    class != 0
+}
+
 /// The Starknet address an address argument of a native contract call
 /// names (rt::adapter::arg_address; Registry.lean `adapterAddr`), the same
 /// for every address mode so one adapter class serves every contract:

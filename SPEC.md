@@ -861,9 +861,58 @@ moves by pull, so a failing callee takes nothing, as on the EVM:
   amount before running with `callvalue = value`.
 - `call` with value from a contract: fails without running the callee if
   the balance is too small; to an address without code it is a plain
-  `transfer`; otherwise it approves the callee and calls its
-  `__evm_call_value`. Value in a static frame halts that frame.
+  `transfer` to a known account (below); otherwise it approves the callee
+  and calls its `__evm_call_value`. Value in a static frame halts that
+  frame.
 - `balance(a)` and `selfbalance()` read the token balance.
+
+Recipients (fixed 2026-12-09, HD0112). A Starknet account is seen at the
+low 160 bits of its address, and the full address cannot be recovered
+from those bits (A-ALIAS). Value sent to an address without a contract is
+therefore paid only to a known account (rt::alias::can_pay, Registry.lean
+`payeeOf`): the Starknet address `resolve_adapter` gives it when that is
+not the alias's own number (the registry's account, a claimed Ethereum
+address with `ethereum_accounts = true`, or the transaction's account),
+or the alias's own number when a contract (an account) is deployed there
+(class hash nonzero; the local runner's accounts below 2^160). To any
+other address the payment fails and nothing moves: `call{value: v}`
+returns false (so `transfer` reverts), selfdestruct reverts with 'hd:
+unknown beneficiary'. Before the fix the runtime transferred to the
+alias's number, where no account lives, and the value was lost without a
+revert (a Seaport seller or a Morpho receiver that is not the
+transaction's sender). Divergence from the EVM, where the value would
+arrive: a contract can pay value only to the transaction's sender,
+contracts, claimed accounts in `ethereum_accounts` mode, and accounts
+deployed at their 160-bit number. `check` notes HD0112 at every `call`
+with a non-literal-zero value and at selfdestruct. Foundry tests: an
+address named by `makeAddr`/`vm.addr`, `deal`, `label` or `prank` gets the
+test contract's class placed at its number (as in Foundry, where any
+address can receive value), so tests that pay such addresses behave as on
+the EVM. Proofs: `RegistryProof.payee_sound` (value goes only to the
+alias's registered address, a registered contract with its low bits, the
+transaction's account with its low bits, or a deployed contract at its
+number), `RegistryProof.payee_tx` (the transaction's account is paid at
+any size), `ValueProof.value_unknown_fails` (an unknown recipient fails
+the call, or halts a static frame, with the token state unchanged),
+`ValueProof.selfdestruct_unknown`; `call_value_eq` and `selfdestruct_eq`
+now cover known recipients. Native adapters already failed closed on
+unknown accounts (rt::alias::resolve_account); a create endowment goes to
+the new registered contract, so neither changes.
+
+Registering an account (design, not implemented). In the default mode
+nothing on chain maps a low-160 alias back to an account above 2^160
+other than the transaction's sender. A registry entry point
+`register_account()` would let an account record `accounts[low160(caller)]
+:= caller` (caller only, refused if those bits are a registered alias or
+another account's, and for a contract), consulted by `resolve_with` after
+`by_alias` (and `by_low`) as a non-contract answer, in every mode. The
+forward direction is unchanged (an account is still its low 160 bits), so
+the resolve-back theorems extend with one more registered-account case,
+and `can_pay` and the native adapters would accept such accounts without
+any runtime change (both trust a registry answer that differs from the
+number). It needs a new HdRegistry class: the deployed registry is not
+upgradeable, so every contract would move to a new registry. Deferred to
+the next registry deployment.
 
 Without a value token every balance is 0 and every value transfer fails.
 `diff` and `test` fund each test account with 100 ether on both chains and
