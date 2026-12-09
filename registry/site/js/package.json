@@ -8,7 +8,8 @@
     "test": "node --test test/*.test.js",
     "test:live": "node test/eip1193-live.mjs",
     "test:apps": "node test/apps-e2e.mjs",
-    "test:gov": "node test/governance-e2e.mjs"
+    "test:gov": "node test/governance-e2e.mjs",
+    "test:ens": "node test/ens-e2e.mjs"
   },
   "dependencies": {
     "@noble/hashes": "2.4.0",

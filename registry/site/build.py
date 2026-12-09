@@ -61,6 +61,11 @@ UNISWAP = {"poolManager": "uniswap-v4-pool-manager", "permit2": "uniswap-permit2
            "positionManager": "uniswap-v4-position-manager", "stateView": "uniswap-v4-state-view", "quoter": "uniswap-v4-quoter",
            "weth9": "weth9"}
 MORPHO = "morpho-blue"
+# The ENS app (/apps/ens/): the page exists once the controller is deployed;
+# the PublicResolver is optional (without it names register with no resolver).
+ENS = {"controller": "ens-eth-registrar-controller", "registry": "ens-registry", "baseRegistrar": "ens-base-registrar",
+       "nameWrapper": "ens-name-wrapper", "reverseRegistrar": "ens-reverse-registrar", "priceOracle": "ens-price-oracle",
+       "publicResolver": "ens-public-resolver"}
 # Test token faucets (registry/oracles/src/Faucet.sol): registry state slug ->
 # the slug of the token it gives. The Morpho, Uniswap and that token's pages
 # show "Get test <symbol>" once the faucet is in registry/state/<network>.json.
@@ -73,7 +78,8 @@ GOVERNANCE = {"governor": "hyper-governor", "timelock": "gov-timelock", "votes":
 # Names of app contracts that may be deployed before they are in the catalog.
 STATE_NAMES = {"uniswap-v4-state-view": "StateView", "uniswap-v4-quoter": "V4Quoter", "weth9": "WETH9", "faucet-tusd": "Test USD faucet",
                "test-usd": "hyperdrive Test USD", "hyper-governor": "HyperGovernor", "gov-timelock": "GovTimelock",
-               "vstrk-votes": "VSTRKVotes", "token-streams": "TokenStreams"}
+               "vstrk-votes": "VSTRKVotes", "token-streams": "TokenStreams",
+               "ens-public-resolver": "PublicResolver"}
 
 # The home page's "Live on Starknet" table: protocol, contract label, the
 # registry slugs it covers (a row shows once one of them is deployed) and the
@@ -82,6 +88,7 @@ LIVE = [
     ("Uniswap v4", "PoolManager and periphery", ["uniswap-v4-pool-manager", "uniswap-v4-position-manager", "uniswap-universal-router-v2"], "Swap and LP"),
     ("Morpho", "Morpho Blue", ["morpho-blue"], "Lend and borrow"),
     ("Morpho", "MetaMorpho vault", ["metamorpho-steakhouse-usdc"], "Vault"),
+    ("ENS", "ETHRegistrarController and NameWrapper", ["ens-eth-registrar-controller", "ens-name-wrapper"], "Register names"),
     ("Uniswap", "Permit2", ["uniswap-permit2"], None),
 ]
 
@@ -1084,12 +1091,15 @@ class Site:
         """The apps of one contract: [(path, label, standard)]."""
         d = self.contracts.get(slug) or {}
         dep = self.deployment(slug)
+        ens = [("/apps/ens/", "ENS: register and manage .eth names", "names")] if slug in ENS.values() and self.ens_ready() else []
         if not (dep and dep["evm"] and d.get("abi")):
+            if ens:
+                return ens
             if slug in UNISWAP.values() and self.deployment(UNISWAP["poolManager"]):
                 return [("/apps/uniswap/", "Uniswap v4: pools, swap, liquidity", "dex")]
             return []
         fn = {i.get("name") for i in d["abi"] if i.get("type") == "function"}
-        out = []
+        out = list(ens)
         if slug == MORPHO:
             out.append(("/apps/morpho/", "Morpho Blue: markets, supply, borrow, collateral", "lending"))
         if slug in UNISWAP.values():
@@ -1101,6 +1111,10 @@ class Site:
         elif {"ownerOf", "balanceOf", "transferFrom", "safeTransferFrom"} <= fn:
             out.append((f"/apps/token/{slug}/", "ERC721: owned tokens, transfer", "erc721"))
         return out
+
+    def ens_ready(self):
+        dep = self.deployment(ENS["controller"])
+        return bool(dep and dep["evm"])
 
     def app_network(self):
         key = self.index.get("network")
@@ -1159,6 +1173,8 @@ class Site:
         tokens, vaults = [], []
         for slug in self.contracts:
             for path, label, std in self.app_kinds(slug):
+                if std == "names":
+                    continue  # /apps/ens/, below
                 d = self.contracts[slug]
                 dep = self.deployment(slug)
                 fn = {i.get("name") for i in d["abi"] if i.get("type") == "function"}
@@ -1183,6 +1199,19 @@ class Site:
             self.app_page("/apps/morpho/", "Morpho Blue", "Morpho", "lending", MORPHO,
                           "Supply, borrow, repay and manage collateral on unmodified Morpho Blue markets.",
                           {"app": "morpho", "contract": self.contract_cfg(morpho), "faucets": self.faucets()})
+        names = []
+        if self.ens_ready():
+            names.append(ENS["controller"])
+            ens = {k: self.deployment(v) for k, v in ENS.items()}
+            missing = [k for k, v in ens.items() if not (v and v["evm"]) and k != "publicResolver"]
+            self.app_page("/apps/ens/", "ENS", "ENS", "names", ENS["controller"],
+                          "Search, register and renew .eth names, and edit their records, on the unmodified ENS contracts. Rent is paid in "
+                          f"{e(self.value_symbol())}."
+                          + ("" if ens["publicResolver"] else " The PublicResolver is not deployed yet: names register without records.")
+                          + (f" Not deployed yet: {e(', '.join(ENS[k] for k in missing))}." if missing else ""),
+                          {"app": "ens", "value_symbol": self.value_symbol(),
+                           "ens": {k: ({"slug": v["slug"] if v["in_registry"] else None, "evm": v["evm"], "deploy_block": v["deploy_block"]} if v and v["evm"] else None)
+                                   for k, v in ens.items()}})
         dex = []
         parts = {k: self.deployment(v) for k, v in UNISWAP.items()}
         if parts["poolManager"]:
@@ -1194,7 +1223,7 @@ class Site:
                           + (f" {len(missing)} of {len(parts)} contracts are not deployed yet; their parts of the page stay off." if missing else ""),
                           {"app": "uniswap", "uniswap": u, "faucets": self.faucets()})
         gov = self.governance_app(morpho, parts["poolManager"])
-        self.apps_index(tokens, vaults, lending, dex, parts, gov)
+        self.apps_index(tokens, vaults, lending, dex, parts, gov, names)
 
     def governance_app(self, morpho, pool_manager):
         """/apps/governance/ once the Governor is deployed (registry state, GOVERNANCE). Returns the deployed parts."""
@@ -1212,7 +1241,11 @@ class Site:
                       "which owns the registry's Morpho Blue and Uniswap v4 PoolManager and pays token streams.", cfg)
         return gov
 
-    def apps_index(self, tokens, vaults, lending, dex, parts, gov=None):
+    def value_symbol(self):
+        """The symbol of msg.value on the site's network: index.json `networks[key].value_symbol`, else STRK."""
+        return self.network(self.index.get("network")).get("value_symbol") or "STRK"
+
+    def apps_index(self, tokens, vaults, lending, dex, parts, gov=None, ens_names=()):
         net = self.app_network()
         def row(slug, d, path, kind):
             return (f'<tr><td class="cname"><div class="cn">{self.logo(slug, d.get("protocol") or d.get("name"))}<div>'
@@ -1242,10 +1275,14 @@ class Site:
                          f'<tr><td class="cname"><div class="cn">{self.logo("", "Governance")}<div><a href="/apps/governance/">hyperdrive governance</a>'
                          '<span class="proto">OpenZeppelin Governor, vSTRK votes</span></div></div></td><td><span class="kind">Governor</span></td>'
                          f'<td><a href="{GITHUB}/tree/main/registry/governance">source</a></td></tr></tbody></table></div>'))
-        counts = [(len(tokens), "token apps"), (len(vaults), "vault apps"), (len(lending) + len(dex) + (1 if gov else 0), "protocol apps")]
+        if ens_names:
+            d = self.contracts.get(ENS["controller"]) or {"name": "ETHRegistrarController", "protocol": "ENS"}
+            secs.append(("names", "Names", f".eth names: search, register with commit and reveal, renew, records. Rent in {self.value_symbol()}.",
+                         table([row(ENS["controller"], d, "/apps/ens/", "ENS")])))
+        counts = [(len(tokens), "token apps"), (len(vaults), "vault apps"), (len(lending) + len(dex) + (1 if gov else 0) + len(ens_names), "protocol apps")]
         stats = "".join(f"<div><b>{n:,}</b><span>{e(label)}</span></div>" for n, label in counts if n > 0)
         body_secs = "".join(f'<section class="csec" id="{i}"><h2>{t}</h2><p class="muted">{e(p)}</p>{h}</section>' for i, t, p, h in secs)
-        protocols = (["Uniswap v4"] if dex else []) + (["Morpho Blue"] if lending else []) + (["STRK-holder governance"] if gov else []) + sorted(
+        protocols = (["Uniswap v4"] if dex else []) + (["Morpho Blue"] if lending else []) + (["ENS"] if ens_names else []) + (["STRK-holder governance"] if gov else []) + sorted(
             {d.get("protocol") or d.get("name") or s for s, d, _ in vaults})
         names = ", ".join(protocols + ([f"{len(tokens)} Ethereum tokens (ERC20 and ERC721)"] if tokens else []))
         names = re.sub(r", ([^,]*)$", r" and \1", names) if names else "the deployed contracts"

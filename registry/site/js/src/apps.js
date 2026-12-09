@@ -16,6 +16,7 @@ const APPS = {
   morpho: () => import("./apps/morpho.js"),
   uniswap: () => import("./apps/uniswap.js"),
   governance: () => import("./apps/governance.js"),
+  ens: () => import("./apps/ens.js"),
 };
 
 async function main() {

@@ -525,6 +525,46 @@ details.tcollapse { border: 1px solid var(--line); border-radius: var(--radius);
 details.tcollapse > summary { cursor: pointer; padding: 12px 16px; font-weight: 550; font-size: 14.5px; }
 details.tcollapse[open] > summary { border-bottom: 1px solid var(--line); }
 details.tcollapse > .tgroup, details.tcollapse > .alist { margin: 16px; }
+/* ENS app */
+.ens-nav { margin-top: 24px; }
+.ens-hero { margin-top: 28px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-2); padding: 22px 20px; }
+.ens-hero h2 { font-size: 17px; margin: 0 0 12px; }
+input.ens-q { width: 100%; height: 52px; padding: 0 16px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 18px; }
+input.ens-q:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent); }
+.ens-result:not(:empty) { margin-top: 10px; }
+.ens-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 12px 14px; }
+.ens-row .btn { margin-left: auto; }
+.ens-name { font-weight: 650; font-size: 16px; overflow-wrap: anywhere; }
+.ens-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 24px; }
+.ens-title { font-size: 26px; margin: 0; letter-spacing: -.01em; overflow-wrap: anywhere; min-width: 0; }
+.ens-actions:not(:empty) { margin-top: 10px; }
+.ens-tabs { margin-top: 18px; }
+.ens-picker { display: inline-flex; align-items: center; gap: 12px; }
+.ens-picker .btn { width: 40px; justify-content: center; padding: 0; font-size: 18px; }
+.ens-years { min-width: 90px; text-align: center; font-weight: 650; font-size: 17px; }
+dl.ens-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; margin: 0; font-size: 14px; }
+dl.ens-dl dt { color: var(--text-2); }
+dl.ens-dl dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.ens-fees { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: var(--bg-2); }
+.ens-form { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+ol.ens-steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; color: var(--text-2); }
+ol.ens-steps b { color: var(--text); }
+ol.ens-stepper { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 0; margin: 18px 0 0; font-size: 13.5px; color: var(--text-3); }
+ol.ens-stepper li { display: inline-flex; align-items: center; gap: 7px; }
+ol.ens-stepper .num { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-2); font-size: 12px; }
+ol.ens-stepper li.cur { color: var(--text); font-weight: 600; }
+ol.ens-stepper li.cur .num { background: var(--text); color: var(--bg); border-color: var(--text); }
+ol.ens-stepper li.done { color: var(--exact); }
+ol.ens-stepper li.done .num { background: var(--exact-bg); border-color: var(--exact-bg); }
+.ens-count { font-size: 40px; font-weight: 650; letter-spacing: -.02em; }
+.ens-bar { height: 8px; border-radius: 999px; background: var(--bg-2); border: 1px solid var(--line); overflow: hidden; margin: 8px 0 10px; }
+.ens-bar span { display: block; height: 100%; width: 0; background: var(--exact); transition: width .9s linear; }
+@media (max-width: 720px) {
+  .ens-row .btn { margin-left: 0; }
+  dl.ens-dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  dl.ens-dl dd { margin-bottom: 8px; }
+  .ens-title { font-size: 22px; }
+}
 ul.checks { margin: 20px 0 0; padding-left: 20px; max-width: 760px; color: var(--text-2); }
 ul.checks li { margin-top: 8px; }
 ul.checks strong { color: var(--text); }

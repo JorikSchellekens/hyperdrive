@@ -79,7 +79,9 @@ model, tiers, diagnostic codes), `/apps/` (see "Apps"), `/developers/`,
   system UI and monospace stacks. All JS is bundled from pinned packages.
 - No emojis, no em dashes in site text.
 - Light and dark themes follow the system setting; the toggle stores the
-  choice in localStorage (the only thing stored).
+  choice in localStorage. The ENS app also keeps a registration's
+  commitment secret there between commit and register (a reload would
+  otherwise lose it); nothing else is stored.
 
 ## Sample data
 
@@ -161,6 +163,7 @@ npm test                                          # ABI codec vs ethers, felt la
                                                   # the EIP-1193 provider (recorded Sepolia responses), app math
 npm run test:live                                 # the provider against Sepolia, read-only
 npm run test:apps [-- site data dir]             # headless Chrome: app pages live (read-only) and on a mock chain
+npm run test:ens [-- --shots DIR]                 # headless Chrome: the ENS app on a mock ENS deployment (sample data)
 ```
 
 `npm run bundle` prints sizes. Measured 2026-12-07, JS a page loads from
@@ -187,7 +190,14 @@ StakedUSDeV2, `cooldownAssets`, `cooldownShares`, `unstake`), `/apps/morpho/` (m
 logs, the six position calls, health from the oracle price and LLTV) and
 `/apps/uniswap/` (pools from `Initialize` logs, price from StateView or the
 latest Swap log, swaps through UniversalRouter `V4_SWAP` with Permit2
-allowances, liquidity through PositionManager `modifyLiquidities`). Each
+allowances, liquidity through PositionManager `modifyLiquidities`) and
+`/apps/ens/` (`.eth` search with availability and rent in the value token
+and USD, the commit, wait `minCommitmentAge`, register flow, "My names"
+from `NameRegistered` and transfer logs with renewal, a name page with
+records, ownership, NameWrapper fuses, record editing through the
+PublicResolver and the primary name through the ReverseRegistrar; routes in
+the URL hash; without an `ens-public-resolver` deployment names register
+with resolver 0 and the page says records need it). Each
 contract page links to its app. An app's contract addresses come from the
 data, else from `registry/state/<network>.json` (`--state`, matched by
 `chain_id`), so periphery deployed after the last `hdreg site` shows up on
@@ -216,6 +226,10 @@ once allowances are in place):
 | Morpho supplyCollateral | `collateralToken.approve(Morpho, amount)` (a native token's own `approve` entry point), `Morpho.supplyCollateral` |
 | Vault deposit | `asset.approve(vault, amount)`, `vault.deposit` |
 | Faucet | `Faucet.claim()` |
+| ENS request | `ETHRegistrarController.commit(makeCommitment(...))` |
+| ENS register, extend | value token `approve(controller, price + 3%)`, `ETHRegistrarController.register` / `renew` with that msg.value (the controller refunds the excess) |
+| ENS records | `PublicResolver.setText` / `setAddr`, or `multicall` for several; `NameWrapper.setResolver` first when the name has no resolver |
+| ENS primary name | `PublicResolver.setAddr(name, you)` when the address record differs, `ReverseRegistrar.setNameForAddr(you, you, resolver, name)` |
 
 Actions without an approval (borrow, withdraw, remove liquidity, token
 transfers) are one `eth_sendTransaction` each, as before. A provider
