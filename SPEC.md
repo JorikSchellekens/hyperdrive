@@ -831,6 +831,21 @@ pool, market and vault addresses: TODO(redeploy). Governance
 (registry/governance, M13) is planned to own Morpho Blue and the
 PoolManager on it.
 
+One command runs the whole launch (2026-12-09): `registry/launch/sepolia.sh`
+(a dry run with fee estimates by default; `--send` deploys, idempotent:
+recorded contracts and wiring are skipped). It deploys the catalog's local
+contracts (`[[local]]`: NativeTokens, tUSD, its faucet, the Pragma STRK/USD
+reader and a Chainlink-style aggregator over it, the governance contracts),
+the Uniswap v4, Morpho, ENS and ready-for-integration entries, runs each
+entry's `after` wiring, funds the faucet, initializes and seeds the pool at
+Pragma's price, creates and supplies the market, submits the vault cap and
+hands Morpho Blue and the PoolManager to the timelock. Verified end to end
+on a Sepolia-forked starknet-devnet; Seaport is skipped until the lowering
+follows a variable bound to `dataoffset("Child")` (ConduitController's
+constructor, see its catalog entry). Bridges and oracle networks (Chainlink,
+CCIP, LayerZero, Stargate, Across, ERC-4337) are shown as "Ready for
+integration" (catalog `integration`) with what their operators must add.
+
 ### Value (implemented)
 The registry admin sets the network's value token once (`set_value_token`:
 STRK by default, ETH or any ERC20; the local runner deploys `HdValue`, a

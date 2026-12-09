@@ -46,7 +46,10 @@ pub struct Deployed {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deployed_at: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub attestations: Vec<Attested>,
+    pub attestations: Vec<Attested>,    /// The catalog's `after` lines sent for this deployment (post-deploy
+    /// wiring), as written in the catalog.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub wired: Vec<String>,
 }
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize, PartialEq)]

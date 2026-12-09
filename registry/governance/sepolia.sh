@@ -5,10 +5,10 @@
 #   votes        VSTRKVotes: vSTRK (locked STRK) through its adapter,
 #                clock = block timestamp ("mode=timestamp")
 #   governor     HyperGovernor (OpenZeppelin Governor 5.1.0): voting delay
-#                $VOTING_DELAY s, voting period $VOTING_PERIOD s, proposal
-#                threshold $THRESHOLD wei vSTRK, quorum $QUORUM% of vSTRK supply
+#                60 s, voting period 300 s, proposal
+#                threshold 1 vSTRK, quorum 4% of vSTRK supply
 #   timelock     GovTimelock (OpenZeppelin TimelockController): delay
-#                $TIMELOCK_DELAY s; proposer and canceller: the Governor;
+#                60 s; proposer and canceller: the Governor;
 #                executor: anyone; no admin
 #   streams      TokenStreams: cancellable token streams paid by the timelock
 #   ownership    Morpho Blue (setOwner) and the Uniswap v4 PoolManager
@@ -28,9 +28,12 @@
 #
 # The account must be the HdRegistry admin (VSTRKVotes links vSTRK's alias)
 # and the owner of Morpho Blue and the PoolManager. Each step is skipped
-# when it is done (a recorded deployment, a granted role, an owner already
-# set), so the script can be run again after a failure. Demo parameters can
-# be overridden from the environment (VOTING_DELAY=600 ...).
+# when it is done (a deployment recorded in registry/state/<network>.json, a
+# granted role, an owner already set), so the script can be run again after
+# a failure. The four contracts are `[[local]]` entries of
+# registry/catalog.toml (vstrk-votes, gov-timelock, hyper-governor,
+# token-streams), deployed with `hdreg deploy` and recorded under those
+# slugs; their demo parameters are the catalog's `args`.
 set -e
 ACCOUNT=${1:?usage: $0 <sncast account> [--send]}
 shift
@@ -44,18 +47,20 @@ for a in "$@"; do
 done
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 HD=${HD:-"$ROOT/target/debug/hyperdrive"}
+HDREG=${HDREG:-"$ROOT/target/debug/hdreg"}
+export HYPERDRIVE_BIN="$HD"
 GOV="$ROOT/registry/governance"
-NET=sepolia
+# NET=<network> (an RPC URL for a devnet fork) overrides Starknet Sepolia.
+NET=${NET:-sepolia}
 
-VOTING_DELAY=${VOTING_DELAY:-60}
-VOTING_PERIOD=${VOTING_PERIOD:-300}
-TIMELOCK_DELAY=${TIMELOCK_DELAY:-60}
-THRESHOLD=${THRESHOLD:-1000000000000000000}   # 1 vSTRK
-QUORUM=${QUORUM:-4}
+# As in the catalog's gov-timelock and hyper-governor `args`.
+VOTING_DELAY=60
+VOTING_PERIOD=300
+TIMELOCK_DELAY=60
 
 # Deployed on Starknet Sepolia (registry/state/sepolia.json, registry/native/sepolia.toml).
 # Deployed addresses, from the registry's record for this network.
-STATE="$ROOT/registry/state/sepolia.json"
+STATE="$ROOT/registry/state/$(printf '%s' "$NET" | sed 's/[^A-Za-z0-9_-]/_/g').json"
 addr() { python3 -c "import json,sys;c=json.load(open(sys.argv[1]))['contracts'].get(sys.argv[2]) or sys.exit('not deployed: '+sys.argv[2]);print(c[sys.argv[3]])" "$STATE" "$1" "$2"; }
 MORPHO=$(addr morpho-blue address)
 MORPHO_EVM=$(addr morpho-blue evm_address)
@@ -72,22 +77,15 @@ LOG=$(mktemp)
 trap 'rm -f "$LOG"' EXIT
 say() { printf '\n== %s\n' "$*"; }
 run() { "$@" 2>&1 | tee -a "$LOG"; }
-# The Sepolia deployment recorded in out/<Name>/deployments.json: address or evm_address.
+# A field of a slug's deployment recorded in the state, or nothing.
 recorded() {
   python3 -c "import json,sys
-try: print(json.load(open(sys.argv[1]))['$NET'][sys.argv[2]])
-except Exception: pass" "$GOV/out/$1/deployments.json" "$2"
+try: print(json.load(open(sys.argv[1]))['contracts'][sys.argv[2]][sys.argv[3]] or '')
+except Exception: pass" "$STATE" "$1" "$2"
 }
 view() { (cd "$GOV" && "$HD" call "$1" -c "$2" --at "$3" --network $NET "$4" 2>&1 | tail -1); }
 invoke() { (cd "$GOV" && run "$HD" invoke "$1" -c "$2" --at "$3" --network $NET --account "$ACCOUNT" $DRY "$4"); }
-deploy() {
-  name=$1; shift
-  if [ -n "$(recorded "$name" address)" ]; then
-    echo "deployed: $(recorded "$name" address)"
-  else
-    (cd "$GOV" && run "$HD" deploy "src/$name.sol" --network $NET --account "$ACCOUNT" $DRY "$@")
-  fi
-}
+deploy() { run "$HDREG" deploy "$1" --network "$NET" --account "$ACCOUNT" $DRY; }
 # A recorded EVM address, or the placeholder in a dry run.
 evm_or_placeholder() {
   v=$(recorded "$1" evm_address)
@@ -95,21 +93,20 @@ evm_or_placeholder() {
 }
 
 say "1. VSTRKVotes (links vSTRK's alias and declares its adapter: registry admin)"
-deploy VSTRKVotes
-VOTES_EVM=$(evm_or_placeholder VSTRKVotes)
+deploy vstrk-votes
 
 say "2. GovTimelock (delay $TIMELOCK_DELAY s, executor: anyone, admin: the deployer until step 5)"
-deploy GovTimelock --args "$TIMELOCK_DELAY, [], [$ZERO], \$deployer"
-TIMELOCK=$(recorded GovTimelock address)
-TIMELOCK_EVM=$(evm_or_placeholder GovTimelock)
+deploy gov-timelock
+TIMELOCK=$(recorded gov-timelock address)
+TIMELOCK_EVM=$(evm_or_placeholder gov-timelock)
 
-say "3. HyperGovernor (votes $VOTES_EVM, timelock $TIMELOCK_EVM)"
-deploy HyperGovernor --args "\"hyperdrive STRK Governor\", $VOTES_EVM, $TIMELOCK_EVM, $VOTING_DELAY, $VOTING_PERIOD, $THRESHOLD, $QUORUM"
-GOVERNOR_EVM=$(evm_or_placeholder HyperGovernor)
+say "3. HyperGovernor (votes: vstrk-votes, timelock: gov-timelock)"
+deploy hyper-governor
+GOVERNOR_EVM=$(evm_or_placeholder hyper-governor)
 
 say "4. TokenStreams"
-deploy TokenStreams
-STREAMS_EVM=$(evm_or_placeholder TokenStreams)
+deploy token-streams
+STREAMS_EVM=$(evm_or_placeholder token-streams)
 
 say "5. Timelock roles: the Governor proposes and cancels; the deployer renounces admin"
 if [ -z "$TIMELOCK" ] || [ "$GOVERNOR_EVM" = "$PLACEHOLDER" ]; then

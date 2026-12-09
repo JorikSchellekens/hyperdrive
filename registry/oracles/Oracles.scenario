@@ -44,6 +44,31 @@ deploy ChainlinkStarknetOracle(feed, 6, 18, 86400) as cl6
 feed.set(99987900, 0)
 cl6.price()                                             # 99987900 * 10^40
 
+# PragmaAggregatorV3: a Chainlink-shaped STRK/USD feed (8 decimals) over the
+# same mock, as ENS's price oracle reads it.
+deploy PragmaAggregatorV3(mock, 0x5354524b2f555344, "STRK / USD", 3600, 3) as agg
+agg.decimals()
+agg.description()
+agg.version()
+mock.set(0x5354524b2f555344, 0, 8, 0, 9)              # price 0: NoPrice
+agg.latestAnswer()
+mock.set(0x5354524b2f555344, 5697465, 8, 60, 9)       # 8 decimals: answer unchanged
+agg.latestAnswer()
+agg.latestRoundData()
+agg.latestTimestamp()
+agg.latestRound()
+agg.getRoundData(1)                                     # not the latest round: NoDataPresent
+mock.set(0x5354524b2f555344, 569746512345678901, 18, 60, 9)  # 18 decimals: divided by 10^10
+agg.latestAnswer()
+mock.set(0x5354524b2f555344, 5697, 5, 60, 9)          # 5 decimals: multiplied by 10^3
+agg.latestAnswer()
+mock.set(0x5354524b2f555344, 5697465, 8, 3601, 9)     # too old: StalePrice
+agg.latestRoundData()
+mock.set(0x5354524b2f555344, 5697465, 8, 0, 2)        # too few sources: TooFewSources
+agg.latestAnswer()
+mock.setAhead(0x5354524b2f555344, 5697465, 8, 30)     # ahead of the block: fresh
+agg.latestAnswer()
+
 # The test collateral token: owner-only mint, 18 decimals.
 deploy TestToken("hyperdrive Test ETH", "tETH", 18, alice) as teth
 teth.decimals()

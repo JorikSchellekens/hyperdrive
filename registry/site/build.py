@@ -56,6 +56,16 @@ DEFAULT_RPC = {
     "SN_MAIN": ["https://starknet-rpc.publicnode.com", "https://starknet.drpc.org"],
 }
 ETH = {1: ("Ethereum", "https://etherscan.io"), 11155111: ("Sepolia", "https://sepolia.etherscan.io")}
+# Contracts with an `integration` text (bridges, oracle networks): deployed,
+# waiting for their off-chain network. The call to action opens a prefilled
+# GitHub issue.
+INTEGRATION_TEXT = "on-chain contracts deployable; an off-chain network must be connected"
+INTEGRATION_CTA = "Work on this protocol? Reach out to get it live."
+
+
+def integration_issue(protocol):
+    from urllib.parse import quote
+    return f"{GITHUB}/issues/new?title=" + quote(f"Integration: {protocol}")
 # The /apps/ pages: which registry slugs each part of an app uses.
 # WETH9 is not a part: the PositionManager and UniversalRouter are deployed
 # with WETH 0x0 (WRAP/UNWRAP revert; native STRK is currency 0).
@@ -182,6 +192,10 @@ def addr(a, label):
 
 def badge(status):
     return f'<span class="badge {e(status)}" title="{e(STATUS_TEXT.get(status, ""))}">{e(status)}</span>'
+
+
+def integration_badge():
+    return f'<span class="badge integration" title="{e(INTEGRATION_TEXT)}">ready for integration</span>'
 
 
 def tier_badge(t):
@@ -431,14 +445,15 @@ class Site:
             sn = ((self.contracts.get(s.get("slug")) or {}).get("starknet") or s.get("starknet") or {})
             search = " ".join([s.get("name", ""), s.get("protocol", ""), s.get("kind", ""), s.get("slug", ""),
                                (s.get("ethereum") or {}).get("address") or "", sn.get("address") or "", sn.get("alias") or ""]).lower()
+            integ = bool(s.get("integration"))
             trs.append(
-                f'<tr data-search="{e(search)}" data-kind="{e(s.get("kind", ""))}" data-status="{e(s.get("status", ""))}">'
+                f'<tr data-search="{e(search)}" data-kind="{e(s.get("kind", ""))}" data-status="{"integration" if integ else e(s.get("status", ""))}">'
                 f'<td class="cname"><div class="cn">{self.logo(s["slug"], s.get("protocol") or s.get("name"))}<div>'
                 f'<a href="/contracts/{e(s["slug"])}/">{e(s["name"])}</a><span class="proto">{e(s.get("protocol", ""))}</span>'
                 + (f'<span class="why">{inline(cap(self.gap(s)))}</span>' if s.get("status") == "failing" and self.gap(s) else "")
                 + '</div></div></td>'
                 f'<td data-label="Kind" class="inl"><span class="kind">{e(s.get("kind", ""))}</span></td>'
-                f'<td data-label="Status" class="inl">{badge(s.get("status", ""))}</td>'
+                f'<td data-label="Status" class="inl">{integration_badge() if integ else badge(s.get("status", ""))}</td>'
                 f'<td data-label="Ethereum">{addr((s.get("ethereum") or {}).get("address"), "Ethereum address")}</td>'
                 f'<td data-label="Starknet">{addr((s.get("starknet") or {}).get("address"), "Starknet address")}</td>'
                 f'<td data-label="Headline gas" class="num gas">{gas}</td></tr>')
@@ -461,7 +476,8 @@ class Site:
         only for parts deployed on the site's network."""
         rows = []
         for protocol, contract, slugs, label in LIVE:
-            deployed = [s for s in slugs if s in self.contracts and self.deployment(s)]
+            deployed = [s for s in slugs if s in self.contracts and self.deployment(s)
+                        and not (self.contracts.get(s) or {}).get("integration")]
             if not deployed:
                 continue
             app = next((p for s in deployed for p, _, _ in self.app_kinds(s)), None)
@@ -501,6 +517,7 @@ class Site:
 <div class="table rtable"><table><thead><tr><th scope="col">Protocol</th><th scope="col">Contract</th><th scope="col">Status</th><th scope="col">Try it</th></tr></thead>
 <tbody>{"".join(trs)}</tbody></table></div>
 </div></section>"""
+        integ = self.integration_section(net)
         quick = "\n".join([
             "git clone https://github.com/JorikSchellekens/hyperdrive && cd hyperdrive",
             "cargo install --path crates/hyperdrive",
@@ -526,6 +543,7 @@ class Site:
 <div class="stats" aria-label="Registry status">{stats_html}</div>
 </div></section>
 {live_sec}
+{integ}
 <section class="block"><div class="wrap">
 <div class="section-head"><div><p class="kicker">Trust model</p><h2>Verification</h2>
 <p>Builds are deterministic. Anyone can rebuild a contract from its Sourcify source, compare the class hashes with the ones on Starknet, and attest the result on-chain:</p></div></div>
@@ -557,6 +575,29 @@ class Site:
                   "hyperdrive compiles unmodified Ethereum Solidity to Starknet, diffs every call against revm and proves the translation in Lean 4. Live apps and a registry of Starknet builds of Ethereum contracts.",
                   body, "/")
 
+    def integration_section(self, net):
+        """The home page's "Ready for integration" table: contracts with an `integration` text."""
+        rows = [c for c in self.index["contracts"] if c.get("integration")]
+        if not rows:
+            return ""
+        trs = []
+        for c in rows:
+            d = self.contracts.get(c["slug"]) or {}
+            dep = self.deployment(c["slug"])
+            where = (f"Deployed on {e(net)}" if dep else "Builds; not deployed yet")
+            trs.append(f'<tr><td class="cname"><div class="cn">{self.logo(c["slug"], c.get("protocol"))}<div><b>{e(c.get("protocol") or "")}</b></div></div></td>'
+                       f'<td data-label="Contract"><a href="/contracts/{e(c["slug"])}/">{e(c["name"])}</a></td>'
+                       f'<td data-label="Status">{integration_badge()}<small class="faint" style="display:block;margin-top:4px">{where}</small></td>'
+                       f'<td data-label="Missing">{inline(cap(d.get("integration") or c.get("integration") or ""))}</td>'
+                       f'<td data-label="Get it live"><a href="{e(integration_issue(c.get("protocol") or c["name"]))}">Open an issue</a></td></tr>')
+        return f"""
+<section class="block"><div class="wrap">
+<div class="section-head"><div><p class="kicker">Bridges and oracles</p><h2>Ready for integration</h2>
+<p>The on-chain contracts are rebuilt from Ethereum and work once their off-chain network is connected. Each row says what is missing. {e(INTEGRATION_CTA)}</p></div></div>
+<div class="table rtable"><table><thead><tr><th scope="col">Protocol</th><th scope="col">Contract</th><th scope="col">Status</th><th scope="col">Missing off-chain</th><th scope="col">Get it live</th></tr></thead>
+<tbody>{"".join(trs)}</tbody></table></div>
+</div></section>"""
+
     def catalog(self):
         cs = self.index["contracts"]
         kinds = sorted({c.get("kind", "") for c in cs})
@@ -564,7 +605,11 @@ class Site:
             f'<button class="chip" type="button" data-kind="{e(k)}" aria-pressed="false">{e(k)}</button>' for k in kinds)
         opts = '<option value="">Any status</option>' + "".join(
             f'<option value="{s}">{"failing (known gaps)" if s == "failing" else s}</option>' for s in STATUSES)
+        if any(c.get("integration") for c in cs):
+            opts += '<option value="integration">ready for integration</option>'
         legend = " ".join(f'<span style="display:inline-block;margin-right:14px">{badge(s)} <span class="faint">{STATUS_TEXT[s]}</span></span>' for s in STATUSES)
+        if any(c.get("integration") for c in cs):
+            legend += f' <span style="display:inline-block;margin-right:14px">{integration_badge()} <span class="faint">{INTEGRATION_TEXT}</span></span>'
         body = f"""
 <div class="wrap">
 <section class="block" style="padding-top:56px">
@@ -613,6 +658,11 @@ class Site:
             fail = (f'<div class="callout note"><strong>Builds and passes its tests; not deployed.</strong> {inline(cap(d["not_launched"]))}.</div>')
         elif notes:
             fail = f'<div class="callout note"><strong>Deployment notes.</strong> {inline(cap(notes))}</div>'
+        if d.get("integration"):
+            issue = integration_issue(d.get("protocol") or d.get("name") or slug)
+            fail += (f'<div class="callout note integration"><strong>Ready for integration.</strong> '
+                     f'The on-chain contract works once its off-chain network is connected. Missing: {inline(cap(d["integration"]))}'
+                     f'<p style="margin-top:8px"><a class="btn primary" href="{e(issue)}">{e(INTEGRATION_CTA)}</a></p></div>')
         eth_links = []
         if etherscan and eth.get("address"):
             eth_links.append(f'<a href="{etherscan}/address/{e(eth["address"])}">Etherscan</a>')
@@ -639,7 +689,7 @@ class Site:
         header = f"""
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/contracts/">Contracts</a> / {e(d.get("protocol") or "")}</nav>
 <p class="kicker">{e(d.get("protocol") or "")}</p>
-<div class="chead">{self.logo(slug, d.get("protocol") or d.get("name"), "lg")}<h1>{e(d.get("name") or slug)}</h1>{badge(status)}<span class="kind">{e(d.get("kind") or "")}</span></div>
+<div class="chead">{self.logo(slug, d.get("protocol") or d.get("name"), "lg")}<h1>{e(d.get("name") or slug)}</h1>{badge(status)}{integration_badge() if d.get("integration") else ""}<span class="kind">{e(d.get("kind") or "")}</span></div>
 {f'<p class="cdesc">{inline(cap(d["description"]))}</p>' if d.get("description") else ""}
 {self.summary_bar(slug, d)}
 {fail}

@@ -13,6 +13,40 @@ use serde::{Deserialize, Serialize};
 pub struct Catalog {
     #[serde(default, rename = "contract")]
     pub contracts: Vec<Entry>,
+    /// `[[local]]`: hyperdrive's own contracts (sources in the repository,
+    /// no Ethereum deployment), deployed and recorded like catalog
+    /// contracts so `$<slug>` resolves to them (tUSD, its faucet, oracles).
+    #[serde(default, rename = "local", skip_serializing_if = "Vec::is_empty")]
+    pub locals: Vec<Local>,
+}
+
+/// A `[[local]]` table: a contract whose source is in the repository.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Local {
+    pub slug: String,
+    /// Shown name (`hyperdrive Test USD`).
+    pub name: String,
+    #[serde(default)]
+    pub description: String,
+    /// The Solidity file, relative to the registry directory
+    /// (`oracles/src/TestToken.sol`). Its project (the nearest directory
+    /// with a hyperdrive.toml) gives remappings, links and acknowledgements.
+    pub source: String,
+    /// The contract in `source`.
+    pub contract: String,
+    /// solc release (default: hyperdrive's).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub solc: Option<String>,
+    /// As an entry's `args`, `init` and `after`.
+    #[serde(default)]
+    pub args: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub init: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub after: Vec<String>,
+    #[serde(default)]
+    pub notes: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -62,6 +96,19 @@ pub struct Entry {
     /// must be idempotent: a later `hdreg deploy` sends it again.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub setup: Vec<String>,
+    /// Transactions sent after the deployment, each `$<slug>: call(...)`
+    /// (the slug may be this contract's own), by the deploying account:
+    /// wiring such as handing a node to a registrar or adding a
+    /// controller. Each must be idempotent; `hdreg deploy` records the
+    /// ones that succeeded in the network state and sends the rest on the
+    /// next run.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub after: Vec<String>,
+    /// For a contract that works on-chain once an off-chain network is
+    /// connected (a bridge, an oracle network): what is missing and what an
+    /// operator configures. The site shows it as "Ready for integration".
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub integration: String,
     /// Why the build cannot be deployed usefully on its own (a constructor
     /// that calls contracts the registry lacks); `hdreg deploy` skips it.
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -149,13 +196,16 @@ impl Catalog {
 
     pub fn validate(&self) -> Result<()> {
         let mut seen = std::collections::BTreeSet::new();
+        let slugs = self.contracts.iter().map(|e| e.slug.as_str()).chain(self.locals.iter().map(|l| l.slug.as_str()));
+        for slug in slugs {
+            if slug.is_empty() || !slug.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-') {
+                bail!("slug `{slug}`: use lowercase letters, digits and `-`");
+            }
+            if !seen.insert(slug) {
+                bail!("slug `{slug}` appears twice");
+            }
+        }
         for e in &self.contracts {
-            if e.slug.is_empty() || !e.slug.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-') {
-                bail!("slug `{}`: use lowercase letters, digits and `-`", e.slug);
-            }
-            if !seen.insert(e.slug.as_str()) {
-                bail!("slug `{}` appears twice", e.slug);
-            }
             crate::sourcify::checksum(&e.address).with_context(|| format!("{}: address", e.slug))?;
             if let Some(p) = &e.proxy {
                 crate::sourcify::checksum(p).with_context(|| format!("{}: proxy", e.slug))?;
@@ -164,17 +214,55 @@ impl Catalog {
                 toml::from_str::<toml::Table>(&e.config).with_context(|| format!("{}: `config` is not TOML", e.slug))?;
             }
         }
-        for e in &self.contracts {
-            for r in references(&e.args).into_iter().chain(references(&e.init)) {
-                if r == e.slug {
-                    bail!("{}: `${r}` refers to the contract itself", e.slug);
-                }
-                if !self.contracts.iter().any(|x| x.slug == r) {
-                    bail!("{}: `${r}` is not a contract in the catalog (use `$deployer` or a slug)", e.slug);
-                }
+        for l in &self.locals {
+            if !l.source.ends_with(".sol") || l.source.starts_with('/') || l.source.contains("..") {
+                bail!("{}: `source` is a .sol path inside the registry directory", l.slug);
+            }
+            if l.contract.is_empty() {
+                bail!("{}: `contract` is empty", l.slug);
             }
         }
+        let known = |r: &str| seen.contains(r);
+        let check = |slug: &str, args: &str, init: &str, setup: &[String], after: &[String]| -> Result<()> {
+            for r in references(args).into_iter().chain(references(init)) {
+                if r == slug {
+                    bail!("{slug}: `${r}` refers to the contract itself");
+                }
+                if !known(&r) {
+                    bail!("{slug}: `${r}` is not a contract in the catalog (use `$deployer` or a slug)");
+                }
+            }
+            for line in setup.iter().chain(after) {
+                let (target, _) = split_call(line).with_context(|| format!("{slug}: `{line}`: expected `$<slug>: call(...)`"))?;
+                for r in std::iter::once(target.to_string()).chain(references(line)) {
+                    if !known(&r) {
+                        bail!("{slug}: `{line}`: `${r}` is not a contract in the catalog");
+                    }
+                }
+            }
+            for line in setup {
+                if references(line).iter().any(|r| r == slug) {
+                    bail!("{slug}: setup `{line}` runs before the contract exists");
+                }
+            }
+            Ok(())
+        };
+        for e in &self.contracts {
+            check(&e.slug, &e.args, &e.init, &e.setup, &e.after)?;
+        }
+        for l in &self.locals {
+            check(&l.slug, &l.args, &l.init, &[], &l.after)?;
+        }
         Ok(())
+    }
+
+    pub fn local(&self, slug: &str) -> Option<&Local> {
+        self.locals.iter().find(|l| l.slug == slug)
+    }
+
+    /// Every slug, catalog contracts then locals.
+    pub fn slugs(&self) -> Vec<&str> {
+        self.contracts.iter().map(|e| e.slug.as_str()).chain(self.locals.iter().map(|l| l.slug.as_str())).collect()
     }
 
     pub fn get(&self, slug: &str) -> Result<&Entry> {
@@ -237,6 +325,13 @@ pub fn block(e: &Entry) -> String {
         }
     }
     s
+}
+
+/// A `setup` or `after` line, `$<slug>: call(...)`: (slug, call).
+pub fn split_call(line: &str) -> Option<(&str, &str)> {
+    let (target, call) = line.split_once(':')?;
+    let slug = target.trim().strip_prefix('$')?;
+    (!slug.is_empty() && !call.trim().is_empty()).then_some((slug, call.trim()))
 }
 
 /// `$deployer` in `args` and `init`: resolved by `hyperdrive deploy`.
@@ -319,6 +414,8 @@ mod tests {
             args: String::new(),
             init: String::new(),
             setup: Vec::new(),
+            after: Vec::new(),
+            integration: String::new(),
             undeployable: String::new(),
             not_launched: String::new(),
             solc: None,
@@ -351,7 +448,7 @@ mod tests {
 
     #[test]
     fn validates() {
-        let mut c = Catalog { contracts: vec![entry(), entry()] };
+        let mut c = Catalog { contracts: vec![entry(), entry()], locals: Vec::new() };
         assert!(c.validate().is_err(), "duplicate slug");
         c.contracts[1].slug = "Bad Slug".into();
         assert!(c.validate().is_err());
@@ -371,13 +468,42 @@ mod tests {
 
     #[test]
     fn validates_references() {
-        let mut c = Catalog { contracts: vec![entry()] };
+        let mut c = Catalog { contracts: vec![entry()], locals: Vec::new() };
         c.contracts[0].args = "$nope".into();
         assert!(c.validate().is_err(), "unknown slug");
         c.contracts[0].args = "$permit2".into();
         assert!(c.validate().is_err(), "itself");
         c.contracts[0].args = "$deployer".into();
         c.validate().unwrap();
+        c.contracts[0].after = vec!["$permit2: lockdown([])".into()];
+        c.validate().unwrap();
+        c.contracts[0].setup = vec!["$permit2: lockdown([])".into()];
+        assert!(c.validate().is_err(), "setup before the contract exists");
+        c.contracts[0].setup.clear();
+        c.contracts[0].after = vec!["no target".into()];
+        assert!(c.validate().is_err());
+        c.contracts[0].after = vec!["$tusd: mint($deployer, 1)".into()];
+        assert!(c.validate().is_err(), "unknown slug");
+        c.locals.push(Local {
+            slug: "tusd".into(),
+            name: "Test USD".into(),
+            description: String::new(),
+            source: "oracles/src/TestToken.sol".into(),
+            contract: "TestToken".into(),
+            solc: None,
+            args: "\"Test USD\", \"tUSD\", 18, $deployer".into(),
+            init: String::new(),
+            after: Vec::new(),
+            notes: String::new(),
+        });
+        c.validate().unwrap();
+        c.contracts[0].args = "$tusd".into();
+        c.validate().unwrap();
+        c.locals[0].slug = "permit2".into();
+        assert!(c.validate().is_err(), "a local's slug is taken");
+        c.locals[0].slug = "tusd".into();
+        c.locals[0].source = "../x.sol".into();
+        assert!(c.validate().is_err());
     }
 
     #[test]

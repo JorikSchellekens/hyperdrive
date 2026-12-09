@@ -2,6 +2,7 @@
 pragma solidity ^0.8.19;
 
 import {PragmaOracle, IPragmaOracle} from "src/PragmaOracle.sol";
+import {PragmaAggregatorV3} from "src/PragmaAggregatorV3.sol";
 import {ChainlinkStarknetOracle, IStarknetAggregator} from "src/ChainlinkStarknetOracle.sol";
 import {TestToken} from "src/TestToken.sol";
 import {Faucet} from "src/Faucet.sol";

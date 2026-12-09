@@ -178,6 +178,11 @@ fn merge_findings(all: &[Value]) -> Vec<Value> {
     out
 }
 
+/// `null` for an empty catalog text, else the text.
+fn opt_text(t: &str) -> Value {
+    if t.is_empty() { Value::Null } else { Value::from(t) }
+}
+
 /// One `index.json` summary.
 pub fn summary(e: &Entry, r: Option<&SyncResult>, net: &NetworkState) -> Value {
     let d = net.contracts.get(&e.slug);
@@ -189,6 +194,7 @@ pub fn summary(e: &Entry, r: Option<&SyncResult>, net: &NetworkState) -> Value {
         "kind": e.kind,
         "featured": e.featured,
         "status": st,
+        "integration": opt_text(&e.integration),
         "failure": if st == "failing" { r.map(|r| r.failure()).unwrap_or(Some("not synced yet".into())).map(Value::from).unwrap_or(Value::Null) } else { Value::Null },
         "ethereum": { "chain_id": e.chain, "address": e.address },
         "starknet": { "address": starknet_address(d, r) },
@@ -247,6 +253,7 @@ pub fn detail(e: &Entry, r: Option<&SyncResult>, net: &NetworkState) -> Value {
         "notes": if e.notes.is_empty() { Value::Null } else { Value::from(e.notes.clone()) },
         "undeployable": if e.undeployable.is_empty() { Value::Null } else { Value::from(e.undeployable.clone()) },
         "not_launched": if e.not_launched.is_empty() { Value::Null } else { Value::from(e.not_launched.clone()) },
+        "integration": opt_text(&e.integration),
         "ethereum": {
             "chain_id": e.chain,
             "address": e.address,
@@ -395,9 +402,14 @@ mod tests {
         let e = entry();
         let net = NetworkState { network: "sepolia".into(), ..Default::default() };
         let d = detail(&e, Some(&result(true)), &net);
-        for k in ["slug", "name", "protocol", "kind", "description", "status", "failure", "notes", "undeployable", "not_launched", "ethereum", "starknet", "check", "assumptions", "tests", "gas", "reproduce", "attestations"] {
+        for k in ["slug", "name", "protocol", "kind", "description", "status", "failure", "notes", "undeployable", "not_launched", "integration", "ethereum", "starknet", "check", "assumptions", "tests", "gas", "reproduce", "attestations"] {
             assert!(d.get(k).is_some(), "missing {k}");
         }
+        assert!(d["integration"].is_null());
+        let mut ie = entry();
+        ie.integration = "a DON".into();
+        assert_eq!(detail(&ie, Some(&result(true)), &net)["integration"], "a DON");
+        assert_eq!(summary(&ie, Some(&result(true)), &net)["integration"], "a DON");
         assert_eq!(d["ethereum"]["sourcify"], "full");
         assert_eq!(d["starknet"]["classes"][0]["casm_felts"], 100);
         assert_eq!(d["tests"]["diff_runs"].as_array().unwrap().len(), 2);

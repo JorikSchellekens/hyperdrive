@@ -12,6 +12,8 @@ cairo/attestations.cairo    HdAttestations, the on-chain attestation registry
 oracles/              Morpho Blue oracles over native Starknet feeds (Pragma, Chainlink) through
                       adapters, a test collateral token, their scenario, and
                       morpho-market-sepolia.sh (deploys and sets up a Morpho market; --dry-run)
+launch/sepolia.sh     the whole Sepolia launch in one run (deployments, wiring, pool, market,
+                      vault, governance handoff); dry run by default, --send to execute
 governance/           an OpenZeppelin Governor + timelock voted with vSTRK (locked STRK), token
                       streams, their scenario, and sepolia.sh (hands Morpho Blue and the
                       PoolManager to the timelock; dry run by default)
@@ -50,6 +52,41 @@ on record; `hdreg deploy` skips them ("skipped: not launched"), and on
 the site their contract page says "Builds and passes its tests; not
 deployed" with the reason, and no app or "Live on" row links to them. The Sepolia demo uses hyperdrive Test USD (tUSD,
 `oracles/src/TestToken.sol`, no value) with a faucet instead.
+
+The same field marks entries the registry does not launch for another
+reason, with that reason: a router whose pools or executors cannot exist
+on Starknet (UniversalRouter v1.2, 1inch, Odos, Pendle), flows that need
+an Ethereum signature from a Starknet account (UniswapX), contracts over
+the class size limit (Compound III's AssetList, the v4
+PositionDescriptor), and protocols whose other contracts are not in the
+catalog yet (Aave v3, Balancer v3, EigenLayer).
+
+## Local contracts
+
+`[[local]]` tables at the end of catalog.toml name hyperdrive's own
+contracts, whose sources are in this repository and which have no
+Ethereum deployment: NativeTokens, hyperdrive Test USD (`test-usd`) and
+its faucet (`faucet-tusd`), and the Pragma STRK/USD oracles
+(`pragma-strk-usd` for Morpho Blue, `pragma-strk-usd-aggregator`, a
+Chainlink AggregatorV3-shaped feed for ENS). Each has `slug`, `name`,
+`source` (relative to registry/), `contract`, and optionally `solc`,
+`args`, `init` and `after`. `hdreg deploy <slug>` deploys one with
+`hyperdrive deploy` (from its project, so the project's hyperdrive.toml
+links apply) and records it in state/<network>.json like a catalog
+contract, so `$test-usd` and the others resolve in `args`. `hdreg plan`
+estimates them; `hdreg status` lists them; the site does not list them as
+contracts (the apps read tUSD and the faucet from the state).
+
+## Ready for integration
+
+`integration = "<what is missing>"` marks a contract whose on-chain part
+works once an off-chain network is connected: Chainlink's aggregator and
+CCIP router, LayerZero's EndpointV2, the Stargate pool, Across's spoke
+pool and the ERC-4337 entry points. The text says what is missing and what
+an operator configures. The site shows a "ready for integration" badge
+instead of a deployment status, a "Ready for integration" table on the
+home page, and on the contract page the missing parts with a link to a
+prefilled GitHub issue ("Integration: <protocol>").
 
 ## Constructor arguments and initializers
 
@@ -93,6 +130,24 @@ owns addr.reverse in the ENS registry; their `setup` gives it that node
 (the deployer owns the registry's root). The calls must be idempotent:
 each `hdreg deploy` of the contract sends them again.
 
+`after` lists transactions sent after the deployment, in the same
+`$<slug>: call(...)` form; the slug may be the contract itself
+(`$chainlink-eth-usd-aggregator: disableAccessCheck()`). They are the
+post-deploy wiring: the .eth node for the BaseRegistrar, the NameWrapper
+as its controller, the ETHRegistrarController as a controller of the
+NameWrapper and the ReverseRegistrar, the PublicResolver as the default
+resolver. `hdreg deploy` records each line that succeeded in the state
+(`wired`) and sends only the others on a later run, also when the
+contract itself is already deployed; the calls must still be idempotent.
+Wiring that is not idempotent (Morpho's enableIrm and createMarket,
+MetaMorpho's submitCap, funding the faucet, seeding a pool) is in
+launch/sepolia.sh, which checks the chain before each step.
+
+A recorded deployment counts only on the HdRegistry `hyperdrive deploy`
+uses for the network (~/.hyperdrive/networks.toml or $HD_NETWORKS_FILE):
+after a new registry, `hdreg deploy` and `hdreg plan` treat contracts on
+the previous one as not deployed.
+
 A contract whose constructor creates others (`new SenderCreator()` in the
 EntryPoint, `new BlockedMessageLib()` in EndpointV2, `new USDeSilo()` in
 sUSDe, `new LPToken()` in Stargate) deploys with them: `hyperdrive
@@ -111,6 +166,27 @@ Implementations behind a proxy whose constructor calls
 initialize them (the implementation refuses on purpose); they are usable
 only behind a proxy, which the registry does not deploy yet. Their notes
 say so.
+
+## The Sepolia launch
+
+```sh
+registry/launch/sepolia.sh                          # dry run: hdreg plan fees, the wiring it would send
+registry/launch/sepolia.sh --account test --send    # deploy and wire; skips what is done
+registry/launch/sepolia.sh --network http://127.0.0.1:5091/rpc --account devnet --send   # a devnet fork
+```
+
+It deploys, in order: NativeTokens (the first deployment creates the
+HdRegistry with STRK as its value token), tUSD and its faucet (funded
+with 1,000,000 tUSD), the Pragma STRK/USD oracles, Multicall3, Permit2,
+the Uniswap v4 set (then a tUSD / native STRK pool initialized at
+Pragma's price and seeded with a full-range position of $SEED_STRK STRK,
+default 1,000), Morpho Blue with AdaptiveCurveIrm (a tUSD market against
+native STRK, LLTV 77%, seeded with 50,000 tUSD), the MetaMorpho vault
+(cap submitted; the 24 h `acceptCap` and `setSupplyQueue` commands are
+printed at the end), the ENS set with its PublicResolver, Seaport over
+its ConduitController, the ready-for-integration contracts, and last
+governance/sepolia.sh (Morpho Blue and the PoolManager to the timelock).
+It needs Foundry's `cast` for ABI encoding and keccak.
 
 ## Testing on a local devnet
 
