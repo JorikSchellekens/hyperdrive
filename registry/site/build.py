@@ -253,7 +253,11 @@ def load_state(state_dir, network):
         except (OSError, ValueError):
             continue
         if st.get("chain_id") == network:
-            out.update(st.get("contracts") or {})
+            # Only deployments on the file's current HdRegistry: records left
+            # from an earlier registry are not deployed, and their EVM aliases
+            # (CREATE-style, per registry) collide with the current ones.
+            reg = st.get("hd_registry")
+            out.update({k: v for k, v in (st.get("contracts") or {}).items() if not reg or v.get("registry") in (None, reg)})
     return out
 
 
@@ -538,7 +542,7 @@ class Site:
 <section class="hero"><div class="wrap">
 <div class="eyebrow"><span class="dot"></span>Solidity to Starknet compiler, MIT or Apache-2.0</div>
 <h1>Ethereum's ecosystem, live on Starknet.</h1>
-<p class="lead">hyperdrive compiles unmodified Ethereum Solidity to Starknet, diffs every call against revm and proves the translation in Lean 4. As Ethereum ships new protocols, Starknet gets them too. Planned: governance of the deployments by STRK holders.</p>
+<p class="lead">hyperdrive compiles unmodified Ethereum Solidity to Starknet, diffs every call against revm and proves the translation in Lean 4. As Ethereum ships new protocols, Starknet gets them too. STRK holders govern the deployments: a timelock they vote through owns Morpho Blue and the Uniswap v4 PoolManager.</p>
 <div class="actions">{actions}</div>
 <div class="stats" aria-label="Registry status">{stats_html}</div>
 </div></section>
