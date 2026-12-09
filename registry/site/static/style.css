@@ -639,6 +639,7 @@ ul.checks strong { color: var(--text); }
   .gprop { grid-template-columns: minmax(0, 1fr); }
   .gdetail { grid-template-columns: minmax(0, 1fr); }
   .gptitle { font-size: 20px; }
+}
 /* Morpho app: tabs, stat row, main column and action card, LTV bar */
 .mnav { margin-top: 24px; }
 .mtitle { margin-top: 24px; }
@@ -681,6 +682,7 @@ dl.mprev .arr { color: var(--text-3); }
 @media (max-width: 960px) {
   .mgrid { grid-template-columns: minmax(0, 1fr); }
   .mside { position: static; order: -1; }
+}
 /* Seaport app (js/src/apps/seaport.js) */
 .sp-stats { margin-top: 20px; }
 .sp-stats:empty { display: none; }
