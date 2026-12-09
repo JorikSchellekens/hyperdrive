@@ -163,10 +163,14 @@ fn miller_matches_lean() {
         "lib.cairo".into(),
         "pub mod rt;\npub mod registry;\npub mod slot_trace;\npub mod addr_mode;\npub mod precompile_mode;\npub mod libs;\npub mod diff;\n".into(),
     ));
-    let dir = std::env::temp_dir().join("hd-pairing-diff");
+    // One directory per process: worktrees and checkouts on this machine
+    // share the temp dir, and a concurrent run writing its own runtime
+    // sources into a shared one made a run compile the wrong ones.
+    let dir = std::env::temp_dir().join(format!("hd-pairing-diff-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     Project { name: "hd_test".into(), files }.write(&dir).unwrap();
     let compiled = compile(&dir, &corelib).unwrap_or_else(|e| panic!("{e}"));
+    let _ = std::fs::remove_dir_all(&dir);
     let t1 = t0.elapsed();
 
     let func = compiled

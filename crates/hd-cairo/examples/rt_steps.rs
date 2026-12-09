@@ -45,9 +45,13 @@ fn main() -> anyhow::Result<()> {
         "lib.cairo".into(),
         "pub mod rt;\npub mod registry;\npub mod value_token;\npub mod precompiles;\npub mod slot_trace;\npub mod addr_mode;\npub mod precompile_mode;\npub mod libs;\npub mod bench;\n".into(),
     ));
-    let dir = std::env::temp_dir().join("hd_rt_steps");
+    // One directory per process: worktrees and checkouts on this machine
+    // share the temp dir, and a concurrent run writing its own runtime
+    // sources into a shared one made a run compile the wrong ones.
+    let dir = std::env::temp_dir().join(format!("hd_rt_steps-{}", std::process::id()));
     hd_cairo::Project { name: "hd_out".into(), files }.write(&dir)?;
     let compiled = hd_cairo::compile(&dir, &corelib)?;
+    let _ = std::fs::remove_dir_all(&dir);
     let runner = SierraCasmRunner::new(
         compiled.program.clone(),
         Some(compiled.metadata_config()),
