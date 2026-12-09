@@ -295,12 +295,10 @@ const all = new Interface(["function approve(address,uint256) returns (bool)", "
 
 // Morpho
 let p = await mockPage("/apps/morpho/");
-await p.waitForSelector("td:has-text('86%')");
-const row = await p.locator(".apanel table tbody tr", { hasText: "TWETH / TUSD" }).innerText();
-assert.match(row, /2,000/);
-assert.match(row, /50\.00%/);
-assert.match(row, /5\.1[0-9]%/);
-ok("morpho: market from CreateMarket logs: LLTV, oracle price, utilization, borrow APY");
+// The Morpho app's flows are in test/morpho-e2e.mjs; here only the faucet on its page.
+await p.waitForSelector(".mtable tbody tr:has-text('TWETH / TUSD')");
+assert.match(await p.locator(".mtable tbody tr", { hasText: "TWETH / TUSD" }).innerText(), /86%/);
+ok("morpho: market from CreateMarket logs (flows: test/morpho-e2e.mjs)");
 
 // The faucet before and after connecting.
 const fbtn = p.locator(".apanel button:has-text('Get test USDe')");
@@ -320,82 +318,6 @@ await p.waitForSelector(".fstatus:has-text('Your next claim opens in 23 h')");
 assert.ok(await fbtn.isDisabled());
 ok("morpho: \"Get test USDe\" is one transaction calling Faucet.claim(); then the cooldown from cooldown(you) shows 23 h and the button is off");
 
-await p.click("button.lnk:has-text('TWETH / TUSD')");
-await p.waitForSelector(".tile:has-text('health factor')");
-const pos = await p.locator(".mdetail .tiles").nth(1).innerText();
-assert.match(pos, /1\.720/);
-assert.match(pos, /1,720 TUSD/);
-ok("morpho: position, max borrow 1,720 TUSD and health factor 1.720 from the oracle");
-const panelOf = (title) => p.locator(".aforms .apanel").filter({ has: p.locator(`h2:text-is("${title}")`) });
-const mIface = new Interface(MORPHO_ABI);
-let oks = 1;
-/// Fill a Morpho form and send it; waits for the market view to reload. Returns the transaction's calls.
-async function morpho(title, value) {
-  const old = await p.$(".mdetail");
-  const k = chain.sent.length;
-  await panelOf(title).locator("input").fill(value);
-  await panelOf(title).locator(`button:text-is("${title}")`).click();
-  const calls = await oneTx(p, k, ++oks);
-  await old.waitForElementState("hidden");
-  await p.waitForSelector(".mdetail .aforms");
-  return calls;
-}
-sent = await morpho("Supply", "100");
-let d = decodeAll(sent, all);
-assert.equal(sent.length, 2);
-assert.equal(d[0].to, BigInt(TUSD));
-assert.equal(d[0].tx.signature, "approve(address,uint256)");
-assert.equal(d[0].tx.args[0].toLowerCase(), MORPHO.toLowerCase());
-assert.equal(d[0].tx.args[1], 100n * E18);
-let tx = decodeSent(sent[1], mIface);
-assert.equal(tx.name, "supply");
-assert.deepEqual([...tx.args[0]].map(String), params.map(String));
-assert.equal(tx.args[1], 100n * E18);
-assert.equal(tx.args[3].toLowerCase(), ME);
-assert.equal(toAlias(sent[1]), BigInt(MORPHO));
-assert.deepEqual(await listed(p), ["TUSD.approve(Morpho, 100 TUSD)", "Morpho.supply(TWETH/TUSD, 100 TUSD, 0 shares, you, 0x)"]);
-ok("morpho: supply 100 TUSD (allowance 50) is one transaction: TUSD.approve(Morpho, 100e18), Morpho.supply(market, 100e18, 0, you, 0x), listed in the page");
-
-sent = await morpho("Borrow", "10");
-assert.equal(sent.length, 1);
-tx = decodeSent(sent[0], mIface);
-assert.equal(tx.name, "borrow");
-assert.equal(tx.args[1], 10n * E18);
-ok("morpho: borrow 10 TUSD is one transaction with one call (eth_sendTransaction)");
-
-sent = await morpho("Repay", "10");
-assert.equal(sent.length, 1);
-tx = decodeSent(sent[0], mIface);
-assert.equal(tx.name, "repay");
-assert.equal(tx.args[1], 10n * E18);
-ok("morpho: repay 10 TUSD with 50 allowed skips the approval: one transaction, Morpho.repay only");
-
-sent = await morpho("Supply collateral", "1");
-d = decodeAll(sent, all);
-assert.equal(sent.length, 2);
-assert.equal(d[0].to, BigInt(TWETH));
-assert.equal(d[0].tx.args[0].toLowerCase(), MORPHO.toLowerCase());
-assert.equal(d[0].tx.args[1], E18);
-tx = decodeSent(sent[1], mIface);
-assert.equal(tx.name, "supplyCollateral");
-assert.equal(tx.args[1], E18);
-ok("morpho: supplyCollateral 1 TWETH is one transaction: TWETH.approve(Morpho, 1e18), Morpho.supplyCollateral");
-
-await p.click("button.lnk:has-text('STRK / TUSD')");
-await p.waitForSelector(".mdetail .apanel h2:text-is('STRK / TUSD')");
-await p.waitForSelector(".mdetail .aforms");
-sent = await morpho("Supply collateral", "5");
-assert.equal(sent.length, 2);
-// The native token's own approve entry point, with Morpho's Starknet address and a u256 (low, high).
-assert.equal(sent[0].entry_point, "approve");
-assert.equal(BigInt(sent[0].contract_address), NSTRK_SN);
-assert.deepEqual(sent[0].calldata.map(BigInt), [BigInt(morphoC.starknet.address), 5n * E18, 0n]);
-tx = decodeSent(sent[1], mIface);
-assert.equal(tx.name, "supplyCollateral");
-assert.deepEqual([...tx.args[0]].map((x) => String(x).toLowerCase()), params2.map((x) => String(x).toLowerCase()));
-assert.equal(tx.args[1], 5n * E18);
-ok("morpho: supplyCollateral 5 native STRK is one transaction: STRK approve entry point (Morpho, 5e18), Morpho.supplyCollateral");
-await shot(p, "morpho");
 await p.close();
 
 // Uniswap v4: test/uniswap-e2e.mjs (self-contained, its own mock pools and positions).

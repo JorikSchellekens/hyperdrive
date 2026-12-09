@@ -1,238 +1,237 @@
-// Morpho Blue app: markets from CreateMarket logs, a position's supply,
-// borrow and collateral, health from the market's oracle, and the six
-// position calls (supply, withdraw, borrow, repay, supplyCollateral,
-// withdrawCollateral), in ethers v6 over the EIP-1193 provider. Supply,
-// repay and supplyCollateral are one wallet transaction each: the token
-// approval when the allowance is short, then the Morpho call.
+// Morpho app, laid out like Morpho's own: Earn (MetaMorpho vaults), Borrow
+// (Morpho Blue markets), a market page (supply, withdraw, collateral,
+// borrow, repay with previews of the position after the action), a vault
+// page (deposit, withdraw) and a positions dashboard. Routes are the URL
+// hash: #earn, #borrow, #dashboard, #market/<id>, #vault/<address>. Each
+// action is one wallet transaction (approvals batched in front through
+// wallet_sendCalls). Rates come from the markets' IRMs and state
+// (morpho-math.js); balances, prices and positions from chain reads.
 
-import { Contract, AbiCoder, keccak256, Interface } from "ethers";
-import {
-  h, ethersOf, signerOf, account, fmt, tiles, panel, input, amountInput, runTx, runBatch, callOf, approveCalls, action, errText, tokenInfo, addrView, short, group,
-} from "./common.js";
+import { h, account, panel, input, errText, short, addrView } from "./common.js";
 import { faucetPanel } from "./faucet.js";
-import { toAssetsDown, toAssetsUp, health, borrowApy } from "./morpho-math.js";
+import { Store, MORPHO_ABI, pct, amt, lltvPct, marketName, priceText } from "./morpho-data.js";
+import { stats, linkRow, table, hfText } from "./morpho-ui.js";
+import { health, liquidationPrice } from "./morpho-math.js";
+import { marketView } from "./morpho-market.js";
+import { vaultView } from "./morpho-vault.js";
 
-const MP = "(address loanToken, address collateralToken, address oracle, address irm, uint256 lltv)";
-export const MORPHO_ABI = [
-  `function market(bytes32 id) view returns (uint128 totalSupplyAssets, uint128 totalSupplyShares, uint128 totalBorrowAssets, uint128 totalBorrowShares, uint128 lastUpdate, uint128 fee)`,
-  `function idToMarketParams(bytes32 id) view returns ${MP}`,
-  `function position(bytes32 id, address user) view returns (uint256 supplyShares, uint128 borrowShares, uint128 collateral)`,
-  `function supply(${MP} marketParams, uint256 assets, uint256 shares, address onBehalf, bytes data) returns (uint256, uint256)`,
-  `function withdraw(${MP} marketParams, uint256 assets, uint256 shares, address onBehalf, address receiver) returns (uint256, uint256)`,
-  `function borrow(${MP} marketParams, uint256 assets, uint256 shares, address onBehalf, address receiver) returns (uint256, uint256)`,
-  `function repay(${MP} marketParams, uint256 assets, uint256 shares, address onBehalf, bytes data) returns (uint256, uint256)`,
-  `function supplyCollateral(${MP} marketParams, uint256 assets, address onBehalf, bytes data)`,
-  `function withdrawCollateral(${MP} marketParams, uint256 assets, address onBehalf, address receiver)`,
-  // EventsLib: not in solc's ABI of the contract (emitted from a library).
-  `event CreateMarket(bytes32 indexed id, ${MP} marketParams)`,
-  // ErrorsLib reverts with strings ("insufficient collateral", ...): ethers decodes those itself.
-];
-const ORACLE_ABI = ["function price() view returns (uint256)"];
-const IRM_ABI = [`function borrowRateView(${MP} marketParams, (uint128,uint128,uint128,uint128,uint128,uint128) market) view returns (uint256)`];
-
-export function marketId(params) {
-  return keccak256(AbiCoder.defaultAbiCoder().encode(["address", "address", "address", "address", "uint256"], [params.loanToken, params.collateralToken, params.oracle, params.irm, params.lltv]));
-}
+export { MORPHO_ABI, marketId } from "./morpho-data.js";
 
 export async function mount(box, env) {
-  const c = env.cfg.contract;
-  const p = ethersOf(env);
-  const morpho = new Contract(c.evm, MORPHO_ABI, p);
-  const iface = new Interface(MORPHO_ABI);
-  const list = h("div", null, h("p", { class: "faint" }, "Reading CreateMarket logs…"));
-  const detail = h("div");
+  const store = new Store(env);
+  const vaults = (env.cfg.vaults || []).filter((v) => v.evm);
   const out = h("div", { class: "txlist" });
-  const markets = new Map();
-  let current = null;
+  const ctx = { env, store, vaults, out, faucet: null, render: null };
+  ctx.faucet = faucetPanel(env, out, () => ctx.render(true));
+  const tabs = [["earn", "Earn"], ["borrow", "Borrow"], ["dashboard", "Dashboard"]];
+  const nav = h("nav", { class: "xtabs mnav", "aria-label": "Morpho" }, tabs.map(([k, t]) => h("a", { href: `#${k}`, "data-tab": k }, t)));
+  const view = h("div", { class: "mview" });
+  const start = env.cfg.start || (vaults.length ? "earn" : "borrow");
+  let shown = null;
 
-  const loadMarket = async (id) => {
-    const params = await morpho.idToMarketParams(id);
-    if (params.loanToken === "0x0000000000000000000000000000000000000000") throw new Error(`no market ${short(id)}`);
-    const mp = { loanToken: params.loanToken, collateralToken: params.collateralToken, oracle: params.oracle, irm: params.irm, lltv: params.lltv };
-    const [m, loan, coll] = await Promise.all([morpho.market(id), tokenInfo(env, mp.loanToken), tokenInfo(env, mp.collateralToken)]);
-    let price = null, rate = null;
-    try {
-      price = await new Contract(mp.oracle, ORACLE_ABI, p).price();
-    } catch (e) { /* oracle without code or reverting */ }
-    if (mp.irm !== "0x0000000000000000000000000000000000000000") {
-      try {
-        rate = await new Contract(mp.irm, IRM_ABI, p).borrowRateView([mp.loanToken, mp.collateralToken, mp.oracle, mp.irm, mp.lltv], [m[0], m[1], m[2], m[3], m[4], m[5]]);
-      } catch (e) { /* IRM unreachable */ }
-    }
-    const mk = { id, mp, m: { totalSupplyAssets: m[0], totalSupplyShares: m[1], totalBorrowAssets: m[2], totalBorrowShares: m[3], lastUpdate: m[4], fee: m[5] }, loan, coll, price, rate };
-    markets.set(id, mk);
-    return mk;
+  ctx.render = (fresh) => {
+    const route = (location.hash.slice(1) || start).toLowerCase();
+    const [name, arg] = route.split("/");
+    const tab = name === "market" ? "borrow" : name === "vault" ? "earn" : name;
+    for (const a of nav.children) a.setAttribute("aria-selected", String(a.dataset.tab === tab));
+    const page = h("div", { class: "mpage" });
+    const el = h("div");
+    page.append(el);
+    // List views get the faucet and the activity list under them; the market
+    // and vault pages put them under their action card.
+    if (name !== "market" && name !== "vault") page.append(h("div", { class: "grid2 mfoot" }, h("div", null, ctx.faucet), panel("Activity", ctx.out)));
+    view.replaceChildren(page);
+    if (shown !== route) window.scrollTo?.(0, 0);
+    shown = route;
+    const run = name === "earn" ? earnView(ctx, el, fresh)
+      : name === "dashboard" ? dashboardView(ctx, el, fresh)
+        : name === "market" && /^0x[0-9a-f]{64}$/.test(arg || "") ? marketView(ctx, el, arg, fresh)
+          : name === "vault" && /^0x[0-9a-f]{40}$/.test(arg || "") ? vaultView(ctx, el, arg, fresh)
+            : borrowView(ctx, el, fresh);
+    run.catch((e) => el.replaceChildren(h("p", { class: "note err" }, errText(e, MORPHO_ABI))));
   };
-
-  const renderList = () => {
-    if (!markets.size) {
-      list.replaceChildren(h("div", { class: "empty" }, "No markets yet. CreateMarket has not been called on this deployment; markets appear here once they are created."));
-      return;
-    }
-    const rows = [...markets.values()].map((mk) => {
-      const util = mk.m.totalSupplyAssets ? Number((mk.m.totalBorrowAssets * 10000n) / mk.m.totalSupplyAssets) / 100 : 0;
-      const tr = h("tr", { class: current === mk.id ? "sel" : null },
-        h("td", null, h("button", { type: "button", class: "lnk", onclick: () => open(mk.id) }, `${mk.coll.symbol} / ${mk.loan.symbol}`), h("div", { class: "mono faint sm" }, short(mk.id))),
-        h("td", { class: "num" }, `${fmt(mk.mp.lltv * 100n, 18, 2)}%`),
-        h("td", { class: "num" }, mk.price === null ? h("span", { class: "faint" }, "unavailable") : fmt(mk.price, 36 + mk.loan.decimals - mk.coll.decimals, 6)),
-        h("td", { class: "num" }, `${fmt(mk.m.totalSupplyAssets, mk.loan.decimals, 2)} ${mk.loan.symbol}`),
-        h("td", { class: "num" }, `${fmt(mk.m.totalBorrowAssets, mk.loan.decimals, 2)} ${mk.loan.symbol}`),
-        h("td", { class: "num" }, `${util.toFixed(2)}%`),
-        h("td", { class: "num" }, mk.rate === null ? h("span", { class: "faint" }, "unavailable") : `${(borrowApy(mk.rate) * 100).toFixed(2)}%`),
-      );
-      return tr;
-    });
-    list.replaceChildren(h("div", { class: "table" }, h("table", null,
-      h("thead", null, h("tr", null, ["Market (collateral / loan)", "LLTV", "Oracle price", "Supplied", "Borrowed", "Utilization", "Borrow APY"].map((t) => h("th", null, t)))),
-      h("tbody", null, rows))));
-  };
-
-  const open = async (id) => {
-    current = id;
-    renderList();
-    detail.replaceChildren(h("p", { class: "faint" }, "Reading the market…"));
-    let mk;
-    try {
-      mk = await loadMarket(id);
-    } catch (e) {
-      detail.replaceChildren(h("p", { class: "note err" }, errText(e, MORPHO_ABI)));
-      return;
-    }
-    renderList();
-    detail.replaceChildren(marketView(env, morpho, iface, mk, out, () => open(id)));
-  };
-
-  // Markets from CreateMarket logs.
-  const scan = async () => {
-    try {
-      const logs = await morpho.queryFilter(morpho.filters.CreateMarket(), c.deploy_block || 0, "latest");
-      const ids = [...new Set(logs.map((l) => l.args.id))];
-      await Promise.all(ids.map((id) => loadMarket(id).catch(() => null)));
-      renderList();
-    } catch (e) {
-      list.replaceChildren(h("p", { class: "note err" }, `Could not read CreateMarket logs: ${errText(e)}`));
-    }
-  };
-
-  const idIn = input({ label: "market id", hint: "bytes32", placeholder: "0x...", mono: true });
-  const add = action("Open", detail, async () => {
-    const id = idIn.value.trim();
-    if (!/^0x[0-9a-fA-F]{64}$/.test(id)) throw new Error("market id: 32 bytes, 0x and 64 hex digits");
-    await open(id.toLowerCase());
-  }, "btn sm");
-
-  box.replaceChildren(
-    ...[faucetPanel(env, out, () => { if (current) open(current); })].filter(Boolean),
-    panel("Markets", list, h("div", { class: "fform arow" }, idIn.wrap, h("div", { class: "factions" }, add))),
-    detail,
-    panel("Transactions", out),
-  );
-  env.onAccount(() => { if (current) open(current); });
-  await scan();
+  window.addEventListener("hashchange", () => ctx.render(false));
+  env.onAccount(() => ctx.render(false));
+  box.replaceChildren(nav, view);
+  ctx.render(false);
 }
 
-function marketView(env, morpho, iface, mk, out, reload) {
-  const { mp, loan, coll } = mk;
-  const tuple = [mp.loanToken, mp.collateralToken, mp.oracle, mp.irm, mp.lltv];
-  const pos = h("div");
+/// The activity list (and the faucet) under an action card; moved, not copied, between views.
+export function side(ctx, ...top) {
+  return h("div", { class: "mside" }, ...top, ctx.faucet, panel("Activity", ctx.out));
+}
+
+const loading = (what) => h("p", { class: "faint mload" }, what);
+
+// ---------------------------------------------------------------- Earn
+
+async function earnView(ctx, el, fresh) {
+  const { env, store, vaults } = ctx;
+  el.append(h("div", { class: "mtitle" }, h("h2", null, "Earn"),
+    h("p", { class: "muted sm" }, "Deposit into a MetaMorpho vault. The vault supplies deposits to the Morpho Blue markets its curator enables, up to each market's cap; its APY is the supply APY of those markets weighted by the vault's assets in each, less the vault's performance fee.")));
+  if (!vaults.length) {
+    el.append(h("div", { class: "empty" }, "No MetaMorpho vault is deployed on this network yet. Markets are on the Borrow tab."));
+    return;
+  }
+  const body = h("div", null, loading("Reading the vaults…"));
+  el.append(body);
   const me = account(env);
-  const state = { supplyShares: 0n, borrowShares: 0n, collateral: 0n };
-  const showPos = async () => {
-    if (!me) {
-      pos.replaceChildren(h("p", { class: "faint sm" }, "Connect a wallet to see your position."));
-      return;
-    }
+  const vs = await Promise.all(vaults.map(async (c) => {
     try {
-      const r = await morpho.position(mk.id, me);
-      Object.assign(state, { supplyShares: r[0], borrowShares: r[1], collateral: r[2] });
-      const supplied = toAssetsDown(state.supplyShares, mk.m.totalSupplyAssets, mk.m.totalSupplyShares);
-      const borrowed = toAssetsUp(state.borrowShares, mk.m.totalBorrowAssets, mk.m.totalBorrowShares);
-      const hl = mk.price === null ? null : health(state.collateral, mk.price, mp.lltv, borrowed);
-      pos.replaceChildren(tiles([
-        ["supplied", `${fmt(supplied, loan.decimals)} ${loan.symbol}`],
-        ["borrowed", `${fmt(borrowed, loan.decimals)} ${loan.symbol}`],
-        ["collateral", `${fmt(state.collateral, coll.decimals)} ${coll.symbol}`],
-        ["max borrow", hl ? `${fmt(hl.maxBorrow, loan.decimals)} ${loan.symbol}` : "oracle unavailable"],
-        ["health factor", hl ? h("b", { class: hl.factor === null ? null : hl.factor < 1.05 ? "vbad" : "vok" }, hl.factor === null ? "no debt" : hl.factor.toFixed(3)) : "oracle unavailable"],
-        ["LTV / LLTV", hl && hl.ltv !== null ? `${(hl.ltv * 100).toFixed(2)}% / ${fmt(mp.lltv * 100n, 18, 2)}%` : `- / ${fmt(mp.lltv * 100n, 18, 2)}%`],
-      ]));
+      const v = await store.vault(c.evm, fresh);
+      let mine = null;
+      if (me) mine = await v.contract.balanceOf(me).then((s) => v.contract.convertToAssets(s)).catch(() => null);
+      return { c, v, mine };
     } catch (e) {
-      pos.replaceChildren(h("p", { class: "note err" }, errText(e, MORPHO_ABI)));
+      return { c, err: e };
     }
-  };
-  const ld = async () => loan.decimals, cdd = async () => coll.decimals;
-  const send = async (label, fn) => {
-    const s = await signerOf(env);
-    await runTx(env, out, label, () => fn(morpho.connect(s)), iface);
-    reload();
-  };
-  // An action that pulls `token` from the account: the approval when the
-  // allowance is short and the Morpho call, in one wallet transaction.
-  const pull = async (label, token, need, fn, args, callLabel) => {
-    const calls = [...(await approveCalls(env, token, morpho.target, need, "Morpho")), await callOf(morpho, fn, args, callLabel)];
-    await runBatch(env, out, label, calls, iface);
-    reload();
-  };
-  const mkt = `${coll.symbol}/${loan.symbol}`;
-  const form =(title, field, btnText, run, note) => panel(title, h("div", { class: "fform" }, field.wrap, h("div", { class: "factions" }, action(btnText, out, run))), note ? h("p", { class: "faint sm" }, note) : null);
-
-  const sup = amountInput("assets", ld, async () => (me ? loan.contract.balanceOf(me) : null));
-  const wd = amountInput("assets", ld, async () => toAssetsDown(state.supplyShares, mk.m.totalSupplyAssets, mk.m.totalSupplyShares));
-  const br = amountInput("assets", ld);
-  const rp = amountInput("assets", ld, async () => toAssetsUp(state.borrowShares, mk.m.totalBorrowAssets, mk.m.totalBorrowShares));
-  const sc = amountInput("assets", cdd, async () => (me ? coll.contract.balanceOf(me) : null));
-  const wc = amountInput("assets", cdd, async () => state.collateral);
-
-  const forms = h("div", { class: "grid2 aforms" },
-    form("Supply", sup, "Supply", async () => {
-      const v = await sup.get();
-      await pull(`supply ${fmt(v, loan.decimals)} ${loan.symbol}`, loan, v, "supply", [tuple, v, 0n, me, "0x"],
-        `Morpho.supply(${mkt}, ${fmt(v, loan.decimals)} ${loan.symbol}, 0 shares, you, 0x)`);
-    }, "One wallet transaction: loan token approve (when the allowance is short), then supply."),
-    form("Withdraw", wd, "Withdraw", async () => {
-      const v = await wd.get();
-      const all = v >= toAssetsDown(state.supplyShares, mk.m.totalSupplyAssets, mk.m.totalSupplyShares) && state.supplyShares > 0n;
-      // Withdrawing everything goes by shares, so no dust is left behind.
-      await send(all ? `withdraw all (${group(state.supplyShares)} shares)` : `withdraw ${fmt(v, loan.decimals)} ${loan.symbol}`,
-        (m) => (all ? m.withdraw(tuple, 0n, state.supplyShares, me, me) : m.withdraw(tuple, v, 0n, me, me)));
-    }),
-    form("Borrow", br, "Borrow", async () => {
-      const v = await br.get();
-      await send(`borrow ${fmt(v, loan.decimals)} ${loan.symbol}`, (m) => m.borrow(tuple, v, 0n, me, me));
-    }, "Needs collateral: the position must stay under LLTV at the oracle price."),
-    form("Repay", rp, "Repay", async () => {
-      const v = await rp.get();
-      const owed = toAssetsUp(state.borrowShares, mk.m.totalBorrowAssets, mk.m.totalBorrowShares);
-      const all = v >= owed && state.borrowShares > 0n;
-      // Repaying everything goes by shares; interest accrues until the block, so approve a little more.
-      const need = all ? owed + owed / 1000n + 1n : v;
-      await pull(all ? `repay all (${group(state.borrowShares)} shares)` : `repay ${fmt(v, loan.decimals)} ${loan.symbol}`, loan, need, "repay",
-        all ? [tuple, 0n, state.borrowShares, me, "0x"] : [tuple, v, 0n, me, "0x"],
-        all ? `Morpho.repay(${mkt}, 0, ${group(state.borrowShares)} shares, you, 0x)` : `Morpho.repay(${mkt}, ${fmt(v, loan.decimals)} ${loan.symbol}, 0 shares, you, 0x)`);
-    }, "One wallet transaction: loan token approve (when the allowance is short), then repay."),
-    form("Supply collateral", sc, "Supply collateral", async () => {
-      const v = await sc.get();
-      await pull(`supplyCollateral ${fmt(v, coll.decimals)} ${coll.symbol}`, coll, v, "supplyCollateral", [tuple, v, me, "0x"],
-        `Morpho.supplyCollateral(${mkt}, ${fmt(v, coll.decimals)} ${coll.symbol}, you, 0x)`);
-    }, "One wallet transaction: collateral token approve (when the allowance is short), then supplyCollateral."),
-    form("Withdraw collateral", wc, "Withdraw collateral", async () => {
-      const v = await wc.get();
-      await send(`withdrawCollateral ${fmt(v, coll.decimals)} ${coll.symbol}`, (m) => m.withdrawCollateral(tuple, v, me, me));
-    }),
-  );
-  showPos();
-  return h("div", { class: "mdetail" },
-    panel(`${coll.symbol} / ${loan.symbol}`, tiles([
-      ["market id", h("span", { class: "mono", title: mk.id }, short(mk.id))],
-      ["loan token", h("span", null, `${loan.symbol} `, addrView(env, mp.loanToken))],
-      ["collateral token", h("span", null, `${coll.symbol} `, addrView(env, mp.collateralToken))],
-      ["oracle", addrView(env, mp.oracle)],
-      ["IRM", addrView(env, mp.irm)],
-      ["LLTV", `${fmt(mp.lltv * 100n, 18, 2)}%`],
-      ["oracle price", mk.price === null ? "unavailable" : `1 ${coll.symbol} = ${fmt(mk.price, 36 + loan.decimals - coll.decimals, 8)} ${loan.symbol}`],
-      ["fee", `${fmt(mk.m.fee * 100n, 18, 2)}%`],
-    ])),
-    panel("Your position", pos),
-    forms,
+  }));
+  const ok = vs.filter((x) => x.v);
+  const byAsset = new Map();
+  for (const { v } of ok) byAsset.set(v.asset.symbol, { tok: v.asset, sum: (byAsset.get(v.asset.symbol)?.sum || 0n) + v.totalAssets });
+  const rows = vs.map(({ c, v, mine, err }) => {
+    if (err) return h("tr", null, h("td", { class: "cname" }, c.name || short(c.evm)), h("td", { colspan: "6" }, h("span", { class: "note err" }, `Could not read the vault: ${errText(err)}`)));
+    return linkRow(`#vault/${v.address.toLowerCase()}`, [
+      h("td", { class: "cname" }, h("a", { href: `#vault/${v.address.toLowerCase()}` }, v.name), h("div", { class: "faint sm" }, v.symbol)),
+      h("td", null, amt(v.totalAssets, v.asset)),
+      h("td", null, amt(v.liquidity, v.asset)),
+      h("td", null, v.curator === "0x0000000000000000000000000000000000000000" ? h("span", { class: "faint" }, "none") : addrView(env, v.curator, "curator address")),
+      h("td", null, v.collaterals.length ? v.collaterals.join(", ") : h("span", { class: "faint" }, "no market enabled yet")),
+      h("td", null, v.apy === null ? h("span", { class: "faint", title: "The vault holds nothing yet" }, "-") : h("b", null, pct(v.apy))),
+      h("td", null, !me ? h("span", { class: "faint" }, "-") : mine === null ? h("span", { class: "faint" }, "unavailable") : amt(mine, v.asset)),
+    ]);
+  });
+  body.replaceChildren(
+    stats([...[...byAsset.values()].map(({ tok, sum }) => ["Total deposits", amt(sum, tok)]), ["Vaults", String(ok.length)]]),
+    table(["Vault", "Total deposits", "Liquidity", "Curator", "Collateral", "APY", "Your deposit"], rows, [1, 2, 5, 6]),
   );
 }
+
+// ---------------------------------------------------------------- Borrow
+
+async function borrowView(ctx, el, fresh) {
+  const { env, store } = ctx;
+  el.append(h("div", { class: "mtitle" }, h("h2", null, "Borrow"),
+    h("p", { class: "muted sm" }, "Morpho Blue markets: one collateral token, one loan token, an oracle, an interest rate model and a liquidation LTV (LLTV) each. Open a market to supply collateral and borrow, repay, or lend the loan token directly.")));
+  const body = h("div", null, loading("Reading CreateMarket logs…"));
+  el.append(body);
+  let ms;
+  try {
+    ms = (await store.allMarkets(fresh)).filter((m) => !m.idle);
+  } catch (e) {
+    body.replaceChildren(h("p", { class: "note err" }, `Could not read CreateMarket logs: ${errText(e)}`));
+    return;
+  }
+  const me = account(env);
+  const mine = new Map();
+  if (me) await Promise.all(ms.map((mk) => store.position(mk, me).then((p) => mine.set(mk.id, p)).catch(() => null)));
+  const idIn = input({ label: "Open a market by id", hint: "bytes32", placeholder: "0x...", mono: true });
+  const go = h("button", { type: "button", class: "btn sm" }, "Open");
+  go.addEventListener("click", () => {
+    const id = idIn.value.trim().toLowerCase();
+    if (!/^0x[0-9a-f]{64}$/.test(id)) {
+      idIn.note.replaceChildren(h("span", { class: "err" }, "a market id is 32 bytes: 0x and 64 hex digits"));
+      idIn.el.setAttribute("aria-invalid", "true");
+      return;
+    }
+    location.hash = `#market/${id}`;
+  });
+  const finder = h("div", { class: "fform arow" }, idIn.wrap, h("div", { class: "factions" }, go));
+  if (!ms.length) {
+    body.replaceChildren(h("div", { class: "empty" }, "No markets yet. Markets appear here once createMarket has been called on this Morpho deployment."), finder);
+    return;
+  }
+  const rows = ms.map((mk) => {
+    const p = mine.get(mk.id);
+    const tags = p ? [p.borrowed > 0n ? "borrowing" : null, p.collateral > 0n && p.borrowed === 0n ? "collateral" : null, p.supplied > 0n ? "supplying" : null].filter(Boolean) : [];
+    return linkRow(`#market/${mk.id}`, [
+      h("td", { class: "cname" }, h("a", { href: `#market/${mk.id}` }, marketName(mk)), h("div", { class: "faint sm mono" }, short(mk.id)), tags.length ? h("div", null, tags.map((t) => h("span", { class: "kind mtag" }, t))) : null),
+      h("td", null, lltvPct(mk.mp.lltv)),
+      h("td", null, amt(mk.m.totalSupplyAssets, mk.loan)),
+      h("td", null, amt(mk.liquidity, mk.loan)),
+      h("td", null, pct(mk.util)),
+      h("td", null, mk.supplyApy === null ? h("span", { class: "faint" }, "IRM unavailable") : pct(mk.supplyApy)),
+      h("td", null, mk.borrowApy === null ? h("span", { class: "faint" }, "IRM unavailable") : h("b", null, pct(mk.borrowApy))),
+    ]);
+  });
+  body.replaceChildren(
+    table(["Market (collateral / loan)", "LLTV", "Total supplied", "Liquidity", "Utilization", "Supply APY", "Borrow APY"], rows, [1, 2, 3, 4, 5, 6]),
+    finder,
+  );
+}
+
+// ---------------------------------------------------------------- Dashboard
+
+async function dashboardView(ctx, el, fresh) {
+  const { env, store, vaults } = ctx;
+  el.append(h("div", { class: "mtitle" }, h("h2", null, "Dashboard"), h("p", { class: "muted sm" }, "Your vault deposits and market positions, with interest accrued to the latest block.")));
+  const me = account(env);
+  if (!me) {
+    el.append(h("div", { class: "empty" }, "Connect a wallet to see your positions."));
+    return;
+  }
+  const body = h("div", null, loading("Reading your positions…"));
+  el.append(body);
+  const [vs, ms] = await Promise.all([
+    Promise.all(vaults.map(async (c) => {
+      try {
+        const v = await store.vault(c.evm, fresh);
+        const shares = await v.contract.balanceOf(me);
+        return shares > 0n ? { v, shares, assets: await v.contract.convertToAssets(shares) } : null;
+      } catch (e) {
+        return null;
+      }
+    })),
+    store.allMarkets(fresh).catch(() => []),
+  ]);
+  const deposits = vs.filter(Boolean);
+  const pos = (await Promise.all(ms.filter((m) => !m.idle).map((mk) => store.position(mk, me).then((p) => ({ mk, p })).catch(() => null)))).filter(Boolean);
+  const lends = pos.filter(({ p }) => p.supplied > 0n);
+  const borrows = pos.filter(({ p }) => p.borrowed > 0n || p.collateral > 0n);
+  if (!deposits.length && !lends.length && !borrows.length) {
+    body.replaceChildren(h("div", { class: "empty" }, "No positions yet. ", h("a", { href: "#earn" }, "Deposit in a vault"), " or ", h("a", { href: "#borrow" }, "open a market"), "."));
+    return;
+  }
+  const sum = (list, f) => {
+    const m = new Map();
+    for (const x of list) { const [tok, v] = f(x); m.set(tok.symbol, { tok, v: (m.get(tok.symbol)?.v || 0n) + v }); }
+    return [...m.values()];
+  };
+  const kids = [stats([
+    ...sum([...deposits.map((d) => [d.v.asset, d.assets]), ...lends.map(({ mk, p }) => [mk.loan, p.supplied])], (x) => x).map(({ tok, v }) => ["Supplied", amt(v, tok)]),
+    ...sum(borrows.filter(({ p }) => p.borrowed > 0n).map(({ mk, p }) => [mk.loan, p.borrowed]), (x) => x).map(({ tok, v }) => ["Borrowed", amt(v, tok)]),
+    ["Positions", String(deposits.length + lends.length + borrows.length)],
+  ])];
+  if (deposits.length) {
+    kids.push(panel("Vault deposits", table(["Vault", "Deposit", "Shares", "APY"], deposits.map(({ v, shares, assets }) => linkRow(`#vault/${v.address.toLowerCase()}`, [
+      h("td", { class: "cname" }, h("a", { href: `#vault/${v.address.toLowerCase()}` }, v.name)),
+      h("td", null, h("b", null, amt(assets, v.asset))),
+      h("td", null, `${amt(shares, { decimals: v.decimals, symbol: v.symbol })}`),
+      h("td", null, pct(v.apy)),
+    ])), [1, 2, 3])));
+  }
+  if (borrows.length) {
+    kids.push(panel("Borrow positions", table(["Market", "Collateral", "Borrowed", "LTV / LLTV", "Health factor", "Liquidation price", "Borrow APY"], borrows.map(({ mk, p }) => {
+      const hl = mk.price === null ? null : health(p.collateral, mk.price, mk.mp.lltv, p.borrowed);
+      const lp = liquidationPrice(p.collateral, mk.mp.lltv, p.borrowed);
+      return linkRow(`#market/${mk.id}`, [
+        h("td", { class: "cname" }, h("a", { href: `#market/${mk.id}` }, marketName(mk))),
+        h("td", null, amt(p.collateral, mk.coll, 4)),
+        h("td", null, amt(p.borrowed, mk.loan)),
+        h("td", null, `${hl && hl.ltv !== null ? pct(hl.ltv) : "-"} / ${lltvPct(mk.mp.lltv)}`),
+        h("td", null, hl ? hfText(hl.factor) : h("span", { class: "faint" }, "oracle unavailable")),
+        h("td", null, lp === null ? h("span", { class: "faint" }, "-") : `${priceText(mk, lp, 4)} ${mk.loan.symbol}`),
+        h("td", null, pct(mk.borrowApy)),
+      ]);
+    }), [1, 2, 3, 4, 5, 6])));
+  }
+  if (lends.length) {
+    kids.push(panel("Market supply", table(["Market", "Supplied", "Supply APY"], lends.map(({ mk, p }) => linkRow(`#market/${mk.id}`, [
+      h("td", { class: "cname" }, h("a", { href: `#market/${mk.id}` }, marketName(mk))),
+      h("td", null, h("b", null, amt(p.supplied, mk.loan))),
+      h("td", null, pct(mk.supplyApy)),
+    ])), [1, 2])));
+  }
+  body.replaceChildren(...kids);
+}
+

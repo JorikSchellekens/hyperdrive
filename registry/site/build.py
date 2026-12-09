@@ -70,6 +70,10 @@ MORPHO = "morpho-blue"
 ENS = {"controller": "ens-eth-registrar-controller", "registry": "ens-registry", "baseRegistrar": "ens-base-registrar",
        "nameWrapper": "ens-name-wrapper", "reverseRegistrar": "ens-reverse-registrar", "priceOracle": "ens-price-oracle",
        "publicResolver": "ens-public-resolver"}
+# MetaMorpho vaults on the registry's Morpho Blue: slug -> the vault's name on
+# chain (the catalog name is the Ethereum original's). Their pages are the
+# Morpho app opened on the vault; /apps/morpho/ lists them under Earn.
+METAMORPHO = {"metamorpho-steakhouse-usdc": "hyperdrive Test USD Vault"}
 # Test token faucets (registry/oracles/src/Faucet.sol): registry state slug ->
 # the slug of the token it gives. The Morpho, Uniswap and that token's pages
 # show "Get test <symbol>" once the faucet is in registry/state/<network>.json.
@@ -1116,11 +1120,12 @@ class Site:
         fn = {i.get("name") for i in d["abi"] if i.get("type") == "function"}
         out = list(ens)
         if slug == MORPHO:
-            out.append(("/apps/morpho/", "Morpho Blue: markets, supply, borrow, collateral", "lending"))
+            out.append(("/apps/morpho/", "Morpho: earn, borrow, positions", "lending"))
         if slug in UNISWAP.values():
             out.append(("/apps/uniswap/", "Uniswap v4: pools, swap, liquidity", "dex"))
         if {"asset", "deposit", "withdraw", "redeem", "previewDeposit", "convertToAssets"} <= fn:
-            out.append((f"/apps/vault/{slug}/", "ERC-4626 vault: deposit, withdraw, redeem" + (", cooldown" if "cooldownAssets" in fn else ""), "erc4626"))
+            out.append((f"/apps/vault/{slug}/", ("MetaMorpho vault: deposit, withdraw" if slug in METAMORPHO else "ERC-4626 vault: deposit, withdraw, redeem")
+                        + (", cooldown" if "cooldownAssets" in fn else ""), "erc4626"))
         if {"transfer", "approve", "balanceOf", "allowance", "totalSupply"} <= fn and "ownerOf" not in fn:
             out.append((f"/apps/token/{slug}/", "ERC20: balance, transfer, approve", "erc20"))
         elif {"ownerOf", "balanceOf", "transferFrom", "safeTransferFrom"} <= fn:
@@ -1143,7 +1148,7 @@ class Site:
             dep = self.deployment(slug)
             if dep and dep["evm"]:
                 apps = [p for p, _, std in self.app_kinds(slug) if std in ("erc20", "erc721")]
-                known[dep["evm"].lower()] = {"slug": slug, "name": dep["name"], "app": apps[0] if apps else None}
+                known[dep["evm"].lower()] = {"slug": slug, "name": METAMORPHO.get(slug, dep["name"]), "app": apps[0] if apps else None}
         return known
 
     def app_page(self, path, title, kicker, kind, slug, desc, cfg, logo_slug=None):
@@ -1178,6 +1183,15 @@ class Site:
                 out.append({"slug": slug, "evm": dep["evm"], "token": tok})
         return out
 
+    def metamorpho_vaults(self):
+        """Deployed METAMORPHO vaults for the Morpho app: [{ slug, name, evm, deploy_block }]."""
+        out = []
+        for slug, name in METAMORPHO.items():
+            dep = self.deployment(slug)
+            if dep and dep["evm"]:
+                out.append({"slug": slug, "name": name, "evm": dep["evm"], "deploy_block": dep["deploy_block"]})
+        return out
+
     def contract_cfg(self, dep, extra=None):
         return {"slug": dep["slug"], "name": dep["name"], "address": dep["sn"], "evm": dep["evm"], "deploy_block": dep["deploy_block"], **(extra or {})}
 
@@ -1202,6 +1216,13 @@ class Site:
                                    "faucets": self.faucets(slug) if std == "erc20" else []})
                 elif std == "erc4626":
                     vaults.append((slug, d, path))
+                    morpho = self.deployment(MORPHO)
+                    if slug in METAMORPHO and morpho and morpho["evm"]:
+                        self.app_page(path, METAMORPHO[slug], "Morpho", "MetaMorpho", slug,
+                                      f"Deposit and withdraw on {e(METAMORPHO[slug])}, an unmodified MetaMorpho vault on the registry's Morpho Blue.",
+                                      {"app": "morpho", "contract": self.contract_cfg(morpho), "vaults": self.metamorpho_vaults(),
+                                       "start": f"vault/{dep['evm'].lower()}", "faucets": self.faucets()})
+                        continue
                     cool = "cooldownAssets" in fn
                     self.app_page(path, d.get("name") or slug, d.get("protocol") or "", "ERC-4626", slug,
                                   f"Deposit, withdraw and redeem on the unmodified {e(d.get('name') or slug)} ERC-4626 vault" + (
@@ -1211,9 +1232,9 @@ class Site:
         morpho = self.deployment(MORPHO)
         if morpho and morpho["evm"]:
             lending.append(MORPHO)
-            self.app_page("/apps/morpho/", "Morpho Blue", "Morpho", "lending", MORPHO,
-                          "Supply, borrow, repay and manage collateral on unmodified Morpho Blue markets.",
-                          {"app": "morpho", "contract": self.contract_cfg(morpho), "faucets": self.faucets()})
+            self.app_page("/apps/morpho/", "Morpho", "Morpho", "lending", MORPHO,
+                          "Earn in MetaMorpho vaults; supply, borrow, repay and manage collateral on Morpho Blue markets. The contracts are the unmodified Morpho ones.",
+                          {"app": "morpho", "contract": self.contract_cfg(morpho), "vaults": self.metamorpho_vaults(), "faucets": self.faucets()})
         names = []
         if self.ens_ready():
             names.append(ENS["controller"])
@@ -1282,7 +1303,7 @@ class Site:
                          table([row(s, d, p, "ERC-4626") for s, d, p in vaults])))
         if lending:
             d = self.contracts[MORPHO]
-            secs.append(("lending", "Lending", "Morpho Blue markets and positions.", table([row(MORPHO, d, "/apps/morpho/", "Morpho Blue")])))
+            secs.append(("lending", "Lending", "Morpho: MetaMorpho vaults (Earn), Morpho Blue markets (Borrow) and your positions.", table([row(MORPHO, d, "/apps/morpho/", "Morpho Blue")])))
         if dex:
             d = self.contracts[UNISWAP["poolManager"]]
             have = sum(1 for v in parts.values() if v)

@@ -187,8 +187,13 @@ transfer, approve, allowance) and ERC721 (owned tokens by
 `tokenOfOwnerByIndex`, else Transfer logs checked with `ownerOf`;
 `safeTransferFrom`), `/apps/vault/<slug>/` for ERC-4626 vaults (deposit,
 withdraw, redeem with `preview*`; for vaults with a cooldown, as in
-StakedUSDeV2, `cooldownAssets`, `cooldownShares`, `unstake`), `/apps/morpho/` (markets from `CreateMarket`
-logs, the six position calls, health from the oracle price and LLTV) and
+StakedUSDeV2, `cooldownAssets`, `cooldownShares`, `unstake`), `/apps/morpho/` (Earn: MetaMorpho vaults
+with APY from their markets' IRM rates and utilization; Borrow: markets from
+`CreateMarket` logs; a market page with supply, withdraw, collateral, borrow
+and repay, previews of the position after each action, LTV against LLTV,
+health factor and liquidation price from the oracle; a positions dashboard;
+`/apps/vault/<slug>/` of a MetaMorpho vault in `METAMORPHO` opens this app
+on the vault) and
 `/apps/uniswap/` (Swap, Explore and Positions, routed by the URL hash: a
 swap card with exact input or output over direct and two-pool routes
 quoted by the V4Quoter, price impact, slippage and deadline settings;
@@ -235,6 +240,9 @@ once allowances are in place):
 | Uniswap add to a position | the approvals, then `modifyLiquidities(INCREASE_LIQUIDITY, CLOSE_CURRENCY, CLOSE_CURRENCY)` |
 | Uniswap remove, collect fees | `modifyLiquidities(DECREASE_LIQUIDITY, TAKE_PAIR)` (liquidity 0 collects fees only) |
 | Morpho supply, repay | `loanToken.approve(Morpho, amount)`, `Morpho.supply` / `Morpho.repay` |
+| Morpho borrow (with collateral) | `collateralToken.approve(Morpho, amount)`, `Morpho.supplyCollateral`, `Morpho.borrow` (either part may be left out) |
+| Morpho repay and withdraw collateral | `loanToken.approve(Morpho, amount)`, `Morpho.repay`, `Morpho.withdrawCollateral` |
+| MetaMorpho deposit | `asset.approve(vault, amount)`, `vault.deposit` |
 | Morpho supplyCollateral | `collateralToken.approve(Morpho, amount)` (a native token's own `approve` entry point), `Morpho.supplyCollateral` |
 | Vault deposit | `asset.approve(vault, amount)`, `vault.deposit` |
 | Faucet | `Faucet.claim()` |
@@ -320,7 +328,10 @@ Tests: `test/eip1193.test.js` replays `test/fixtures/sepolia.json`
 `test/eip1193-live.mjs` runs the same reads against Sepolia;
 `test/apps-e2e.mjs` builds the site, reads token, NFT and vault pages from
 Sepolia, and drives Morpho Blue and Uniswap v4 against `test/mockchain.mjs`
-with a test signer, decoding every call it sends.
+with a test signer, decoding every call it sends; `test/morpho-e2e.mjs`
+drives the Morpho app (Earn, Borrow, market and vault pages, dashboard,
+390 px layout) the same way, and `test/morpho.test.js` checks its
+arithmetic.
 
 ## RPC
 
