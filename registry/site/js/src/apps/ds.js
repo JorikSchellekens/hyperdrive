@@ -176,6 +176,56 @@ export function connectButton(text = "Connect wallet", cls = "btn primary sm") {
   return h("button", { type: "button", class: cls, "data-open-wallet": "", onclick: () => openWallet() }, text);
 }
 
+// ---------------------------------------------------------------- tables
+//
+// One table pattern for every app (CSS: ".rtable" in style.css). Tablet and
+// desktop show a table with right-aligned tabular numbers; phones (720 px
+// and below) show each row as a card: the "pri" cell is the card title, a
+// "tag" cell sits beside it, the other cells are label-over-value pairs two
+// per line, "wide" cells take a full line, "act" cells are a full-width
+// action row and "lo" cells are left out. "lo-md" cells are left out on
+// tablets (721 to 960 px), where a wide table would not fit.
+//
+//   dataTable(head, rows, opts)  head: ["Label" | { label, num, role }],
+//                                rows: <tr> nodes. Sets each cell's
+//                                data-label and role class from its column.
+//                                opts: { cls, empty } (empty: shown instead
+//                                of the table when rows is empty).
+//   stackTable(wrap, roles)      the same for a table built elsewhere:
+//                                labels from its <th>s; roles: { index: role }.
+
+function labelRow(tr, cols) {
+  let i = 0;
+  for (const td of tr.children) {
+    const c = cols[i];
+    i += Number(td.getAttribute("colspan") || 1);
+    if (!c || td.hasAttribute("colspan")) continue;
+    if (c.label && !td.hasAttribute("data-label")) td.setAttribute("data-label", c.label);
+    if (c.num) td.classList.add("num");
+    for (const r of String(c.role || "").split(" ").filter(Boolean)) td.classList.add(r);
+  }
+}
+
+/// A data table that stacks into cards on phones (see above).
+export function dataTable(head, rows, opts = {}) {
+  if (!rows.length && opts.empty !== undefined) return opts.empty instanceof Node ? opts.empty : h("div", { class: "empty" }, opts.empty);
+  const cols = head.map((c) => (typeof c === "string" || c === null ? { label: c || "" } : c));
+  for (const tr of rows) labelRow(tr, cols);
+  return h("div", { class: `table rtable${opts.cls ? " " + opts.cls : ""}` }, h("table", { class: opts.tableCls || null },
+    h("thead", null, h("tr", null, cols.map((c) => h("th", { scope: "col", class: [c.num ? "num" : "", ...String(c.role || "").split(" ").filter((r) => r.startsWith("lo"))].join(" ").trim() || null }, c.label)))),
+    h("tbody", null, rows)));
+}
+
+/// Give a table built elsewhere the card layout on phones.
+export function stackTable(wrap, roles = {}) {
+  const ths = [...wrap.querySelectorAll("thead th")];
+  const cols = ths.map((th, i) => ({ label: th.textContent.trim(), num: th.classList.contains("num"), role: roles[i] || "" }));
+  ths.forEach((th, i) => { for (const r of String(roles[i] || "").split(" ")) if (r.startsWith("lo")) th.classList.add(r); });
+  for (const tr of wrap.querySelectorAll("tbody tr")) labelRow(tr, cols);
+  wrap.classList.add("table", "rtable");
+  return wrap;
+}
+
 /// The network pill of the app header.
 export function netPill(name) {
   return h("span", { class: "netpill" }, h("span", { class: "dot" }), name);

@@ -45,7 +45,7 @@ const TEMPLATES = [
     key: "lltv", title: "Enable an LLTV on Morpho Blue",
     needs: (ctx) => (ctx.morpho ? null : "Morpho Blue is not deployed"),
     form(ctx) {
-      const f = input({ label: "LLTV", hint: "percent, below 100", placeholder: "91.5" });
+      const f = input({ label: "LLTV", hint: "percent, below 100", placeholder: "91.5", inputmode: "decimal" });
       const note = h("p", { class: "faint sm" }, "Markets can then be created with this liquidation loan-to-value. Morpho Blue never disables an LLTV.");
       f.el.addEventListener("input", async () => {
         try {
@@ -73,7 +73,7 @@ const TEMPLATES = [
         s.el.replaceChildren(...(ms.length ? ms.map((m, i) => h("option", { value: String(i) }, m.name)) : [h("option", { value: "" }, "No markets yet")]));
         s.el.dispatchEvent(new Event("change", { bubbles: true }));
       });
-      const f = input({ label: "Fee", hint: "percent of interest, at most 25", placeholder: "10" });
+      const f = input({ label: "Fee", hint: "percent of interest, at most 25", placeholder: "10", inputmode: "decimal" });
       const note = h("p", { class: "faint sm" }, "The fee goes to Morpho Blue's fee recipient (set it with its own template if it is unset).");
       return {
         el: [s.wrap, f.wrap, note],
@@ -111,8 +111,8 @@ const TEMPLATES = [
     form(ctx) {
       const tok = select("Token", ctx.treasury.map((t, i) => [String(i), t.symbol]));
       const rec = addressInput(ctx.env, "recipient", "the recipient withdraws; EVM or Starknet address");
-      const amt = input({ label: "Total amount", placeholder: "1000" });
-      const days = input({ label: "Duration", hint: "days", placeholder: "30" });
+      const amt = input({ label: "Total amount", placeholder: "1000", inputmode: "decimal" });
+      const days = input({ label: "Duration", hint: "days", placeholder: "30", inputmode: "numeric" });
       const sum = h("p", { class: "faint sm" });
       const calc = () => {
         const t = ctx.treasury[Number(tok.el.value)];
@@ -176,7 +176,7 @@ const TEMPLATES = [
     form(ctx) {
       const tok = select("Token", ctx.treasury.map((t, i) => [String(i), t.symbol]));
       const to = addressInput(ctx.env, "to");
-      const amt = input({ label: "Amount", placeholder: "100" });
+      const amt = input({ label: "Amount", placeholder: "100", inputmode: "decimal" });
       const warn = h("p", { class: "faint sm" });
       const check = () => {
         const t = ctx.treasury[Number(tok.el.value)];

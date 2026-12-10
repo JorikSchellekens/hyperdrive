@@ -508,15 +508,15 @@ class Site:
                 + (f', built from {e(s["name"])}' if s["slug"] in METAMORPHO else "") + '</span>'
                 + (f'<span class="why">{inline(cap(self.gap(s)))}</span>' if s.get("status") == "failing" and self.gap(s) else "")
                 + '</div></div></td>'
-                f'<td data-label="Kind" class="inl"><span class="kind">{e(s.get("kind", ""))}</span></td>'
+                f'<td data-label="Kind" class="inl lo-md"><span class="kind">{e(s.get("kind", ""))}</span></td>'
                 f'<td data-label="Status" class="inl">{integration_badge() if integ else badge(s.get("status", ""))}</td>'
                 f'<td data-label="Ethereum">{addr((s.get("ethereum") or {}).get("address"), "Ethereum address")}</td>'
                 f'<td data-label="Starknet">{addr((s.get("starknet") or {}).get("address"), "Starknet address")}</td>'
-                f'<td data-label="Headline gas" class="num gas">{gas}</td></tr>')
+                f'<td data-label="Headline gas" class="num gas lo-md">{gas}</td></tr>')
         empty = '<div class="empty" id="empty" hidden>No contracts match. Clear the search or pick another kind.</div>' if filters else ""
         return (f'<div class="table rtable"><table class="catalog"{" id=catalog" if filters else ""}>'
-                '<thead><tr><th scope="col">Contract</th><th scope="col">Kind</th><th scope="col">Status</th>'
-                '<th scope="col">Ethereum</th><th scope="col">Starknet</th><th scope="col" class="num">Headline gas</th></tr></thead>'
+                '<thead><tr><th scope="col">Contract</th><th scope="col" class="lo-md">Kind</th><th scope="col">Status</th>'
+                '<th scope="col">Ethereum</th><th scope="col">Starknet</th><th scope="col" class="num lo-md">Headline gas</th></tr></thead>'
                 f'<tbody>{"".join(trs)}</tbody></table>{empty}</div>')
 
     # ------------------------------------------------------------ pages
@@ -625,7 +625,7 @@ class Site:
                  ("ERC20 <code>balanceOf</code>", "0.59M", "0.35M", "0.19M", False), ("ERC721 <code>transferFrom</code>", "2.13M", "1.67M", "1.98M", True),
                  ("ERC721 <code>safeTransferFrom</code>", "2.28M", "1.82M", "1.84M", True)]
         bench_rows = "".join(
-            f'<tr{" class=win" if w else ""}><td>{c}</td><td class="num">{t}</td><td class="num">{r}</td><td class="num">{n}</td></tr>' for c, t, r, n, w in bench)
+            f'<tr{" class=win" if w else ""}><td class="pri">{c}</td><td class="num" data-label="Typed">{t}</td><td class="num" data-label="Raw">{r}</td><td class="num" data-label="Native">{n}</td></tr>' for c, t, r, n, w in bench)
         _, _, erc20_raw, erc20_native, _ = bench[0]
         ratio = float(erc20_raw.rstrip("M")) / float(erc20_native.rstrip("M"))
         thm = theorem_count()
@@ -655,7 +655,7 @@ class Site:
 <section class="block"><div class="wrap">
 <p class="kicker">Benchmarks</p><h2>L2 gas per call</h2>
 <p class="muted"><code>hyperdrive bench</code>, Starknet v0.14.5 pricing, excluding account validation. Native: OpenZeppelin Contracts for Cairo 4.0.1.</p>
-<div class="table bench"><table><thead><tr><th scope="col">Call</th><th scope="col" class="num">Typed</th><th scope="col" class="num">Raw</th><th scope="col" class="num">Native</th></tr></thead>
+<div class="table rtable bench"><table><thead><tr><th scope="col">Call</th><th scope="col" class="num">Typed</th><th scope="col" class="num">Raw</th><th scope="col" class="num">Native</th></tr></thead>
 <tbody>{bench_rows}</tbody></table></div>
 <p class="faint" style="font-size:13px;margin-top:12px">Through the raw <code>__evm_call</code> entry point, ERC721 transfers cost less than native Cairo and an ERC20 transfer is {ratio:.1f}x native. Typed entry points (what starknet.js calls) add ABI re-encoding. <a href="{DOCS}/costs.md">Where the gas goes</a>.</p>
 </div></section>
@@ -687,8 +687,8 @@ class Site:
             # One "Needs" line; the owner-call recipe is on the contract page.
             trs.append(f'<tr><td class="cname"><div class="cn">{self.logo(c["slug"], c.get("protocol"))}<div>'
                        f'<a href="/contracts/{e(c["slug"])}/">{e(c["name"])}</a><span class="proto">{e(c.get("protocol") or "")}</span></div></div></td>'
-                       f'<td data-label="Needs" class="integ-needs">{inline(cap(needs_line(d.get("integration") or c.get("integration") or "")))}</td>'
-                       f'<td data-label="Status" class="faint sm">{where}</td></tr>')
+                       f'<td data-label="Needs" class="integ-needs wide">{inline(cap(needs_line(d.get("integration") or c.get("integration") or "")))}</td>'
+                       f'<td data-label="Status" class="faint sm tag">{where}</td></tr>')
         return f"""
 <section class="block"><div class="wrap">
 <div class="section-head"><div><p class="kicker">Bridges and oracles</p><h2>Ready for integration</h2>
@@ -1030,7 +1030,7 @@ class Site:
             return ""
         summary = f'<p style="margin-bottom:16px">{inline(t["summary"])}</p>' if t.get("summary") else ""
         rows = "".join(
-            f'<tr><td data-label="Call" class="mono">{e(r.get("call") or "")}</td>'
+            f'<tr><td class="mono pri">{e(r.get("call") or "")}</td>'
             f'<td data-label="Result">{"<span class=match>match</span>" if r.get("match") else ("<span class=mismatch>mismatch</span>" if r.get("match") is False else "<span class=nm>not yet measured</span>")}</td>'
             f'<td data-label="EVM gas" class="num">{num(r.get("evm_gas"))}</td><td data-label="L2 gas" class="num">{num(r.get("l2_gas"))}</td></tr>'
             for r in runs)
@@ -1045,7 +1045,7 @@ class Site:
         if not g:
             return ""
         rows = "".join(
-            f'<tr><td data-label="Call" class="mono">{e(r.get("call") or "")}</td><td data-label="EVM gas" class="num">{num(r.get("evm_gas"))}</td>'
+            f'<tr><td class="mono pri">{e(r.get("call") or "")}</td><td data-label="EVM gas" class="num">{num(r.get("evm_gas"))}</td>'
             f'<td data-label="L2 gas, raw" class="num">{num(r.get("l2_gas"))}</td><td data-label="L2 gas, typed" class="num">{num(r.get("l2_gas_typed"))}</td></tr>'
             for r in g)
         return (intro + '<div class="table rtable"><table><thead><tr><th scope="col">Call</th><th scope="col" class="num">EVM gas</th>'
@@ -1069,7 +1069,7 @@ class Site:
                          f'<div class="meter{" over" if f > LIMIT else ""}" role="img" aria-label="{pct:.0f} percent of the limit"><i style="width:{pct:.1f}%"></i></div></div>')
             h = c.get("class_hash")
             hh = addr(h, "class hash") if h else '<span class="faint">not declared</span>'
-            rows.append(f'<tr><td data-label="Class" class="mono">{e(c.get("name") or "")}</td><td data-label="Class hash">{hh}</td>'
+            rows.append(f'<tr><td class="mono pri">{e(c.get("name") or "")}</td><td data-label="Class hash">{hh}</td>'
                         f'<td data-label="CASM felts" class="num">{meter}</td></tr>')
         bs = sn.get("build_seconds")
         foot = f'<p class="faint" style="font-size:13px;margin-top:12px">Build time: {bs} s (wall time, depends on the compile cache).</p>' if bs is not None else ""
@@ -1122,7 +1122,7 @@ class Site:
     def trust(self):
         legend = "".join(f'<div class="card">{tier_badge(t)}<p>{TIER_TEXT[t]}.</p></div>' for t in TIERS)
         diag_rows = "".join(
-            f'<tr id="{c}"><td><a href="#{c}">{c}</a></td><td>{tier_badge(v["tier"])}</td><td>{inline(v["meaning"])}</td><td class="muted">{inline(v["todo"])}</td></tr>'
+            f'<tr id="{c}"><td class="pri"><a href="#{c}">{c}</a></td><td class="tag">{tier_badge(v["tier"])}</td><td class="wide" data-label="Meaning">{inline(v["meaning"])}</td><td class="muted wide" data-label="What to do">{inline(v["todo"])}</td></tr>'
             for c, v in sorted(self.diags.items()))
         diag = (f'<div class="table rtable diag"><table><thead><tr><th scope="col">Code</th><th scope="col">Tier</th><th scope="col">Meaning</th>'
                 f'<th scope="col">What to do</th></tr></thead><tbody>{diag_rows}</tbody></table></div>') if diag_rows else \
@@ -1256,7 +1256,7 @@ class Site:
                        "eth_subscribe, eth_newFilter, eth_feeHistory, contract creation"]
         return f"""<section class="block" id="provider"><h2>EIP-1193 provider</h2>
 <p class="muted" style="margin-top:8px;max-width:720px">Each <a href="/apps/">app</a> is ethers v6 code against <code>window.hdEthereum</code> (also announced through EIP-6963), an EIP-1193 provider backed by a Starknet wallet (get-starknet: Ready, Braavos; or Cartridge Controller) and Starknet JSON-RPC. It answers EVM JSON-RPC the way hyperdrive contracts see the chain.</p>
-<div class="table"><table><thead><tr><th scope="col">Method</th><th scope="col">On Starknet</th></tr></thead><tbody>
+<div class="table rtable two"><table><thead><tr><th scope="col">Method</th><th scope="col">On Starknet</th></tr></thead><tbody>
 <tr><td><code>eth_chainId</code></td><td><code>{e(net.get("chain_id") or "")}</code>: the Starknet chain id, which <code>block.chainid</code> returns inside the contracts, so EIP-712 domains match</td></tr>
 <tr><td><code>eth_accounts</code></td><td>the connected account's low 160 bits: <code>msg.sender</code> in contracts built with the default address mode</td></tr>
 <tr><td><code>eth_call</code></td><td><code>starknet_call</code> of <code>__evm_call</code> on the address <code>HdRegistry.resolve_with</code> gives for the EVM address; reverts are error 3 with the revert data</td></tr>

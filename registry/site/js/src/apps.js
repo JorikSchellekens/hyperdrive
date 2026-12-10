@@ -135,17 +135,20 @@ function walletBar(env) {
           h("div", { class: "wv" }, h("span", { class: "mono", title: evm }, short(evm)), copyBtn(evm, "EVM address")),
           h("p", { class: "wx" }, "msg.sender in the contracts: the low 160 bits of your Starknet address. Your tokens and positions are held at it.")),
         slot.inPopover,
+        // Phones hide the header's close button: disconnect from here.
+        h("div", { class: "wrow wdisc" }, h("button", { type: "button", class: "btn sm", onclick: () => disconnect() }, "Disconnect")),
       );
+      const disconnect = () => {
+        if (s.disconnect) s.disconnect().catch(() => {});
+        store.set(null);
+        shim.setSigner(null);
+        render();
+      };
       bar.replaceChildren(
-        ...(wrong ? [h("span", { class: "vbad sm" }, `Switch the wallet to ${net.name}`)] : []),
+        ...(wrong ? [h("span", { class: "vbad sm wwrong" }, `Switch the wallet to ${net.name}`)] : []),
         slot.inBar,
         h("div", { class: "wanchor" }, toggle, pop),
-        h("button", { type: "button", class: "icon-btn wout", title: "Disconnect", onclick: () => {
-          if (s.disconnect) s.disconnect().catch(() => {});
-          store.set(null);
-          shim.setSigner(null);
-          render();
-        } }, icon("close"), h("span", { class: "sr" }, "Disconnect")),
+        h("button", { type: "button", class: "icon-btn wout", title: "Disconnect", onclick: () => disconnect() }, icon("close"), h("span", { class: "sr" }, "Disconnect")),
       );
       return;
     }

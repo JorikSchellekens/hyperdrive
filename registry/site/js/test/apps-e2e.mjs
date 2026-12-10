@@ -24,7 +24,7 @@ import { Interface, AbiCoder, keccak256, getBytes, MaxUint256 } from "ethers";
 import { MockChain, handler } from "./mockchain.mjs";
 import * as F from "../src/felt.js";
 import * as V4 from "../src/apps/v4.js";
-import { desktopLayout, mobileLayout } from "./layout.mjs";
+import { desktopLayout, mobileLayout, tabletLayout, snap } from "./layout.mjs";
 
 // build.py STRK_FAUCET: the faucet Starknet's docs link.
 const STRK_FAUCET = "https://faucet.starknet.io/";
@@ -75,7 +75,7 @@ async function open(base, path, setup) {
   await page.goto(base + path);
   return page;
 }
-const shot = async (page, name) => { if (shots) await page.screenshot({ path: join(shots, name + ".png"), fullPage: true }); };
+const shot = async (page, name) => { if (shots) await snap(page, shots, name); };
 
 // ---------------------------------------------------------------- live (Sepolia, read-only)
 
@@ -91,6 +91,7 @@ if (live) {
   assert.match(await p.locator("table", { hasText: "Governance" }).first().innerText(), /Vote and propose/);
   assert.equal(await p.locator(`.onboard a[href='${STRK_FAUCET}']`).count(), 1);
   await desktopLayout(p, "/");
+  await tabletLayout(p, "/");
   await mobileLayout(p, "/");
   ok("home: testnet eyebrow, Governance row and hero link, onboarding with the Starknet faucet; no overflow at 1440 and 390");
   await p.close();
@@ -103,6 +104,7 @@ if (live) {
   assert.match(await p.locator(".applist").innerText(), /hyperdrive Test USD Vault/);
   assert.doesNotMatch(idx, /Steakhouse USDC\b(?! MetaMorpho)/);
   await desktopLayout(p, "/apps/");
+  await tabletLayout(p, "/apps/");
   await mobileLayout(p, "/apps/");
   ok("/apps/: one card per app, tokens and vaults below, the vault by its on-chain name; no overflow");
   await p.close();
@@ -127,6 +129,7 @@ if (live) {
   assert.match(await p.locator(".tiles").first().innerText(), /hdtUSD/);
   assert.doesNotMatch(await p.locator("#app-main").innerText(), /\bnull\b|undefined|NaN/);
   await desktopLayout(p, "token");
+  await tabletLayout(p, "token");
   await mobileLayout(p, "token");
   ok("token page (vault shares, ERC20): on-chain name, symbol and total supply read from Sepolia through ethers");
   await shot(p, "token-hdtusd");
@@ -144,6 +147,7 @@ if (live) {
   assert.equal(await p.locator(".applink a[href='/apps/morpho/']").count(), 1);
   assert.match(await p.locator(".chain").nth(1).innerText(), /EVM address on Starknet/);
   assert.match(await p.locator("#attestations").innerText(), /hyperdrive maintainer/);
+  await tabletLayout(p, "/contracts/morpho-blue/");
   await mobileLayout(p, "/contracts/morpho-blue/");
   ok("contract page: app link, the EVM address row, attesters labelled");
   await p.close();
@@ -154,12 +158,14 @@ if (live) {
     await p.waitForFunction(() => !document.querySelector("#app-main .app-load"), null, { timeout: 30000 });
     await p.waitForTimeout(1500);
     await desktopLayout(p, path);
+    await tabletLayout(p, path);
     await mobileLayout(p, path);
     await p.close();
   }
   ok("app pages (uniswap, morpho, ens, seaport, governance): one-row header, first control above the fold at 1440 x 900, no overflow at 390");
   for (const path of ["/how-it-works/", "/contracts/"]) {
     p = await open(base, path);
+    await tabletLayout(p, path);
     await mobileLayout(p, path);
     await p.close();
   }
@@ -368,6 +374,7 @@ await p.waitForSelector(".fstatus:has-text('Your next claim opens in 23 h')");
 assert.ok(await fbtn.isDisabled());
 ok("faucet: \"Get test TUSD\" is one transaction calling Faucet.claim(); a toast reports it; then the cooldown shows 23 h and the button is off");
 await desktopLayout(p, "mock morpho");
+await tabletLayout(p, "mock morpho");
 await mobileLayout(p, "mock morpho");
 
 await p.close();

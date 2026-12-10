@@ -19,7 +19,7 @@
 import { Contract, Interface, AbiCoder, keccak256, id as textHash, getAddress } from "ethers";
 import * as F from "../felt.js";
 import {
-  h, ethersOf, account, fmt, tiles, emptyState, connectButton, skeleton, panel, input, amountInput, runBatch, runStarknet, callOf, action, errText, tokenInfo, short, group, duration, copyBtn,
+  h, ethersOf, account, fmt, tiles, emptyState, connectButton, skeleton, panel, dataTable, input, amountInput, runBatch, runStarknet, callOf, action, errText, tokenInfo, short, group, duration, copyBtn,
 } from "./common.js";
 import { STATES, SUPPORT, GOVERNOR_ABI, TIMELOCK_ABI, VOTES_ABI, MORPHO_OWNER_ABI, POOL_MANAGER_OWNER_ABI, STREAMS_ABI, ALL_ERRORS, knownTargets, decodeAction, pct } from "./governance-abi.js";
 
@@ -233,7 +233,8 @@ function proposalList(ctx, list) {
 
 // ---------------------------------------------------------------- views
 
-const TABS = [["", "Overview"], ["proposals", "Proposals"], ["new", "New proposal"], ["delegate", "Lock and delegate"], ["streams", "Streams"]];
+// [route, label, shorter label for phones]
+const TABS = [["", "Overview"], ["proposals", "Proposals"], ["new", "New proposal", "New"], ["delegate", "Lock and delegate", "Delegate"], ["streams", "Streams"]];
 
 export async function mount(box, env) {
   if (!env.cfg.gov || !env.cfg.gov.governor) {
@@ -262,10 +263,11 @@ export async function mount(box, env) {
     const params = new URLSearchParams(query || "");
     const [route, arg] = path.split("/");
     const tab = route === "proposal" ? "proposals" : route;
-    nav.replaceChildren(...TABS.map(([r, t]) => h("a", { href: `#/${r}`, "aria-selected": String(r === (tab || "")) }, t,
+    nav.replaceChildren(...TABS.map(([r, t, s]) => h("a", { href: `#/${r}`, "aria-selected": String(r === (tab || "")) }, s ? [h("span", { class: "tl" }, t), h("span", { class: "ts" }, s)] : t,
       r === "proposals" && ctx.proposals.size ? h("span", { class: "c" }, String(ctx.proposals.size)) : null)));
     // On a phone the tab row scrolls: keep the open tab in view.
     const sel = nav.querySelector("[aria-selected=true]");
+    nav.classList.toggle("scrolls", nav.scrollWidth > nav.clientWidth + 1);
     if (sel && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, sel.offsetLeft - nav.offsetLeft - 16);
     view.replaceChildren(skeleton("lines", 4));
     let el;
@@ -387,7 +389,7 @@ async function ownersOf(ctx) {
       h("td", null, owner ? h("span", { class: "mono nowrap", title: owner }, short(owner)) : h("span", { class: "faint" }, "unavailable")),
       h("td", null, owner === null ? "" : byTimelock ? h("span", { class: "vok sm" }, "the timelock: changes need a proposal") : h("span", { class: "faint sm" }, "not the timelock yet"))));
   }
-  return h("div", { class: "table" }, h("table", null, h("thead", null, h("tr", null, ["Contract", "Owner", ""].map((t) => h("th", null, t)))), h("tbody", null, rows)));
+  return dataTable([{ label: "Contract", role: "pri" }, "Owner", { label: "", role: "wide" }], rows);
 }
 
 function contractsTable(ctx) {
@@ -404,7 +406,7 @@ function contractsTable(ctx) {
     ...(g.streams ? [row("TokenStreams", g.streams.evm, g.streams.address)] : []),
     ...(ctx.vstrk ? [row("vSTRK (native)", "0x" + (ctx.vstrk & LOW160).toString(16).padStart(40, "0"), ctx.vstrk)] : []),
   ];
-  return h("div", { class: "table" }, h("table", null, h("thead", null, h("tr", null, ["Contract", "EVM address", "Starknet address"].map((t) => h("th", null, t)))), h("tbody", null, rows)));
+  return dataTable([{ label: "Contract", role: "pri" }, "EVM address", "Starknet address"], rows);
 }
 
 async function proposalsView(ctx) {
@@ -518,13 +520,11 @@ async function proposalView(ctx, idText, rerender) {
   // Votes cast.
   const voters = votesLogs === null ? h("p", { class: "note err" }, "Could not read VoteCast logs.")
     : !votesLogs.length ? h("p", { class: "faint sm" }, "No votes yet.")
-      : h("div", { class: "table" }, h("table", null,
-        h("thead", null, h("tr", null, ["Voter", "Vote", "Votes", "Reason"].map((t) => h("th", null, t)))),
-        h("tbody", null, [...votesLogs].sort((a, b) => (b.args.weight > a.args.weight ? 1 : -1)).map((l) => h("tr", null,
+      : dataTable([{ label: "Voter", role: "pri" }, { label: "Vote", role: "tag" }, { label: "Votes", num: true }, { label: "Reason", role: "wide" }], [...votesLogs].sort((a, b) => (b.args.weight > a.args.weight ? 1 : -1)).map((l) => h("tr", null,
           h("td", null, h("span", { class: "mono", title: l.args.voter }, short(l.args.voter)), me && getAddress(l.args.voter) === getAddress(me) ? h("span", { class: "faint sm" }, " (you)") : null),
           h("td", null, h("span", { class: `gsup s${l.args.support}` }, SUPPORT[Number(l.args.support)] || String(l.args.support))),
           h("td", { class: "num" }, fmt(l.args.weight, 18, 4)),
-          h("td", { class: "greason" }, l.args.reason || h("span", { class: "faint" }, "-")))))));
+          h("td", { class: "greason" }, l.args.reason || h("span", { class: "faint" }, "-")))));
 
   return h("div", { class: "gdetail-wrap" },
     h("p", { class: "sm" }, h("a", { href: "#/proposals" }, "All proposals")),
@@ -538,13 +538,16 @@ async function proposalView(ctx, idText, rerender) {
         h("p", { class: "faint sm" }, "The Governor's id: keccak256 of the targets, values, calldatas and description hash."))),
     h("div", { class: "gdetail" },
       h("div", { class: "gcol" },
-        panel("Description", pr.body ? h("div", { class: "gdesc" }, pr.body) : h("p", { class: "faint sm" }, "No description beyond the title.")),
-        panel("Actions", h("p", { class: "faint sm" }, "Calls the timelock makes, in order, when the proposal is executed."), actionsList),
-        panel("Votes", voters)),
+        cls(panel("Description", pr.body ? h("div", { class: "gdesc" }, pr.body) : h("p", { class: "faint sm" }, "No description beyond the title.")), "g-desc"),
+        cls(panel("Actions", h("p", { class: "faint sm" }, "Calls the timelock makes, in order, when the proposal is executed."), actionsList), "g-acts"),
+        cls(panel("Votes", voters), "g-votes")),
       h("div", { class: "gcol gside" },
-        vote, results,
-        panel("Status", timeline, acts))));
+        cls(vote, "g-vote"), cls(results, "g-results"),
+        cls(panel("Status", timeline, acts), "g-status"))));
 }
+
+/// Add a class to a panel (the proposal page orders its panels by class on phones).
+const cls = (el, c) => { el.classList.add(c); return el; };
 
 /// Morpho market names by params, for setFee.
 async function marketNames(ctx) {

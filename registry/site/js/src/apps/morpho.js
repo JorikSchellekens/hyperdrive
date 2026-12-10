@@ -114,7 +114,7 @@ async function earnView(ctx, el, fresh) {
   });
   body.replaceChildren(
     stats([...[...byAsset.values()].flatMap(({ tok, sum, liq }) => [["Total deposits", amt(sum, tok)], ["Liquidity", amt(liq, tok)]]), ["Vaults", String(ok.length)]]),
-    table(["Vault", "Total deposits", "Liquidity", "Curator", "Collateral", "APY", "Your deposit"], rows, [1, 2, 5, 6]),
+    table(["Vault", "Total deposits", "Liquidity", "Curator", "Collateral", "APY", "Your deposit"], rows, [1, 2, 5, 6], { 3: "lo-md", 4: "lo-md" }),
   );
 }
 
@@ -171,7 +171,7 @@ async function borrowView(ctx, el, fresh) {
     ]);
   });
   body.replaceChildren(
-    table(["Market", "LLTV", "Total supplied", "Liquidity", "Utilization", "Supply APY", "Borrow APY"], rows, [2, 3, 4, 5, 6]),
+    table(["Market", "LLTV", "Total supplied", "Liquidity", "Utilization", "Supply APY", "Borrow APY"], rows, [2, 3, 4, 5, 6], { 4: "lo-md" }),
     finder,
   );
 }
@@ -238,7 +238,7 @@ async function dashboardView(ctx, el, fresh) {
         h("td", null, lp === null ? h("span", { class: "faint" }, "-") : `${priceText(mk, lp, 4)} ${mk.loan.symbol}`),
         h("td", null, pct(mk.borrowApy)),
       ]);
-    }), [1, 2, 3, 4, 5, 6])));
+    }), [1, 2, 3, 4, 5, 6], { 6: "lo-md" })));
   }
   if (lends.length) {
     kids.push(panel("Market supply", table(["Market", "Supplied", "Supply APY"], lends.map(({ mk, p }) => linkRow(`#market/${mk.id}`, [

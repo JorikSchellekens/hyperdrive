@@ -11,7 +11,7 @@
 // approvals still missing, then the action. WETH is address 0 on this
 // deployment, so WRAP/UNWRAP are not offered.
 
-import { h, panel, addrView, account, openWallet, emptyState } from "./common.js";
+import { h, panel, addrView, account, openWallet, emptyState, stackTable } from "./common.js";
 import { faucetPanel } from "./faucet.js";
 import { Store } from "./uniswap-data.js";
 import { CSS } from "./uniswap-css.js";
@@ -33,14 +33,14 @@ export async function mount(box, env) {
   const u = env.cfg.uniswap;
   if (!document.getElementById("uni-css")) document.head.append(h("style", { id: "uni-css" }, CSS));
   addIconCss();
-  const contracts = h("details", { class: "tcollapse uni-contracts" }, h("summary", null, "Contracts on this network"), h("div", { class: "table", style: "margin:16px" }, h("table", null,
+  const contracts = h("details", { class: "tcollapse uni-contracts" }, h("summary", null, "Contracts on this network"), stackTable(h("div", { class: "table", style: "margin:16px" }, h("table", null,
     h("thead", null, h("tr", null, ["Contract", "Used for", "EVM address", "Status"].map((t) => h("th", { scope: "col" }, t)))),
     h("tbody", null, PARTS.map(([k, name, use]) => {
       const c = u[k];
       return h("tr", null, h("td", null, c && c.slug ? h("a", { href: `/contracts/${c.slug}/` }, name) : name), h("td", { class: "faint" }, use),
         h("td", null, c && c.evm ? addrView(env, c.evm, `${name} address`) : h("span", { class: "faint" }, "-")),
         h("td", null, c && c.evm ? h("span", { class: "pill ok" }, "deployed") : h("span", { class: "pill" }, "not deployed yet")));
-    })))));
+    })))), { 0: "pri", 1: "wide", 3: "tag" }));
   if (!u.poolManager || !u.poolManager.evm) {
     box.replaceChildren(emptyState({ icon: "alert", title: "The PoolManager is not deployed on this network yet." }), contracts);
     return;

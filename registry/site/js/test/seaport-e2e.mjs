@@ -13,6 +13,7 @@
 // the page shows after it re-reads the logs.
 
 import { chromium } from "playwright-core";
+import { snap, compactLayouts } from "./layout.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, readdirSync, copyFileSync, rmSync, existsSync } from "node:fs";
@@ -225,7 +226,7 @@ async function open(path, viewport = { width: 1440, height: 900 }) {
   await page.goto(BASE + path);
   return page;
 }
-const shot = async (page, name) => { if (shots) await page.screenshot({ path: join(shots, name + ".png"), fullPage: true }); };
+const shot = async (page, name) => { if (shots) await snap(page, shots, name); };
 async function connect(page) {
   await page.click("#app-wallet button:has-text('Connect wallet')");
   await page.click("#app-wallet .wbtn.dev");
@@ -281,6 +282,7 @@ assert.ok(boxes.every((b) => b.w >= 180 && b.w <= 260), `card widths ${boxes.map
 assert.equal(new Set(await p.locator(".sp-stats .tile").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().y)))).size, 1, "stat tiles on one row");
 ok("explore (1440 px): drawn ENS name and v4 range cards, cards and stats on one row each");
 await shot(p, "explore-desktop");
+await compactLayouts(p, "explore-desktop");
 
 // ---------------------------------------------------------------- item page, disconnected
 
@@ -298,6 +300,7 @@ const [lb, rb] = await Promise.all([p.locator(".sp-left").boundingBox(), p.locat
 assert.ok(rb.x >= lb.x + lb.width && Math.abs(rb.y - lb.y) < 4, "item page: two columns at 1440 px");
 ok("item (disconnected, 1440 px): image and price box side by side, connect buttons in place of Buy and Make offer, price range in words, raw values under a disclosure");
 await shot(p, "item-disconnected-desktop");
+await compactLayouts(p, "item-disconnected-desktop");
 await p.evaluate(() => { location.hash = "#/"; });
 await p.waitForSelector(".sp-card:has-text('bob.eth')");
 
@@ -309,6 +312,7 @@ await p.waitForSelector("h2.sp-title:text-is('bob.eth')");
 assert.match(await p.locator(".sp-box").first().innerText(), /25 tUSD/);
 assert.match(await p.locator(".sp-details details.sp-raw").innerHTML(), /label hash \(token id\)/);
 await shot(p, "item-desktop");
+await compactLayouts(p, "item-desktop");
 let d = await oneTx(p, () => p.click(".sp-box button:text-is('Buy now')"));
 assert.deepEqual(d.map((c) => [c.to, c.tx.name]), [[TUSD, "approve"], [SEAPORT, "fulfillBasicOrder"]]);
 assert.equal(d[0].tx.args[0], SEAPORT);
@@ -423,6 +427,7 @@ assert.match(acct, /Not fillable: the seller no longer holds the item/);
 await p.locator("button:has-text('Get test tUSD')").waitFor();
 await p.waitForSelector(".sp-card:has-text('bob.eth')");
 await shot(p, "account-desktop");
+await compactLayouts(p, "account-desktop");
 ok("account: balances, faucet, collected items from Transfer logs (bob.eth bought), the alice.eth listing marked inactive after the sale");
 d = await oneTx(p, () => p.locator(".apanel:has(h2:text-is('Offers made')) button:text-is('Cancel')").click());
 assert.deepEqual(d.map((c) => [c.to, c.tx.name]), [[SEAPORT, "cancel"]]);
@@ -440,6 +445,7 @@ const acts = await p.locator(".sp-t tbody tr").allInnerTexts();
 const kinds = acts.map((r) => r.split("\t")[0].trim());
 assert.deepEqual(kinds.slice(0, 6), ["Cancel", "Offer", "Sale offer accepted", "Listing", "Sale", "Sale"].map((k) => k));
 await shot(p, "activity-desktop");
+await compactLayouts(p, "activity-desktop");
 ok(`activity: ${acts.length} events newest first: cancel, offer, accepted offer, listing, two sales, the seeded orders`);
 await p.close();
 
@@ -450,10 +456,12 @@ await p.waitForSelector(".sp-card");
 const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 assert.ok(overflow <= 0, `page wider than the screen by ${overflow}px`);
 await shot(p, "explore-mobile");
+await compactLayouts(p, "explore-mobile");
 await p.evaluate((h) => { location.hash = h; }, `#/item/${POSM}/11`);
 await p.waitForSelector("h2.sp-title:has-text('#11')");
 assert.ok(await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth) <= 0);
 await shot(p, "item-mobile");
+await compactLayouts(p, "item-mobile");
 ok("mobile (390 px): explore and item pages fit the screen width");
 await p.close();
 
@@ -468,6 +476,7 @@ await p.click(".estate button:text-is('Connect wallet to list')");
 await p.click("#app-wallet .wbtn.dev");
 await p.waitForSelector(".estate a:text-is('List an item')");
 await shot(p, "explore-empty");
+await compactLayouts(p, "explore-empty");
 await p.evaluate(() => { location.hash = "#/activity"; });
 await p.waitForSelector(".estate:has-text('No activity yet')");
 ok("empty order book: no 0 counters, a designed empty state whose primary action connects, then lists");
