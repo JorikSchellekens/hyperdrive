@@ -1,11 +1,17 @@
 // Shared pieces of the /apps/ pages: ethers over the EIP-1193 provider,
 // address and amount inputs, a transaction runner with status, numbers.
+// The design system components (tiles, emptyState, skeleton, toast, icon,
+// tokenIcon, netPill) live in ds.js and are re-exported here: see the API
+// comment at the top of ds.js.
 
 import { BrowserProvider, Contract, Interface, getAddress, isError } from "ethers";
 import { h, copyBtn, short, group } from "../ui.js";
 import * as F from "../felt.js";
 
+import { tiles, emptyState, skeleton, toast, icon, tokenIcon, netPill, connectButton, openWallet } from "./ds.js";
+
 export { h, copyBtn, short, group };
+export { tiles, emptyState, skeleton, toast, icon, tokenIcon, netPill, connectButton, openWallet };
 
 export const MAX_UINT256 = (1n << 256n) - 1n;
 
@@ -176,10 +182,6 @@ export function fmtPlain(v, decimals) {
 
 // ---------------------------------------------------------------- layout
 
-export function tiles(pairs) {
-  return h("div", { class: "tiles" }, pairs.filter(Boolean).map(([k, v]) => h("div", { class: "tile" }, h("div", { class: "k" }, k), h("div", { class: "v" }, v))));
-}
-
 export function panel(title, ...kids) {
   return h("section", { class: "apanel" }, h("h2", null, title), ...kids);
 }
@@ -228,29 +230,37 @@ export async function runTx(env, out, label, send, iface) {
   }
 }
 
-/// A row in the transaction list: the wallet wait, then the hash, then the outcome.
+/// A row in the transaction list: the wallet wait, then the hash, then the
+/// outcome. A toast follows the same states, so the outcome shows wherever
+/// the user has scrolled; the list (hidden while empty) keeps the history.
 function txRow(out, label, ...extra) {
   const row = h("div", { class: "tx" });
   const status = h("span", { class: "pill pending" }, "Waiting for the wallet");
   const head = h("div", { class: "txhead" }, status, h("span", null, label));
   row.append(head, ...extra);
   out.prepend(row);
+  const cap = label ? label[0].toUpperCase() + label.slice(1) : "Transaction";
+  const t = toast(`${cap}: confirm in your wallet`, { kind: "pending" });
+  let link = null;
   return {
     row,
     fail(pill, text) {
       status.className = "pill bad";
       status.textContent = pill;
       row.append(h("div", { class: "note err" }, text));
+      t.update(`${cap}: ${pill.toLowerCase()}. ${text}`, "bad", link);
       return null;
     },
     sent(env, hash) {
       status.textContent = "Sent";
-      const link = env.net.explorer ? `${env.net.explorer}/tx/${hash}` : null;
+      link = env.net.explorer ? `${env.net.explorer}/tx/${hash}` : null;
       head.append(link ? h("a", { class: "mono", href: link, target: "_blank", rel: "noopener" }, short(hash)) : h("span", { class: "mono" }, short(hash)), copyBtn(hash, "transaction hash"));
+      t.update(`${cap}: sent, waiting for a block`, "pending", link);
     },
     ok(rc) {
       status.className = "pill ok";
       status.textContent = `Succeeded in block ${group(rc.blockNumber)}`;
+      t.update(`${cap}: succeeded in block ${group(rc.blockNumber)}`, "ok", link);
       return rc;
     },
   };
