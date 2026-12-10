@@ -198,10 +198,12 @@ function walletBar(env) {
     bar.replaceChildren(h("div", { class: "wanchor" }, toggle, pop));
   };
   // Other parts of the page (the faucet's "Connect wallet to claim") open the menu.
+  // It opens after the current click has finished bubbling: that click
+  // lands outside the bar and would otherwise close the menu again.
   env.openWallet = () => {
     if (shim.signer || !toggle) return;
     bar.scrollIntoView({ block: "nearest" });
-    if (pop.hidden) toggle.click();
+    setTimeout(() => { if (pop.hidden && toggle) toggle.click(); }, 0);
   };
   setWalletOpener(env.openWallet);
   shim.requestSigner = null;

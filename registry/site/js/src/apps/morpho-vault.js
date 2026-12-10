@@ -6,9 +6,9 @@
 //   Withdraw: vault.withdraw(assets, you, you), or vault.redeem(all shares) for everything
 
 import { Interface, ZeroAddress } from "ethers";
-import { h, account, fmt, parseAmount, panel, runBatch, callOf, approveCalls, errText, addrView, duration } from "./common.js";
+import { h, account, fmt, parseAmount, panel, runBatch, callOf, approveCalls, errText, addrView, duration, connectButton } from "./common.js";
 import { META_ABI, pct, amt, lltvPct, marketName } from "./morpho-data.js";
-import { stats, modeCard, amountField, preview, linkRow, table, actionForm, mtiles, skel, empty, connect, tokenMark, pairMarks } from "./morpho-ui.js";
+import { stats, modeCard, amountField, preview, linkRow, table, actionForm, mtiles, skel, empty, tokenMark, pairMarks } from "./morpho-ui.js";
 import { side } from "./morpho.js";
 
 const IFACE = new Interface(META_ABI);
@@ -42,7 +42,7 @@ export async function vaultView(ctx, el, addr, fresh) {
   ]);
 
   // ---- your position
-  const posPanel = panel("Your position", !me ? empty("Connect a wallet to see your position.", h("button", { type: "button", class: "btn primary sm", onclick: connect }, "Connect wallet"))
+  const posPanel = panel("Your position", !me ? empty("Connect a wallet to see your position.", connectButton())
     : mtiles([
       ["Deposit", h("b", null, amt(mine, tok, 6))],
       ["Shares", amt(shares, shareTok, 6)],

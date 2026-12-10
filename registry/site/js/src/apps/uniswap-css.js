@@ -15,7 +15,7 @@ export const CSS = `
 .uni-box + .uni-box { margin-top: 4px; }
 .uni-lbl { font-size: 13px; color: var(--text-3); }
 .uni-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.uni-amt { flex: 1 1 auto; min-width: 0; font: 500 30px var(--sans); letter-spacing: -.02em; border: 0; background: transparent; color: var(--text); outline: none; padding: 4px 0; font-variant-numeric: tabular-nums; }
+.uni-amt { flex: 1 1 auto; width: 0; min-width: 0; font: 500 30px var(--sans); letter-spacing: -.02em; border: 0; background: transparent; color: var(--text); outline: none; padding: 4px 0; font-variant-numeric: tabular-nums; }
 .uni-amt::placeholder { color: var(--text-3); }
 .uni-amt:focus-visible { outline: none; }
 .uni-sub { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-3); min-height: 20px; }
@@ -102,8 +102,6 @@ dialog.uni-dlg::backdrop { background: rgba(8, 8, 29, .45); }
 .uni-table tr.clk:hover td { background: var(--bg-2); }
 .uni-cell { display: inline-flex; align-items: center; gap: 8px; }
 .uni-loading { color: var(--text-3); font-size: 14px; padding: 24px 0; text-align: center; }
-.uni-empty { border: 1px dashed var(--line-2); border-radius: var(--radius); padding: 36px 20px; text-align: center; color: var(--text-2); display: grid; gap: 12px; justify-items: center; }
-.uni-empty b { color: var(--text); font-size: 16px; }
 .uni-err { border: 1px solid var(--blocked); background: var(--blocked-bg); color: var(--blocked); border-radius: var(--radius); padding: 12px 14px; font-size: 13.5px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
 .uni-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .uni-panel { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 16px 18px; min-width: 0; }
@@ -134,7 +132,7 @@ dialog.uni-dlg::backdrop { background: rgba(8, 8, 29, .45); }
 .uni-st.in { color: var(--exact); }
 .uni-st.out { color: var(--divergent); }
 .uni-st.closed { color: var(--text-3); }
-.uni-range { position: relative; height: 8px; border-radius: 4px; background: var(--bg-2); border: 1px solid var(--line); margin: 14px 0 6px; }
+.uni-range { position: relative; height: 8px; border-radius: 4px; background: var(--bg-2); border: 1px solid var(--line); margin: 14px 0 22px; }
 .uni-range .band { position: absolute; top: -1px; bottom: -1px; background: var(--mapped-bg); border: 1px solid var(--mapped); border-radius: 4px; }
 .uni-range .cur { position: absolute; top: -5px; width: 2px; height: 16px; background: var(--text); }
 .uni-range .cur::after { content: attr(data-label); position: absolute; top: 16px; left: 50%; transform: translateX(-50%); font-size: 11px; color: var(--text-2); white-space: nowrap; }
@@ -176,9 +174,7 @@ details.uni-raw > summary::before { content: ""; width: 6px; height: 6px; border
 details.uni-raw[open] > summary::before { transform: rotate(45deg); }
 details.uni-raw > dl, details.uni-raw > p, details.uni-raw > ol, details.uni-raw > div { margin-top: 8px; }
 details.uni-raw dd.mono { font-size: 12.5px; }
-.uni-skel { display: grid; gap: 10px; padding: 8px 0; }
-.uni-skrow { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 16px; }
-.uni-skrow i, .uni-skline { display: block; height: 14px; border-radius: 6px; background: linear-gradient(90deg, var(--bg-2), var(--line), var(--bg-2)); background-size: 200% 100%; animation: uni-shim 1.2s linear infinite; }
+.uni-skline { display: block; height: 14px; border-radius: 6px; background: linear-gradient(90deg, var(--bg-2), var(--line), var(--bg-2)); background-size: 200% 100%; animation: uni-shim 1.2s linear infinite; }
 .uni-skline { display: inline-block; width: 64px; vertical-align: middle; }
 @keyframes uni-shim { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 .uni-stats .wide { grid-column: 1 / -1; }

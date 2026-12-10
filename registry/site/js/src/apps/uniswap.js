@@ -11,7 +11,7 @@
 // approvals still missing, then the action. WETH is address 0 on this
 // deployment, so WRAP/UNWRAP are not offered.
 
-import { h, panel, addrView, account } from "./common.js";
+import { h, panel, addrView, account, openWallet, emptyState } from "./common.js";
 import { faucetPanel } from "./faucet.js";
 import { Store } from "./uniswap-data.js";
 import { CSS } from "./uniswap-css.js";
@@ -42,7 +42,7 @@ export async function mount(box, env) {
         h("td", null, c && c.evm ? h("span", { class: "pill ok" }, "deployed") : h("span", { class: "pill" }, "not deployed yet")));
     })))));
   if (!u.poolManager || !u.poolManager.evm) {
-    box.replaceChildren(h("div", { class: "uni-empty" }, h("b", null, "The PoolManager is not deployed on this network yet.")), contracts);
+    box.replaceChildren(emptyState({ icon: "alert", title: "The PoolManager is not deployed on this network yet." }), contracts);
     return;
   }
 
@@ -60,10 +60,7 @@ export async function mount(box, env) {
       ctx.store.loadEvents(true).catch(() => {});
       for (const fn of [...refreshers]) fn();
     },
-    connect: () => {
-      const b = document.querySelector("#app-wallet button.btn.primary");
-      if (b) { b.scrollIntoView({ block: "center" }); b.click(); }
-    },
+    connect: () => openWallet(),
   };
   // The faucet ("Get test tUSD") sits beside the views that spend tUSD.
   const faucet = faucetPanel(env, activity, () => ctx.refresh());

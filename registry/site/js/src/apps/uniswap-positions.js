@@ -14,6 +14,7 @@ import {
   errorBox, emptyBox, skeleton, tokAmt, rawDetails,
 } from "./uniswap-ui.js";
 import { quoteSide, valueQ } from "./uniswap-data.js";
+import { connectButton } from "./common.js";
 
 const sqrtAt = V4.sqrtPriceAtTick;
 const priceAt = (pl, t) => V4.priceAtTick(t, pl.t0.decimals, pl.t1.decimals);
@@ -57,7 +58,7 @@ export function positionsView(ctx, box) {
   }
   const me = account(ctx.env);
   if (!me) {
-    body.replaceChildren(emptyBox("Connect a wallet to see your positions", "Positions are PositionManager NFTs; reading them needs the account.", h("button", { type: "button", class: "btn primary sm", onclick: () => ctx.connect() }, "Connect wallet")));
+    body.replaceChildren(emptyBox("Connect a wallet to see your positions", "Positions are PositionManager NFTs; reading them needs the account.", connectButton()));
     return;
   }
   let filter = "all";
@@ -266,7 +267,7 @@ function depositCta(ctx, dep, text, onclick) {
       const short = [dep.b0, dep.b1].find((b) => b.balance !== null && (b === dep.b0 ? st.a0 : st.a1) > b.balance);
       if (short) {
         t = `Insufficient ${short.t.label} balance`;
-        if (short.t.slug === "test-usd" && ctx.faucetEl) hint.append(h("a", { href: "#faucet", onclick: (e) => { e.preventDefault(); ctx.faucetEl.scrollIntoView({ block: "center" }); } }, "Get test tUSD"), " from the faucet below.");
+        if (short.t.slug === "test-usd" && ctx.faucetEl) hint.append(h("a", { href: "#faucet", onclick: (e) => { e.preventDefault(); ctx.faucetEl.scrollIntoView({ block: "center" }); } }, "Get test tUSD"), ctx.env.shellFaucet ? " from the faucet above." : " from the faucet below.");
       } else { ok = true; fn = () => onclick({ ...st, max0: st.a0 === 0n ? 0n : (st.a0 * (10000n + bps)) / 10000n + 1n, max1: st.a1 === 0n ? 0n : (st.a1 * (10000n + bps)) / 10000n + 1n }); }
     }
     b.textContent = t;

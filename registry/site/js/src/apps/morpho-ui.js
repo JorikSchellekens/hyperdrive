@@ -1,42 +1,42 @@
-// Small layout pieces of the Morpho app: stat rows, key/value tiles with
-// sans labels, skeleton rows, an action card with modes, amount boxes with
+// Small layout pieces of the Morpho app: stat rows, key/value tiles,
+// skeleton rows, an action card with modes, amount boxes with
 // the token's mark, balance and Max, before/after previews, the LTV bar and
 // health factor text. Styles: the Morpho section of static/style.css.
 
-import { h, fmt, fmtPlain, parseAmount } from "./common.js";
+import { h, fmt, fmtPlain, parseAmount, tiles, skeleton, emptyState, openWallet } from "./common.js";
 import { tokenMark, pairMarks } from "./uniswap-icons.js";
 
 export { tokenMark, pairMarks };
 
 /// A row of headline numbers: [[label, value, title?]].
 export function stats(pairs) {
-  return h("div", { class: "mstats2" }, pairs.filter(Boolean).map(([k, v, t]) => h("div", { title: t || null }, h("span", null, k), h("b", null, v))));
+  const list = pairs.filter(Boolean);
+  const el = tiles(list.map(([k, v]) => [k, v]), { big: true });
+  el.classList.add("mstats");
+  list.forEach(([, , t], i) => { if (t) el.children[i].title = t; });
+  return el;
 }
 
-/// Key/value tiles with sans labels: [[label, value]].
-/// TODO(common.js): agent A's shared tiles() gets sans labels; use it then.
-export function mtiles(pairs) {
-  return h("dl", { class: "mtiles" }, pairs.filter(Boolean).map(([k, v]) => h("div", null, h("dt", null, k), h("dd", null, v))));
-}
+/// Key/value tiles: the shared tiles() of common.js.
+export const mtiles = (pairs) => tiles(pairs);
 
-/// Placeholder rows while a view reads the chain.
-/// TODO(common.js): agent A adds a shared skeleton; use it once it lands.
+/// Placeholder rows while a view reads the chain: the shared skeleton.
 export function skel(rows = 3, label = "Loading") {
-  return h("div", { class: "mskel", role: "status", "aria-label": label },
-    h("div", { class: "mskhead" }, h("i"), h("i"), h("i"), h("i")),
-    [...Array(rows)].map(() => h("div", { class: "mskrow" }, h("i"), h("i"), h("i"), h("i"))));
+  const s = skeleton("table", rows);
+  s.setAttribute("role", "status");
+  s.setAttribute("aria-label", label);
+  return s;
 }
 
-/// An empty state: a line and an optional action.
+/// An empty state: the shared emptyState, a line and optional actions.
 export function empty(text, ...actions) {
-  return h("div", { class: "mempty" }, h("p", null, text), actions.length ? h("div", { class: "mempty-act" }, ...actions) : null);
+  const el = emptyState({ icon: /^Connect/.test(text) ? "wallet" : "inbox", text, action: actions });
+  el.classList.add("mgap");
+  return el;
 }
 
-/// Clicks the wallet bar's connect button (the page's one connect flow).
-export function connect() {
-  const b = document.querySelector("#app-wallet button.btn.primary");
-  if (b) { b.scrollIntoView({ block: "center" }); b.click(); }
-}
+/// Opens the wallet bar's connect menu (the page's one connect flow).
+export const connect = () => openWallet();
 
 /// A token's mark and symbol.
 export function tok(t, size = 20) {

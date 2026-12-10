@@ -8,10 +8,10 @@
 //   Withdraw: withdraw (by shares when it is everything)
 
 import { Interface } from "ethers";
-import { h, account, fmt, parseAmount, panel, runBatch, callOf, approveCalls, errText, addrView, short, copyBtn, group, duration } from "./common.js";
+import { h, account, fmt, parseAmount, panel, runBatch, callOf, approveCalls, errText, addrView, short, copyBtn, group, duration, connectButton } from "./common.js";
 import { MORPHO_ABI, pct, amt, lltvPct, marketName, priceText } from "./morpho-data.js";
 import { health, liquidationPrice, maxWithdrawCollateral, maxBorrowable } from "./morpho-math.js";
-import { stats, modeCard, amountField, preview, hfText, ltvBar, actionForm, mtiles, skel, empty, connect, pairMarks, tokenMark } from "./morpho-ui.js";
+import { stats, modeCard, amountField, preview, hfText, ltvBar, actionForm, mtiles, skel, empty, pairMarks, tokenMark } from "./morpho-ui.js";
 import { side } from "./morpho.js";
 
 const IFACE = new Interface(MORPHO_ABI);
@@ -58,7 +58,7 @@ export async function marketView(ctx, el, id, fresh) {
   ]);
 
   // ---- your position
-  const posPanel = !me ? panel("Your position", empty("Connect a wallet to see your position.", h("button", { type: "button", class: "btn primary sm", onclick: connect }, "Connect wallet")))
+  const posPanel = !me ? panel("Your position", empty("Connect a wallet to see your position.", connectButton()))
     : panel("Your position",
       mk.idle ? null : h("div", { class: "mpos" },
         h("div", { class: "mltv" }, h("div", { class: "faint sm" }, "LTV"), h("b", null, now.ltvText), ltvBar(now.ltv, mp.lltv)),

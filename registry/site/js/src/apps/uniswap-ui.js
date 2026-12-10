@@ -1,7 +1,7 @@
 // Uniswap v4 app: small UI pieces shared by its views. Token marks are
 // drawn in uniswap-icons.js (STRK, tUSD, and a hued letter disc for others).
 
-import { h, fmt, runBatch, short, errText, account, parseAmount, fmtPlain } from "./common.js";
+import { h, fmt, runBatch, short, errText, account, parseAmount, fmtPlain, emptyState, skeleton as dsSkeleton } from "./common.js";
 import { ERRORS } from "./uniswap-data.js";
 import { tokenMark, pairMarks, icon, CHEVRON, CLOSE } from "./uniswap-icons.js";
 
@@ -166,18 +166,21 @@ export function pickToken(ctx, { disabled } = {}) {
 
 export const loading = (text) => h("p", { class: "uni-loading", role: "status" }, text);
 
-/// Placeholder rows while a table or card reads the chain.
-/// TODO(common.js): agent A adds a shared skeleton; use it once it lands.
+/// Placeholder rows while a table or card reads the chain: the shared skeleton.
 export function skeleton(rows = 3, label = "Loading") {
-  return h("div", { class: "uni-skel", role: "status", "aria-label": label }, [...Array(rows)].map(() => h("div", { class: "uni-skrow" }, h("i"), h("i"), h("i"))));
+  const s = dsSkeleton("table", rows);
+  s.setAttribute("role", "status");
+  s.setAttribute("aria-label", label);
+  return s;
 }
 
 export function errorBox(text, retry) {
   return h("div", { class: "uni-err", role: "alert" }, h("span", null, text), retry ? h("button", { type: "button", class: "btn sm", onclick: retry }, "Retry") : null);
 }
 
+/// An empty state: the shared emptyState (icon, title, one line, actions).
 export function emptyBox(title, text, ...actions) {
-  return h("div", { class: "uni-empty" }, h("b", null, title), text ? h("span", null, text) : null, ...actions);
+  return emptyState({ icon: /^Connect/.test(title) ? "wallet" : "inbox", title, text, action: actions });
 }
 
 // ---------------------------------------------------------------- transactions

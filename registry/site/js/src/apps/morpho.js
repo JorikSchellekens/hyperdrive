@@ -8,10 +8,10 @@
 // (morpho-math.js); balances, prices and positions from chain reads,
 // batched through Multicall3 (morpho-batch.js).
 
-import { h, account, panel, errText, short, addrView } from "./common.js";
+import { h, account, panel, errText, short, addrView, connectButton } from "./common.js";
 import { faucetPanel } from "./faucet.js";
 import { Store, MORPHO_ABI, pct, amt, lltvPct, marketName, priceText } from "./morpho-data.js";
-import { stats, linkRow, table, hfText, skel, empty, connect, tokenMark, pairMarks } from "./morpho-ui.js";
+import { stats, linkRow, table, hfText, skel, empty, tokenMark, pairMarks } from "./morpho-ui.js";
 import { addIconCss } from "./uniswap-icons.js";
 import { health, liquidationPrice } from "./morpho-math.js";
 import { marketView } from "./morpho-market.js";
@@ -183,7 +183,7 @@ async function dashboardView(ctx, el, fresh) {
   el.append(title("Dashboard", "Your vault deposits and market positions, with interest accrued to the latest block."));
   const me = account(env);
   if (!me) {
-    el.append(empty("Connect a wallet to see your positions.", h("button", { type: "button", class: "btn primary sm", onclick: connect }, "Connect wallet")));
+    el.append(empty("Connect a wallet to see your positions.", connectButton()));
     return;
   }
   const body = h("div", null, skel(2, "Reading your positions"));

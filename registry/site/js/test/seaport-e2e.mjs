@@ -461,15 +461,15 @@ await p.close();
 
 chain.events = chain.events.filter((e) => BigInt(e.from_address) !== BigInt(SN[SEAPORT]));
 p = await open("/apps/seaport/");
-await p.waitForSelector(".sp-zero:has-text('Nothing listed yet')");
+await p.waitForSelector(".estate:has-text('Nothing listed yet')");
 assert.equal(await p.locator(".sp-stats .tile").count(), 0);
 assert.match(await p.locator(".sp-status").innerText(), /No Seaport orders yet/);
-await p.click(".sp-zero button:text-is('Connect wallet to list')");
+await p.click(".estate button:text-is('Connect wallet to list')");
 await p.click("#app-wallet .wbtn.dev");
-await p.waitForSelector(".sp-zero a:text-is('List an item')");
+await p.waitForSelector(".estate a:text-is('List an item')");
 await shot(p, "explore-empty");
 await p.evaluate(() => { location.hash = "#/activity"; });
-await p.waitForSelector(".sp-zero:has-text('No activity yet')");
+await p.waitForSelector(".estate:has-text('No activity yet')");
 ok("empty order book: no 0 counters, a designed empty state whose primary action connects, then lists");
 await p.close();
 

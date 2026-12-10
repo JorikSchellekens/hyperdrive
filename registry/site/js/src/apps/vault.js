@@ -122,7 +122,7 @@ export async function mount(box, env) {
   };
 
   // Deposit: approve the asset, then deposit.
-  const dAmt = amountInput("assets", aDec, async () => (account(env) ? asset.contract.balanceOf(account(env)) : null));
+  const dAmt = amountInput("Assets", aDec, async () => (account(env) ? asset.contract.balanceOf(account(env)) : null));
   preview(dAmt, async (v) => [await vault.previewDeposit(v), dec, sym], "previewDeposit:");
   const dep = action("Deposit", out, async () => {
     const v = await dAmt.get();
@@ -133,7 +133,7 @@ export async function mount(box, env) {
     refresh();
   });
 
-  const wAmt = amountInput("assets", aDec, async () => (account(env) ? vault.maxWithdraw(account(env)) : null));
+  const wAmt = amountInput("Assets", aDec, async () => (account(env) ? vault.maxWithdraw(account(env)) : null));
   preview(wAmt, async (v) => [await vault.previewWithdraw(v), dec, sym], "previewWithdraw: burns");
   const wd = action("Withdraw", out, async () => {
     const v = await wAmt.get();
@@ -143,7 +143,7 @@ export async function mount(box, env) {
     refresh();
   });
 
-  const rAmt = amountInput("shares", sDec, async () => (account(env) ? vault.maxRedeem(account(env)) : null));
+  const rAmt = amountInput("Shares", sDec, async () => (account(env) ? vault.maxRedeem(account(env)) : null));
   preview(rAmt, async (v) => [await vault.previewRedeem(v), asset.decimals, asset.symbol], "previewRedeem:");
   const rd = action("Redeem", out, async () => {
     const v = await rAmt.get();
@@ -154,21 +154,21 @@ export async function mount(box, env) {
   });
 
   // sUSDe cooldown
-  const caAmt = amountInput("assets", aDec, async () => (account(env) ? vault.maxWithdraw(account(env)) : null));
+  const caAmt = amountInput("Assets", aDec, async () => (account(env) ? vault.maxWithdraw(account(env)) : null));
   const ca = action("Cooldown assets", out, async () => {
     const v = await caAmt.get();
     const s = await signerOf(env);
     await runTx(env, out, `cooldownAssets(${fmt(v, asset.decimals)} ${asset.symbol})`, () => vault.connect(s).cooldownAssets(v), VAULT_ABI);
     refresh();
   });
-  const csAmt = amountInput("shares", sDec, async () => (account(env) ? vault.maxRedeem(account(env)) : null));
+  const csAmt = amountInput("Shares", sDec, async () => (account(env) ? vault.maxRedeem(account(env)) : null));
   const cs = action("Cooldown shares", out, async () => {
     const v = await csAmt.get();
     const s = await signerOf(env);
     await runTx(env, out, `cooldownShares(${fmt(v, dec)} ${sym})`, () => vault.connect(s).cooldownShares(v), VAULT_ABI);
     refresh();
   });
-  const recv = addressInput(env, "receiver", "empty: your account");
+  const recv = addressInput(env, "Receiver", "empty: your account");
   const unstakeBtn = action("Unstake", out, async () => {
     const r = recv.el.value.trim() ? await recv.get() : account(env);
     const s = await signerOf(env);

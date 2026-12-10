@@ -68,12 +68,12 @@ const TEMPLATES = [
     key: "fee", title: "Set a Morpho Blue market fee",
     needs: (ctx) => (ctx.morpho ? null : "Morpho Blue is not deployed"),
     form(ctx) {
-      const s = select("market", [["", "Reading CreateMarket logs…"]]);
+      const s = select("Market", [["", "Reading CreateMarket logs…"]]);
       marketNames(ctx).then((ms) => {
         s.el.replaceChildren(...(ms.length ? ms.map((m, i) => h("option", { value: String(i) }, m.name)) : [h("option", { value: "" }, "No markets yet")]));
         s.el.dispatchEvent(new Event("change", { bubbles: true }));
       });
-      const f = input({ label: "fee", hint: "percent of interest, at most 25", placeholder: "10" });
+      const f = input({ label: "Fee", hint: "percent of interest, at most 25", placeholder: "10" });
       const note = h("p", { class: "faint sm" }, "The fee goes to Morpho Blue's fee recipient (set it with its own template if it is unset).");
       return {
         el: [s.wrap, f.wrap, note],
@@ -109,10 +109,10 @@ const TEMPLATES = [
     key: "stream", title: "Start a token stream from the treasury",
     needs: (ctx) => (ctx.streamsC ? (ctx.treasury.length ? null : "no treasury token") : "TokenStreams is not deployed"),
     form(ctx) {
-      const tok = select("token", ctx.treasury.map((t, i) => [String(i), t.symbol]));
+      const tok = select("Token", ctx.treasury.map((t, i) => [String(i), t.symbol]));
       const rec = addressInput(ctx.env, "recipient", "the recipient withdraws; EVM or Starknet address");
-      const amt = input({ label: "total amount", placeholder: "1000" });
-      const days = input({ label: "duration", hint: "days", placeholder: "30" });
+      const amt = input({ label: "Total amount", placeholder: "1000" });
+      const days = input({ label: "Duration", hint: "days", placeholder: "30" });
       const sum = h("p", { class: "faint sm" });
       const calc = () => {
         const t = ctx.treasury[Number(tok.el.value)];
@@ -152,7 +152,7 @@ const TEMPLATES = [
     key: "cancel", title: "Cancel a stream",
     needs: (ctx) => (ctx.streamsC ? null : "TokenStreams is not deployed"),
     form(ctx, params) {
-      const s = select("stream", [["", "Reading streams…"]]);
+      const s = select("Stream", [["", "Reading streams…"]]);
       (async () => {
         const { loadStreams } = await import("./governance-streams.js");
         const all = await loadStreams(ctx);
@@ -174,9 +174,9 @@ const TEMPLATES = [
     key: "transfer", title: "Transfer tokens from the treasury",
     needs: (ctx) => (ctx.treasury.length ? null : "no treasury token"),
     form(ctx) {
-      const tok = select("token", ctx.treasury.map((t, i) => [String(i), t.symbol]));
+      const tok = select("Token", ctx.treasury.map((t, i) => [String(i), t.symbol]));
       const to = addressInput(ctx.env, "to");
-      const amt = input({ label: "amount", placeholder: "100" });
+      const amt = input({ label: "Amount", placeholder: "100" });
       const warn = h("p", { class: "faint sm" });
       const check = () => {
         const t = ctx.treasury[Number(tok.el.value)];
@@ -198,8 +198,8 @@ const TEMPLATES = [
     needs: () => null,
     form(ctx) {
       const target = addressInput(ctx.env, "target");
-      const sig = input({ label: "function", hint: "Solidity signature", placeholder: "function setFoo(uint256 x)", mono: true });
-      const args = input({ label: "arguments", hint: "JSON array", placeholder: '["1000", "0x..."]', mono: true });
+      const sig = input({ label: "Function", hint: "Solidity signature", placeholder: "function setFoo(uint256 x)", mono: true });
+      const args = input({ label: "Arguments", hint: "JSON array", placeholder: '["1000", "0x..."]', mono: true });
       return {
         el: [target.wrap, sig.wrap, args.wrap],
         build: async () => {
@@ -232,7 +232,7 @@ const TEMPLATES = [
 
 export async function builderView(ctx, params, rerender) {
   const env = ctx.env;
-  const title = input({ label: "title", placeholder: "Enable LLTV 91.5% on Morpho Blue" });
+  const title = input({ label: "Title", placeholder: "Enable LLTV 91.5% on Morpho Blue" });
   const desc = textArea("description", 7, "What the proposal does and why. Plain text; the first line above is the title.");
   const actions = h("div", { class: "gbuild-actions" });
   const items = [];
@@ -325,7 +325,7 @@ export async function builderView(ctx, params, rerender) {
         + `a passed proposal is queued, then executed ${ctx.minDelay === null ? "after the timelock delay" : duration(ctx.minDelay)} later.`),
       h("div", { class: "fform" }, title.wrap, desc.wrap)),
     panel("Actions", empty, actions,
-      h("div", { class: "fform arow" }, h("div", { class: "fld" }, h("label", null, h("span", { class: "pn" }, "template")), pick), h("div", { class: "factions" }, addBtn))),
+      h("div", { class: "fform arow" }, h("div", { class: "fld" }, h("label", null, h("span", { class: "pn" }, "Template")), pick), h("div", { class: "factions" }, addBtn))),
     panel("Submit", gate, h("div", { class: "factions" }, submit), preview));
 }
 

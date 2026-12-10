@@ -19,7 +19,7 @@
 import { Contract, Interface, AbiCoder, keccak256, id as textHash, getAddress } from "ethers";
 import * as F from "../felt.js";
 import {
-  h, ethersOf, account, fmt, tiles, panel, input, amountInput, runBatch, runStarknet, callOf, action, errText, tokenInfo, short, group, duration, copyBtn,
+  h, ethersOf, account, fmt, tiles, emptyState, connectButton, skeleton, panel, input, amountInput, runBatch, runStarknet, callOf, action, errText, tokenInfo, short, group, duration, copyBtn,
 } from "./common.js";
 import { STATES, SUPPORT, GOVERNOR_ABI, TIMELOCK_ABI, VOTES_ABI, MORPHO_OWNER_ABI, POOL_MANAGER_OWNER_ABI, STREAMS_ABI, ALL_ERRORS, knownTargets, decodeAction, pct } from "./governance-abi.js";
 
@@ -224,10 +224,9 @@ function proposalCard(ctx, pr) {
 
 function proposalList(ctx, list) {
   if (!list.length) {
-    return h("div", { class: "gzero" },
-      h("b", null, "No proposals yet"),
-      h("p", { class: "faint sm" }, `Anyone with ${votesText(ctx.threshold)} can propose: a proposal is a list of calls the timelock makes if the vote passes.`),
-      h("a", { class: "btn primary sm", href: "#/new" }, "Create the first proposal"));
+    return emptyState({ icon: "vote", title: "No proposals yet",
+      text: `Anyone with ${votesText(ctx.threshold)} can propose: a proposal is a list of calls the timelock makes if the vote passes.`,
+      action: { label: "Create the first proposal", href: "#/new" } });
   }
   return h("div", { class: "gprops" }, list.map((pr) => proposalCard(ctx, pr)));
 }
@@ -241,7 +240,7 @@ export async function mount(box, env) {
     box.replaceChildren(h("p", { class: "note err" }, "The Governor is not deployed on this network yet."));
     return;
   }
-  box.replaceChildren(h("p", { class: "faint" }, "Reading the Governor…"));
+  box.replaceChildren(skeleton("tiles", 4));
   let ctx;
   try {
     ctx = await setup(env);
@@ -265,7 +264,10 @@ export async function mount(box, env) {
     const tab = route === "proposal" ? "proposals" : route;
     nav.replaceChildren(...TABS.map(([r, t]) => h("a", { href: `#/${r}`, "aria-selected": String(r === (tab || "")) }, t,
       r === "proposals" && ctx.proposals.size ? h("span", { class: "c" }, String(ctx.proposals.size)) : null)));
-    view.replaceChildren(h("p", { class: "faint" }, "Loading…"));
+    // On a phone the tab row scrolls: keep the open tab in view.
+    const sel = nav.querySelector("[aria-selected=true]");
+    if (sel && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, sel.offsetLeft - nav.offsetLeft - 16);
+    view.replaceChildren(skeleton("lines", 4));
     let el;
     try {
       if (route === "proposal") el = await proposalView(ctx, arg, rerender);
@@ -326,8 +328,8 @@ async function overview(ctx) {
       ["STRK in wallet", my.strk === null ? "unavailable" : `${fmt(my.strk, 18, 4)} STRK`],
       ["Can propose", (my.votes ?? 0n) >= ctx.threshold ? h("span", { class: "vok sm" }, "Yes") : `needs ${votesText(ctx.threshold)}`],
     ])
-    : h("div", null, h("p", { class: "faint sm" }, "Connect a Starknet wallet to see your voting power and delegate."), connectBtn());
-  const youActions = h("div", { class: "factions gacts" },
+    : emptyState({ icon: "wallet", text: "Connect a Starknet wallet to see your voting power and delegate.", action: connectButton() });
+  const youActions = !my ? null : h("div", { class: "factions gacts" },
     h("a", { class: "btn primary sm", href: "#/delegate" }, my && my.locked ? "Lock more STRK" : "Lock STRK and delegate"),
     h("a", { class: "btn sm", href: "#/new" }, "New proposal"));
   return h("div", null,
@@ -382,7 +384,7 @@ async function ownersOf(ctx) {
     } catch (e) { /* shown as unavailable */ }
     const byTimelock = owner && owner === ctx.timelockEvm;
     rows.push(h("tr", null, h("td", null, label),
-      h("td", null, owner ? h("span", { class: "mono", title: owner }, short(owner)) : h("span", { class: "faint" }, "unavailable")),
+      h("td", null, owner ? h("span", { class: "mono nowrap", title: owner }, short(owner)) : h("span", { class: "faint" }, "unavailable")),
       h("td", null, owner === null ? "" : byTimelock ? h("span", { class: "vok sm" }, "the timelock: changes need a proposal") : h("span", { class: "faint sm" }, "not the timelock yet"))));
   }
   return h("div", { class: "table" }, h("table", null, h("thead", null, h("tr", null, ["Contract", "Owner", ""].map((t) => h("th", null, t)))), h("tbody", null, rows)));
@@ -393,8 +395,8 @@ function contractsTable(ctx) {
   const g = env.cfg.gov;
   const ex = env.net.explorer;
   const row = (label, evm, sn) => h("tr", null, h("td", null, label),
-    h("td", null, h("span", { class: "mono", title: evm }, short(evm)), copyBtn(evm, `${label} EVM address`)),
-    h("td", null, sn ? [ex ? h("a", { class: "mono", href: `${ex}/contract/${F.hex64(sn)}`, target: "_blank", rel: "noopener" }, short(F.hex64(sn))) : h("span", { class: "mono" }, short(F.hex64(sn))), copyBtn(F.hex64(sn), `${label} Starknet address`)] : h("span", { class: "faint" }, "-")));
+    h("td", { class: "nowrap" }, h("span", { class: "mono", title: evm }, short(evm)), copyBtn(evm, `${label} EVM address`)),
+    h("td", { class: "nowrap" }, sn ? [ex ? h("a", { class: "mono", href: `${ex}/contract/${F.hex64(sn)}`, target: "_blank", rel: "noopener" }, short(F.hex64(sn))) : h("span", { class: "mono" }, short(F.hex64(sn))), copyBtn(F.hex64(sn), `${label} Starknet address`)] : h("span", { class: "faint" }, "-")));
   const rows = [
     row(`Governor (${ctx.name})`, g.governor.evm, g.governor.address),
     row("Timelock", ctx.timelockEvm, g.timelock && g.timelock.address),
@@ -427,7 +429,7 @@ async function proposalView(ctx, idText, rerender) {
   }
   await ensureProposals(ctx);
   const pr = ctx.proposals.get(id.toString());
-  if (!pr) return h("div", { class: "empty" }, `No proposal ${shortId(id)} in the Governor's ProposalCreated logs. `, h("a", { href: "#/proposals" }, "All proposals"), ".");
+  if (!pr) return emptyState({ icon: "alert", title: "Proposal not found", text: `No proposal ${shortId(id)} in the Governor's ProposalCreated logs.`, action: { label: "All proposals", href: "#/proposals" } });
   await ctx.refreshClock();
   await readProposal(ctx, pr);
   const g = ctx.governor;
@@ -581,18 +583,11 @@ export function actionItem(ctx, tokens, target, value, data, markets) {
       h("code", { class: "raw" }, d.raw)));
 }
 
-// TODO(common.js): the shared connect button replaces this once it lands (same helper in ens.js and seaport.js).
-/// "Connect wallet": opens the wallet bar's connect menu.
-const connectBtn = (text = "Connect wallet") => h("button", { type: "button", class: "btn primary sm gconnect", onclick: () => {
-  const b = [...document.querySelectorAll("#app-wallet button")].find((x) => /connect/i.test(x.textContent));
-  if (b) { b.scrollIntoView({ block: "center" }); b.click(); }
-} }, text);
-
 function voteBox(ctx, pr, { hasVoted, myPower, votesLogs, me }, rerender) {
   const env = ctx.env;
   const st = STATES[pr.state];
   const mine = votesLogs && me ? votesLogs.find((l) => getAddress(l.args.voter) === getAddress(me)) : null;
-  if (!me) return panel("Your vote", h("p", { class: "faint sm" }, st === "Active" ? "Connect a Starknet wallet to vote." : "Connect a Starknet wallet to see your votes."), st === "Active" ? connectBtn("Connect wallet to vote") : null);
+  if (!me) return panel("Your vote", emptyState({ icon: "wallet", text: st === "Active" ? "Connect a Starknet wallet to vote." : "Connect a Starknet wallet to see your votes.", action: connectButton(st === "Active" ? "Connect wallet to vote" : "Connect wallet") }));
   const power = myPower === null || myPower === undefined ? null : myPower;
   const powerLine = h("p", { class: "sm" }, pr.voteStart < ctx.now ? "Your votes at the snapshot: " : "Your votes now (counted at the snapshot): ",
     h("b", { class: "num" }, power === null ? "unavailable" : fmt(power, 18, 4)));
@@ -654,14 +649,14 @@ async function delegateView(ctx, rerender) {
       ["Voting power", votesText(my.votes ?? 0n)],
       ["Delegated to", delegateText(env, my.delegate)],
     ])
-    : h("div", null, h("p", { class: "faint sm" }, "Connect a Starknet wallet to lock STRK and delegate."), connectBtn());
+    : emptyState({ icon: "wallet", text: "Connect a Starknet wallet to lock STRK and delegate.", action: connectButton() });
   const strkHex = F.hex64(ctx.strkSn), vHex = F.hex64(ctx.vstrk);
   const who = (d) => (d === meSn(env) ? "you" : short(F.hex64(d)));
 
   // Lock and delegate.
-  const amt = amountInput("amount", async () => 18, async () => (my ? my.strk : null));
+  const amt = amountInput("Amount", async () => 18, async () => (my ? my.strk : null));
   const to = h("select", { "aria-label": "Delegate to" }, h("option", { value: "self" }, "Myself"), h("option", { value: "other" }, "Another Starknet address"));
-  const toWrap = h("div", { class: "fld" }, h("label", null, h("span", { class: "pn" }, "delegate to")), to);
+  const toWrap = h("div", { class: "fld" }, h("label", null, h("span", { class: "pn" }, "Delegate to")), to);
   const other = starknetInput("delegate");
   other.wrap.hidden = true;
   to.addEventListener("change", () => { other.wrap.hidden = to.value !== "other"; });
@@ -691,7 +686,7 @@ async function delegateView(ctx, rerender) {
   }, "btn sm");
 
   // Unlock.
-  const un = amountInput("amount", async () => 18, async () => (my ? my.locked : null));
+  const un = amountInput("Amount", async () => 18, async () => (my ? my.locked : null));
   const unBtn = action("Unlock", ctx.out, async () => {
     const v = await un.get();
     if (v === 0n) throw new Error("amount: enter more than 0");
@@ -707,7 +702,7 @@ async function delegateView(ctx, rerender) {
       form("Lock STRK and delegate", [amt.wrap, toWrap, other.wrap, h("div", { class: "factions" }, lockBtn)],
         "One Starknet transaction: STRK.lock_and_delegate(delegate, amount) on the STRK token. The STRK moves into vSTRK and stays yours; unlock returns it."),
       h("div", null,
-        form("Change delegate", [h("div", { class: "fld" }, h("label", null, h("span", { class: "pn" }, "delegate to")), to2), other2.wrap, h("div", { class: "factions" }, delBtn)],
+        form("Change delegate", [h("div", { class: "fld" }, h("label", null, h("span", { class: "pn" }, "Delegate to")), to2), other2.wrap, h("div", { class: "factions" }, delBtn)],
           "vSTRK.delegate(delegate): moves the votes of all your locked STRK."),
         form("Unlock", [un.wrap, h("div", { class: "factions" }, unBtn)],
           "vSTRK.unlock(amount): returns STRK to your wallet and removes its votes."))));

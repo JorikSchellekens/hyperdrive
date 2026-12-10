@@ -4,7 +4,7 @@
 // action, so it links to the proposal builder.
 
 import { getAddress } from "ethers";
-import { h, fmt, tiles, panel, account, runBatch, callOf, action, errText, short, duration, tokenInfo } from "./common.js";
+import { h, fmt, tiles, emptyState, panel, account, runBatch, callOf, action, errText, short, duration, tokenInfo } from "./common.js";
 import { when } from "./governance.js";
 
 /// All streams: [{ id, payer, recipient, token, tok, tokenLabel, rate, start, stop, withdrawn, cancelled }].
@@ -82,7 +82,7 @@ export async function streamsView(ctx, rerender) {
     ? h("div", { class: "table rtable" }, h("table", null,
       h("thead", null, h("tr", null, ["Stream", "Recipient", "Payer", "Rate", "Period", "Streamed", "Available", ""].map((t) => h("th", null, t)))),
       h("tbody", null, rows)))
-    : h("div", { class: "empty" }, "No streams yet. A stream starts when a proposal that creates one is executed. ", h("a", { href: "#/new?template=stream" }, "Propose a stream"), ".");
+    : emptyState({ icon: "drop", title: "No streams yet", text: "A stream starts when a proposal that creates one is executed.", action: { label: "Propose a stream", href: "#/new?template=stream" } });
   const committed = new Map();
   for (const s of running) committed.set(s.tokenLabel, (committed.get(s.tokenLabel) || 0n) + s.rate * (s.stop - s.start) - streamedAt(s, chainNow));
   const byToken = new Map(list.map((s) => [s.tokenLabel, s]));

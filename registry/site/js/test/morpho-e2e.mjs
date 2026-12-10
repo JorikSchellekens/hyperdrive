@@ -345,7 +345,7 @@ const vtext = await p.locator(".mpage").innerText();
 for (const re of [/600,000 tUSD/, /2\.31%/, /10%/, /STRK \/ tUSD/, /100\.00%/, /1,000,000 tUSD/, /Idle tUSD/]) assert.match(vtext, re);
 ok("vault page: opens on the vault: deposits, APY, fee, allocation 100% in STRK / tUSD with its cap, the idle market");
 await connect(p);
-await p.waitForSelector(".mmain dl.mtiles > div:has-text('250 tUSD')");
+await p.waitForSelector(".mmain .tiles > .tile:has-text('250 tUSD')");
 await fill(p, 0, "100");
 await p.waitForSelector(".mcard .mprev:has-text('100 hdtUSD')");
 assert.match(await text(p, ".mcard .mprev"), /350 tUSD/);
@@ -380,7 +380,7 @@ await p.close();
 // ---------------------------------------------------------------- dashboard, and mobile
 
 p = await page("/apps/morpho/#dashboard");
-await p.waitForSelector(".mempty:has-text('Connect a wallet')");
+await p.waitForSelector(".estate:has-text('Connect a wallet')");
 await connect(p);
 await p.waitForSelector(".apanel h2:text-is('Borrow positions')");
 const dash = await p.locator(".mpage").innerText();
@@ -476,7 +476,7 @@ vaultClosed = false;
   await p.waitForSelector(".mcard .mbtn");
   const M = await p.evaluate(() => {
     const r = (s) => document.querySelector(s)?.getBoundingClientRect();
-    const dt = getComputedStyle(document.querySelector("dl.mtiles dt"));
+    const dt = getComputedStyle(document.querySelector(".tiles .tile .k"));
     return { main: r(".mmain"), card: r(".mcard"), field: r(".mcard .mfield"), pill: r(".mcard .mpill"), max: r(".mcard .mmax"),
       font: dt.fontFamily, upper: dt.textTransform, over: document.documentElement.scrollWidth - window.innerWidth, mark: !!document.querySelector(".mhrow .tpair, .mhrow svg") };
   });

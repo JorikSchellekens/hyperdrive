@@ -8,19 +8,25 @@
 //                             sentence case; values are nodes or text. Use
 //                             addrView/mono only for addresses.
 //                             opts: { big: true } headline stat row,
-//                                   { cols: n } fixed column count.
+//                                   { cols: n } fixed column count (default:
+//                                   full rows, at most 5; 2 on phones).
 //   emptyState(opts)          { icon, title, text, action } -> one centred
 //                             block: icon, one line, one primary action.
-//                             action: { label, href } | { label, onclick } | Node.
+//                             action: { label, href } | { label, onclick } | Node,
+//                             or an array of those (the first is primary).
+//                             icon: a name of icon() or a Node (ENS avatars).
 //   skeleton(kind, n)         shimmer placeholders while reading the chain.
 //                             kind: "lines" | "tiles" | "table" | "cards".
 //   toast(text, opts)         { kind: "pending"|"ok"|"bad"|"info", timeout }
 //                             -> { update(text, kind, link), close() }. txRow in
 //                             common.js raises one per transaction.
 //   icon(name)                SVG icon: chevron, close, check, alert, wallet,
-//                             inbox, external, drop, swap, plus.
-//   tokenIcon(symbol, size)   STRK and tUSD drawn here; other tokens get a
-//                             letter disc (pass a logo url to show an image).
+//                             inbox, external, drop, swap, plus, tag, grid,
+//                             pulse, vote.
+//   tokenIcon(symbol, size)   STRK and tUSD drawn here; a vault share of tUSD
+//                             (symbol ending in tUSD) gets the tUSD mark with
+//                             a ring; other tokens get a letter disc (pass a
+//                             logo url to show an image).
 //   netPill(name)             the "Sepolia testnet" pill of the app header.
 //   connectButton(text, cls)  "Connect wallet" call to action: opens the
 //                             header's wallet menu. openWallet() does the
@@ -39,6 +45,10 @@ const SVG = {
   drop: '<path d="M8 2.2s4.3 4.6 4.3 7.5a4.3 4.3 0 0 1-8.6 0C3.7 6.8 8 2.2 8 2.2Z"/>',
   swap: '<path d="M4.5 2.5v11M2 11l2.5 2.5L7 11M11.5 13.5v-11M9 5l2.5-2.5L14 5"/>',
   plus: '<path d="M8 3v10M3 8h10"/>',
+  tag: '<path d="M2.5 8V3a.5.5 0 0 1 .5-.5h5l6 6-5.5 5.5z"/><circle cx="5.5" cy="5.5" r="1"/>',
+  grid: '<rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/>',
+  pulse: '<path d="M1.5 8h3l2-4.5 3 9 2-4.5h3"/>',
+  vote: '<rect x="2.5" y="7" width="11" height="6.5" rx="1.5"/><path d="M5 7V3.5h6V7M6.5 5h3"/>',
 };
 
 /// An inline SVG icon (16 px grid, currentColor stroke).
@@ -51,20 +61,27 @@ export function icon(name, cls = "") {
 /// Label/value tiles: the one stat component of the apps. Write labels in
 /// sentence case ("Total supply", not "totalSupply"); they render as given.
 export function tiles(pairs, opts = {}) {
-  const cls = `tiles${opts.big ? " big" : ""}`;
-  const style = opts.cols ? `grid-template-columns:repeat(${opts.cols},minmax(0,1fr))` : null;
-  return h("div", { class: cls, style }, pairs.filter(Boolean).map(([k, v, sub]) =>
+  const list = pairs.filter(Boolean);
+  // Desktop columns: { cols } as given, else full rows (6 tiles: 3 + 3, not 5 + 1).
+  const n = list.length;
+  const cols = opts.cols || (n <= 5 ? n : n % 4 === 0 ? 4 : n % 3 === 0 ? 3 : 4);
+  return h("div", { class: `tiles bal${opts.big ? " big" : ""}`, style: `--cols:${Math.max(cols, 1)}` }, list.map(([k, v, sub]) =>
     h("div", { class: "tile" }, h("div", { class: "k" }, k), h("div", { class: "v" }, v), sub ? h("div", { class: "s" }, sub) : null)));
 }
 
 /// The empty state of a list: icon, one line, one primary action.
 export function emptyState({ icon: ic = "inbox", title, text, action } = {}) {
-  let act = null;
-  if (action instanceof Node) act = action;
-  else if (action && action.href) act = h("a", { class: "btn primary sm", href: action.href }, action.label);
-  else if (action) act = h("button", { type: "button", class: "btn primary sm", onclick: action.onclick }, action.label);
-  return h("div", { class: "estate" }, icon(ic, "estate-ico"), title ? h("p", { class: "estate-t" }, title) : null,
-    text ? h("p", { class: "estate-x" }, text) : null, act);
+  const one = (a, i) => {
+    const cls = i === 0 ? "btn primary sm" : "btn sm";
+    if (a instanceof Node) return a;
+    if (a && a.href) return h("a", { class: cls, href: a.href }, a.label);
+    if (a) return h("button", { type: "button", class: cls, onclick: a.onclick }, a.label);
+    return null;
+  };
+  const acts = (Array.isArray(action) ? action : [action]).filter(Boolean).map(one);
+  const lead = ic instanceof Node ? h("span", { class: "estate-ico own" }, ic) : icon(ic, "estate-ico");
+  return h("div", { class: "estate" }, lead, title ? h("p", { class: "estate-t" }, title) : null,
+    text ? h("p", { class: "estate-x" }, text) : null, acts.length ? h("div", { class: "estate-acts" }, acts) : null);
 }
 
 /// Shimmer placeholders with the shape of what is loading.
@@ -119,6 +136,7 @@ export function toast(text, { kind = "info", timeout = 7000, link = null } = {})
 // the site's indigo, tUSD a dollar sign on green.
 const TOKEN_SVG = {
   STRK: '<circle cx="16" cy="16" r="16" fill="#25228c"/><path d="M16 6.5c1 6.6 2.9 8.5 9.5 9.5-6.6 1-8.5 2.9-9.5 9.5-1-6.6-2.9-8.5-9.5-9.5 6.6-1 8.5-2.9 9.5-9.5Z" fill="#fff"/><circle cx="23.5" cy="9" r="1.6" fill="#ffb49a"/>',
+  RING: '<circle cx="16" cy="16" r="13" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.4" stroke-dasharray="2.2 2.2"/>',
   TUSD: '<circle cx="16" cy="16" r="16" fill="#0b7a5a"/><path d="M19.8 11.6c-.6-1.4-2-2.1-3.8-2.1-2.2 0-3.8 1.1-3.8 2.9 0 4 7.8 2.3 7.8 6.4 0 1.9-1.7 3.1-4 3.1-2 0-3.5-.9-4.1-2.4M16 7.5v2M16 22v2.5" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/>',
 };
 
@@ -127,7 +145,8 @@ export function tokenIcon(symbol, size = 20, logo = null) {
   const sym = String(symbol || "?");
   const key = sym.toUpperCase();
   const el = h("span", { class: "tok", style: `--t:${size}px`, "aria-hidden": "true" });
-  if (TOKEN_SVG[key]) el.innerHTML = `<svg viewBox="0 0 32 32">${TOKEN_SVG[key]}</svg>`;
+  if (TOKEN_SVG[key] && key !== "RING") el.innerHTML = `<svg viewBox="0 0 32 32">${TOKEN_SVG[key]}</svg>`;
+  else if (/^[A-Za-z]+TUSD$/.test(key)) el.innerHTML = `<svg viewBox="0 0 32 32">${TOKEN_SVG.TUSD.replace("/>", "/>" + TOKEN_SVG.RING)}</svg>`;
   else if (logo) el.append(h("img", { src: logo, alt: "", width: size, height: size }));
   else {
     el.classList.add("letter");

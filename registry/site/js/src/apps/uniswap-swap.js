@@ -223,7 +223,7 @@ export function swapView(ctx, box, params) {
         if (!me) { text = "Connect wallet"; ok = true; onclick = () => ctx.connect(); break; }
         if (balances.in !== null && balances.in !== undefined && lim.maxIn > balances.in) {
           text = `Insufficient ${st.tin.label} balance`;
-          if (st.tin.slug === "test-usd" && ctx.faucetEl) hint.append(h("a", { href: "#faucet", onclick: (e) => { e.preventDefault(); ctx.faucetEl.scrollIntoView({ block: "center" }); } }, "Get test tUSD"), " from the faucet below.");
+          if (st.tin.slug === "test-usd" && ctx.faucetEl) hint.append(h("a", { href: "#faucet", onclick: (e) => { e.preventDefault(); ctx.faucetEl.scrollIntoView({ block: "center" }); } }, "Get test tUSD"), ctx.env.shellFaucet ? " from the faucet above." : " from the faucet below.");
           break;
         }
         ok = true;
@@ -284,9 +284,11 @@ export function swapView(ctx, box, params) {
       go));
     go.addEventListener("click", async () => {
       close();
+      const sent = [inAmt.value, outAmt.value];
       const rc = await submit(ctx, status, exactIn ? `Swap ${fmtAmt(q.amountIn, tin)} ${tin.label} for ${tout.label}` : `Swap ${tin.label} for ${fmtAmt(q.amountOut, tout)} ${tout.label}`, calls);
-      if (rc) {
-        // Done: clear the amounts, as the original does after a swap lands.
+      // Done: clear the amounts, as the original does after a swap lands,
+      // unless a new amount was typed while the page read the chain again.
+      if (rc && inAmt.value === sent[0] && outAmt.value === sent[1]) {
         inAmt.value = ""; outAmt.value = ""; st.typed = "";
         requote();
       }
