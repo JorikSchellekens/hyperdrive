@@ -1,8 +1,9 @@
 // Uniswap v4 app: small UI pieces shared by its views. Token marks are
-// letters on a neutral tile (the site's logo fallback), not token artwork.
+// drawn in uniswap-icons.js (STRK, tUSD, and a hued letter disc for others).
 
 import { h, fmt, runBatch, short, errText, account, parseAmount, fmtPlain } from "./common.js";
 import { ERRORS } from "./uniswap-data.js";
+import { tokenMark, pairMarks, icon, CHEVRON, CLOSE } from "./uniswap-icons.js";
 
 export { h, short, errText, account, parseAmount, fmtPlain };
 
@@ -53,12 +54,32 @@ export function deadline(ctx) {
 // ---------------------------------------------------------------- tokens
 
 export function tokenIcon(t, sm) {
-  const s = (t && t.symbol) || "?";
-  return h("span", { class: "uni-ico" + (sm ? " sm" : ""), "aria-hidden": "true" }, (s.replace(/[^A-Za-z0-9]/g, "")[0] || "?").toUpperCase());
+  return tokenMark(t, sm === true ? 20 : sm || 26);
 }
 
 export function pairIcons(a, b, sm) {
-  return h("span", { class: "uni-pair" }, tokenIcon(a, sm), tokenIcon(b, sm));
+  return pairMarks(a, b, sm === true ? 20 : sm || 26);
+}
+
+/// An amount with the token's mark: "[icon] 1.5 STRK".
+export function tokAmt(v, t, size = 18) {
+  return h("span", { class: "uni-tamt" }, tokenMark(t, size), h("span", null, `${fmtAmt(v, t)} ${t.label}`));
+}
+
+/// A figure in a pool's quote token (a float): "1,234.56 tUSD".
+export function fmtQ(x, t) {
+  if (x === null || x === undefined || !isFinite(x)) return "-";
+  const a = Math.abs(x);
+  const s = a === 0 ? "0" : a >= 1000 ? x.toLocaleString("en-US", { maximumFractionDigits: 0 })
+    : a >= 1 ? x.toLocaleString("en-US", { maximumFractionDigits: 2 })
+      : a < 0.0001 ? "<0.0001" : Number(x.toPrecision(3)).toLocaleString("en-US", { maximumSignificantDigits: 3 });
+  return `${s} ${t.label}`;
+}
+
+/// A disclosure for protocol values a user rarely needs (ticks, raw liquidity).
+export function rawDetails(title, rows) {
+  return h("details", { class: "uni-raw" }, h("summary", null, title),
+    h("dl", { class: "uni-dl" }, rows.filter(Boolean).flatMap(([k, v]) => [h("dt", null, k), h("dd", { class: "mono" }, v)])));
 }
 
 /// The token's symbol with a tag for a native link or the native value.
@@ -72,8 +93,8 @@ export function pairName(pl) {
 
 /// The token button of an amount box: "Select token" when empty.
 export function tokenButton(t, onclick) {
-  if (!t) return h("button", { type: "button", class: "uni-tok empty", onclick }, "Select token ", h("span", { class: "chev" }, "v"));
-  return h("button", { type: "button", class: "uni-tok", onclick, "aria-label": `Token: ${t.label}. Change` }, tokenIcon(t), tokenName(t), h("span", { class: "chev" }, "v"));
+  if (!t) return h("button", { type: "button", class: "uni-tok empty", onclick }, "Select token", icon(CHEVRON, "chev"));
+  return h("button", { type: "button", class: "uni-tok", onclick, "aria-label": `Token: ${t.label}. Change` }, tokenIcon(t), h("span", null, t.label), icon(CHEVRON, "chev"));
 }
 
 // ---------------------------------------------------------------- dialogs
@@ -82,7 +103,7 @@ export function tokenButton(t, onclick) {
 export function modal(title) {
   const body = h("div", { class: "uni-dlgbody" });
   const dlg = h("dialog", { class: "uni-dlg", "aria-label": title },
-    h("div", { class: "uni-dlghead" }, h("h2", null, title), h("button", { type: "button", class: "uni-x", "aria-label": "Close", onclick: () => dlg.close() }, "x")), body);
+    h("div", { class: "uni-dlghead" }, h("h2", null, title), h("button", { type: "button", class: "uni-x", "aria-label": "Close", onclick: () => dlg.close() }, icon(CLOSE))), body);
   dlg.addEventListener("close", () => dlg.remove());
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
   document.body.append(dlg);
@@ -144,6 +165,12 @@ export function pickToken(ctx, { disabled } = {}) {
 // ---------------------------------------------------------------- states
 
 export const loading = (text) => h("p", { class: "uni-loading", role: "status" }, text);
+
+/// Placeholder rows while a table or card reads the chain.
+/// TODO(common.js): agent A adds a shared skeleton; use it once it lands.
+export function skeleton(rows = 3, label = "Loading") {
+  return h("div", { class: "uni-skel", role: "status", "aria-label": label }, [...Array(rows)].map(() => h("div", { class: "uni-skrow" }, h("i"), h("i"), h("i"))));
+}
 
 export function errorBox(text, retry) {
   return h("div", { class: "uni-err", role: "alert" }, h("span", null, text), retry ? h("button", { type: "button", class: "btn sm", onclick: retry }, "Retry") : null);

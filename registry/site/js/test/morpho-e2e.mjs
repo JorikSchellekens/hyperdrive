@@ -79,12 +79,12 @@ if (!index.contracts.some((c) => c.slug === VSLUG)) {
 writeFileSync(join(mockData, "index.json"), JSON.stringify(index));
 
 const TUSD = addr(0x1001n), ORACLE = addr(0x1003n), IRM = addr(0x1004n);
-const MORPHO = addr(0x5001n), VAULT = addr(0x4001n), FAUCET = addr(0x3001n);
+const MORPHO = addr(0x5001n), VAULT = addr(0x4001n), FAUCET = addr(0x3001n), MC = addr(0x6001n);
 const stateDir = join(tmp, "state");
 mkdirSync(stateDir);
 const st = (k, a) => ({ address: sn(k), evm_address: a, deploy_block: HEAD - 1000 });
 writeFileSync(join(stateDir, "mock.json"), JSON.stringify({ chain_id: net, contracts: {
-  "morpho-blue": st(0x5001n, MORPHO), [VSLUG]: st(0x4001n, VAULT), "faucet-tusd": st(0x3001n, FAUCET), "test-usd": st(0x1001n, TUSD),
+  "morpho-blue": st(0x5001n, MORPHO), [VSLUG]: st(0x4001n, VAULT), "faucet-tusd": st(0x3001n, FAUCET), "test-usd": st(0x1001n, TUSD), multicall3: st(0x6001n, MC),
 } }));
 
 // ---------------------------------------------------------------- mock chain
@@ -128,14 +128,31 @@ chain.contract(sn(0x1004n), IRM, handler([`function borrowRateView(${MP},(uint12
 for (const p of [params, idle]) {
   chain.log(sn(0x5001n), [keccak256(Buffer.from(`CreateMarket(bytes32,${MP})`)), idOf(p)], coder.encode(["address", "address", "address", "address", "uint256"], p), HEAD - 50);
 }
+let vaultClosed = false;
 const MAXCAP = (1n << 184n) - 1n;
 chain.contract(sn(0x4001n), VAULT, handler(META_ABI, {
   name: () => ["hyperdrive Test USD Vault"], symbol: () => ["hdtUSD"], decimals: () => [18], asset: () => [TUSD],
   totalAssets: () => [600000n * E18], totalSupply: () => [600000n * E18], balanceOf: ([a]) => [a.toLowerCase() === ME ? 250n * E18 : 0n],
-  convertToAssets: ([s]) => [s], maxDeposit: () => [400000n * E18], maxWithdraw: ([a]) => [a.toLowerCase() === ME ? 250n * E18 : 0n],
+  convertToAssets: ([s]) => [s], maxDeposit: () => [vaultClosed ? 0n : 400000n * E18], maxWithdraw: ([a]) => [a.toLowerCase() === ME ? 250n * E18 : 0n],
   previewDeposit: ([a]) => [a], previewWithdraw: ([a]) => [a], fee: () => [E18 / 10n], curator: () => [ME], owner: () => [ME], guardian: () => [addr(0n)], timelock: () => [86400n],
-  supplyQueueLength: () => [2n], supplyQueue: ([i]) => [[marketId, idleId][Number(i)]], withdrawQueueLength: () => [2n], withdrawQueue: ([i]) => [[marketId, idleId][Number(i)]],
+  supplyQueueLength: () => [vaultClosed ? 0n : 2n], supplyQueue: ([i]) => [[marketId, idleId][Number(i)]], withdrawQueueLength: () => [2n], withdrawQueue: ([i]) => [[marketId, idleId][Number(i)]],
   config: ([id]) => [id === marketId ? 1000000n * E18 : MAXCAP, true, 0n], pendingCap: () => [0n, 0n],
+}, chain));
+// Multicall3: aggregate3 runs each sub-call on the mock contract at its
+// target. A native token (no EVM code behind its alias) and a revert give
+// success = false with empty data, as on chain; the page then reads those
+// directly (morpho-batch.js).
+const MC_ABI = ["function aggregate3((address target, bool allowFailure, bytes callData)[] calls) payable returns ((bool success, bytes returnData)[] returnData)"];
+chain.contract(sn(0x6001n), MC, handler(MC_ABI, {
+  aggregate3: ([calls]) => [calls.map(([target, , data]) => {
+    const c = chain.bySn.get(chain.byAlias.get(BigInt(target)));
+    if (!c || c.native) return [false, "0x"];
+    try {
+      return [true, c.handler(data)];
+    } catch (e) {
+      return [false, "0x"];
+    }
+  })],
 }, chain));
 const FAUCET_ABI = ["function token() view returns (address)", "function amount() view returns (uint256)", "function period() view returns (uint256)", "function cooldown(address) view returns (uint256)", "function claim()"];
 let claimed = false;
@@ -164,9 +181,9 @@ const browser = await chromium.launch({ channel: "chrome", headless: true });
 const errors = [];
 let oks = 0;
 
-async function page(path, width = 1280) {
+async function page(path, width = 1440) {
   oks = 0; // each page has its own transaction list
-  const pg = await browser.newPage({ viewport: { width, height: 900 } });
+  const pg = await browser.newPage({ viewport: { width, height: width < 600 ? 844 : 900 } });
   pg.on("pageerror", (e) => errors.push(`${path}: ${e.message}`));
   pg.on("console", (m) => { if (m.type() === "error") errors.push(`${path}: ${m.text()}`); if (process.env.HD_DEBUG) console.error("console", m.text()); });
   await pg.route("http://mock.rpc/**", async (route) => {
@@ -309,7 +326,7 @@ assert.equal(decodeSent(sent[1], mI).name, "supply");
 ok("market: supply 100 tUSD is ONE transaction: tUSD.approve(Morpho, 100), supply");
 
 await mode(p, "withdraw");
-await p.click(".mcard .fld label .lnk");
+await p.click(".mcard .mmax");
 await p.waitForFunction(() => document.querySelector(".mcard input").value === "100");
 sent = await submit(p);
 tx = decodeSent(sent[0], mI);
@@ -328,7 +345,7 @@ const vtext = await p.locator(".mpage").innerText();
 for (const re of [/600,000 tUSD/, /2\.31%/, /10%/, /STRK \/ tUSD/, /100\.00%/, /1,000,000 tUSD/, /Idle tUSD/]) assert.match(vtext, re);
 ok("vault page: opens on the vault: deposits, APY, fee, allocation 100% in STRK / tUSD with its cap, the idle market");
 await connect(p);
-await p.waitForSelector(".mmain .tile:has-text('250 tUSD')");
+await p.waitForSelector(".mmain dl.mtiles > div:has-text('250 tUSD')");
 await fill(p, 0, "100");
 await p.waitForSelector(".mcard .mprev:has-text('100 hdtUSD')");
 assert.match(await text(p, ".mcard .mprev"), /350 tUSD/);
@@ -351,7 +368,7 @@ tx = decodeSent(sent[0], vI);
 assert.equal(tx.name, "withdraw");
 assert.equal(tx.args[0], 50n * E18);
 await mode(p, "withdraw");
-await p.click(".mcard .fld label .lnk");
+await p.click(".mcard .mmax");
 await p.waitForFunction(() => document.querySelector(".mcard input").value === "250");
 sent = await submit(p);
 tx = decodeSent(sent[0], vI);
@@ -363,7 +380,7 @@ await p.close();
 // ---------------------------------------------------------------- dashboard, and mobile
 
 p = await page("/apps/morpho/#dashboard");
-await p.waitForSelector(".empty:has-text('Connect a wallet')");
+await p.waitForSelector(".mempty:has-text('Connect a wallet')");
 await connect(p);
 await p.waitForSelector(".apanel h2:text-is('Borrow positions')");
 const dash = await p.locator(".mpage").innerText();
@@ -378,11 +395,101 @@ for (const [path, name] of [["/apps/morpho/#earn", "earn"], [`/apps/morpho/#mark
   await connect(p);
   await p.waitForTimeout(300);
   const over = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  assert.ok(over <= 0, `${name} at 390 px overflows by ${over} px`);
+  const wide = over <= 0 ? "" : await p.evaluate(() => [...document.querySelectorAll("main *")].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1 && e.parentElement.getBoundingClientRect().right <= window.innerWidth + 1)
+    .slice(0, 6).map((e) => `${e.tagName.toLowerCase()}.${e.className?.baseVal ?? e.className} ${Math.round(e.getBoundingClientRect().width)}`).join(", "));
+  assert.ok(over <= 0, `${name} at 390 px overflows by ${over} px: ${wide}`);
   await shot(p, `${name}-mobile`);
   await p.close();
 }
 ok("mobile (390 px): earn, market and vault pages fit the width");
+
+// ---------------------------------------------------------------- batched reads
+
+{
+  const RPC = [];
+  p = await page("/apps/morpho/#earn");
+  p.on("request", (r) => { if (r.url().startsWith("http://mock.rpc")) RPC.push(r.postData()); });
+  const c0 = chain.calls.length;
+  await p.reload();
+  await p.waitForSelector(".mtable tbody tr:has-text('hyperdrive Test USD Vault')");
+  await p.waitForTimeout(200);
+  const mine = chain.calls.slice(c0);
+  const agg = mine.filter((c) => c.to === BigInt(MC)).length;
+  const direct = mine.filter((c) => c.to !== BigInt(MC) && c.to !== BigInt(NSTRK)).length;
+  const calls = RPC.filter((b) => b.includes("starknet_call")).length;
+  assert.ok(agg >= 3, `Earn reads go through Multicall3.aggregate3 (${agg} batches)`);
+  const morphoDirect = mine.filter((c) => [MORPHO, VAULT, ORACLE, IRM].map(BigInt).includes(c.to)).length;
+  assert.equal(morphoDirect, 0, "no Morpho, vault, oracle or IRM read outside a batch");
+  ok(`earn: every Morpho, vault, oracle and IRM read goes through Multicall3 (${agg} aggregate3 calls); ${direct} direct EVM calls (faucet panel) and ${calls} starknet_call requests in all`);
+  await p.close();
+}
+
+// ---------------------------------------------------------------- empty input, closed vault
+
+p = await page(`/apps/morpho/#market/${marketId}`);
+await connect(p);
+await p.waitForSelector(".mcard .mbtn:has-text('Enter an amount')");
+assert.ok(await p.locator(".mcard .mbtn").isDisabled());
+assert.equal(await p.locator(".mcard .mwhy").innerText(), "");
+await fill(p, 1, "abc");
+await p.waitForSelector(".mcard .mwhy:has-text('Enter a number')");
+ok("market: an empty card says \"Enter an amount\" on the off button; text that is not a number says why");
+await p.close();
+
+vaultClosed = true;
+p = await page(`/apps/vault/${VSLUG}/`);
+await connect(p);
+await p.waitForSelector(".mcard .mbtn:has-text('Deposits not open yet')");
+assert.ok(await p.locator(".mcard .mbtn").isDisabled());
+assert.equal(await p.locator(".mnotice").count(), 1);
+assert.match(await p.locator(".mnotice").innerText(), /not open yet: the curator has not put a market in the supply queue\. Market allocation lists/);
+await fill(p, 0, "5");
+await p.waitForTimeout(200);
+assert.equal(await p.locator(".mcard .mwhy").innerText(), "", "the reason shows once, in the notice");
+assert.equal((await p.locator(".mpage").innerText()).match(/not open yet/g).length, 2, "notice and button only");
+ok("vault: deposits not open: one notice that says why, the button says \"Deposits not open yet\" and stays off");
+await p.close();
+vaultClosed = false;
+
+// ---------------------------------------------------------------- desktop layout (1440 px)
+
+{
+  p = await page("/apps/morpho/#borrow");
+  await p.waitForSelector(".mtable tbody tr");
+  const L = await p.evaluate(() => {
+    const r = (s) => document.querySelector(s)?.getBoundingClientRect();
+    return {
+      nav: r(".mnav"), h2: r(".mtitle h2"), table: r(".mtable"), view: r(".mview"),
+      over: document.documentElement.scrollWidth - window.innerWidth,
+      finderOpen: document.querySelector("details.mfinder")?.open,
+      marks: document.querySelectorAll(".mtable .tico, .mtable svg").length,
+    };
+  });
+  assert.ok(L.h2.top - L.nav.bottom >= 20, `title sits ${L.h2.top - L.nav.bottom} px under the tabs`);
+  assert.ok(L.table.right <= L.view.right + 1 && L.over <= 0, "the markets table fits");
+  assert.equal(L.finderOpen, false, "open-by-id is a closed disclosure");
+  assert.ok(L.marks >= 1, "token marks in the table");
+  await p.close();
+
+  p = await page(`/apps/morpho/#market/${marketId}`);
+  await connect(p);
+  await p.waitForSelector(".mcard .mbtn");
+  const M = await p.evaluate(() => {
+    const r = (s) => document.querySelector(s)?.getBoundingClientRect();
+    const dt = getComputedStyle(document.querySelector("dl.mtiles dt"));
+    return { main: r(".mmain"), card: r(".mcard"), field: r(".mcard .mfield"), pill: r(".mcard .mpill"), max: r(".mcard .mmax"),
+      font: dt.fontFamily, upper: dt.textTransform, over: document.documentElement.scrollWidth - window.innerWidth, mark: !!document.querySelector(".mhrow .tpair, .mhrow svg") };
+  });
+  assert.ok(M.card.left >= M.main.right + 20, "the action card sits beside the position");
+  assert.ok(M.card.width >= 320 && M.card.width <= 402, `card width ${M.card.width}`);
+  assert.ok(M.card.top < 900, "the action card starts in the first screen");
+  assert.ok(M.pill.right <= M.field.right && M.max.right <= M.field.right, "token pill and Max inside the amount box");
+  assert.ok(!/mono/i.test(M.font) && M.upper === "none", `tile labels are sans, sentence case (${M.font}, ${M.upper})`);
+  assert.ok(M.mark, "pair marks in the market title");
+  assert.ok(M.over <= 0);
+  await p.close();
+}
+ok("desktop 1440: title spacing under the tabs, markets table fits, open-by-id folded, market card beside the position, amount box with pill and Max, sans tile labels");
 
 srv.close();
 await browser.close();

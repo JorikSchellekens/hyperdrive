@@ -10,9 +10,10 @@ import * as V4 from "./v4.js";
 import { feeLabel } from "./uniswap-data.js";
 import { slipText } from "./uniswap-swap.js";
 import {
-  h, account, errText, parseAmount, fmtPlain, fmtAmt, fmtNum, fmtL, deadline, tokenButton, tokenIcon, pairIcons, pairName, pickToken, modal, submit,
-  loading, errorBox, emptyBox,
+  h, account, errText, parseAmount, fmtPlain, fmtAmt, fmtNum, fmtL, fmtQ, deadline, tokenButton, tokenIcon, pairIcons, pairName, pickToken, modal, submit,
+  errorBox, emptyBox, skeleton, tokAmt, rawDetails,
 } from "./uniswap-ui.js";
+import { quoteSide, valueQ } from "./uniswap-data.js";
 
 const sqrtAt = V4.sqrtPriceAtTick;
 const priceAt = (pl, t) => V4.priceAtTick(t, pl.t0.decimals, pl.t1.decimals);
@@ -75,17 +76,18 @@ export function positionsView(ctx, box) {
     cards.replaceChildren(...shown.map((p) => {
       const pl = p.pool;
       const [cls, txt] = statusOf(p);
+      const col = (k, ...v) => h("div", { class: "uni-poscol" }, h("div", { class: "k" }, k), ...v);
       return h("a", { class: "uni-pos", href: `#/position/${p.id}`, "data-pos": String(p.id) },
-        h("div", null,
-          h("div", { class: "uni-inline" }, pairIcons(pl.t0, pl.t1), h("b", null, pairName(pl)), h("span", { class: "uni-chiptag" }, feeLabel(p.key.fee)), h("span", { class: `uni-st ${cls}` }, txt), h("span", { class: "faint sm" }, `#${p.id}`)),
-          h("div", { class: "meta", style: "margin-top:6px" }, rangeText(pl, p.tickLower, p.tickUpper)),
-          p.amount0 !== null ? h("div", { class: "meta" }, `${fmtAmt(p.amount0, pl.t0)} ${pl.t0.label} + ${fmtAmt(p.amount1, pl.t1)} ${pl.t1.label}`) : null),
-        h("div", { class: "meta", style: "text-align:right" }, h("div", { class: "faint sm" }, "Fees owed"),
-          p.fees0 === null ? "-" : h("div", null, `${fmtAmt(p.fees0, pl.t0)} ${pl.t0.label}`, h("br"), `${fmtAmt(p.fees1, pl.t1)} ${pl.t1.label}`)));
+        h("div", { class: "uni-posmain" }, pairIcons(pl.t0, pl.t1, 32),
+          h("div", { style: "min-width:0" },
+            h("div", { class: "uni-postitle" }, h("b", null, pairName(pl)), h("span", { class: "uni-chiptag" }, feeLabel(p.key.fee)), h("span", { class: "uni-posid" }, `#${p.id}`)),
+            h("div", { class: "uni-posmeta" }, h("span", { class: `uni-st ${cls}` }, txt), h("span", { class: "faint" }, rangeText(pl, p.tickLower, p.tickUpper))))),
+        col("Liquidity", p.amount0 === null ? h("div", null, "-") : [h("div", null, tokAmt(p.amount0, pl.t0, 16)), h("div", null, tokAmt(p.amount1, pl.t1, 16))]),
+        col("Fees owed", p.fees0 === null ? h("div", null, "-") : [h("div", null, tokAmt(p.fees0, pl.t0, 16)), h("div", null, tokAmt(p.fees1, pl.t1, 16))]));
     }));
   };
   const load = async () => {
-    body.replaceChildren(loading("Reading your positions from PositionManager Transfer logs…"));
+    body.replaceChildren(skeleton(2, "Reading your positions"));
     try {
       list = await store.positions(me);
     } catch (e) {
@@ -108,7 +110,7 @@ export function positionView(ctx, box, id) {
   }
   const status = h("div", { class: "uni-status", "aria-live": "polite" });
   const load = async () => {
-    box.replaceChildren(loading(`Reading position #${id}…`));
+    box.replaceChildren(skeleton(4, `Reading position #${id}`));
     let p;
     try {
       p = await store.position(id);
@@ -128,6 +130,12 @@ export function positionView(ctx, box, id) {
     const full = isFull(p.key, p.tickLower, p.tickUpper);
     const priceBox = (k, v) => h("div", { class: "uni-pricebox" }, h("div", { class: "k" }, k), h("b", { class: "num" }, v), h("div", { class: "u" }, `${pl.t1.label} per ${pl.t0.label}`));
     const actions = h("div");
+    const qt = quoteSide(pl) === 1 ? pl.t1 : pl.t0;
+    // Both amounts as one figure in the pool's quote token, at the current price.
+    const valueOf = (a0, a1) => {
+      const v = a0 === null || a1 === null ? null : valueQ(pl, a0, a1);
+      return v === null ? null : h("div", { class: "uni-bigval num" }, fmtQ(v, qt));
+    };
     box.replaceChildren(
       h("nav", { class: "crumbs sm", "aria-label": "Breadcrumb" }, h("a", { href: "#/positions" }, "Your positions"), " / ", `#${p.id}`),
       h("div", { class: "uni-head", style: "margin-top:10px" }, pairIcons(pl.t0, pl.t1), h("h2", null, pairName(pl)), h("span", { class: "uni-chiptag" }, feeLabel(p.key.fee)),
@@ -135,19 +143,27 @@ export function positionView(ctx, box, id) {
       !mine ? h("p", { class: "faint sm" }, me ? `Owned by ${p.owner}; only the owner can change it.` : "Connect the owner's wallet to change this position.") : "",
       h("div", { class: "uni-grid", style: "margin-top:16px" },
         h("div", null,
-          h("div", { class: "uni-panel" }, h("h3", null, "Liquidity"), h("dl", { class: "uni-dl" },
-            h("dt", null, pl.t0.label), h("dd", null, p.amount0 === null ? "-" : fmtAmt(p.amount0, pl.t0)),
-            h("dt", null, pl.t1.label), h("dd", null, p.amount1 === null ? "-" : fmtAmt(p.amount1, pl.t1)),
-            h("dt", null, "Liquidity"), h("dd", null, fmtL(p.liquidity)))),
-          h("div", { class: "uni-panel" }, h("h3", null, "Fees owed"), h("dl", { class: "uni-dl" },
-            h("dt", null, pl.t0.label), h("dd", { "data-k": "fees0" }, p.fees0 === null ? "-" : fmtAmt(p.fees0, pl.t0)),
-            h("dt", null, pl.t1.label), h("dd", { "data-k": "fees1" }, p.fees1 === null ? "-" : fmtAmt(p.fees1, pl.t1))),
+          h("div", { class: "uni-panel" }, h("h3", null, "Liquidity"),
+            valueOf(p.amount0, p.amount1),
+            h("dl", { class: "uni-dl uni-tokdl" },
+              h("dt", null, tokenIcon(pl.t0, 20), pl.t0.label), h("dd", null, p.amount0 === null ? "-" : fmtAmt(p.amount0, pl.t0)),
+              h("dt", null, tokenIcon(pl.t1, 20), pl.t1.label), h("dd", null, p.amount1 === null ? "-" : fmtAmt(p.amount1, pl.t1)))),
+          h("div", { class: "uni-panel" }, h("h3", null, "Fees owed"),
+            valueOf(p.fees0, p.fees1),
+            h("dl", { class: "uni-dl uni-tokdl" },
+              h("dt", null, tokenIcon(pl.t0, 20), pl.t0.label), h("dd", { "data-k": "fees0" }, p.fees0 === null ? "-" : fmtAmt(p.fees0, pl.t0)),
+              h("dt", null, tokenIcon(pl.t1, 20), pl.t1.label), h("dd", { "data-k": "fees1" }, p.fees1 === null ? "-" : fmtAmt(p.fees1, pl.t1))),
           mine && (p.fees0 || p.fees1) ? h("div", { class: "factions", style: "margin-top:10px" }, h("button", { type: "button", class: "btn primary sm", onclick: () => collect(p) }, "Collect fees")) : null),
           h("div", { class: "uni-panel" }, h("h3", null, "Price range"),
             full ? h("p", null, "Full range: the position earns fees at every price.") : h("div", { class: "uni-two" }, priceBox("Min price", fmtNum(priceAt(pl, p.tickLower))), priceBox("Max price", fmtNum(priceAt(pl, p.tickUpper)))),
             rangeBar(pl, p.tickLower, p.tickUpper),
             h("p", { class: "sm", style: "margin-top:20px" }, `Current price: ${cur === null ? "-" : fmtNum(cur)} ${pl.t1.label} per ${pl.t0.label}`),
-            h("p", { class: "faint sm" }, `Ticks ${p.tickLower} to ${p.tickUpper}, tick spacing ${p.key.tickSpacing}.`))),
+            rawDetails("Details", [
+              ["Liquidity", fmtL(p.liquidity)],
+              ["Ticks", `${p.tickLower} to ${p.tickUpper}`],
+              ["Tick spacing", String(p.key.tickSpacing)],
+              ["Current tick", pl.tick === null || pl.tick === undefined ? "-" : String(pl.tick)],
+            ]))),
         h("div", null, h("div", { class: "uni-panel" }, actions, status))));
     if (!mine) { actions.replaceChildren(h("p", { class: "faint sm" }, "Add and remove liquidity open for the owner's account.")); return; }
     let tab = p.liquidity === 0n ? "add" : "remove";
@@ -330,6 +346,14 @@ function removeForm(ctx, p, status) {
 
 // ---------------------------------------------------------------- new position
 
+/// A fee tier card's line: the pool's TVL in its quote token once the logs are read.
+function tierText(pl) {
+  const s = pl.stats;
+  if (!s || s.pooled0 === null || pl.sqrtP === null) return pl.liquidity === 0n ? "no liquidity" : "pool exists";
+  const v = valueQ(pl, s.pooled0, s.pooled1);
+  return v > 0 ? `TVL ${fmtQ(v, quoteSide(pl) === 1 ? pl.t1 : pl.t0)}` : "no liquidity";
+}
+
 export function newPositionView(ctx, box, params) {
   const { store, u } = ctx;
   if (!u.positionManager || !u.permit2) {
@@ -372,8 +396,8 @@ export function newPositionView(ctx, box, params) {
     const card = (f) => {
       const pl = plain(f);
       const on = s.pool ? s.pool === pl : (!pl && s.tier === f.fee);
-      return h("button", { type: "button", class: "uni-tier", "aria-pressed": String(!!on), onclick: () => { s.tier = f.fee; s.pool = pl || null; renderTiers(); } },
-        h("b", null, feeLabel(f.fee)), h("span", null, pl ? (pl.liquidity === null ? "pool exists" : `liquidity ${fmtL(pl.liquidity)}`) : "not created"));
+      return h("button", { type: "button", class: "uni-tier", "data-fee": String(f.fee), "aria-pressed": String(!!on), onclick: () => { s.tier = f.fee; s.pool = pl || null; renderTiers(); } },
+        h("b", null, feeLabel(f.fee)), h("span", null, !pl ? "not created" : tierText(pl)));
     };
     tierBox.replaceChildren(h("div", { class: "uni-tiers" }, V4.FEE_TIERS.map(card)),
       others.length ? h("div", { style: "margin-top:8px" }, h("span", { class: "faint sm" }, "Other pools of this pair: "),
@@ -471,7 +495,7 @@ export function newPositionView(ctx, box, params) {
       const q = sqrtP();
       startNote.replaceChildren();
       if (isNew && s.start.trim() && q === null) startNote.append(h("span", { class: "uni-bad" }, "Enter a price above 0, like 1.5."));
-      rangeNote.replaceChildren(r.error ? h("span", { class: "faint" }, r.error) : `Ticks ${r.tl} to ${r.tu}: ${rangeText(pl, r.tl, r.tu)}`);
+      rangeNote.replaceChildren(r.error ? h("span", { class: "faint" }, r.error) : h("span", { title: `ticks ${r.tl} to ${r.tu}, spacing ${sp}` }, `Range: ${rangeText(pl, r.tl, r.tu)}`));
       bar.replaceChildren();
       if (!r.error && q !== null) bar.append(rangeBar({ ...pl, sqrtP: q, tick: V4.tickAtSqrtPrice(q) }, r.tl, r.tu) || "");
       slipLine.textContent = `Max slippage ${slipText(ctx)}: the deposit may use up to that much more of each token if the price moves before it is included.`;
@@ -504,6 +528,14 @@ export function newPositionView(ctx, box, params) {
       if (!s.ta && !s.tb) { s.ta = await store.currency(V4.ZERO); s.tb = await store.testUsd(); }
     }
     renderPair();
+    // TVL of each existing tier once the logs are read (only the tier lines change).
+    store.loadEvents().then(() => {
+      if (!s.ta || !s.tb) return;
+      for (const pl of store.poolsOf(s.ta.address, s.tb.address)) {
+        const el = tierBox.querySelector(`.uni-tier[data-fee="${pl.key.fee}"] span`);
+        if (el && pl.key.hooks === V4.ZERO) el.textContent = tierText(pl);
+      }
+    }, () => {});
   };
   init();
 }

@@ -1,11 +1,46 @@
-// Small layout pieces of the Morpho app: stat rows, an action card with
-// modes, before/after previews, the LTV bar and health factor text.
+// Small layout pieces of the Morpho app: stat rows, key/value tiles with
+// sans labels, skeleton rows, an action card with modes, amount boxes with
+// the token's mark, balance and Max, before/after previews, the LTV bar and
+// health factor text. Styles: the Morpho section of static/style.css.
 
-import { h, amountInput, fmt } from "./common.js";
+import { h, fmt, fmtPlain, parseAmount } from "./common.js";
+import { tokenMark, pairMarks } from "./uniswap-icons.js";
+
+export { tokenMark, pairMarks };
 
 /// A row of headline numbers: [[label, value, title?]].
 export function stats(pairs) {
-  return h("div", { class: "stats mstats" }, pairs.filter(Boolean).map(([k, v, t]) => h("div", { title: t || null }, h("b", null, v), h("span", null, k))));
+  return h("div", { class: "mstats2" }, pairs.filter(Boolean).map(([k, v, t]) => h("div", { title: t || null }, h("span", null, k), h("b", null, v))));
+}
+
+/// Key/value tiles with sans labels: [[label, value]].
+/// TODO(common.js): agent A's shared tiles() gets sans labels; use it then.
+export function mtiles(pairs) {
+  return h("dl", { class: "mtiles" }, pairs.filter(Boolean).map(([k, v]) => h("div", null, h("dt", null, k), h("dd", null, v))));
+}
+
+/// Placeholder rows while a view reads the chain.
+/// TODO(common.js): agent A adds a shared skeleton; use it once it lands.
+export function skel(rows = 3, label = "Loading") {
+  return h("div", { class: "mskel", role: "status", "aria-label": label },
+    h("div", { class: "mskhead" }, h("i"), h("i"), h("i"), h("i")),
+    [...Array(rows)].map(() => h("div", { class: "mskrow" }, h("i"), h("i"), h("i"), h("i"))));
+}
+
+/// An empty state: a line and an optional action.
+export function empty(text, ...actions) {
+  return h("div", { class: "mempty" }, h("p", null, text), actions.length ? h("div", { class: "mempty-act" }, ...actions) : null);
+}
+
+/// Clicks the wallet bar's connect button (the page's one connect flow).
+export function connect() {
+  const b = document.querySelector("#app-wallet button.btn.primary");
+  if (b) { b.scrollIntoView({ block: "center" }); b.click(); }
+}
+
+/// A token's mark and symbol.
+export function tok(t, size = 20) {
+  return h("span", { class: "mtok" }, tokenMark(t, size), h("span", null, t.symbol));
 }
 
 /// A card with mode buttons (Supply / Withdraw ...): modes [[key, label, build()]].
@@ -13,7 +48,7 @@ export function stats(pairs) {
 export function modeCard(modes, initial) {
   const body = h("div", { class: "mbody" });
   const btns = modes.map(([key, label, build]) => {
-    const b = h("button", { type: "button", class: "chip", "aria-pressed": "false", "data-mode": key }, label);
+    const b = h("button", { type: "button", role: "tab", "aria-pressed": "false", "data-mode": key }, label);
     b.addEventListener("click", () => open(key));
     return [key, b, build];
   });
@@ -23,21 +58,44 @@ export function modeCard(modes, initial) {
       if (k === key) body.replaceChildren(build());
     }
   };
-  const card = h("section", { class: "mcard" }, h("div", { class: "mmodes", role: "group", "aria-label": "Action" }, btns.map(([, b]) => b)), body);
-  open(initial || modes[0][0]);
+  const card = h("section", { class: "mcard" }, h("div", { class: "mmodes", role: "tablist", "aria-label": "Action" }, btns.map(([, b]) => b)), body);
+  open(initial && modes.some(([k]) => k === initial) ? initial : modes[0][0]);
   return { card, open };
 }
 
-/// An amount field with the wallet (or position) amount under it and Max.
-/// maxOf resolves to a bigint or null.
-export function amountField(label, decimals, maxOf, balanceText) {
-  const f = amountInput(label, async () => decimals, maxOf);
-  f.el.setAttribute("inputmode", "decimal");
-  const bal = h("div", { class: "mbal faint sm" }, balanceText || "");
-  f.wrap.append(bal);
+/// An amount box: label, then the amount and the token, then the wallet (or
+/// position) amount and Max. maxOf resolves to a bigint or null.
+/// get() -> bigint (throws on bad text), opt() -> bigint or 0 for empty.
+export function amountField(label, token, maxOf, balanceText) {
+  const el = h("input", { class: "mamt", inputmode: "decimal", placeholder: "0", autocomplete: "off", spellcheck: "false", "aria-label": label });
+  const bal = h("span", { class: "mbal" }, balanceText || "");
+  const max = maxOf ? h("button", { type: "button", class: "mmax" }, "Max") : null;
+  if (max) {
+    max.addEventListener("click", async () => {
+      const m = await maxOf();
+      if (m !== null && m !== undefined) {
+        el.value = fmtPlain(m, token.decimals);
+        el.dispatchEvent(new Event("input"));
+      }
+    });
+  }
+  const wrap = h("div", { class: "mfield" },
+    h("label", { class: "mlbl" }, label),
+    h("div", { class: "mrow" }, el, h("span", { class: "mpill" }, tokenMark(token, 22), token.symbol)),
+    h("div", { class: "msub" }, bal, max));
+  wrap.addEventListener("click", (e) => { if (!e.target.closest("button")) el.focus(); });
+  const f = { el, wrap };
   f.setBalance = (t) => bal.replaceChildren(t || "");
-  /// The amount, or 0 for an empty field (so a two-field form can leave one out).
-  f.opt = async () => (f.el.value.trim() ? f.get() : 0n);
+  f.get = async () => {
+    try {
+      return parseAmount(el.value, token.decimals);
+    } catch (e) {
+      el.setAttribute("aria-invalid", "true");
+      throw new Error(`${label}: ${e.message}`);
+    }
+  };
+  f.opt = async () => (el.value.trim() ? f.get() : 0n);
+  el.addEventListener("input", () => el.removeAttribute("aria-invalid"));
   return f;
 }
 
@@ -91,12 +149,13 @@ export function table(heads, rows, nums = []) {
     h("tbody", null, rows)));
 }
 
-/// One action of a card: fields, a live preview, a submit button with its
-/// own error line. render() (sync or async) -> { preview, label, block }:
-/// block true disables the button, a string also says why. submit() sends.
+/// One action of a card: fields, a live preview, a submit button and one
+/// line under it that says why the button is off. render() (sync or async)
+/// -> { preview, label, block }: block true disables the button, a string
+/// also says why. submit() sends. Without a wallet the button connects one.
 export function actionForm({ fields, render, submit, noWallet, errOf }) {
   const pv = h("div", { class: "mpreview" });
-  const err = h("p", { class: "note err" });
+  const err = h("p", { class: "note err mwhy", "aria-live": "polite" });
   const btn = h("button", { type: "button", class: "btn primary mbtn" });
   let seq = 0, busy = false;
   const update = async () => {
@@ -110,16 +169,20 @@ export function actionForm({ fields, render, submit, noWallet, errOf }) {
     if (my !== seq || busy) return;
     err.replaceChildren();
     pv.replaceChildren(r.preview || "");
-    btn.textContent = noWallet ? "Connect a wallet first" : r.label;
-    btn.disabled = noWallet || !!r.block;
+    // Nothing typed yet: say so on the button (unless the mode is closed: keep).
+    const blank = r.block === true && !r.keep && fields.every((f) => !f.el.value.trim());
+    btn.textContent = noWallet ? "Connect wallet" : blank ? "Enter an amount" : r.label;
+    btn.disabled = !noWallet && !!r.block;
     if (r.block && r.block !== true) err.textContent = r.block;
   };
   for (const f of fields) f.el.addEventListener("input", update);
   btn.addEventListener("click", async () => {
+    if (noWallet) return connect();
     busy = true;
     btn.disabled = true;
     const t = btn.textContent;
     btn.textContent = "Confirm in your wallet…";
+    btn.classList.add("busy");
     err.replaceChildren();
     try {
       await submit();
@@ -127,10 +190,11 @@ export function actionForm({ fields, render, submit, noWallet, errOf }) {
       err.textContent = errOf(e);
     } finally {
       busy = false;
+      btn.classList.remove("busy");
       btn.textContent = t;
       btn.disabled = false;
     }
   });
   update();
-  return h("div", { class: "fform" }, fields.map((f) => f.wrap), pv, btn, err);
+  return h("div", { class: "mform" }, fields.map((f) => f.wrap), pv, btn, err);
 }

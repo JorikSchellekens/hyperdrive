@@ -10,18 +10,24 @@ import { getAddress } from "ethers";
 import * as V4 from "./v4.js";
 import { Store, feeLabel } from "./uniswap-data.js";
 import {
-  h, account, errText, parseAmount, fmtPlain, fmtAmt, fmtNum, fmtPct, deadline, tokenButton, tokenName, tokenIcon, pickToken, modal, submit, loading,
+  h, account, errText, parseAmount, fmtPlain, fmtAmt, fmtNum, fmtPct, deadline, tokenButton, tokenIcon, pickToken, modal, submit, loading,
 } from "./uniswap-ui.js";
+import { icon, GEAR, ARROW_DOWN } from "./uniswap-icons.js";
 
 const IMPACT_WARN = 0.05, IMPACT_HIGH = 0.15;
+// Native STRK left in the account by Max: the Starknet fee is paid from the same balance.
+const NATIVE_RESERVE = 10n ** 18n;
 
 export function swapView(ctx, box, params) {
   const { store, u } = ctx;
   const st = ctx.swap;
   const missing = [["router", "UniversalRouter"], ["quoter", "V4Quoter"], ["permit2", "Permit2"]].filter(([k]) => !u[k]).map(([, n]) => n);
 
-  const gear = h("button", { type: "button", class: "uni-gear", "aria-expanded": "false", "aria-label": "Swap settings" }, `Slippage ${slipText(ctx)}`);
-  const settings = settingsPanel(ctx, () => { gear.textContent = `Slippage ${slipText(ctx)}`; refreshDetails(); });
+  const gearText = h("span");
+  const gear = h("button", { type: "button", class: "uni-gear", "aria-expanded": "false", "aria-label": "Swap settings" }, gearText, icon(GEAR));
+  const setGear = () => { gearText.textContent = ctx.settings.auto ? "" : `${slipText(ctx)} slippage`; };
+  setGear();
+  const settings = settingsPanel(ctx, () => { setGear(); refreshDetails(); });
   gear.addEventListener("click", () => { settings.hidden = !settings.hidden; gear.setAttribute("aria-expanded", String(!settings.hidden)); });
 
   const inAmt = h("input", { class: "uni-amt", inputmode: "decimal", placeholder: "0", autocomplete: "off", "aria-label": "Sell amount", "data-role": "sell" });
@@ -33,7 +39,7 @@ export function swapView(ctx, box, params) {
   const cta = h("button", { type: "button", class: "btn primary uni-cta", disabled: true }, "Select a token");
   const status = h("div", { class: "uni-status", "aria-live": "polite" });
   const hint = h("div", { class: "uni-hint" });
-  const flip = h("button", { type: "button", class: "uni-flip", "aria-label": "Switch sell and buy tokens" }, "↓");
+  const flip = h("button", { type: "button", class: "uni-flip", "aria-label": "Switch sell and buy tokens" }, icon(ARROW_DOWN));
 
   box.replaceChildren(h("div", { class: "uni-center" },
     h("div", { class: "uni-card" },
@@ -99,7 +105,11 @@ export function swapView(ctx, box, params) {
         const b = await store.balance(t);
         balances[side] = b;
         const kids = [`Balance: ${fmtAmt(b, t)} ${t.label}`];
-        if (side === "in" && b > 0n) kids.push(" ", h("button", { type: "button", class: "lnk", onclick: () => { inAmt.value = fmtPlain(b, t.decimals); typedIn(); } }, "Max"));
+        // Native STRK also pays the Starknet fee: Max keeps NATIVE_RESERVE of it.
+        const max = t.native ? (b > NATIVE_RESERVE ? b - NATIVE_RESERVE : 0n) : b;
+        if (side === "in" && max > 0n) {
+          kids.push(" ", h("button", { type: "button", class: "uni-max", title: t.native ? "Keeps 1 STRK for network fees" : null, onclick: () => { inAmt.value = fmtPlain(max, t.decimals); typedIn(); } }, "Max"));
+        }
         el.replaceChildren(...kids);
       } catch (e) {
         el.textContent = "Balance: -";
@@ -250,19 +260,36 @@ export function swapView(ctx, box, params) {
     }
     const impactWarn = q.impact !== null && q.impact >= IMPACT_WARN;
     const go = h("button", { type: "button", class: "btn primary uni-cta" + (q.impact >= IMPACT_HIGH ? " warn" : "") }, q.impact >= IMPACT_HIGH ? "Swap anyway" : "Confirm swap");
+    const rate = (Number(q.amountOut) / 10 ** tout.decimals) / (Number(q.amountIn) / 10 ** tin.decimals);
+    const side = (lbl, v, t) => h("div", { class: "uni-rvside" }, h("div", { class: "uni-lbl" }, lbl),
+      h("div", { class: "big" }, h("span", { class: "num" }, fmtAmt(v, t)), h("span", { class: "uni-cell" }, tokenIcon(t, 28), h("span", null, t.label))));
+    const pathText = [tin.label, ...q.route.hops.map((hp) => (hp.zeroForOne ? hp.pool.t1 : hp.pool.t0).label)].join(" > ");
     body.replaceChildren(h("div", { class: "uni-review" },
-      h("div", { class: "uni-lbl" }, exactIn ? "You pay" : "You pay at most"),
-      h("div", { class: "big" }, h("span", null, `${fmtAmt(exactIn ? q.amountIn : lim.maxIn, tin)} `), h("span", { class: "uni-cell" }, tokenIcon(tin), tokenName(tin))),
-      h("div", { class: "uni-lbl" }, exactIn ? "You receive at least" : "You receive"),
-      h("div", { class: "big" }, h("span", null, `${fmtAmt(exactIn ? lim.minOut : q.amountOut, tout)} `), h("span", { class: "uni-cell" }, tokenIcon(tout), tokenName(tout))),
-      h("p", { class: "faint sm" }, `Quoted: ${fmtAmt(q.amountIn, tin)} ${tin.label} for ${fmtAmt(q.amountOut, tout)} ${tout.label}. Price impact ${q.impact === null ? "-" : fmtPct(q.impact)}, max slippage ${slipText(ctx)}, deadline ${ctx.settings.deadlineMin} min.`),
+      side("You pay", q.amountIn, tin),
+      h("div", { class: "uni-rvarrow" }, icon(ARROW_DOWN)),
+      side("You receive", q.amountOut, tout),
+      h("dl", { class: "uni-dl uni-rvdl" },
+        h("dt", null, "Rate"), h("dd", null, `1 ${tin.label} = ${fmtNum(rate)} ${tout.label}`),
+        h("dt", null, "Price impact"), h("dd", { class: impactWarn ? (q.impact >= IMPACT_HIGH ? "uni-bad" : "uni-warn") : null }, q.impact === null ? "-" : fmtPct(q.impact)),
+        h("dt", null, "Max slippage"), h("dd", null, slipText(ctx)),
+        exactIn ? [h("dt", null, "Minimum received"), h("dd", null, `${fmtAmt(lim.minOut, tout)} ${tout.label}`)]
+          : [h("dt", null, "Maximum sent"), h("dd", null, `${fmtAmt(lim.maxIn, tin)} ${tin.label}`)],
+        h("dt", null, "Fee tier"), h("dd", null, q.route.hops.map((hp) => feeLabel(hp.pool.lpFee ?? hp.key.fee)).join(" + ")),
+        h("dt", null, "Route"), h("dd", null, pathText),
+        h("dt", null, "Deadline"), h("dd", null, `${ctx.settings.deadlineMin} min`)),
       impactWarn ? h("p", { class: q.impact >= IMPACT_HIGH ? "uni-bad sm" : "uni-warn sm" }, `This trade moves the pool price by ${fmtPct(q.impact)}. You get noticeably less than the current price.`) : null,
-      h("div", { class: "faint sm" }, calls.length === 1 ? "One wallet transaction, one call:" : `One wallet transaction, ${calls.length} calls in order (if one reverts, none applies):`),
-      h("ol", { class: "calls sm mono" }, calls.map((c) => h("li", null, c.label))),
+      h("details", { class: "uni-raw" }, h("summary", null, calls.length === 1 ? "1 wallet call" : `${calls.length} wallet calls, one transaction`),
+        h("p", { class: "faint sm" }, calls.length === 1 ? "The wallet signs one transaction with this call:" : "The wallet signs one transaction; the calls run in this order and if one reverts, none applies."),
+        h("ol", { class: "calls sm mono" }, calls.map((c) => h("li", null, c.label)))),
       go));
     go.addEventListener("click", async () => {
       close();
-      await submit(ctx, status, exactIn ? `Swap ${fmtAmt(q.amountIn, tin)} ${tin.label} for ${tout.label}` : `Swap ${tin.label} for ${fmtAmt(q.amountOut, tout)} ${tout.label}`, calls);
+      const rc = await submit(ctx, status, exactIn ? `Swap ${fmtAmt(q.amountIn, tin)} ${tin.label} for ${tout.label}` : `Swap ${tin.label} for ${fmtAmt(q.amountOut, tout)} ${tout.label}`, calls);
+      if (rc) {
+        // Done: clear the amounts, as the original does after a swap lands.
+        inAmt.value = ""; outAmt.value = ""; st.typed = "";
+        requote();
+      }
     });
     void dlg;
   }

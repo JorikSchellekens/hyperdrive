@@ -4,7 +4,8 @@
 // over the EIP-1193 provider. Every number the app shows comes from here.
 
 import { Contract, AbiCoder, keccak256, ZeroAddress } from "ethers";
-import { ethersOf, tokenInfo, fmt, short } from "./common.js";
+import { ethersOf, fmt, short } from "./common.js";
+import { batchOf, tokenInfoB } from "./morpho-batch.js";
 import { toAssetsDown, toAssetsUp, accrue, utilization, liquidity, borrowApy, supplyApy, vaultApy } from "./morpho-math.js";
 
 const MP = "(address loanToken, address collateralToken, address oracle, address irm, uint256 lltv)";
@@ -81,8 +82,11 @@ export class Store {
   constructor(env) {
     this.env = env;
     this.p = ethersOf(env);
+    // Contract reads go through the Multicall3 batch runner (morpho-batch.js):
+    // the reads of one step of a view are one eth_call.
+    this.r = batchOf(env);
     this.cfg = env.cfg.contract;
-    this.morpho = new Contract(this.cfg.evm, MORPHO_ABI, this.p);
+    this.morpho = new Contract(this.cfg.evm, MORPHO_ABI, this.r);
     this.markets = new Map(); // id -> Promise<market>
     this.vaults = new Map(); // address (lower) -> Promise<vault>
     this.now = null;
@@ -122,23 +126,20 @@ export class Store {
   }
 
   async loadMarket(id) {
-    const params = await this.morpho.idToMarketParams(id);
+    // Step 1: parameters and state together (the state does not need the parameters).
+    const [params, r] = await Promise.all([this.morpho.idToMarketParams(id), this.morpho.market(id)]);
     if (params.loanToken === ZeroAddress) throw new Error(`no market ${short(id)} on this Morpho`);
     const mp = { loanToken: params.loanToken, collateralToken: params.collateralToken, oracle: params.oracle, irm: params.irm, lltv: params.lltv };
     const idle = mp.collateralToken === ZeroAddress;
-    const [r, loan, coll, now] = await Promise.all([this.morpho.market(id), tokenInfo(this.env, mp.loanToken), idle ? null : tokenInfo(this.env, mp.collateralToken), this.clock()]);
+    // Step 2: tokens, oracle price and IRM rate in one batch.
+    const [loan, coll, now, price, rate] = await Promise.all([
+      tokenInfoB(this.env, mp.loanToken), idle ? null : tokenInfoB(this.env, mp.collateralToken), this.clock(),
+      // An oracle without code or reverting (stale feed): no price.
+      mp.oracle === ZeroAddress ? null : new Contract(mp.oracle, ORACLE_ABI, this.r).price().catch(() => null),
+      // An IRM that cannot be reached: no rate.
+      mp.irm === ZeroAddress ? null : new Contract(mp.irm, IRM_ABI, this.r).borrowRateView([mp.loanToken, mp.collateralToken, mp.oracle, mp.irm, mp.lltv], [r[0], r[1], r[2], r[3], r[4], r[5]]).catch(() => null),
+    ]);
     const raw = { totalSupplyAssets: r[0], totalSupplyShares: r[1], totalBorrowAssets: r[2], totalBorrowShares: r[3], lastUpdate: r[4], fee: r[5] };
-    let price = null, rate = null;
-    if (mp.oracle !== ZeroAddress) {
-      try {
-        price = await new Contract(mp.oracle, ORACLE_ABI, this.p).price();
-      } catch (e) { /* oracle without code or reverting (stale feed) */ }
-    }
-    if (mp.irm !== ZeroAddress) {
-      try {
-        rate = await new Contract(mp.irm, IRM_ABI, this.p).borrowRateView([mp.loanToken, mp.collateralToken, mp.oracle, mp.irm, mp.lltv], [r[0], r[1], r[2], r[3], r[4], r[5]]);
-      } catch (e) { /* IRM unreachable */ }
-    }
     const m = accrue(raw, rate, now);
     return {
       id, mp, idle, loan, coll, price, rate, raw, m,
@@ -178,33 +179,36 @@ export class Store {
   }
 
   async loadVault(addr, fresh) {
-    const v = new Contract(addr, META_ABI, this.p);
-    const [name, symbol, decimals, assetAddr, totalAssets, totalSupply, fee, curator, owner, guardian, timelock, wql, sql] = await Promise.all([
-      v.name(), v.symbol(), v.decimals(), v.asset(), v.totalAssets(), v.totalSupply(), v.fee(), v.curator(), v.owner(), v.guardian(), v.timelock(),
-      v.withdrawQueueLength(), v.supplyQueueLength()]);
-    const asset = await tokenInfo(this.env, assetAddr);
-    const [wq, sq] = await Promise.all([
-      Promise.all([...Array(Number(wql)).keys()].map((i) => v.withdrawQueue(i))),
-      Promise.all([...Array(Number(sql)).keys()].map((i) => v.supplyQueue(i))),
-    ]);
-    const supplyIds = new Set(sq.map((x) => x.toLowerCase()));
-    const queue = await Promise.all(wq.map(async (id) => {
-      const [mk, cfg] = await Promise.all([this.market(id, fresh), v.config(id)]);
-      const pos = await this.position(mk, addr);
-      return { id: id.toLowerCase(), mk, cap: cfg[0], enabled: cfg[1], removableAt: cfg[2], assets: pos.supplied, inSupplyQueue: supplyIds.has(id.toLowerCase()) };
-    }));
-    // Caps waiting out the timelock (SubmitCap logs, then pendingCap): best effort.
-    let pending = [];
-    try {
-      const logs = await v.queryFilter(v.filters.SubmitCap(), this.cfg.deploy_block || 0, "latest");
+    const v = new Contract(addr, META_ABI, this.r);
+    // Caps waiting out the timelock (SubmitCap logs, then pendingCap), best
+    // effort, read alongside the rest.
+    const pendingP = v.queryFilter(v.filters.SubmitCap(), this.cfg.deploy_block || 0, "latest").then(async (logs) => {
       const ids = [...new Set(logs.map((l) => l.args.id.toLowerCase()))];
-      pending = (await Promise.all(ids.map(async (id) => {
+      return (await Promise.all(ids.map(async (id) => {
         const pc = await v.pendingCap(id);
         if (pc[1] === 0n) return null;
         const mk = await this.market(id).catch(() => null);
         return { id, cap: pc[0], validAt: pc[1], mk };
       }))).filter(Boolean);
-    } catch (e) { /* no logs: nothing pending shown */ }
+    }).catch(() => []);
+    // Step 1: the vault's own values, one batch.
+    const [name, symbol, decimals, assetAddr, totalAssets, totalSupply, fee, curator, owner, guardian, timelock, wql, sql] = await Promise.all([
+      v.name(), v.symbol(), v.decimals(), v.asset(), v.totalAssets(), v.totalSupply(), v.fee(), v.curator(), v.owner(), v.guardian(), v.timelock(),
+      v.withdrawQueueLength(), v.supplyQueueLength()]);
+    // Step 2: the asset and both queues.
+    const [asset, wq, sq] = await Promise.all([
+      tokenInfoB(this.env, assetAddr),
+      Promise.all([...Array(Number(wql)).keys()].map((i) => v.withdrawQueue(i))),
+      Promise.all([...Array(Number(sql)).keys()].map((i) => v.supplyQueue(i))),
+    ]);
+    const supplyIds = new Set(sq.map((x) => x.toLowerCase()));
+    // Step 3 (and the markets' own two): each market, its cap and the vault's supply in it.
+    const queue = await Promise.all(wq.map(async (id) => {
+      const [mk, cfg, p] = await Promise.all([this.market(id, fresh), v.config(id), this.morpho.position(id, addr)]);
+      const assets = toAssetsDown(p[0], mk.m.totalSupplyAssets, mk.m.totalSupplyShares);
+      return { id: id.toLowerCase(), mk, cap: cfg[0], enabled: cfg[1], removableAt: cfg[2], assets, inSupplyQueue: supplyIds.has(id.toLowerCase()) };
+    }));
+    const pending = await pendingP;
     const allocations = queue.map((q) => ({ assets: q.assets, apy: q.mk.supplyApy }));
     const liq = queue.reduce((s, q) => s + (q.assets < q.mk.liquidity ? q.assets : q.mk.liquidity), 0n);
     return {

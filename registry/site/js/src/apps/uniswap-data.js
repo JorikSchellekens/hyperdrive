@@ -7,7 +7,8 @@
 // left null and shown as such.
 
 import { Contract, Interface, toBeHex, getAddress } from "ethers";
-import { ethersOf, account, tokenInfo, short } from "./common.js";
+import { ethersOf, account, short } from "./common.js";
+import { batchOf, tokenInfoB } from "./morpho-batch.js";
 import * as V4 from "./v4.js";
 
 const KEY = "(address currency0, address currency1, uint24 fee, int24 tickSpacing, address hooks)";
@@ -71,6 +72,30 @@ export function feeLabel(fee) {
   return `${pct.toFixed(Math.max(2, (String(pct).split(".")[1] || "").length))}%`;
 }
 
+const abs = (v) => Number(v < 0n ? -v : v);
+
+/// The side (0 or 1) whose token values a pool is shown in: test USD when the
+/// pool has it (the closest to a dollar figure here), else token1.
+export function quoteSide(pl) {
+  const usd = (t) => t && (t.slug === "test-usd" || /USD/.test(t.symbol || ""));
+  return usd(pl.t0) && !usd(pl.t1) ? 0 : 1;
+}
+
+/// A pool's price as quote token per other token (a float), at sqrtP.
+export function quotePrice(pl, sqrtP = pl.sqrtP) {
+  const p = V4.price(sqrtP, pl.t0.decimals, pl.t1.decimals); // token1 per token0
+  return quoteSide(pl) === 1 ? p : 1 / p;
+}
+
+/// Amounts of token0 and token1 as one figure in the quote token (float), at the pool's price.
+export function valueQ(pl, a0, a1) {
+  if (a0 === null || a1 === null || a0 === undefined || pl.sqrtP === null) return null;
+  const q = quoteSide(pl);
+  const x0 = Number(a0) / 10 ** pl.t0.decimals, x1 = Number(a1) / 10 ** pl.t1.decimals;
+  const p = quotePrice(pl);
+  return q === 1 ? x1 + x0 * p : x0 + x1 * p;
+}
+
 export class Store {
   constructor(env) {
     this.env = env;
@@ -78,12 +103,15 @@ export class Store {
     const p = ethersOf(env);
     const u = this.u;
     this.p = p;
-    this.pm = new Contract(u.poolManager.evm, PM_ABI, p);
-    this.sv = u.stateView ? new Contract(u.stateView.evm, STATE_VIEW_ABI, p) : null;
-    this.quoter = u.quoter ? new Contract(u.quoter.evm, QUOTER_ABI, p) : null;
-    this.router = u.router ? new Contract(u.router.evm, ROUTER_ABI, p) : null;
-    this.posm = u.positionManager ? new Contract(u.positionManager.evm, POSM_ABI, p) : null;
-    this.permit2 = u.permit2 ? new Contract(u.permit2.evm, PERMIT2_ABI, p) : null;
+    // Reads go through the page's Multicall3 batch runner (morpho-batch.js):
+    // the calls of one step of a view are one eth_call.
+    const r = batchOf(env);
+    this.pm = new Contract(u.poolManager.evm, PM_ABI, r);
+    this.sv = u.stateView ? new Contract(u.stateView.evm, STATE_VIEW_ABI, r) : null;
+    this.quoter = u.quoter ? new Contract(u.quoter.evm, QUOTER_ABI, r) : null;
+    this.router = u.router ? new Contract(u.router.evm, ROUTER_ABI, r) : null;
+    this.posm = u.positionManager ? new Contract(u.positionManager.evm, POSM_ABI, r) : null;
+    this.permit2 = u.permit2 ? new Contract(u.permit2.evm, PERMIT2_ABI, r) : null;
     this.pools = new Map();
     this.extra = new Map(); // tokens the user pasted by address
     this.blocks = new Map(); // block number -> timestamp promise
@@ -100,7 +128,7 @@ export class Store {
     addr = getAddress(addr);
     if (addr === V4.ZERO) return { address: V4.ZERO, symbol: "STRK", label: "STRK", name: "Starknet Token, native value (msg.value)", decimals: 18, native: true };
     const link = (this.u.tokens || []).find((t) => t.evm.toLowerCase() === addr.toLowerCase());
-    const t = await tokenInfo(this.env, addr);
+    const t = await tokenInfoB(this.env, addr);
     const label = link && link.native_link && t.symbol === "STRK" ? "STRK (ERC20)" : t.symbol;
     return { ...t, label, link: link && link.native_link ? link.native_link : null, slug: link ? link.slug : null };
   }
@@ -153,12 +181,12 @@ export class Store {
       pools.set(a.id, { id: a.id, key, sqrtP: a.sqrtPriceX96, initSqrtP: a.sqrtPriceX96, tick: Number(a.tick), liquidity: null, lpFee: key.fee === V4.DYNAMIC_FEE ? null : key.fee,
         createdBlock: l.blockNumber, createdTx: l.transactionHash, stats: old ? old.stats : null });
     }
+    // Tokens, price and liquidity of every pool in one step (one batch).
     await Promise.all([...pools.values()].map(async (pl) => {
-      [pl.t0, pl.t1] = await Promise.all([this.currency(pl.key.currency0), this.currency(pl.key.currency1)]);
-      if (this.sv) {
-        const [s0, liq] = await Promise.all([this.sv.getSlot0(pl.id), this.sv.getLiquidity(pl.id)]);
-        Object.assign(pl, { sqrtP: s0[0], tick: Number(s0[1]), lpFee: Number(s0[3]), liquidity: liq });
-      }
+      const [t0, t1, s0, liq] = await Promise.all([this.currency(pl.key.currency0), this.currency(pl.key.currency1),
+        this.sv ? this.sv.getSlot0(pl.id) : null, this.sv ? this.sv.getLiquidity(pl.id) : null]);
+      Object.assign(pl, { t0, t1 });
+      if (s0) Object.assign(pl, { sqrtP: s0[0], tick: Number(s0[1]), lpFee: Number(s0[3]), liquidity: liq });
     }));
     this.pools = pools;
     return pools;
@@ -209,29 +237,50 @@ export class Store {
     ]);
     const now = Number(head.timestamp);
     const since = await this.blockAt(now - 86400, from, head.number);
-    for (const pl of pools.values()) pl.stats = { ranges: new Map(), swaps: [], vol0: 0n, vol1: 0n, fees0: 0n, fees1: 0n, n24: 0, pooled0: null, pooled1: null };
-    const events = [];
-    for (const l of mods) {
-      const pl = pools.get(l.args.id);
-      if (!pl) continue;
-      const k = `${l.args.tickLower}:${l.args.tickUpper}`;
-      const r = pl.stats.ranges.get(k) || { tl: Number(l.args.tickLower), tu: Number(l.args.tickUpper), L: 0n };
-      r.L += l.args.liquidityDelta;
-      pl.stats.ranges.set(k, r);
-      events.push({ kind: l.args.liquidityDelta >= 0n ? "add" : "remove", pool: pl, block: l.blockNumber, tx: l.transactionHash, log: l });
+    this.blocks.set(head.number, Promise.resolve(now));
+    for (const pl of pools.values()) {
+      pl.q = quoteSide(pl);
+      pl.stats = { ranges: new Map(), swaps: [], vol0: 0n, vol1: 0n, fees0: 0n, fees1: 0n, volQ: 0, feesQ: 0, n24: 0, pooled0: null, pooled1: null, head: head.number };
     }
-    for (const l of swaps) {
+    // Logs of each pool in chain order, so a ModifyLiquidity log is priced at
+    // the pool's price when it ran: the initial price, then each swap's.
+    const ordered = [...mods.map((l) => ["mod", l]), ...swaps.map((l) => ["swap", l])]
+      .sort((a, b) => a[1].blockNumber - b[1].blockNumber || (a[1].index ?? 0) - (b[1].index ?? 0));
+    const priceNow = new Map([...pools.values()].map((pl) => [pl.id, pl.initSqrtP]));
+    const events = [];
+    for (const [kind, l] of ordered) {
       const pl = pools.get(l.args.id);
       if (!pl) continue;
+      if (kind === "mod") {
+        const k = `${l.args.tickLower}:${l.args.tickUpper}`;
+        const tl = Number(l.args.tickLower), tu = Number(l.args.tickUpper);
+        const r = pl.stats.ranges.get(k) || { tl, tu, L: 0n };
+        r.L += l.args.liquidityDelta;
+        pl.stats.ranges.set(k, r);
+        const d = l.args.liquidityDelta;
+        const add = d >= 0n;
+        const [a0, a1] = V4.amountsForLiquidity(priceNow.get(pl.id), V4.sqrtPriceAtTick(tl), V4.sqrtPriceAtTick(tu), add ? d : -d, add);
+        events.push({ kind: add ? "add" : "remove", pool: pl, block: l.blockNumber, tx: l.transactionHash, log: l, amount0: a0, amount1: a1 });
+        continue;
+      }
       const { amount0, amount1, fee } = l.args;
+      priceNow.set(pl.id, l.args.sqrtPriceX96);
       const s = { block: l.blockNumber, tx: l.transactionHash, amount0, amount1, sqrtP: l.args.sqrtPriceX96, fee: Number(fee) };
       pl.stats.swaps.push(s);
-      events.push({ kind: "swap", pool: pl, block: l.blockNumber, tx: l.transactionHash, swap: s });
+      events.push({ kind: "swap", pool: pl, block: l.blockNumber, tx: l.transactionHash, swap: s, log: l });
       if (l.blockNumber >= since) {
         // amount0/amount1 are the swapper's deltas: the negative one was paid in.
         pl.stats.n24++;
         if (amount0 < 0n) { pl.stats.vol0 += -amount0; pl.stats.fees0 += (-amount0 * BigInt(fee)) / 1000000n; }
         if (amount1 < 0n) { pl.stats.vol1 += -amount1; pl.stats.fees1 += (-amount1 * BigInt(fee)) / 1000000n; }
+        // One unit (the pool's quote token): the swap's quote-token leg; the
+        // fee, paid in the input token, at the swap's own rate.
+        const legs = [abs(amount0) / 10 ** pl.t0.decimals, abs(amount1) / 10 ** pl.t1.decimals];
+        const qv = legs[pl.q], ov = legs[1 - pl.q];
+        const f = Number(fee) / 1e6;
+        const paidQuote = (pl.q === 0 ? amount0 : amount1) < 0n;
+        pl.stats.volQ += qv;
+        pl.stats.feesQ += paidQuote ? qv * f : (ov > 0 ? ov * f * (qv / ov) : 0);
       }
     }
     for (const pl of pools.values()) {

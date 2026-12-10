@@ -8,10 +8,10 @@
 //   Withdraw: withdraw (by shares when it is everything)
 
 import { Interface } from "ethers";
-import { h, account, fmt, parseAmount, panel, tiles, runBatch, callOf, approveCalls, errText, addrView, short, copyBtn, group, duration } from "./common.js";
+import { h, account, fmt, parseAmount, panel, runBatch, callOf, approveCalls, errText, addrView, short, copyBtn, group, duration } from "./common.js";
 import { MORPHO_ABI, pct, amt, lltvPct, marketName, priceText } from "./morpho-data.js";
 import { health, liquidationPrice, maxWithdrawCollateral, maxBorrowable } from "./morpho-math.js";
-import { stats, modeCard, amountField, preview, hfText, ltvBar, actionForm } from "./morpho-ui.js";
+import { stats, modeCard, amountField, preview, hfText, ltvBar, actionForm, mtiles, skel, empty, connect, pairMarks, tokenMark } from "./morpho-ui.js";
 import { side } from "./morpho.js";
 
 const IFACE = new Interface(MORPHO_ABI);
@@ -19,7 +19,7 @@ const ZERO = { supplyShares: 0n, borrowShares: 0n, collateral: 0n, supplied: 0n,
 
 export async function marketView(ctx, el, id, fresh) {
   const { env, store } = ctx;
-  el.append(h("p", { class: "faint mload" }, "Reading the market…"));
+  el.append(skel(3, "Reading the market"));
   const mk = await store.market(id, fresh);
   const me = account(env);
   const { loan, coll, mp } = mk;
@@ -46,7 +46,8 @@ export async function marketView(ctx, el, id, fresh) {
 
   const head = h("div", { class: "mtitle" },
     h("nav", { class: "crumbs sm" }, h("a", { href: "#borrow" }, "Borrow"), " / ", name),
-    h("div", { class: "mhrow" }, h("h2", null, name), mk.idle ? null : h("span", { class: "kind" }, `LLTV ${lltvPct(mp.lltv)}`)));
+    h("div", { class: "mhrow" }, mk.idle ? tokenMark(loan, 32) : pairMarks(coll, loan, 32), h("h2", null, name), mk.idle ? null : h("span", { class: "mchip" }, `LLTV ${lltvPct(mp.lltv)}`)),
+    mk.idle ? null : h("p", { class: "muted sm" }, `Supply ${coll.symbol} as collateral to borrow ${loan.symbol}, or lend ${loan.symbol} to borrowers. Oracle price: ${priceOk ? `1 ${coll.symbol} = ${priceText(mk, mk.price, 6)} ${loan.symbol}` : "unavailable"}.`));
   const top = stats([
     ["Total supplied", amt(mk.m.totalSupplyAssets, loan)],
     ["Total borrowed", amt(mk.m.totalBorrowAssets, loan)],
@@ -57,34 +58,34 @@ export async function marketView(ctx, el, id, fresh) {
   ]);
 
   // ---- your position
-  const posPanel = !me ? panel("Your position", h("div", { class: "empty" }, "Connect a wallet to see your position."))
+  const posPanel = !me ? panel("Your position", empty("Connect a wallet to see your position.", h("button", { type: "button", class: "btn primary sm", onclick: connect }, "Connect wallet")))
     : panel("Your position",
       mk.idle ? null : h("div", { class: "mpos" },
         h("div", { class: "mltv" }, h("div", { class: "faint sm" }, "LTV"), h("b", null, now.ltvText), ltvBar(now.ltv, mp.lltv)),
-        tiles([
-          ["collateral", h("b", null, amt(pos.collateral, coll, 6))],
-          ["borrowed", h("b", null, amt(pos.borrowed, loan, 6))],
-          ["health factor", now.hl ? hfText(now.hl.factor) : "oracle unavailable"],
-          ["liquidation price", now.lp === null ? "-" : h("span", null, `1 ${coll.symbol} = ${now.lpText}`)],
-          ["price drop to liquidation", now.lp === null || !priceOk ? "-" : pct(Math.max(0, 1 - Number((now.lp * 1000000n) / mk.price) / 1e6))],
-          ["can still borrow", priceOk ? amt(maxBorrowable(pos.collateral, mk.price, mp.lltv, pos.borrowed, mk.m), loan) : "oracle unavailable"],
+        mtiles([
+          ["Collateral", h("b", null, amt(pos.collateral, coll, 6))],
+          ["Borrowed", h("b", null, amt(pos.borrowed, loan, 6))],
+          ["Health factor", now.hl ? hfText(now.hl.factor) : "oracle unavailable"],
+          ["Liquidation price", now.lp === null ? "-" : h("span", null, `1 ${coll.symbol} = ${now.lpText}`)],
+          ["Price drop to liquidation", now.lp === null || !priceOk ? "-" : pct(Math.max(0, 1 - Number((now.lp * 1000000n) / mk.price) / 1e6))],
+          ["Can still borrow", priceOk ? amt(maxBorrowable(pos.collateral, mk.price, mp.lltv, pos.borrowed, mk.m), loan) : "oracle unavailable"],
         ])),
-      tiles([
-        ["supplied (lending)", h("b", null, amt(pos.supplied, loan, 6))],
-        ["wallet", [loanBal === null ? null : amt(loanBal, loan, 4), coll && collBal !== null ? amt(collBal, coll, 4) : null].filter(Boolean).join(" · ") || "unavailable"],
+      mtiles([
+        ["Supplied (lending)", h("b", null, amt(pos.supplied, loan, 6))],
+        ["Wallet", [loanBal === null ? null : amt(loanBal, loan, 4), coll && collBal !== null ? amt(collBal, coll, 4) : null].filter(Boolean).join(" · ") || "unavailable"],
       ]));
 
   // ---- market details
-  const details = panel("Market details", tiles([
-    ["market id", h("span", { class: "xaddr" }, h("span", { class: "mono", title: mk.id }, short(mk.id)), copyBtn(mk.id, "market id"))],
-    ["loan token", h("span", null, `${loan.symbol} `, addrView(env, mp.loanToken))],
-    coll ? ["collateral token", h("span", null, `${coll.symbol} `, addrView(env, mp.collateralToken))] : null,
-    ["oracle price", !priceOk ? "unavailable" : `1 ${coll.symbol} = ${priceText(mk, mk.price, 6)} ${loan.symbol}`],
-    ["oracle", addrView(env, mp.oracle)],
-    ["interest rate model", addrView(env, mp.irm)],
+  const details = panel("Market details", mtiles([
+    ["Market id", h("span", { class: "xaddr" }, h("span", { class: "mono", title: mk.id }, short(mk.id)), copyBtn(mk.id, "market id"))],
+    ["Loan token", h("span", null, `${loan.symbol} `, addrView(env, mp.loanToken))],
+    coll ? ["Collateral token", h("span", null, `${coll.symbol} `, addrView(env, mp.collateralToken))] : null,
+    ["Oracle price", !priceOk ? "unavailable" : `1 ${coll.symbol} = ${priceText(mk, mk.price, 6)} ${loan.symbol}`],
+    ["Oracle", addrView(env, mp.oracle)],
+    ["Interest rate model", addrView(env, mp.irm)],
     ["LLTV", lltvPct(mp.lltv)],
-    ["market fee", `${fmt(BigInt(mk.m.fee) * 100n, 18, 2)}%`],
-    ["last on-chain accrual", store.now <= BigInt(mk.raw.lastUpdate) ? "in the latest block" : `${duration(store.now - BigInt(mk.raw.lastUpdate))} before the latest block; amounts here include the interest since`],
+    ["Market fee", `${fmt(BigInt(mk.m.fee) * 100n, 18, 2)}%`],
+    ["Last on-chain accrual", store.now <= BigInt(mk.raw.lastUpdate) ? "in the latest block" : `${duration(store.now - BigInt(mk.raw.lastUpdate))} before the latest block; amounts here include the interest since`],
   ]));
 
   // ---- actions
@@ -117,14 +118,14 @@ export async function marketView(ctx, el, id, fresh) {
   const modes = [];
   if (!mk.idle) {
     // Borrow: supply collateral and/or borrow.
-    const fc = amountField(`Supply collateral (${coll.symbol})`, coll.decimals, async () => collBal, balText(collBal, coll));
-    const fb = amountField(`Borrow (${loan.symbol})`, loan.decimals, async () => {
+    const fc = amountField("Supply collateral", coll, async () => collBal, balText(collBal, coll));
+    const fb = amountField("Borrow", loan, async () => {
       const c = pos.collateral + (parse(fc, coll.decimals) || 0n);
       return priceOk ? maxBorrowable(c, mk.price, mp.lltv, pos.borrowed, mk.m) : null;
     }, priceOk ? `Market liquidity: ${amt(mk.liquidity, loan)}` : "Oracle unavailable: borrowing reverts");
     modes.push(["borrow", "Borrow", form([fc, fb], () => {
       const c = parse(fc, coll.decimals), b = parse(fb, loan.decimals);
-      if (c === null || b === null) return { preview: preview([]), label: "Borrow", block: "enter an amount like 1.5" };
+      if (c === null || b === null) return { preview: preview([]), label: "Borrow", block: "Enter a number, like 1.5." };
       const nc = pos.collateral + c, nb = pos.borrowed + b;
       const n = after(nc, nb);
       const label = c > 0n && b > 0n ? "Supply collateral and borrow" : c > 0n ? "Supply collateral" : "Borrow";
@@ -144,15 +145,15 @@ export async function marketView(ctx, el, id, fresh) {
     })]);
 
     // Repay: repay and/or withdraw collateral.
-    const fr = amountField(`Repay (${loan.symbol})`, loan.decimals, async () => (loanBal !== null && loanBal < pos.borrowed ? loanBal : pos.borrowed), `Debt: ${amt(pos.borrowed, loan, 6)}${loanBal === null ? "" : ` · ${balText(loanBal, loan)}`}`);
-    const fw = amountField(`Withdraw collateral (${coll.symbol})`, coll.decimals, async () => {
+    const fr = amountField("Repay", loan, async () => (loanBal !== null && loanBal < pos.borrowed ? loanBal : pos.borrowed), `Debt: ${amt(pos.borrowed, loan, 6)}${loanBal === null ? "" : ` · ${balText(loanBal, loan)}`}`);
+    const fw = amountField("Withdraw collateral", coll, async () => {
       const r = parse(fr, loan.decimals) || 0n;
       const nb = r >= pos.borrowed ? 0n : pos.borrowed - r;
       return priceOk ? maxWithdrawCollateral(pos.collateral, mk.price, mp.lltv, nb) : (nb === 0n ? pos.collateral : null);
     }, `Collateral: ${amt(pos.collateral, coll, 6)}`);
     modes.push(["repay", "Repay", form([fr, fw], () => {
       const r = parse(fr, loan.decimals), w = parse(fw, coll.decimals);
-      if (r === null || w === null) return { preview: preview([]), label: "Repay", block: "enter an amount like 1.5" };
+      if (r === null || w === null) return { preview: preview([]), label: "Repay", block: "Enter a number, like 1.5." };
       const rr = r > pos.borrowed ? pos.borrowed : r;
       const nb = pos.borrowed - rr, nc = pos.collateral - w;
       const n = after(nc, nb);
@@ -187,10 +188,10 @@ export async function marketView(ctx, el, id, fresh) {
   }
 
   // Supply (lend the loan token) and withdraw it.
-  const fs = amountField(`Supply (${loan.symbol})`, loan.decimals, async () => loanBal, balText(loanBal, loan));
+  const fs = amountField("Supply", loan, async () => loanBal, balText(loanBal, loan));
   modes.push(["supply", "Supply", form([fs], () => {
     const v = parse(fs, loan.decimals);
-    if (v === null) return { preview: preview([]), label: "Supply", block: "enter an amount like 1.5" };
+    if (v === null) return { preview: preview([]), label: "Supply", block: "Enter a number, like 1.5." };
     let block = v === 0n ? true : null;
     if (!block && loanBal !== null && v > loanBal) block = `You have ${amt(loanBal, loan, 6)}.`;
     return {
@@ -208,10 +209,10 @@ export async function marketView(ctx, el, id, fresh) {
   })]);
 
   const canWithdraw = pos.supplied < mk.liquidity ? pos.supplied : mk.liquidity;
-  const fwd = amountField(`Withdraw (${loan.symbol})`, loan.decimals, async () => canWithdraw, `Supplied: ${amt(pos.supplied, loan, 6)} · liquidity ${amt(mk.liquidity, loan)}`);
+  const fwd = amountField("Withdraw", loan, async () => canWithdraw, `Supplied: ${amt(pos.supplied, loan, 6)} · liquidity ${amt(mk.liquidity, loan)}`);
   modes.push(["withdraw", "Withdraw", form([fwd], () => {
     const v = parse(fwd, loan.decimals);
-    if (v === null) return { preview: preview([]), label: "Withdraw", block: "enter an amount like 1.5" };
+    if (v === null) return { preview: preview([]), label: "Withdraw", block: "Enter a number, like 1.5." };
     let block = v === 0n ? true : null;
     if (!block && v > pos.supplied) block = `You supplied ${amt(pos.supplied, loan, 6)}.`;
     if (!block && v > mk.liquidity) block = `The market has ${amt(mk.liquidity, loan)} not lent out; the rest is borrowed.`;

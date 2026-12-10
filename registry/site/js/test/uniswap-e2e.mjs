@@ -193,8 +193,8 @@ const base = `http://127.0.0.1:${srv.address().port}`;
 
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const errors = [];
-async function open(hash, width = 1280) {
-  const page = await browser.newPage({ viewport: { width, height: 900 } });
+async function open(hash, width = 1440) {
+  const page = await browser.newPage({ viewport: { width, height: width < 600 ? 844 : 900 } });
   page.on("pageerror", (e) => errors.push(`${hash}: ${e.message}`));
   page.on("console", (m) => { if (m.type() === "error") errors.push(`${hash}: ${m.text()}`); if (process.env.HD_DEBUG) console.error("console", m.text()); });
   await page.route("http://mock.rpc/**", async (route) => {
@@ -321,7 +321,7 @@ await p.fill("[data-role=sell]", "100");
 await ctaText(p, /^Review swap$/);
 await cta(p).click();
 await p.waitForSelector("dialog.uni-dlg >> text=Confirm swap");
-assert.deepEqual((await p.locator("dialog.uni-dlg ol.calls li").allInnerTexts()).map((t) => t.replace(/\(.*/, "")), ["tUSD.approve", "Permit2.approve", "UniversalRouter.execute"]);
+assert.deepEqual((await p.locator("dialog.uni-dlg ol.calls li").allTextContents()).map((t) => t.replace(/\(.*/, "")), ["tUSD.approve", "Permit2.approve", "UniversalRouter.execute"]);
 sent = await oneTx(p, () => p.click("dialog.uni-dlg button:has-text('Confirm swap')"));
 assert.deepEqual(sent.map((c) => [c.to, c.tx.signature]), [[BigInt(TUSD), "approve(address,uint256)"], [BigInt(P2), "approve(address,address,uint160,uint48)"], [BigInt(ROUTER), "execute(bytes,bytes[],uint256)"]]);
 assert.equal(sent[0].tx.args[1], MaxUint256);
@@ -350,26 +350,32 @@ await p.close();
 // ---------------------------------------------------------------- explore
 
 p = await open("#/explore");
-await p.waitForSelector(`tr[data-pool="${id1}"] td:nth-child(5):not(:has-text('…'))`);
+await p.waitForSelector(`tr[data-pool="${id1}"] [data-k=vol]`);
 const r1 = await p.locator(`tr[data-pool="${id1}"]`).innerText();
 assert.match(r1, /STRK \/ tUSD/);
 assert.match(r1, /0\.30%/);
 assert.match(r1, /0\.25 tUSD/);
-assert.match(r1, /10 STRK\s+1 tUSD/); // volume 24 h
-assert.match(r1, /0\.03 STRK\s+0\.003 tUSD/); // fees 24 h
+assert.match(r1, /1 STRK = 0\.25 tUSD/);
+assert.match(r1, /3\.49 tUSD/); // volume 24 h in one unit: the tUSD legs, 2.49 + 1
+assert.match(r1, /0\.0105 tUSD/); // fees 24 h: 0.03 STRK at the swap rate (0.00747) + 0.003 tUSD
 const stats = await p.locator(".uni-stats").innerText();
 assert.match(stats, /Pools\s+2/);
 assert.match(stats, /Swaps, last 24 h\s+2/);
 assert.match(stats, /Swaps, all time\s+3/);
 // Pooled: full range L 1e21 at sqrt price 0.5: 2,000 STRK and 500 tUSD (rounded down).
-assert.match(r1, /1,999\.99|2,000 STRK/);
-ok("explore: pools with fee tier, price, pooled tokens from ModifyLiquidity, 24 h volume 10 STRK + 1 tUSD and fees from Swap logs (the 3rd swap is older than 24 h by block time)");
+assert.match(r1, /1,000 tUSD/); // TVL: 2,000 STRK at 0.25 + 500 tUSD
+assert.match(await p.locator(`tr[data-pool="${id1}"] td[data-label=TVL]`).getAttribute("title"), /1,999\.99|2,000 STRK/);
+ok("explore: pools with fee tier, price, TVL 1,000 tUSD from ModifyLiquidity, 24 h volume 3.49 tUSD and fees 0.0105 tUSD in one unit from Swap logs (the 3rd swap is older than 24 h by block time)");
 await shot(p, "explore-desktop");
 await p.click(".uni-subtabs a:has-text('Transactions')");
 await p.waitForSelector(".uni-table tbody tr td:has-text('Swap')");
 assert.equal(await p.locator(".uni-table tbody tr").count(), 5);
-assert.match(await p.locator(".uni-table tbody tr").first().innerText(), /1 min ago\s+Swap\s+STRK \/ tUSD 0\.30%\s+1 tUSD for 3\.98 STRK/);
-ok("explore: transactions: 3 swaps and 2 liquidity adds, newest first, with explorer links");
+assert.match(await p.locator(".uni-table tbody tr").first().innerText(), /1 min ago\s+Swap tUSD\s+STRK \/ tUSD 0\.30%\s+1 tUSD\s+1 tUSD\s+for\s+3\.98 STRK/);
+const adds = await p.locator(".uni-table tbody tr:has-text('Add')").allInnerTexts();
+assert.equal(adds.length, 2);
+for (const t of adds) assert.doesNotMatch(t, /1,000,000,000/, "no raw liquidity units in the table");
+assert.ok(adds.some((t) => /(1,999\.99|2,000) STRK\s+and\s+(499\.9999|500) tUSD/.test(t)), adds.join(" | "));
+ok("explore: transactions: 3 swaps and 2 liquidity adds, newest first, value in tUSD, adds as token amounts (no raw liquidity), explorer links");
 await p.close();
 p = await open("#/explore", 390);
 await p.waitForSelector(`tr[data-pool="${id1}"]`);
@@ -380,8 +386,10 @@ p = await open(`#/pool/${id1}`);
 await p.waitForSelector(".uni-chart svg path.ln");
 assert.match(await p.locator(".uni-head").innerText(), /STRK \/ tUSD/);
 const ps = await p.locator(".uni-stats").innerText();
-assert.match(ps, /Swaps, 24 h\s+2/);
-assert.match(ps, /Active liquidity\s+1\.00e21/);
+assert.match(ps, /Volume, 24 h\s+3\.49 tUSD\s+2 swaps/);
+assert.match(ps, /TVL\s+1,000 tUSD/);
+assert.doesNotMatch(ps, /e21|tick/);
+assert.match(await p.locator(".uni-grid > div:nth-child(2) details.uni-raw").textContent(), /Active liquidity\s*1\.00e21/);
 assert.equal(await p.locator(".uni-chart details tbody tr").count(), 4);
 assert.equal(await p.locator("section.uni-sec tbody tr").count(), 4);
 ok("pool page: price chart (initial price and 3 swaps), stats, 4 transactions of this pool");
@@ -444,7 +452,7 @@ ok("position #7: add 1 STRK (+ the tUSD it needs) is ONE transaction: tUSD appro
 await p.close();
 
 // New position in the existing STRK/tUSD 0.30% pool, then in a new 1% pool.
-p = await open("#/positions/new", 1280);
+p = await open("#/positions/new");
 await connect(p);
 await p.waitForSelector(".uni-tier[aria-pressed=true]:has-text('0.30%')");
 assert.match(await p.locator(".uni-tier:has-text('1.00%')").innerText(), /not created/);
@@ -573,6 +581,52 @@ await p.close();
 for (let i = errors.length - 1; i >= 0; i--) if (/not connected|accountsChanged listener failed/.test(errors[i])) errors.splice(i, 1);
 
 assert.ok(quotes.includes("in2") || quotes.includes("out2"));
+
+// ---------------------------------------------------------------- desktop layout (1440 px)
+
+const box = (pg, sel) => pg.locator(sel).first().boundingBox();
+p = await open("#/swap");
+await page_ready(p);
+let main = await box(p, "#app-main");
+const card = await box(p, ".uni-card");
+assert.ok(card.width <= 482 && card.width >= 400, `swap card ${card.width} px wide`);
+assert.ok(Math.abs(card.x + card.width / 2 - (main.x + main.width / 2)) < 2, "swap card centred in the page");
+assert.ok(card.y < 900, "swap card starts above the fold at 900 px");
+assert.equal(await p.locator(".uni-tok svg").count() >= 2, true, "token buttons have an SVG chevron");
+assert.equal(await p.locator(".uni-tok .tico svg").count() >= 2, true, "token buttons have drawn token marks");
+assert.equal(await p.locator(".uni-activity").isVisible(), false, "no empty 'Transactions from this page' section");
+await p.click(".uni-box >> nth=0 >> .uni-tok");
+await p.waitForSelector("dialog.uni-dlg .uni-x svg");
+await p.click("dialog.uni-dlg .uni-x");
+await p.close();
+p = await open("#/explore");
+await p.waitForSelector(`tr[data-pool="${id1}"] [data-k=vol]`);
+main = await box(p, "#app-main");
+const tbl = await box(p, ".uni-pools table");
+assert.ok(tbl.width <= main.width + 1, `pools table ${tbl.width} px within ${main.width} px`);
+assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0);
+await p.close();
+p = await open(`#/pool/${id1}`);
+await p.waitForSelector(".uni-chart svg path.ln");
+const chartP = await box(p, ".uni-grid > div:first-child .uni-panel"), statsP = await box(p, ".uni-grid > div:nth-child(2) .uni-panel");
+assert.ok(statsP.x > chartP.x + chartP.width - 1 && Math.abs(statsP.y - chartP.y) < 2, "chart and stats side by side");
+// The price line ends level at the latest block (no last drop at the edge) and the x axis is time.
+const dPath = await p.locator(".uni-chart svg path.ln").getAttribute("d");
+assert.match(dPath, / H[\d.]+$/, "the step line ends with a horizontal segment");
+await p.waitForFunction(() => [...document.querySelectorAll(".uni-chart text.ax")].some((t) => t.textContent === "now"));
+assert.doesNotMatch(await p.locator(".uni-chart svg").textContent(), /block/);
+await p.close();
+p = await open("#/positions");
+await connect(p);
+await p.waitForSelector(".uni-pos[data-pos='8']");
+const [t8, id8] = [await box(p, ".uni-pos[data-pos='8'] .uni-postitle b"), await box(p, ".uni-pos[data-pos='8'] .uni-posid")];
+assert.ok(Math.abs((t8.y + t8.height / 2) - (id8.y + id8.height / 2)) < 3, "the #8 id sits on the title's line");
+const cols7 = await p.locator(".uni-pos[data-pos='7'] .uni-poscol").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().x)));
+const cols8 = await p.locator(".uni-pos[data-pos='8'] .uni-poscol").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().x)));
+assert.deepEqual(cols7, cols8, "position cards share column positions");
+await shot(p, "positions-desktop");
+await p.close();
+ok("desktop 1440: swap card centred above the fold with drawn marks and SVG chevrons, close icon, pools table fits, pool chart beside stats with a time axis ending level at now, position cards aligned");
 await browser.close();
 srv.close();
 rmSync(tmp, { recursive: true, force: true });

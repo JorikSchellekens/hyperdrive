@@ -2,25 +2,33 @@
 // figure comes from the chain: pooled tokens from ModifyLiquidity logs at the
 // current price, 24 h volume and fees from Swap logs since the first block of
 // the last 24 hours (found by block timestamps), price and liquidity from
-// StateView. There is no USD price feed, so values stay in token units.
+// StateView. There is no USD price feed: values are in the pool's quote token
+// (test USD when the pool has it, else token1), converted at the pool's price
+// (TVL) or at each swap's own rate (volume, fees). Raw protocol values (ticks,
+// liquidity units, sqrtPriceX96) sit under a Details disclosure.
 
 import * as V4 from "./v4.js";
-import { feeLabel } from "./uniswap-data.js";
-import { h, short, errText, fmtAmt, fmtNum, fmtL, pairIcons, pairName, loading, errorBox, emptyBox } from "./uniswap-ui.js";
+import { feeLabel, quoteSide, quotePrice, valueQ } from "./uniswap-data.js";
+import { h, short, errText, fmtAmt, fmtNum, fmtL, fmtQ, pairIcons, pairName, tokAmt, rawDetails, errorBox, emptyBox, skeleton } from "./uniswap-ui.js";
 import { copyBtn, addrView } from "./common.js";
 import { relTime } from "../ui.js";
 
 const priceOf = (pl, sqrtP = pl.sqrtP) => V4.price(sqrtP, pl.t0.decimals, pl.t1.decimals);
+const qTok = (pl) => (quoteSide(pl) === 1 ? pl.t1 : pl.t0);
+const oTok = (pl) => (quoteSide(pl) === 1 ? pl.t0 : pl.t1);
 
-function amountPair(pl, a0, a1) {
-  return h("span", { class: "uni-amts" }, `${fmtAmt(a0, pl.t0)} ${pl.t0.label}`, h("br"), `${fmtAmt(a1, pl.t1)} ${pl.t1.label}`);
-}
-
-/// TVL in token1 units: pooled token1 plus pooled token0 at the current price.
-function tvlIn1(pl) {
+/// TVL in the quote token: both pooled amounts at the current price.
+function tvlQ(pl) {
   const s = pl.stats;
   if (!s || s.pooled0 === null) return null;
-  return Number(s.pooled1) / 10 ** pl.t1.decimals + (Number(s.pooled0) / 10 ** pl.t0.decimals) * priceOf(pl);
+  return valueQ(pl, s.pooled0, s.pooled1);
+}
+
+/// Fee APR from the last 24 hours: fees x 365 / TVL (null without both).
+function aprOf(pl) {
+  const tvl = tvlQ(pl);
+  if (!pl.stats || !(tvl > 0)) return null;
+  return (pl.stats.feesQ * 365) / tvl;
 }
 
 function feeChip(pl) {
@@ -31,6 +39,11 @@ function cell(label, ...kids) {
   return h("td", { "data-label": label }, ...kids);
 }
 
+/// "1 STRK = 0.25 tUSD" in the pool's natural direction (quote per other).
+function priceLine(pl) {
+  return `1 ${oTok(pl).label} = ${fmtNum(quotePrice(pl))} ${qTok(pl).label}`;
+}
+
 function subtabs(cur) {
   const t = (href, text, key) => h("a", { href, "aria-current": cur === key ? "page" : null }, text);
   return h("nav", { class: "uni-subtabs", "aria-label": "Explore" }, t("#/explore", "Pools", "pools"), t("#/explore/transactions", "Transactions", "txs"));
@@ -38,10 +51,10 @@ function subtabs(cur) {
 
 export function exploreView(ctx, box, sub) {
   const { store } = ctx;
-  const stats = h("div", { class: "uni-stats" });
-  const body = h("div", null, loading("Reading pools from Initialize logs…"));
+  const stats = h("div", { class: "uni-stats uni-stats-top" });
+  const body = h("div", null, skeleton(3, "Reading pools"));
   box.replaceChildren(h("div", { class: "uni-head" }, h("h2", null, "Explore"), h("span", { class: "grow" }),
-    h("a", { class: "btn sm", href: "#/positions/new" }, "Create a pool or position")), stats, subtabs(sub === "transactions" ? "txs" : "pools"), body);
+    h("a", { class: "btn primary sm", href: "#/positions/new" }, "New position")), stats, subtabs(sub === "transactions" ? "txs" : "pools"), body);
 
   const load = async () => {
     let pools;
@@ -74,24 +87,26 @@ export function exploreView(ctx, box, sub) {
       body.replaceChildren(emptyBox("No pools yet", "PoolManager.initialize has not been called on this deployment.", h("a", { class: "btn primary sm", href: "#/positions/new" }, "Create a pool")));
       return;
     }
-    const list = [...pools.values()].sort((a, b) => (tvlIn1(b) ?? -1) - (tvlIn1(a) ?? -1) || Number((b.liquidity ?? 0n) - (a.liquidity ?? 0n)));
-    const wait = () => h("span", { class: "faint" }, "…");
-    body.replaceChildren(h("div", { class: "table rtable uni-table" }, h("table", null,
-      h("thead", null, h("tr", null, ["#", "Pool", "Pooled tokens", "Price", "Volume, 24 h", "Fees, 24 h", "Swaps, 24 h"].map((t) => h("th", { scope: "col" }, t)))),
+    const list = [...pools.values()].sort((a, b) => (tvlQ(b) ?? -1) - (tvlQ(a) ?? -1) || Number((b.liquidity ?? 0n) - (a.liquidity ?? 0n)));
+    const wait = () => h("span", { class: "uni-skline", "aria-label": "loading" });
+    body.replaceChildren(h("div", { class: "table rtable uni-table uni-pools" }, h("table", null,
+      h("thead", null, h("tr", null, ["#", "Pool", "TVL", "Price", "Volume, 24 h", "Fees, 24 h", "Fee APR"].map((t, i) => h("th", { scope: "col", class: i >= 2 ? "num" : null }, t)))),
       h("tbody", null, list.map((pl, i) => {
         const s = pl.stats;
-        const tr = h("tr", { class: "clk", "data-pool": pl.id, onclick: (e) => { if (!e.target.closest("a,button")) location.hash = `#/pool/${pl.id}`; } },
-          cell("#", String(i + 1)),
-          h("td", { class: "cname" }, h("a", { class: "uni-cell", href: `#/pool/${pl.id}` }, pairIcons(pl.t0, pl.t1, true), pairName(pl)), " ", feeChip(pl),
-            pl.key.hooks !== V4.ZERO ? h("span", { class: "uni-tag", title: pl.key.hooks }, "hooks") : null),
-          cell("Pooled tokens", withStats && s ? amountPair(pl, s.pooled0, s.pooled1) : wait()),
-          cell("Price", h("span", { class: "uni-amts num" }, `${fmtNum(priceOf(pl))} ${pl.t1.label}`, h("br"), h("span", { class: "faint sm" }, `per ${pl.t0.label}`))),
-          cell("Volume, 24 h", withStats && s ? amountPair(pl, s.vol0, s.vol1) : wait()),
-          cell("Fees, 24 h", withStats && s ? amountPair(pl, s.fees0, s.fees1) : wait()),
-          cell("Swaps, 24 h", withStats && s ? h("span", { class: "num" }, String(s.n24)) : wait()));
-        return tr;
+        const q = qTok(pl);
+        const apr = aprOf(pl);
+        return h("tr", { class: "clk", "data-pool": pl.id, onclick: (e) => { if (!e.target.closest("a,button")) location.hash = `#/pool/${pl.id}`; } },
+          cell("#", h("span", { class: "faint" }, String(i + 1))),
+          h("td", { class: "cname" }, h("div", { class: "uni-cell" }, h("a", { class: "uni-cell", href: `#/pool/${pl.id}` }, pairIcons(pl.t0, pl.t1, 22), h("b", null, pairName(pl))), feeChip(pl),
+            pl.key.hooks !== V4.ZERO ? h("span", { class: "uni-tag", title: pl.key.hooks }, "hooks") : null)),
+          h("td", { class: "num", "data-label": "TVL", title: s && s.pooled0 !== null ? `${fmtAmt(s.pooled0, pl.t0)} ${pl.t0.label} + ${fmtAmt(s.pooled1, pl.t1)} ${pl.t1.label}` : null },
+            withStats && s ? h("span", { "data-k": "tvl" }, fmtQ(tvlQ(pl), q)) : wait()),
+          h("td", { class: "num", "data-label": "Price" }, h("span", { "data-k": "price" }, priceLine(pl))),
+          h("td", { class: "num", "data-label": "Volume, 24 h" }, withStats && s ? h("span", { "data-k": "vol" }, fmtQ(s.volQ, q)) : wait()),
+          h("td", { class: "num", "data-label": "Fees, 24 h" }, withStats && s ? h("span", { "data-k": "fees" }, fmtQ(s.feesQ, q)) : wait()),
+          h("td", { class: "num", "data-label": "Fee APR" }, withStats && s ? (apr === null ? h("span", { class: "faint" }, "-") : `${(apr * 100).toFixed(2)}%`) : wait()));
       })))),
-    h("p", { class: "faint sm" }, "Pooled tokens: the liquidity of every range (ModifyLiquidity logs) at the current price, fees owed to positions not included. Volume: the amounts paid into the pool by Swap logs since the first block of the last 24 hours; fees at the swap's LP fee. Price and liquidity: StateView."));
+    h("p", { class: "faint sm uni-foot" }, "Values in the pool's test USD side. TVL: every range's liquidity (ModifyLiquidity logs) at the current price, fees owed not included. Volume: the test USD leg of each swap since the first block of the last 24 hours (Swap logs); fees at the swap's LP fee and rate. Fee APR: 24 h fees x 365 / TVL."));
   };
   load();
 }
@@ -103,17 +118,28 @@ function describe(e) {
   if (e.kind === "swap") {
     const { amount0, amount1 } = e.swap;
     const [paidT, paid, gotT, got] = amount0 < 0n ? [pl.t0, -amount0, pl.t1, amount1] : [pl.t1, -amount1, pl.t0, amount0];
-    return { type: "Swap", text: `${fmtAmt(paid, paidT)} ${paidT.label} for ${fmtAmt(got, gotT)} ${gotT.label}` };
+    const q = quoteSide(pl);
+    const qv = Number(q === 0 ? (amount0 < 0n ? -amount0 : amount0) : (amount1 < 0n ? -amount1 : amount1)) / 10 ** qTok(pl).decimals;
+    return { type: `Swap ${paidT.label}`, verb: "for", a: [paid, paidT], b: [got, gotT], value: qv, title: `${fmtAmt(paid, paidT)} ${paidT.label} for ${fmtAmt(got, gotT)} ${gotT.label}` };
   }
   const a = e.log.args;
-  const lo = V4.priceAtTick(Number(a.tickLower), pl.t0.decimals, pl.t1.decimals), hi = V4.priceAtTick(Number(a.tickUpper), pl.t0.decimals, pl.t1.decimals);
   const full = Number(a.tickLower) <= V4.minUsableTick(pl.key.tickSpacing) && Number(a.tickUpper) >= V4.maxUsableTick(pl.key.tickSpacing);
+  const lo = V4.priceAtTick(Number(a.tickLower), pl.t0.decimals, pl.t1.decimals), hi = V4.priceAtTick(Number(a.tickUpper), pl.t0.decimals, pl.t1.decimals);
   const L = a.liquidityDelta < 0n ? -a.liquidityDelta : a.liquidityDelta;
-  return { type: e.kind === "add" ? "Add" : "Remove", text: `liquidity ${L.toLocaleString("en-US")}, range ${full ? "full" : `${fmtNum(lo)} to ${fmtNum(hi)} ${pl.t1.label}/${pl.t0.label}`}` };
+  const q = quoteSide(pl);
+  const x0 = Number(e.amount0) / 10 ** pl.t0.decimals, x1 = Number(e.amount1) / 10 ** pl.t1.decimals;
+  // Valued at the pool's current price (the amounts are those of the time).
+  const p = quotePrice(pl);
+  const value = pl.sqrtP === null ? null : q === 1 ? x1 + x0 * p : x0 + x1 * p;
+  return {
+    type: e.kind === "add" ? "Add" : "Remove", verb: "and", a: [e.amount0, pl.t0], b: [e.amount1, pl.t1], value,
+    range: full ? "Full range" : `${fmtNum(lo)} to ${fmtNum(hi)} ${pl.t1.label} per ${pl.t0.label}`,
+    raw: `liquidity ${L.toLocaleString("en-US")}, ticks ${a.tickLower} to ${a.tickUpper}`,
+  };
 }
 
 export function txTable(ctx, events, withPool) {
-  if (!events.length) return emptyBox("No transactions yet", "No Swap or ModifyLiquidity logs on this PoolManager.");
+  if (!events.length) return emptyBox("No transactions yet", "Swaps and liquidity changes appear here.", h("a", { class: "btn primary sm", href: "#/swap" }, "Swap"));
   const exp = ctx.env.net.explorer;
   const rows = events.map((e) => {
     const d = describe(e);
@@ -122,12 +148,15 @@ export function txTable(ctx, events, withPool) {
     return h("tr", null,
       cell("Time", when),
       cell("Type", h("b", null, d.type)),
-      withPool ? cell("Pool", h("a", { href: `#/pool/${e.pool.id}` }, pairName(e.pool)), " ", feeChip(e.pool)) : null,
-      h("td", { class: "uni-wrap", "data-label": "Details" }, d.text),
+      withPool ? cell("Pool", h("a", { class: "uni-cell", href: `#/pool/${e.pool.id}` }, pairIcons(e.pool.t0, e.pool.t1, 18), pairName(e.pool)), " ", feeChip(e.pool)) : null,
+      h("td", { class: "num", "data-label": `Value (${qTok(e.pool).label})` }, d.value === null ? "-" : fmtQ(d.value, qTok(e.pool))),
+      h("td", { class: "uni-wrap", "data-label": "Amounts" }, h("span", { class: "uni-txamts", title: d.title || d.raw || null },
+        tokAmt(d.a[0], d.a[1]), h("span", { class: "faint" }, ` ${d.verb} `), tokAmt(d.b[0], d.b[1])),
+      d.range ? h("div", { class: "faint sm", title: d.raw }, d.range) : null),
       cell("Transaction", exp ? h("a", { class: "mono", href: `${exp}/tx/${e.tx}`, target: "_blank", rel: "noopener" }, short(e.tx)) : h("span", { class: "mono" }, short(e.tx))));
   });
-  return h("div", { class: "table rtable uni-table" }, h("table", null,
-    h("thead", null, h("tr", null, ["Time", "Type", withPool ? "Pool" : null, "Details", "Transaction"].filter(Boolean).map((t) => h("th", { scope: "col" }, t)))),
+  return h("div", { class: "table rtable uni-table uni-txs" }, h("table", null,
+    h("thead", null, h("tr", null, ["Time", "Type", withPool ? "Pool" : null, "Value", "Amounts", "Transaction"].filter(Boolean).map((t) => h("th", { scope: "col", class: t === "Value" ? "num" : null }, t)))),
     h("tbody", null, rows)));
 }
 
@@ -135,7 +164,7 @@ export function txTable(ctx, events, withPool) {
 
 export function poolView(ctx, box, id) {
   const { store } = ctx;
-  box.replaceChildren(loading("Reading the pool…"));
+  box.replaceChildren(skeleton(4, "Reading the pool"));
   const load = async () => {
     let pools;
     try {
@@ -149,52 +178,68 @@ export function poolView(ctx, box, id) {
       box.replaceChildren(emptyBox("Pool not found", `No Initialize log for pool id ${short(String(id))} on this PoolManager.`, h("a", { class: "btn sm", href: "#/explore" }, "All pools")));
       return;
     }
+    const q = qTok(pl), o = oTok(pl);
     let inverted = false;
-    const priceLine = h("div", { class: "uni-inline" });
+    const priceEl = h("div", { class: "uni-inline uni-price" });
     const renderPrice = () => {
-      const p = priceOf(pl);
-      priceLine.replaceChildren(h("b", { class: "num" }, inverted ? `1 ${pl.t1.label} = ${fmtNum(1 / p)} ${pl.t0.label}` : `1 ${pl.t0.label} = ${fmtNum(p)} ${pl.t1.label}`),
+      const p = quotePrice(pl);
+      priceEl.replaceChildren(h("b", { class: "num" }, inverted ? `1 ${q.label} = ${fmtNum(1 / p)} ${o.label}` : `1 ${o.label} = ${fmtNum(p)} ${q.label}`),
         h("button", { type: "button", class: "lnk", onclick: () => { inverted = !inverted; renderPrice(); } }, "Invert"));
     };
     renderPrice();
     const statsBox = h("div", { class: "uni-stats" });
-    const chartBox = h("div", { class: "uni-chart" }, loading("Reading Swap logs…"));
-    const txBox = h("div", null, loading("Reading transactions…"));
+    const chartBox = h("div", { class: "uni-chart" }, skeleton(1, "Reading Swap logs"));
+    const txBox = h("div", null, skeleton(3, "Reading transactions"));
     box.replaceChildren(
       h("nav", { class: "crumbs sm", "aria-label": "Breadcrumb" }, h("a", { href: "#/explore" }, "Explore"), " / ", h("a", { href: "#/explore" }, "Pools"), " / ", pairName(pl)),
-      h("div", { class: "uni-head", style: "margin-top:10px" }, pairIcons(pl.t0, pl.t1), h("h2", null, pairName(pl)), feeChip(pl),
+      h("div", { class: "uni-head", style: "margin-top:10px" }, pairIcons(pl.t0, pl.t1, 32), h("h2", null, pairName(pl)), feeChip(pl),
         pl.key.hooks !== V4.ZERO ? h("span", { class: "uni-tag" }, "hooks") : null, h("span", { class: "grow" }),
         h("a", { class: "btn sm", href: `#/swap?in=${pl.key.currency0}&out=${pl.key.currency1}` }, "Swap"),
         h("a", { class: "btn primary sm", href: `#/positions/new?pool=${pl.id}` }, "Add liquidity")),
-      priceLine,
+      priceEl,
       h("div", { class: "uni-grid", style: "margin-top:16px" },
-        h("div", null, h("div", { class: "uni-panel" }, h("h3", null, `Price, ${pl.t1.label} per ${pl.t0.label}`), chartBox)),
+        h("div", null, h("div", { class: "uni-panel" }, h("h3", null, `Price, ${q.label} per ${o.label}`), chartBox)),
         h("div", null, h("div", { class: "uni-panel" }, h("h3", null, "Stats"), statsBox),
           h("div", { class: "uni-panel" }, h("h3", null, "Pool"), h("dl", { class: "uni-dl" },
-            h("dt", null, "Pool id"), h("dd", null, h("span", { class: "mono", title: pl.id }, short(pl.id)), copyBtn(pl.id, "pool id")),
             h("dt", null, pl.t0.label), h("dd", null, pl.t0.native ? "native value" : addrView(ctx.env, pl.t0.address, `${pl.t0.label} address`)),
             h("dt", null, pl.t1.label), h("dd", null, addrView(ctx.env, pl.t1.address, `${pl.t1.label} address`)),
-            h("dt", null, "Tick spacing"), h("dd", null, String(pl.key.tickSpacing)),
-            h("dt", null, "Hooks"), h("dd", null, pl.key.hooks === V4.ZERO ? "none" : addrView(ctx.env, pl.key.hooks, "hooks address")),
-            h("dt", null, "Created"), h("dd", null, `block ${pl.createdBlock.toLocaleString("en-US")}`))))),
+            h("dt", null, "Fee tier"), h("dd", null, feeLabel(pl.lpFee ?? pl.key.fee)),
+            h("dt", null, "Hooks"), h("dd", null, pl.key.hooks === V4.ZERO ? "none" : addrView(ctx.env, pl.key.hooks, "hooks address"))),
+          rawDetails("Details", [
+            ["Pool id", h("span", null, h("span", { title: pl.id }, short(pl.id)), copyBtn(pl.id, "pool id"))],
+            ["Active liquidity", pl.liquidity === null ? "-" : fmtL(pl.liquidity)],
+            ["Current tick", String(pl.tick)],
+            ["sqrtPriceX96", pl.sqrtP === null ? "-" : pl.sqrtP.toString()],
+            ["Tick spacing", String(pl.key.tickSpacing)],
+            ["Created", `block ${pl.createdBlock.toLocaleString("en-US")}`],
+          ])))),
       h("section", { class: "uni-sec" }, h("h3", null, "Transactions"), txBox));
-    const stat = (k, v, small) => h("div", null, h("div", { class: "k" }, k), h("div", { class: "v" }, v, small ? h("small", null, small) : null));
+    const stat = (k, v, small, key) => h("div", null, h("div", { class: "k" }, k), h("div", { class: "v", "data-k": key || null }, v, small ? h("small", null, small) : null));
     const renderStats = () => {
       const s = pl.stats;
-      const tvl = tvlIn1(pl);
+      const tvl = tvlQ(pl);
+      const apr = aprOf(pl);
+      // Pool balances as a bar: each side's share of the TVL.
+      let bal = "…";
+      if (s && s.pooled0 !== null) {
+        const v0 = valueQ(pl, s.pooled0, 0n), v1 = valueQ(pl, 0n, s.pooled1);
+        const share0 = v0 + v1 > 0 ? v0 / (v0 + v1) : 0.5;
+        bal = h("div", { class: "uni-bal" }, h("div", { class: "uni-balrow" }, tokAmt(s.pooled0, pl.t0), tokAmt(s.pooled1, pl.t1)),
+          h("div", { class: "uni-balbar", role: "img", "aria-label": `${(share0 * 100).toFixed(0)}% ${pl.t0.label}, ${(100 - share0 * 100).toFixed(0)}% ${pl.t1.label} by value` },
+            h("i", { style: `width:${(share0 * 100).toFixed(2)}%` })));
+      }
       statsBox.replaceChildren(
-        stat("Pool balances", s ? `${fmtAmt(s.pooled0, pl.t0)} ${pl.t0.label}` : "…", s ? `${fmtAmt(s.pooled1, pl.t1)} ${pl.t1.label}` : null),
-        stat(`TVL in ${pl.t1.label}`, tvl === null ? "…" : fmtNum(tvl)),
-        stat("Volume, 24 h", s ? `${fmtAmt(s.vol0, pl.t0)} ${pl.t0.label}` : "…", s ? `${fmtAmt(s.vol1, pl.t1)} ${pl.t1.label}` : null),
-        stat("Fees, 24 h", s ? `${fmtAmt(s.fees0, pl.t0)} ${pl.t0.label}` : "…", s ? `${fmtAmt(s.fees1, pl.t1)} ${pl.t1.label}` : null),
-        stat("Swaps, 24 h", s ? String(s.n24) : "…"),
-        stat("Active liquidity", pl.liquidity === null ? "-" : fmtL(pl.liquidity), `tick ${pl.tick}`));
+        h("div", { class: "wide" }, h("div", { class: "k" }, "Pool balances"), h("div", { class: "v" }, bal)),
+        stat("TVL", tvl === null ? "…" : fmtQ(tvl, q), null, "tvl"),
+        stat("Volume, 24 h", s ? fmtQ(s.volQ, q) : "…", s ? `${s.n24} swap${s.n24 === 1 ? "" : "s"}` : null, "vol"),
+        stat("Fees, 24 h", s ? fmtQ(s.feesQ, q) : "…", null, "fees"),
+        stat("Fee APR, 24 h", !s ? "…" : apr === null ? "-" : `${(apr * 100).toFixed(2)}%`));
     };
     renderStats();
     try {
       const ev = await store.loadEvents();
       renderStats();
-      chartBox.replaceChildren(priceChart(ctx, pl));
+      chartBox.replaceChildren(priceChart(ctx, pl, ev.head));
       txBox.replaceChildren(txTable(ctx, ev.events.filter((e) => e.pool.id === pl.id).slice(0, 25), false));
     } catch (e) {
       chartBox.replaceChildren(errorBox(`Could not read logs: ${errText(e)}`, load));
@@ -213,6 +258,13 @@ function axisNum(v, span) {
   return Number(v.toPrecision(digits)).toLocaleString("en-US", { maximumSignificantDigits: digits });
 }
 
+/// A block time as axis text: the hour within a day, else the date.
+function timeLabel(ts, span) {
+  const d = new Date(ts * 1000);
+  if (span < 2 * 86400) return d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
 const SVGNS = "http://www.w3.org/2000/svg";
 const s = (tag, attrs, ...kids) => {
   const el = document.createElementNS(SVGNS, tag);
@@ -221,56 +273,93 @@ const s = (tag, attrs, ...kids) => {
   return el;
 };
 
-/// Price after each swap (the Swap log's sqrtPriceX96), from the pool's initial price. One series: no legend.
-function priceChart(ctx, pl) {
-  const pts = [{ block: pl.createdBlock, p: priceOf(pl, pl.initSqrtP), what: "initialized" }];
-  for (const sw of [...pl.stats.swaps].sort((a, b) => a.block - b.block)) pts.push({ block: sw.block, p: priceOf(pl, sw.sqrtP), what: "after swap" });
+/// Price after each swap (the Swap log's sqrtPriceX96) from the pool's
+/// initial price, held to the latest block: a step line over blocks with the
+/// x axis labelled in block time (timestamps of the labelled blocks, read
+/// from the chain). One series: no legend.
+function priceChart(ctx, pl, head) {
+  const qp = (sqrtP) => quotePrice(pl, sqrtP);
+  const pts = [{ block: pl.createdBlock, p: qp(pl.initSqrtP), what: "pool created" }];
+  for (const sw of [...pl.stats.swaps].sort((a, b) => a.block - b.block)) pts.push({ block: sw.block, p: qp(sw.sqrtP), what: "after a swap" });
   const data = pts.filter((x) => x.p !== null && isFinite(x.p));
   if (data.length < 2) return h("p", { class: "uni-loading" }, "No swaps yet: the chart starts with the first swap.");
-  const W = 600, H = 200, L = 56, R = 10, T = 10, B = 24;
-  const xs = data.map((d) => d.block), ys = data.map((d) => d.p);
-  let [x0, x1] = [Math.min(...xs), Math.max(...xs)];
+  const last = Math.max(head || 0, data.at(-1).block);
+  const W = 600, H = 220, L = 56, R = 12, T = 22, B = 30;
+  let [x0, x1] = [data[0].block, last];
   if (x0 === x1) x1 = x0 + 1;
+  const ys = data.map((d) => d.p);
   let [y0, y1] = [Math.min(...ys), Math.max(...ys)];
   if (y0 === y1) { y0 *= 0.99; y1 *= 1.01; }
-  const pad = (y1 - y0) * 0.08;
+  const pad = (y1 - y0) * 0.2;
   y0 -= pad; y1 += pad;
   const X = (b) => L + ((b - x0) / (x1 - x0)) * (W - L - R);
   const Y = (p) => T + (1 - (p - y0) / (y1 - y0)) * (H - T - B);
-  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Price of ${pl.t0.label} in ${pl.t1.label} after each of ${data.length - 1} swaps, from ${fmtNum(data[0].p)} to ${fmtNum(data.at(-1).p)}` });
+  const q = qTok(pl), o = oTok(pl);
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Price of ${o.label} in ${q.label} after each of ${data.length - 1} swaps, from ${fmtNum(data[0].p)} to ${fmtNum(data.at(-1).p)}` });
+  const defs = s("defs", null, s("linearGradient", { id: `uni-g-${pl.id.slice(2, 10)}`, x1: "0", x2: "0", y1: "0", y2: "1" },
+    s("stop", { offset: "0", "stop-color": "currentColor", "stop-opacity": ".18" }), s("stop", { offset: "1", "stop-color": "currentColor", "stop-opacity": "0" })));
+  svg.append(defs);
   for (let i = 0; i <= 2; i++) {
-    const v = y0 + ((y1 - y0) * i) / 2;
-    svg.append(s("line", { class: "grid", x1: L, x2: W - R, y1: Y(v), y2: Y(v) }), s("text", { class: "ax", x: L - 6, y: Y(v) + 4, "text-anchor": "end" }, axisNum(v, y1 - y0)));
+    const v = y0 + ((y1 - y0) * (i + 0.5)) / 3;
+    svg.append(s("line", { class: "grid", x1: L, x2: W - R, y1: Y(v), y2: Y(v) }), s("text", { class: "ax", x: L - 8, y: Y(v) + 4, "text-anchor": "end" }, axisNum(v, y1 - y0)));
   }
-  svg.append(s("text", { class: "ax", x: L, y: H - 6 }, `block ${x0.toLocaleString("en-US")}`), s("text", { class: "ax", x: W - R, y: H - 6, "text-anchor": "end" }, `block ${x1.toLocaleString("en-US")}`));
-  // Step line: the price holds until the next swap.
-  let d = `M${X(data[0].block)},${Y(data[0].p)}`;
-  for (let i = 1; i < data.length; i++) d += ` H${X(data[i].block)} V${Y(data[i].p)}`;
-  svg.append(s("path", { class: "ln", d }));
+  // x of each point by block, then spread so swaps close in time stay
+  // GAP apart (a burst of swaps reads as steps, not a spike at the edge),
+  // keeping the last price level for at least END before the latest block.
+  const GAP = Math.min(28, (W - L - R) / (data.length + 2)), END = GAP * 1.5;
+  const px = data.map((pt) => X(pt.block));
+  for (let i = 1; i < px.length; i++) px[i] = Math.max(px[i], px[i - 1] + GAP);
+  let lim = X(last) - END;
+  for (let i = px.length - 1; i > 0 && px[i] > lim; i--) { px[i] = lim; lim -= GAP; }
+  // Step line: the price holds until the next swap, then to the latest block.
+  let d = `M${px[0]},${Y(data[0].p)}`;
+  for (let i = 1; i < data.length; i++) d += ` H${px[i]} V${Y(data[i].p)}`;
+  d += ` H${X(last)}`;
+  svg.append(s("path", { class: "area", d: `${d} V${H - B} H${px[0]} Z`, fill: `url(#uni-g-${pl.id.slice(2, 10)})` }), s("path", { class: "ln", d }));
+  svg.append(s("circle", { class: "dot now", cx: X(last), cy: Y(data.at(-1).p), r: 3.5 }));
+  // X axis: block times at the start, the middle and the end.
+  const ticks = [[x0, "start"], [Math.round((x0 + last) / 2), "middle"], [last, "end"]];
+  const labels = ticks.map(([b, anchor]) => {
+    const t = s("text", { class: "ax", x: X(b), y: H - 7, "text-anchor": anchor }, "");
+    svg.append(t);
+    return [b, t];
+  });
+  Promise.all(labels.map(([b]) => ctx.store.blockTime(b).catch(() => null))).then((ts) => {
+    const span = ts[0] && ts[2] ? ts[2] - ts[0] : 0;
+    labels.forEach(([b, t], i) => { t.textContent = ts[i] ? (b === last ? "now" : timeLabel(ts[i], span)) : `block ${b.toLocaleString("en-US")}`; });
+  });
   const hair = s("line", { class: "hair", y1: T, y2: H - B, visibility: "hidden" });
   const dot = s("circle", { class: "dot", r: 4, visibility: "hidden" });
   const hit = s("rect", { x: L, y: 0, width: W - L - R, height: H, fill: "transparent" });
   svg.append(hair, dot, hit);
   const tip = h("div", { class: "uni-tip", hidden: true });
   const wrap = h("div", { class: "uni-chart" }, svg, tip);
+  let shownBlock = null;
   hit.addEventListener("pointermove", (ev) => {
     const r = svg.getBoundingClientRect();
-    const bx = x0 + (((ev.clientX - r.left) / r.width) * W - L) / (W - L - R) * (x1 - x0);
-    let best = data[0];
-    for (const q of data) if (q.block <= bx) best = q;
-    const cx = X(best.block), cy = Y(best.p);
+    const mx = ((ev.clientX - r.left) / r.width) * W;
+    let bi = 0;
+    for (let i = 0; i < px.length; i++) if (px[i] <= mx) bi = i;
+    const best = data[bi];
+    const cx = px[bi], cy = Y(best.p);
     for (const [el, k, v] of [[hair, "x1", cx], [hair, "x2", cx], [dot, "cx", cx], [dot, "cy", cy]]) el.setAttribute(k, v);
     hair.setAttribute("visibility", "visible");
     dot.setAttribute("visibility", "visible");
     tip.hidden = false;
     tip.style.left = `${(cx / W) * r.width}px`;
     tip.style.top = `${(cy / H) * r.height}px`;
-    tip.textContent = `${fmtNum(best.p)} ${pl.t1.label}, block ${best.block.toLocaleString("en-US")} (${best.what})`;
+    if (shownBlock === best.block) return;
+    shownBlock = best.block;
+    const head = `${fmtNum(best.p)} ${q.label}, ${best.what}`;
+    tip.textContent = head;
+    ctx.store.blockTime(best.block).then((ts) => { if (ts && shownBlock === best.block) tip.textContent = `${head}, ${new Date(ts * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}`; }, () => {});
   });
-  hit.addEventListener("pointerleave", () => { hair.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); tip.hidden = true; });
-  const table = h("details", { class: "rawd", style: "margin-top:8px" }, h("summary", null, "Data"),
+  hit.addEventListener("pointerleave", () => { hair.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); tip.hidden = true; shownBlock = null; });
+  const table = h("details", { class: "uni-raw" }, h("summary", null, "Data"),
     h("div", { class: "table uni-table", style: "margin-top:6px;max-height:220px;overflow:auto" }, h("table", null,
-      h("thead", null, h("tr", null, h("th", null, "Block"), h("th", null, `Price (${pl.t1.label})`), h("th", null, "Point"))),
-      h("tbody", null, data.map((q) => h("tr", null, h("td", { class: "num" }, q.block.toLocaleString("en-US")), h("td", { class: "num" }, fmtNum(q.p)), h("td", null, q.what)))))));
+      h("thead", null, h("tr", null, h("th", null, "Block"), h("th", null, `Price (${q.label} per ${o.label})`), h("th", null, "Point"))),
+      h("tbody", null, data.map((pt) => h("tr", null, h("td", { class: "num" }, pt.block.toLocaleString("en-US")), h("td", { class: "num" }, fmtNum(pt.p)), h("td", null, pt.what)))))));
   return h("div", null, wrap, table);
 }
+
+export { priceOf };

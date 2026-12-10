@@ -15,6 +15,7 @@ import { h, panel, addrView, account } from "./common.js";
 import { faucetPanel } from "./faucet.js";
 import { Store } from "./uniswap-data.js";
 import { CSS } from "./uniswap-css.js";
+import { addIconCss } from "./uniswap-icons.js";
 import { swapView } from "./uniswap-swap.js";
 import { exploreView, poolView } from "./uniswap-explore.js";
 import { positionsView, positionView, newPositionView } from "./uniswap-positions.js";
@@ -31,6 +32,7 @@ const PARTS = [
 export async function mount(box, env) {
   const u = env.cfg.uniswap;
   if (!document.getElementById("uni-css")) document.head.append(h("style", { id: "uni-css" }, CSS));
+  addIconCss();
   const contracts = h("details", { class: "tcollapse uni-contracts" }, h("summary", null, "Contracts on this network"), h("div", { class: "table", style: "margin:16px" }, h("table", null,
     h("thead", null, h("tr", null, ["Contract", "Used for", "EVM address", "Status"].map((t) => h("th", { scope: "col" }, t)))),
     h("tbody", null, PARTS.map(([k, name, use]) => {
@@ -74,7 +76,8 @@ export async function mount(box, env) {
   box.replaceChildren(
     h("div", { class: "uni-nav" }, tabs),
     view,
-    h("section", { class: "apanel" }, h("h2", null, "Transactions from this page"), activity),
+    // Shown once there is a transaction (CSS :has).
+    h("section", { class: "apanel uni-activity" }, h("h2", null, "Transactions from this page"), activity),
     contracts);
 
   const route = () => {
