@@ -16,6 +16,7 @@ import {
 } from "./common.js";
 import {
   YEAR, TEXT_KEYS, round18, usdText, parseName, strlen, labelhash, namehash, reverseNode, dnsDecode, fuseList, nameStatus, withMargin, usdOf, phase, dateText, randomSecret, PendingStore, MARGIN_BPS,
+  affordability, clockText, avatarSvg,
 } from "./ens-lib.js";
 
 const ERRORS = [
@@ -65,6 +66,26 @@ const RESOLVER_ABI = [
 ];
 const IFACE = new Interface([...CONTROLLER_ABI, ...WRAPPER_ABI.filter((x) => x.startsWith("function"))]);
 const RIFACE = new Interface(RESOLVER_ABI);
+// The Starknet Foundation's Sepolia faucet (STRK for gas and rent).
+const STRK_FAUCET = "https://faucet.starknet.io";
+
+/// A name's deterministic avatar (ens-lib avatarSvg).
+const av = (name, size = 40, cls = "ens-av") => h("span", { class: cls, style: `width:${size}px;height:${size}px`, html: avatarSvg(name, size) });
+
+// TODO(common.js): the shared connect button and empty state replace these once they land.
+/// "Connect wallet": opens the wallet bar's connect menu.
+const connectBtn = (text = "Connect wallet") => h("button", { type: "button", class: "btn primary sm", onclick: () => {
+  const b = [...document.querySelectorAll("#app-wallet button")].find((x) => /connect/i.test(x.textContent));
+  if (b) { b.scrollIntoView({ block: "center" }); b.click(); }
+} }, text);
+
+/// Text records shown as links: [key, href(value)].
+const LINKS = {
+  url: (v) => (/^https?:\/\//i.test(v) ? v : null),
+  "com.twitter": (v) => `https://x.com/${encodeURIComponent(v.replace(/^@/, ""))}`,
+  "com.github": (v) => `https://github.com/${encodeURIComponent(v)}`,
+  email: (v) => (/^[^@\s]+@[^@\s]+$/.test(v) ? `mailto:${v}` : null),
+};
 
 export async function mount(box, env) {
   const C = env.cfg.ens || {};
@@ -209,14 +230,19 @@ export async function mount(box, env) {
   const navEl = h("nav", { class: "xtabs ens-nav", "aria-label": "ENS app" });
   const view = h("div", { class: "ens" });
   const out = h("div", { class: "txlist" });
-  box.replaceChildren(navEl, view, panel("Transactions", out));
+  const txPanel = panel("Transactions", out);
+  txPanel.classList.add("app-txs");
+  box.replaceChildren(navEl, view, txPanel);
   let gen = 0;
   let timers = [];
+  let restoreTitle = () => {};
   const go = (path) => { location.hash = path; };
   const route = async () => {
     gen++;
     timers.forEach(clearInterval);
     timers = [];
+    restoreTitle();
+    restoreTitle = () => {};
     const my = gen;
     const alive = () => my === gen;
     const path = decodeURIComponent(location.hash.replace(/^#/, "")) || "/";
@@ -254,7 +280,7 @@ export async function mount(box, env) {
       if (!t) { result.replaceChildren(); return; }
       const n = parseName(t);
       if (n.error) { result.replaceChildren(h("div", { class: "ens-row" }, h("span", { class: "ens-name" }, t), h("span", { class: "pill bad" }, "Invalid"), h("span", { class: "faint sm" }, n.error))); return; }
-      result.replaceChildren(h("div", { class: "ens-row" }, h("span", { class: "ens-name" }, n.name), h("span", { class: "pill pending" }, "Checking")));
+      result.replaceChildren(h("div", { class: "ens-row" }, av(n.name, 36), h("span", { class: "ens-name" }, n.name), h("span", { class: "pill pending" }, "Checking")));
       try {
         const row = await searchRow(n);
         if (my !== seq || !alive()) return;
@@ -276,7 +302,7 @@ export async function mount(box, env) {
     const recent = h("div", null, h("p", { class: "faint sm" }, "Reading NameRegistered logs…"));
     const steps = (i) => h("ol", { class: "ens-steps" },
       h("li", null, h("b", null, "Request. "), "A transaction commits to the name with a secret (commit). Nobody can see which name it is."),
-      h("li", null, h("b", null, `Wait ${i ? duration(i.minAge) : "the commitment age"}. `), "The controller only accepts the registration after minCommitmentAge, so nobody can front-run it."),
+      h("li", null, h("b", null, `Wait ${i ? duration(i.minAge) : "a short time"}. `), "The controller accepts the registration only after this wait, so nobody can take the name first."),
       h("li", null, h("b", null, "Register. "), `A second transaction reveals the name and pays the rent in ${sym}; any amount above the price is refunded in the same transaction.`));
     const stepsBox = h("div", null, steps(null));
     v.replaceChildren(
@@ -299,11 +325,11 @@ export async function mount(box, env) {
     stepsBox.replaceChildren(steps(i));
     stats.replaceChildren(tiles([
       [`${sym}/USD (price feed)`, i.answer ? `$${fmt(i.answer, 8, 4)}` : h("span", { class: "vbad sm" }, "no answer")],
-      ["commitment wait", duration(i.minAge)],
-      ["commitment valid for", duration(i.maxAge)],
-      ["minimum registration", duration(i.minDuration)],
-      i.grace !== null ? ["grace period after expiry", duration(i.grace)] : null,
-      ["public resolver", PR ? addrView(env, PR) : h("span", { class: "faint" }, "not deployed")],
+      ["Wait between request and register", duration(i.minAge)],
+      ["Request valid for", duration(i.maxAge)],
+      ["Minimum registration", duration(i.minDuration)],
+      i.grace !== null ? ["Grace period after expiry", duration(i.grace)] : null,
+      ["Public resolver", PR ? addrView(env, PR) : h("span", { class: "faint" }, "not deployed")],
     ]), oracleNote(i) || "");
     if (i.rents) {
       const lens = [[1, "1 character"], [2, "2 characters"], [3, "3 characters"], [4, "4 characters"], [5, "5 or more"]];
@@ -320,19 +346,21 @@ export async function mount(box, env) {
     try {
       const all = await regs();
       if (!alive()) return;
-      stats.querySelector(".tiles")?.prepend(h("div", { class: "tile" }, h("div", { class: "k" }, "names registered"), h("div", { class: "v num" }, group(all.length))));
+      // A 0 counter stays hidden.
+      if (all.length) stats.querySelector(".tiles")?.prepend(h("div", { class: "tile" }, h("div", { class: "k" }, "Names registered"), h("div", { class: "v num" }, group(all.length))));
       if (!all.length) {
-        recent.replaceChildren(h("div", { class: "empty" }, "No names registered on this deployment yet. Search above to register the first one."));
+        recent.replaceChildren(h("div", { class: "ens-zero" }, av("first.eth", 44), h("b", null, "No names registered yet"),
+          h("p", { class: "faint sm" }, `Search above to register the first .eth name on ${env.net.name}. 5 characters or more cost the least.`),
+          h("button", { type: "button", class: "btn primary sm", onclick: () => { q.focus(); q.scrollIntoView({ block: "center" }); } }, "Search for a name")));
         return;
       }
-      recent.replaceChildren(h("div", { class: "table" }, h("table", null,
-        h("thead", null, h("tr", null, ["Name", "Owner", "Paid", "Expires", "Block"].map((t) => h("th", null, t)))),
+      recent.replaceChildren(h("div", { class: "table rtable" }, h("table", null,
+        h("thead", null, h("tr", null, ["Name", "Owner", "Paid", "Expires"].map((t) => h("th", null, t)))),
         h("tbody", null, all.slice(-8).reverse().map((r) => h("tr", null,
-          h("td", null, h("a", { href: `#/name/${encodeURIComponent(r.name + ".eth")}` }, `${r.name}.eth`)),
-          h("td", null, addrView(env, r.owner)),
-          h("td", { class: "num" }, tok(r.baseCost + r.premium)),
-          h("td", null, dateText(r.expires)),
-          h("td", { class: "num" }, group(r.block))))))));
+          h("td", { class: "cname" }, h("a", { class: "ens-nl", href: `#/name/${encodeURIComponent(r.name + ".eth")}` }, av(`${r.name}.eth`, 24), `${r.name}.eth`)),
+          h("td", { "data-label": "Owner" }, addrView(env, r.owner)),
+          h("td", { class: "num", "data-label": "Paid" }, tok(r.baseCost + r.premium)),
+          h("td", { "data-label": "Expires" }, dateText(r.expires).replace(/, .*$/, ""))))))));
     } catch (e) {
       recent.replaceChildren(h("p", { class: "note err" }, `Could not read NameRegistered logs: ${errText(e)}`));
     }
@@ -344,10 +372,10 @@ export async function mount(box, env) {
     if (!n.eth2ld) {
       const r = await loadName(n);
       const href = `/name/${encodeURIComponent(n.name)}`;
-      return { href, el: h("div", { class: "ens-row" }, h("span", { class: "ens-name" }, n.name), r.owner ? h("span", { class: "pill" }, "Registered") : h("span", { class: "pill" }, "No owner"),
+      return { href, el: h("div", { class: "ens-row" }, av(n.name, 36), h("span", { class: "ens-name" }, n.name), r.owner ? h("span", { class: "pill" }, "Registered") : h("span", { class: "pill" }, "No owner"),
         h("span", { class: "faint sm" }, "Only second-level .eth names can be registered here."), link(href, "View")) };
     }
-    if (strlen(n.label) < 3) return { href: null, el: h("div", { class: "ens-row" }, h("span", { class: "ens-name" }, n.name), h("span", { class: "pill bad" }, "Too short"), h("span", { class: "faint sm" }, ".eth names have at least 3 characters.")) };
+    if (strlen(n.label) < 3) return { href: null, el: h("div", { class: "ens-row" }, av(n.name, 36), h("span", { class: "ens-name" }, n.name), h("span", { class: "pill bad" }, "Too short"), h("span", { class: "faint sm" }, ".eth names have at least 3 characters.")) };
     const [i, avail] = await Promise.all([info(), k.controller.available(n.label)]);
     if (avail) {
       const href = `/register/${encodeURIComponent(n.name)}`;
@@ -358,14 +386,14 @@ export async function mount(box, env) {
       } catch (e) {
         price = h("span", { class: "note err" }, `price unavailable: ${errText(e, IFACE)}`);
       }
-      return { href, el: h("div", { class: "ens-row" }, h("span", { class: "ens-name" }, n.name), h("span", { class: "pill ok" }, "Available"), price, link(href, "Register", "btn primary sm")) };
+      return { href, el: h("div", { class: "ens-row" }, av(n.name, 36), h("span", { class: "ens-name" }, n.name), h("span", { class: "pill ok" }, "Available"), price, link(href, "Register", "btn primary sm")) };
     }
     const id = BigInt(labelhash(n.label));
     const exp = k.base ? await k.base.nameExpires(id) : 0n;
     const t = await now();
     const href = `/name/${encodeURIComponent(n.name)}`;
     const st = nameStatus(exp, i.grace ?? 0n, t);
-    return { href, el: h("div", { class: "ens-row" }, h("span", { class: "ens-name" }, n.name),
+    return { href, el: h("div", { class: "ens-row" }, av(n.name, 36), h("span", { class: "ens-name" }, n.name),
       h("span", { class: st === "grace" ? "pill pending" : "pill" }, st === "grace" ? "Grace period" : "Registered"),
       exp ? h("span", { class: "faint sm" }, `${st === "grace" ? "Expired" : "Expires"} ${dateText(exp)}`) : null, link(href, "View")) };
   }
@@ -375,7 +403,8 @@ export async function mount(box, env) {
   async function myNames(v, alive) {
     const a = me();
     if (!a) {
-      v.replaceChildren(panel("My names", h("div", { class: "empty" }, "Connect a wallet to see the names your account owns.")));
+      v.replaceChildren(panel("My names", h("div", { class: "ens-zero" }, av("my.eth", 44), h("b", null, "Your .eth names"),
+        h("p", { class: "faint sm" }, "Connect a Starknet wallet to see the names your account owns, renew them and pick a primary name."), connectBtn())));
       return;
     }
     const primary = h("div", null, h("p", { class: "faint sm" }, "Reading your reverse record…"));
@@ -385,7 +414,7 @@ export async function mount(box, env) {
     primaryOf(a).then((pn) => {
       if (!alive()) return;
       primary.replaceChildren(pn
-        ? h("p", null, h("a", { class: "ens-name", href: `#/name/${encodeURIComponent(pn.name)}` }, pn.name), " ",
+        ? h("div", { class: "ens-nl" }, av(pn.name, 36), h("a", { class: "ens-name", href: `#/name/${encodeURIComponent(pn.name)}` }, pn.name), " ",
           pn.verified ? h("span", { class: "vok sm" }, "address record matches") : h("span", { class: "vbad sm" }, "address record does not point to this account"))
         : h("p", { class: "faint sm" }, "No primary name set. A primary name is what apps show instead of your address; set one from a name you own (\"Set as primary\")."));
     }).catch((e) => { if (alive()) primary.replaceChildren(h("p", { class: "note err" }, errText(e))); });
@@ -423,7 +452,8 @@ export async function mount(box, env) {
     }));
     if (!alive()) return;
     if (!rows.length) {
-      list.replaceChildren(h("div", { class: "empty" }, "This account owns no .eth names on this deployment. ", h("a", { href: "#/" }, "Search for a name"), " to register one."));
+      list.replaceChildren(h("div", { class: "ens-zero" }, av(a, 44), h("b", null, "No names yet"),
+        h("p", { class: "faint sm" }, "This account owns no .eth names on this deployment."), h("a", { class: "btn primary sm", href: "#/" }, "Register a name")));
       return;
     }
     rows.sort((x, y) => (x.exp < y.exp ? -1 : x.exp > y.exp ? 1 : 0));
@@ -431,7 +461,7 @@ export async function mount(box, env) {
     list.replaceChildren(h("div", { class: "table rtable" }, h("table", null,
       h("thead", null, h("tr", null, ["Name", "Expires", "Status", ""].map((x) => h("th", null, x)))),
       h("tbody", null, rows.map((r) => h("tr", null,
-        h("td", { class: "cname" }, h("a", { class: "ens-name", href: `#/name/${encodeURIComponent(r.label + ".eth")}` }, `${r.label}.eth`), r.wrapped ? null : h("span", { class: "faint sm" }, " unwrapped")),
+        h("td", { class: "cname" }, h("span", { class: "ens-nl" }, av(`${r.label}.eth`, 28), h("a", { class: "ens-name", href: `#/name/${encodeURIComponent(r.label + ".eth")}` }, `${r.label}.eth`)), r.wrapped ? null : h("span", { class: "faint sm" }, " unwrapped")),
         h("td", { "data-label": "Expires" }, dateText(r.exp), h("div", { class: "faint sm" }, r.exp > t ? `in ${span(r.exp - t)}` : `${span(t - r.exp)} ago`)),
         h("td", { "data-label": "Status" }, statusPill(r.status)),
         h("td", { "data-label": "" }, h("span", { class: "factions" },
@@ -440,8 +470,8 @@ export async function mount(box, env) {
     ), ext);
   }
 
-  const statusPill = (s) => h("span", { class: s === "registered" ? "pill ok" : s === "grace" ? "pill pending" : "pill" },
-    { registered: "Active", grace: "Grace period", available: "Expired", unregistered: "Not registered" }[s] || s);
+  const statusPill = (s) => h("span", { class: s === "registered" || s === "free" ? "pill ok" : s === "grace" ? "pill pending" : "pill" },
+    { registered: "Active", grace: "Grace period", available: "Expired", free: "Available", unregistered: "Not registered" }[s] || s);
 
   // ------------------------------------------------------------ duration picker and extend
 
@@ -495,16 +525,31 @@ export async function mount(box, env) {
   }
 
   /// The price breakdown: [label, wei] lines, the total, the amount sent, and the account's balance.
+  /// The element has `.affordable`: true, false, or null (no wallet).
   function fees(i, lines, total, bal) {
     const send = withMargin(total);
-    return h("div", null,
+    const aff = affordability(send, bal);
+    const el = h("div", null,
       h("dl", { class: "ens-dl" },
         ...lines.flatMap(([t, v]) => [h("dt", null, t), h("dd", null, money(v, i))]),
         h("dt", null, h("b", null, "Total")), h("dd", null, h("b", null, money(total, i))),
         h("dt", { class: "faint" }, "Sent with the transaction"), h("dd", { class: "faint" }, `${tok(send)}, ${Number(MARGIN_BPS) / 100}% above the price; the excess is refunded`),
-        ...(bal !== null && bal !== undefined ? [h("dt", { class: "faint" }, "Your balance"), h("dd", { class: bal < send ? "vbad" : "faint" }, `${tok(bal)}${bal < send ? ", not enough" : ""}`)] : []),
+        ...(aff.ok !== null ? [h("dt", { class: "faint" }, "Your balance"), h("dd", { class: aff.ok ? "faint" : "vbad" }, `${tok(bal)}${aff.ok ? "" : ", not enough"}`)] : []),
         h("dt", { class: "faint" }, "Network fee"), h("dd", { class: "faint" }, "shown by your wallet")),
+      affordNote(send, bal, aff),
       oracleNote(i) || "");
+    el.affordable = aff.ok;
+    return el;
+  }
+
+  /// "You need X; your balance is Y" with the faucet when it is short.
+  function affordNote(send, bal, aff = affordability(send, bal)) {
+    if (aff.ok === null) return h("p", { class: "ens-afford faint sm" }, `You need ${tok(send)} (price + ${Number(MARGIN_BPS) / 100}% buffer) plus the network fee. Connect a wallet to check your balance.`);
+    if (aff.ok) return h("p", { class: "ens-afford vok sm" }, `You need ${tok(send)} including the ${Number(MARGIN_BPS) / 100}% buffer; your balance of ${tok(bal)} covers it.`);
+    return h("div", { class: "ens-afford ens-short", role: "status" },
+      h("b", null, `You need ${tok(aff.short)} more`),
+      h("p", { class: "sm" }, `The transaction sends ${tok(send)} (price + ${Number(MARGIN_BPS) / 100}% buffer, refunded above the price) and your balance is ${tok(bal)}. Keep a little extra for the network fee.`),
+      h("a", { class: "btn sm", href: STRK_FAUCET, target: "_blank", rel: "noopener" }, `Get Sepolia ${sym} from the Starknet faucet`));
   }
 
   // ------------------------------------------------------------ name page
@@ -518,16 +563,29 @@ export async function mount(box, env) {
     const r = await loadName(n);
     if (!alive()) return;
     const base = `#/name/${encodeURIComponent(n.name)}`;
-    const head = h("div", { class: "ens-head" }, h("h2", { class: "ens-title" }, n.name), copyBtn(n.name, "name"), statusPill(r.status));
     const t = await now();
     const meta = h("p", { class: "faint sm" },
       r.expires && r.expires > 0n ? (r.status === "grace" ? `Expired ${dateText(r.expires)}; the owner can renew until ${dateText(r.expires + (await info()).grace)}.`
         : r.status === "registered" ? `Expires ${dateText(r.expires)} (in ${span(r.expires - t)}).` : `Expired ${dateText(r.expires)}.`) : null);
+    const actions = h("div", { class: "factions ens-actions" });
+    const desc = r.records && (r.records.texts.find(([key]) => key === "description") || [])[1];
+    // The profile card: a banner in the avatar's hues, the avatar, the name, its state and the actions.
+    const hx = namehash(n.name);
+    const hue = Math.round((parseInt(hx.slice(2, 4), 16) / 255) * 360);
+    const badges = h("span", { class: "ens-badges" });
+    if (me() && r.mine) primaryOf(me()).then((pn) => { if (pn && pn.name === n.name) { badges.append(h("span", { class: "pill ok" }, "Your primary name")); [...actions.querySelectorAll("button")].find((b) => b.textContent === "Set as primary name")?.remove(); } }).catch(() => {});
+    const head = h("section", { class: "ens-card" },
+      h("div", { class: "ens-banner", style: `background:linear-gradient(120deg, hsl(${hue} 85% 70%), hsl(${(hue + 70) % 360} 70% 55%))` }),
+      h("div", { class: "ens-cbody" }, av(n.name, 84, "ens-av ens-av-lg"),
+        h("div", { class: "ens-cmain" },
+          h("div", { class: "ens-head" }, h("h2", { class: "ens-title" }, n.name), copyBtn(n.name, "name"), statusPill(r.available ? (r.expires > 0n ? "available" : "free") : r.status), badges),
+          meta, desc ? h("p", { class: "ens-desc" }, desc) : null),
+        actions));
     if (n.eth2ld && r.available) {
       const pending = store.get(n.label);
-      v.replaceChildren(head, meta, panel(`${n.name} is available`,
-        h("p", null, r.expires > 0n ? "The previous registration has ended. " : "", "Register it for yourself."),
-        h("div", { class: "factions" }, h("a", { class: "btn primary sm", href: `#/register/${encodeURIComponent(n.name)}` }, pending ? "Continue registration" : "Register"))));
+      actions.append(h("a", { class: "btn primary sm", href: `#/register/${encodeURIComponent(n.name)}` }, pending ? "Continue registration" : "Register"));
+      v.replaceChildren(head, panel(`${n.name} is available`,
+        h("p", null, r.expires > 0n ? "The previous registration has ended. " : "", "Register it for yourself.")));
       return;
     }
     if (!r.owner && !r.expires) {
@@ -537,9 +595,8 @@ export async function mount(box, env) {
     const tabs = [["profile", "Profile"], ["records", "Records"], ["ownership", "Ownership"], ...(r.wrapped ? [["permissions", "Permissions"]] : []), ["more", "More"]];
     if (!tabs.some(([id]) => id === tab)) tab = "profile";
     const tabBar = h("nav", { class: "xtabs ens-tabs", "aria-label": "Name sections" }, tabs.map(([id, text]) => h("a", { href: `${base}/${id}`, "aria-selected": id === tab ? "true" : "false" }, text)));
-    const actions = h("div", { class: "factions ens-actions" });
     const body = h("div");
-    v.replaceChildren(head, meta, actions, tabBar, body);
+    v.replaceChildren(head, tabBar, body);
     const reload = () => route();
 
     if (n.eth2ld) {
@@ -564,10 +621,21 @@ export async function mount(box, env) {
     if (r.resolver === ZeroAddress) return panel("Profile", noResolver(r));
     const rec = r.records || { addr: null, texts: [] };
     const label = (key) => (TEXT_KEYS.find(([k0]) => k0 === key) || [key, key])[1];
+    const desc = rec.texts.find(([key]) => key === "description");
+    const others = rec.texts.filter(([key]) => key !== "description" && key !== "avatar");
+    const value = (key, val) => {
+      const href = LINKS[key] ? LINKS[key](val) : null;
+      return href ? h("a", { href, target: "_blank", rel: "noopener nofollow" }, val) : val;
+    };
+    const editHint = r.mine ? h("a", { class: "btn sm", href: `#/name/${encodeURIComponent(r.name)}/records` }, "Edit records") : null;
     return h("div", null,
-      panel("Address", rec.addr ? h("p", null, h("span", { class: "faint sm" }, "ETH (coin type 60, what contracts see) "), addrView(env, rec.addr)) : h("p", { class: "faint sm" }, "No address record.")),
-      panel("Text records", rec.texts.length ? h("dl", { class: "ens-dl" }, ...rec.texts.flatMap(([key, val]) => [h("dt", null, label(key)), h("dd", { class: "str" }, val)]))
-        : h("p", { class: "faint sm" }, "No text records.")));
+
+      panel("Address", rec.addr
+        ? h("div", { class: "ens-rec" }, h("span", { class: "ens-rk" }, "ETH address"), addrView(env, rec.addr))
+        : h("p", { class: "faint sm" }, "No ETH address record: apps cannot send to this name yet.", r.mine ? " Set it under Records." : "")),
+      panel("Text records", others.length
+        ? h("div", { class: "ens-recs" }, others.map(([key, val]) => h("div", { class: "ens-rec" }, h("span", { class: "ens-rk" }, label(key)), h("span", { class: "ens-rv" }, value(key, val)))))
+        : h("p", { class: "faint sm" }, desc ? "No other text records." : "No text records."), editHint ? h("div", { class: "factions" }, editHint) : null));
   }
 
   /// "Set as primary": ReverseRegistrar.setNameForAddr(you, you, resolver, name), with
@@ -604,8 +672,8 @@ export async function mount(box, env) {
     const list = r.resolver === ZeroAddress ? noResolver(r) : h("div", { class: "table" }, h("table", null,
       h("thead", null, h("tr", null, h("th", null, "Record"), h("th", null, "Value"))),
       h("tbody", null,
-        h("tr", null, h("td", { class: "mono sm" }, "addr (ETH, 60)"), h("td", null, rec.addr ? addrView(env, rec.addr) : h("span", { class: "faint" }, "not set"))),
-        rec.texts.map(([key, val]) => h("tr", null, h("td", { class: "mono sm" }, `text: ${key}`), h("td", { class: "str" }, val))))));
+        h("tr", null, h("td", null, "ETH address", h("div", { class: "faint sm mono" }, "addr, coin type 60")), h("td", null, rec.addr ? addrView(env, rec.addr) : h("span", { class: "faint" }, "not set"))),
+        rec.texts.map(([key, val]) => h("tr", null, h("td", null, (TEXT_KEYS.find(([k0]) => k0 === key) || [key, key])[1], h("div", { class: "faint sm mono" }, `text: ${key}`)), h("td", { class: "str" }, val))))));
     const view = panel("Records", list, r.resolver !== ZeroAddress ? h("p", { class: "faint sm" }, "Resolver ", addrView(env, r.resolver)) : null);
     if (!canEdit) return h("div", null, view, h("p", { class: "faint sm" }, me() ? "Only the owner can edit the records." : "Connect the owner's wallet to edit the records."));
     const resolverAddr = r.resolver !== ZeroAddress ? r.resolver : PR;
@@ -659,13 +727,13 @@ export async function mount(box, env) {
 
   function ownershipTab(r, t) {
     return panel("Ownership", tiles([
-      ["owner", r.owner ? addrView(env, r.owner) : h("span", { class: "faint" }, "none")],
-      r.wrapped ? ["wrapped by", addrView(env, wrapperAddr)] : ["manager (registry owner)", r.regOwner ? addrView(env, r.regOwner) : "none"],
-      r.registrant ? ["registrant (ERC-721 holder)", addrView(env, r.registrant)] : null,
-      r.expires ? ["expiry", dateText(r.expires)] : null,
-      r.expires && r.expires > t ? ["time left", span(r.expires - t)] : null,
+      ["Owner", r.owner ? addrView(env, r.owner) : h("span", { class: "faint" }, "none")],
+      r.wrapped ? ["Wrapped by", addrView(env, wrapperAddr)] : ["Manager (registry owner)", r.regOwner ? addrView(env, r.regOwner) : "none"],
+      r.registrant ? ["Registrant (ERC-721 holder)", addrView(env, r.registrant)] : null,
+      r.expires ? ["Expiry", dateText(r.expires)] : null,
+      r.expires && r.expires > t ? ["Time left", span(r.expires - t)] : null,
       r.wrapExpiry ? ["NameWrapper expiry (with grace)", dateText(r.wrapExpiry)] : null,
-      ["parent", r.labels.slice(1).join(".") || "root"],
+      ["Parent", r.labels.slice(1).join(".") || "root"],
     ]));
   }
 
@@ -680,12 +748,12 @@ export async function mount(box, env) {
   function moreTab(r) {
     const hex = (x) => h("span", { class: "mono sm str" }, x, " ", copyBtn(x, "value"));
     return panel("Token and resolver", tiles([
-      ["namehash (NameWrapper ERC-1155 id)", hex(r.node)],
-      r.label ? ["labelhash (ERC-721 id)", hex(labelhash(r.label))] : null,
-      ["resolver", r.resolver === ZeroAddress ? h("span", { class: "faint" }, "none") : addrView(env, r.resolver)],
-      ["registry", addrView(env, C.registry.evm)],
-      r.label ? ["registrar", addrView(env, C.baseRegistrar.evm)] : null,
-      ["wrapped", r.wrapped ? "yes (ERC-1155 on the NameWrapper)" : "no"],
+      ["Namehash (NameWrapper ERC-1155 id)", hex(r.node)],
+      r.label ? ["Labelhash (ERC-721 id)", hex(labelhash(r.label))] : null,
+      ["Resolver", r.resolver === ZeroAddress ? h("span", { class: "faint" }, "none") : addrView(env, r.resolver)],
+      ["Registry", addrView(env, C.registry.evm)],
+      r.label ? ["Registrar", addrView(env, C.baseRegistrar.evm)] : null,
+      ["Wrapped", r.wrapped ? "yes (ERC-1155 on the NameWrapper)" : "no"],
     ]));
   }
 
@@ -698,8 +766,8 @@ export async function mount(box, env) {
       return;
     }
     const label = n.label;
-    const stepBox = h("div");
-    const head = h("div", { class: "ens-head" }, h("h2", { class: "ens-title" }, n.name), copyBtn(n.name, "name"));
+    const stepBox = h("div", { class: "ens-flow" });
+    const head = h("div", { class: "ens-head" }, av(n.name, 48), h("h2", { class: "ens-title" }, n.name), copyBtn(n.name, "name"));
     const stepper = h("ol", { class: "ens-stepper" });
     v.replaceChildren(head, stepper, stepBox);
     const i = await info();
@@ -727,6 +795,7 @@ export async function mount(box, env) {
       showSteps("Duration");
       const price = h("div", { class: "ens-fees" }, h("p", { class: "faint sm" }, "Reading the price…"));
       const next = h("button", { type: "button", class: "btn primary sm", disabled: true }, "Next");
+      const why = h("span", { class: "ens-why" });
       const picker = yearsPicker(async (dur) => {
         draft.duration = dur;
         next.disabled = true;
@@ -735,8 +804,10 @@ export async function mount(box, env) {
           if (dur !== picker.duration || !alive()) return;
           const lines = [[`${dur / YEAR} year registration`, pr.base]];
           if (pr.premium > 0n) lines.push(["Temporary premium (recently expired name)", pr.premium]);
-          price.replaceChildren(fees(i, lines, pr.base + pr.premium, bal));
-          next.disabled = !me();
+          const f = fees(i, lines, pr.base + pr.premium, bal);
+          price.replaceChildren(f);
+          next.disabled = !me() || f.affordable === false;
+          why.replaceChildren(!me() ? connectBtn("Connect wallet to register") : f.affordable === false ? h("span", { class: "faint sm" }, `Next opens once your balance covers ${tok(withMargin(pr.base + pr.premium))}.`) : "");
         } catch (e) {
           price.replaceChildren(h("p", { class: "note err" }, `Price unavailable: ${errText(e, IFACE)}`), oracleNote(i) || "");
         }
@@ -746,7 +817,7 @@ export async function mount(box, env) {
       stepBox.replaceChildren(panel("Registration", h("div", { class: "fform" }, picker.el, price,
         primary, PR ? h("p", { class: "faint sm" }, "The primary name is the reverse record of your account: apps show it instead of your address.")
           : h("p", { class: "faint sm" }, "The ENS PublicResolver is not deployed on this network yet, so the name is registered with no resolver: no address or text records, and it cannot be a primary name until a resolver is set."),
-        h("div", { class: "factions" }, next, me() ? null : h("span", { class: "faint sm" }, "Connect a wallet to register.")))));
+        h("div", { class: "factions" }, next, why))));
     };
 
     // Step 2: records to set at registration (PublicResolver only).
@@ -784,13 +855,23 @@ export async function mount(box, env) {
         pending = store.get(label);
         await waitStep();
       });
+      // Checked again here: the rent is paid in the second transaction, after the wait.
+      go1.disabled = true;
+      const check = h("div", { class: "ens-fees" }, h("p", { class: "faint sm" }, "Checking your balance…"));
+      Promise.all([k.controller.rentPrice(label, draft.duration), me() ? p.getBalance(me()) : null]).then(([pr, bal]) => {
+        if (!alive()) return;
+        const f = fees(i, [[`${draft.duration / YEAR} year registration`, pr.base], ...(pr.premium > 0n ? [["Temporary premium", pr.premium]] : [])], pr.base + pr.premium, bal);
+        check.replaceChildren(f);
+        go1.disabled = !me() || f.affordable === false;
+      }).catch((e) => { check.replaceChildren(h("p", { class: "note err" }, `Price unavailable: ${errText(e, IFACE)}`)); });
       stepBox.replaceChildren(panel("Before you start", h("p", null, "Registering takes two transactions:"),
         h("ol", { class: "ens-steps" },
-          h("li", null, h("b", null, "Request: "), "a transaction that commits to the name and starts the timer."),
-          h("li", null, h("b", null, `Wait ${duration(i.minAge)}: `), "the controller accepts the registration only after minCommitmentAge."),
+          h("li", null, h("b", null, "Request: "), "a transaction that commits to the name and starts the timer. It pays only the network fee."),
+          h("li", null, h("b", null, `Wait ${duration(i.minAge)}: `), "the controller accepts the registration only after this wait, so nobody can take the name first."),
           h("li", null, h("b", null, "Register: "), `a second transaction that registers the name and pays the rent in ${sym}.`)),
-        h("p", { class: "faint sm" }, `The commitment's secret is kept in this browser until the name is registered. The request stays valid for ${duration(i.maxAge)}.`),
-        h("div", { class: "factions" }, h("button", { type: "button", class: "btn sm", onclick: PR ? profileStep : durationStep }, "Back"), go1)));
+        check,
+        h("p", { class: "faint sm" }, `The request's secret stays in this browser until the name is registered. The request is valid for ${duration(i.maxAge)}.`),
+        h("div", { class: "factions" }, h("button", { type: "button", class: "btn sm", onclick: PR ? profileStep : durationStep }, "Back"), me() ? go1 : connectBtn("Connect wallet to start"))));
     };
 
     // Step 4 and 5: the countdown, then register.
@@ -814,12 +895,20 @@ export async function mount(box, env) {
       }
       const ready = committed + i.minAge;
       const count = h("div", { class: "ens-count num", role: "timer", "aria-live": "off" });
-      const bar = h("div", { class: "ens-bar" }, h("span"));
+      // A ring that fills as the wait passes (stroke-dashoffset, 1 s linear transitions between ticks).
+      const C = 2 * Math.PI * 54;
+      const ring = h("div", { class: "ens-ring", html: `<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="54"/><circle class="arc" cx="60" cy="60" r="54" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${C.toFixed(1)}"/></svg>` }, count);
+      const arc = () => ring.querySelector(".arc");
       const status = h("p", { class: "faint sm", "aria-live": "polite" });
       const reg = h("button", { type: "button", class: "btn primary sm", disabled: true }, "Register");
-      const cancel = h("button", { type: "button", class: "btn sm", onclick: () => { store.drop(label); pending = null; route(); } }, "Cancel");
+      const cancel = h("button", { type: "button", class: "btn sm", onclick: () => { store.drop(label); pending = null; route(); } }, "Cancel request");
       const price = h("div", { class: "ens-fees" });
-      stepBox.replaceChildren(panel(ph === "ready" ? "Ready to register" : "Wait for the timer", count, bar, status, price, h("div", { class: "factions" }, reg, cancel)));
+      const waitNote = h("p", { class: "faint sm" }, "You can leave this page: the request is kept in this browser and the timer continues on chain.");
+      stepBox.replaceChildren(panel(ph === "ready" ? "Ready to register" : "Wait for the timer",
+        h("div", { class: "ens-wait" }, ring, h("div", { class: "ens-wtext" }, status, waitNote)), price, h("div", { class: "factions" }, reg, cancel)));
+      const baseTitle = document.title;
+      const setTitle = (t) => { document.title = t ? `${t} · ${baseTitle}` : baseTitle; };
+      restoreTitle = () => setTitle(null);
       let quote = null;
       const loadPrice = async () => {
         try {
@@ -850,19 +939,28 @@ export async function mount(box, env) {
         const t = await now(ph === "wait" && ++ticks % 5 === 0);
         const left = ready > t ? ready - t : 0n;
         const frac = Math.min(1, Number(i.minAge - left) / Number(i.minAge || 1n));
-        bar.firstChild.style.width = `${(frac * 100).toFixed(1)}%`;
+        arc().style.strokeDashoffset = (C * (1 - frac)).toFixed(1);
         if (ph === "wait") {
           count.textContent = left > 0n ? `${left} s` : "0 s";
+          ring.classList.toggle("blocking", left === 0n);
           status.textContent = left > 0n ? `The controller accepts the registration after ${dateText(ready)} (block time).` : "Waiting for a block at or after the end of the wait…";
+          setTitle(left > 0n ? `${clockText(left)} to register ${n.name}` : `Ready soon: ${n.name}`);
           if (left === 0n) ph = phase(committed, await now(true), i.minAge, i.maxAge);
         }
         if (ph === "ready") {
           count.textContent = "Ready";
-          bar.firstChild.style.width = "100%";
+          ring.classList.remove("blocking");
+          ring.classList.add("ready");
+          arc().style.strokeDashoffset = "0";
           status.textContent = `Register before ${dateText(committed + i.maxAge)}, when the request expires.`;
+          waitNote.textContent = "Registering pays the rent; anything above the price is refunded in the same transaction.";
           stepBox.querySelector("h2").textContent = "Ready to register";
+          setTitle(`Ready: register ${n.name}`);
           showSteps("Register");
-          reg.disabled = !me() || !quote || (me().toLowerCase() !== pending.owner.toLowerCase());
+          const own = me() && me().toLowerCase() === pending.owner.toLowerCase();
+          const okBal = !quote || affordability(withMargin(quote.total), quote.bal).ok !== false;
+          reg.disabled = !own || !quote || !okBal;
+          reg.title = !me() ? "Connect the wallet that made the request" : !own ? `The request was made by ${short(pending.owner)}` : !okBal ? `Not enough ${sym}` : "";
         }
       };
       await tick();
@@ -890,9 +988,15 @@ export async function mount(box, env) {
 
     const done = (rc) => {
       stepper.replaceChildren();
-      stepBox.replaceChildren(panel(`${n.name} is registered`,
-        h("p", null, `You own ${n.name}.`, rc && rc.hash && env.net.explorer ? [" ", h("a", { href: `${env.net.explorer}/tx/${rc.hash}`, target: "_blank", rel: "noopener" }, "View the transaction")] : null),
-        h("div", { class: "factions" }, h("a", { class: "btn primary sm", href: `#/name/${encodeURIComponent(n.name)}` }, "View name"), h("a", { class: "btn sm", href: "#/" }, "Register another"))));
+      restoreTitle();
+      head.hidden = true;
+      const yrs = pending ? Number(pending.duration / YEAR) : null;
+      stepBox.replaceChildren(h("section", { class: "apanel ens-done" }, av(n.name, 88),
+        h("h2", null, `${n.name} is registered`),
+        h("p", { class: "faint" }, `You own ${n.name}${yrs ? ` for ${yrs} year${yrs === 1 ? "" : "s"}` : ""}.`, rc && rc.hash && env.net.explorer ? [" ", h("a", { href: `${env.net.explorer}/tx/${rc.hash}`, target: "_blank", rel: "noopener" }, "View the transaction")] : null),
+        h("div", { class: "factions" }, h("a", { class: "btn primary sm", href: `#/name/${encodeURIComponent(n.name)}` }, "View name"),
+          PR ? h("a", { class: "btn sm", href: `#/name/${encodeURIComponent(n.name)}/records` }, "Edit records") : null,
+          h("a", { class: "btn sm", href: "#/" }, "Register another"))));
     };
 
     if (pending) {

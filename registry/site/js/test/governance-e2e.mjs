@@ -185,7 +185,7 @@ const base = `http://127.0.0.1:${srv.address().port}`;
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const errors = [];
 
-async function open(hash = "", width = 1280) {
+async function open(hash = "", width = 1440) {
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   page.on("pageerror", (e) => errors.push(`${hash}: ${e.message}`));
   page.on("console", (m) => { if (m.type() === "error") errors.push(`${hash}: ${m.text()}`); if (process.env.HD_DEBUG) console.error("console", m.text()); });
@@ -239,7 +239,7 @@ assert.match(text, /20,000 tUSD/);
 assert.doesNotMatch(text, /\bnull\b|undefined|NaN/);
 ok("overview: quorum 73.76 votes (4% of vSTRK), parameters, the Active proposal, treasury 5,000 STRK and 20,000 tUSD, Morpho Blue owned by the timelock");
 await connect(p);
-await p.waitForSelector(".tile:has-text('your voting power')");
+await p.waitForSelector(".tile:has-text('Your voting power')");
 const you = await p.locator(".apanel", { hasText: "Your votes" }).innerText();
 assert.match(you, /250 votes/);
 assert.match(you, /yourself/);
@@ -267,9 +267,20 @@ text = await p.locator("#app-main").innerText();
 assert.match(text, /Allow Morpho Blue markets with a liquidation LTV of 91\.5%/);
 assert.match(text, /enableLltv/);
 assert.match(text, /Needed for the tUSD market/);
-assert.match(text, /125 \/ 73\.76/);
+assert.match(text, /Quorum: 125 of 73\.76 votes \(reached\)/);
 assert.match(text, /120 · 88\.89%/);
-assert.match(text, /Quorum reached/);
+assert.match(text, /Proposal 1 · proposed by/);
+// Human first: the action headline is visible, arguments and calldata wait behind a disclosure.
+assert.equal(await p.locator(".gaction .gact-t").first().innerText(), "Allow Morpho Blue markets with a liquidation LTV of 91.5%.");
+assert.equal(await p.locator(".gaction details.rawd").first().getAttribute("open"), null);
+// The lifecycle: created (with its tx), voting opened, voting closes (current), queued, executed.
+const life = await p.locator(".gtime li b").allInnerTexts();
+assert.deepEqual(life, ["Created", "Voting opened", "Voting closes", "Queued", "Executed"]);
+assert.equal(await p.locator(".gtime li.cur b").innerText(), "Voting closes");
+assert.match(await p.locator(".gtime li").first().innerText(), /UTC, block 19,399,500/);
+// 1440 px: the description and actions on the left, the vote, results and status in a right column.
+const [mainB, sideB] = await Promise.all([".gdetail > .gcol:first-child", ".gdetail > .gside"].map((s) => p.locator(s).boundingBox()));
+assert.ok(sideB.x >= mainB.x + mainB.width && sideB.width >= 300 && mainB.width > sideB.width, "two columns at 1440 px");
 await p.waitForSelector(".gchoice");
 await p.locator(".gchoice", { hasText: "Against" }).click();
 await p.fill(".gside textarea", "Too high for STRK collateral.");
@@ -319,7 +330,7 @@ await p.close();
 // Lock and delegate (a native Starknet call on STRK).
 p = await open("#/delegate");
 await connect(p);
-await p.waitForSelector(".tile:has-text('locked (vSTRK)')");
+await p.waitForSelector(".tile:has-text('Locked (vSTRK)')");
 const lock = p.locator(".aforms .apanel", { hasText: "Lock STRK and delegate" });
 await lock.locator("input").first().fill("10");
 before = chain.sent.length;

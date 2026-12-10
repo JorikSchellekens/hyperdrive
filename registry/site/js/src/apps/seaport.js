@@ -16,7 +16,7 @@
 
 import { Contract, Interface, getAddress } from "ethers";
 import {
-  h, ethersOf, account, fmt, tiles, panel, input, select, runBatch, callOf, approveCalls, errText, tokenInfo, addrView, short, group, duration, parseAmount,
+  h, ethersOf, account, fmt, tiles, panel, input, select, runBatch, callOf, approveCalls, errText, tokenInfo, addrView, short, group, duration, parseAmount, copyBtn,
 } from "./common.js";
 import { relTime } from "../ui.js";
 import { faucetPanel } from "./faucet.js";
@@ -131,7 +131,8 @@ class Market {
       this.activity = book.activity;
       this.head = block ? block.number : null;
       this.error = null;
-      if (status) status.replaceChildren(`Order book from ${group(logs.length)} Seaport logs up to block ${this.head === null ? "latest" : group(this.head)}. `,
+      const upTo = this.head === null ? "the latest block" : `block ${group(this.head)}`;
+      if (status) status.replaceChildren(logs.length ? `Order book read from ${group(logs.length)} Seaport event${logs.length === 1 ? "" : "s"}, up to ${upTo}. ` : `No Seaport orders yet (read up to ${upTo}). `,
         h("button", { type: "button", class: "lnk", onclick: () => this.refresh() }, "Refresh"));
     } catch (e) {
       this.error = errText(e, this.iface);
@@ -317,18 +318,45 @@ function renderStats(S, el) {
   const best = byCur(offers, (o) => ({ currency: o.cls.currency, v: o.cls.price(S.now) })).map((g) => S.price(g.currency, g.values.reduce((a, b) => (b > a ? b : a))));
   // Counters at 0 stay hidden.
   const t = [
-    listings.length ? ["listed", group(listings.length)] : null,
-    floor.length ? ["floor price", floor.join(", ")] : null,
-    offers.length ? ["open offers", group(offers.length)] : null,
-    best.length ? ["best offer", best.join(", ")] : null,
-    sales.length ? ["sales", group(sales.length)] : null,
-    volume.length ? ["volume", volume.join(", ")] : null,
+    listings.length ? ["Listed", group(listings.length)] : null,
+    floor.length ? ["Floor price", floor.join(", ")] : null,
+    offers.length ? ["Open offers", group(offers.length)] : null,
+    best.length ? ["Best offer", best.join(", ")] : null,
+    sales.length ? ["Sales", group(sales.length)] : null,
+    volume.length ? ["Volume", volume.join(", ")] : null,
   ].filter(Boolean);
   el.replaceChildren(...(t.length ? [tiles(t)] : []));
 }
 
-function art(col, id, title, cls = "sp-art") {
-  return h("div", { class: cls, html: N.cardSvg(col, id, title) });
+// TODO(common.js): replace with the shared empty state (icon, one line, a primary action) once it lands.
+const ICONS = {
+  tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
+  grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>',
+  pulse: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>',
+  wallet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12.5h2M3 9h15V6"/></svg>',
+};
+/// A designed empty state: an icon, a title, one line, and optional actions.
+function emptyState(icon, title, line, ...actions) {
+  return h("div", { class: "sp-zero" }, h("span", { class: "sp-zi", html: ICONS[icon] || ICONS.grid }), h("b", null, title), line ? h("p", { class: "faint sm" }, line) : null,
+    actions.filter(Boolean).length ? h("div", { class: "sp-zacts" }, ...actions.filter(Boolean)) : null);
+}
+/// "Connect wallet": opens the wallet bar's connect menu.
+function connectBtn(text = "Connect wallet") {
+  return h("button", { type: "button", class: "btn primary sm", onclick: () => {
+    const b = [...document.querySelectorAll("#app-wallet button")].find((x) => /connect/i.test(x.textContent));
+    if (b) { b.scrollIntoView({ block: "center" }); b.click(); }
+  } }, text);
+}
+
+/// The transaction list, hidden until it has a transaction.
+function txPanel(out) {
+  const p = panel("Transactions", out);
+  p.classList.add("app-txs");
+  return p;
+}
+
+function art(col, id, info, cls = "sp-art") {
+  return h("div", { class: cls, html: N.cardSvg(col, id, info) });
 }
 
 const itemHref = (token, id) => `#/item/${getAddress(token)}/${BigInt(id)}`;
@@ -347,7 +375,7 @@ async function itemCell(S, nft) {
   } catch (e) {
     return h("span", { class: "mono sm" }, `${short(nft.token)} #${N.shortId(nft.id)}`);
   }
-  return h("div", { class: "sp-it" }, art(col, nft.id, info.title, "sp-thumb"),
+  return h("div", { class: "sp-it" }, art(col, nft.id, info, "sp-thumb"),
     h("div", { class: "sp-itx" }, h("a", { href: itemHref(nft.token, nft.id) }, info.title), h("div", { class: "faint sm" }, col.name, nft.amount > 1n ? ` · ${group(nft.amount)} units` : "")));
 }
 
@@ -375,7 +403,7 @@ function txLink(S, hash) {
 
 /// A table; on narrow screens each row is a card with the column names (.rtable).
 function table(head, rows, empty) {
-  if (!rows.length) return h("div", { class: "empty sp-empty" }, empty);
+  if (!rows.length) return empty instanceof Node ? empty : h("div", { class: "empty sp-empty" }, empty);
   for (const tr of rows) [...tr.children].forEach((td, i) => { if (head[i]) td.setAttribute("data-label", head[i]); });
   return h("div", { class: "table rtable" }, h("table", { class: "sp-t" }, h("thead", null, h("tr", null, head.map((t) => h("th", { scope: "col" }, t)))), h("tbody", null, rows)));
 }
@@ -445,12 +473,12 @@ async function exploreView(S, colFilter) {
       h("td", { class: "num" }, vol || "-"),
       h("td", { class: "num" }, ss.length ? group(ss.length) : "-"));
   });
-  root.append(panel("Collections", table(["Collection", "Standard", "Listed", "Floor", "Best offer", "Volume", "Sales"], rows,
-    "No NFT collections are deployed with this marketplace yet.")));
+  const colPanel = panel("Collections", table(["Collection", "Standard", "Listed", "Floor", "Best offer", "Volume", "Sales"], rows,
+    "No NFT collections are deployed with this marketplace yet."));
 
   // Listings grid with filters.
-  const colSel = select("collection", [["", "All collections"], ...cols.map((c) => [c.evm, c.name])]);
-  const sortSel = select("sort", [["price-asc", "Price: low to high"], ["price-desc", "Price: high to low"], ["recent", "Recently listed"], ["ending", "Ending soon"]]);
+  const colSel = select("Collection", [["", "All collections"], ...cols.map((c) => [c.evm, c.name])]);
+  const sortSel = select("Sort by", [["price-asc", "Price: low to high"], ["price-desc", "Price: high to low"], ["recent", "Recently listed"], ["ending", "Ending soon"]]);
   if (colFilter) colSel.el.value = getAddress(colFilter);
   const grid = h("div");
   const draw = async () => {
@@ -462,8 +490,12 @@ async function exploreView(S, colFilter) {
     };
     ls = ls.sort(sorts[sortSel.el.value]);
     if (!ls.length) {
-      grid.replaceChildren(h("div", { class: "empty sp-empty" }, colSel.el.value ? "No active listings in this collection. " : "No active listings yet. ",
-        h("a", { href: "#/account" }, "List an item from your account"), "."));
+      const me = S.me();
+      const anyOffer = S.live("offer").length;
+      grid.replaceChildren(emptyState("tag", colSel.el.value ? "Nothing listed in this collection" : "Nothing listed yet",
+        "Listing an ENS name or a Uniswap v4 position costs one transaction. Buyers pay in tUSD; the item moves in the same transaction.",
+        me ? h("a", { class: "btn primary sm", href: "#/account" }, "List an item") : connectBtn("Connect wallet to list"),
+        anyOffer ? h("a", { class: "btn sm", href: "#/activity" }, "See open offers") : colSel.el.value ? h("a", { class: "btn sm", href: "#/" }, "All collections") : null));
       return;
     }
     const cards = await Promise.all(ls.map((o) => card(S, o)));
@@ -474,7 +506,7 @@ async function exploreView(S, colFilter) {
   await draw();
   const count = S.live("listing", colSel.el.value || null).length;
   root.append(h("section", { class: "apanel" }, h("div", { class: "sp-bar" }, h("h2", null, "Listings", count ? h("span", { class: "faint sm" }, ` ${group(count)}`) : null),
-    h("div", { class: "sp-filters" }, colSel.wrap, sortSel.wrap)), grid));
+    S.live("listing").length ? h("div", { class: "sp-filters" }, colSel.wrap, sortSel.wrap) : null), grid), colPanel);
 
   // Open any item by collection and token id.
   root.append(openForm(S));
@@ -518,14 +550,14 @@ async function card(S, o) {
     col = { evm: nft.token, name: short(nft.token), standard: nft.itemType === O.ITEM.ERC1155 ? "erc1155" : "erc721" };
     info = { title: `#${N.shortId(nft.id)}` };
   }
-  return h("a", { class: "sp-card", href: itemHref(nft.token, nft.id) }, art(col, nft.id, info.title),
+  return h("a", { class: "sp-card", href: itemHref(nft.token, nft.id) }, art(col, nft.id, info),
     h("div", { class: "sp-cb" }, h("span", { class: "t", title: info.title }, info.title), h("span", { class: "c" }, col.name, nft.amount > 1n ? ` · ${group(nft.amount)} units` : ""),
       h("span", { class: "p" }, S.price(o.cls.currency, o.cls.price(S.now))), h("span", { class: "e" }, `Ends ${ends(S, o.params.endTime)}`)));
 }
 
 function openForm(S) {
-  const colIn = input({ label: "collection", hint: "ERC721 or ERC1155 address", placeholder: "0x...", mono: true });
-  const idIn = input({ label: "token id", hint: "uint256", placeholder: "1" });
+  const colIn = input({ label: "Collection", hint: "ERC721 or ERC1155 address", placeholder: "0x...", mono: true });
+  const idIn = input({ label: "Token id", hint: "uint256", placeholder: "1" });
   const out = h("div", { class: "out" });
   const go = btn("Open item", out, async () => {
     const a = colIn.value.trim();
@@ -570,12 +602,12 @@ async function itemView(S, colAddr, idText, rerender) {
     const acts = h("div", { class: "sp-acts" });
     if (mineBest) acts.append(btn("Cancel listing", out, () => cancel(S, out, best, info.title), "btn"));
     else if (why) acts.append(h("p", { class: "note err" }, why));
-    else if (!me) acts.append(h("button", { type: "button", class: "btn primary", disabled: true }, "Buy now"), h("p", { class: "faint sm" }, "Connect a wallet to buy."));
-    else {
-      acts.append(btn("Buy now", out, () => buy(S, out, best, info.title)));
-    }
+    const short_ = me && !mineBest && !why && best.cls.currency.itemType === O.ITEM.ERC20 && tusd && same(best.cls.currency.token, tusd.address) && tusdBal !== null && tusdBal < price;
+    if (mineBest || why) { /* above */ } else if (!me) acts.append(connectBtn("Connect wallet to buy"));
+    else if (short_) acts.append(h("button", { type: "button", class: "btn primary", disabled: true, title: `Not enough ${tusd.symbol}` }, `Not enough ${tusd.symbol}`));
+    else acts.append(btn("Buy now", out, () => buy(S, out, best, info.title)));
     box.append(acts);
-    if (me && !mineBest && !why && best.cls.currency.itemType === O.ITEM.ERC20 && tusd && same(best.cls.currency.token, tusd.address) && tusdBal !== null && tusdBal < price) {
+    if (short_) {
       box.append(h("p", { class: "note err" }, `You hold ${fmt(tusdBal, tusd.decimals)} ${tusd.symbol}; this costs ${S.price(best.cls.currency, price)}.`));
       const f = faucetPanel(env, out, rerender);
       if (f) box.append(f);
@@ -609,22 +641,26 @@ async function itemView(S, colAddr, idText, rerender) {
   const aRows = await activityRows(S, acts, false);
 
   const details = tiles([
-    ["contract", addrView(env, col.evm, "collection address")],
-    ["token id", h("span", { class: "mono", title: id.toString() }, N.shortId(id))],
-    ["standard", col.standard.toUpperCase()],
-    col.standard === "erc721" ? ["owner", owner ? who(S, owner) : "none (burned or not minted)"] : ["you hold", group(held)],
-    ...(info.expires ? [["expires", new Date(Number(info.expires) * 1000).toISOString().slice(0, 10)]] : []),
-    ...info.facts.map(([k, v]) => [k, h("span", { class: "mono sm" }, v)]),
+    ...info.facts.map(([k, v]) => [k, v]),
+    ...(info.expires ? [["Expires", new Date(Number(info.expires) * 1000).toISOString().slice(0, 10)]] : []),
+    col.standard === "erc721" ? ["Owner", owner ? who(S, owner) : "none (burned or not minted)"] : ["You hold", group(held)],
+    ["Collection", addrView(env, col.evm, "collection address")],
+    ["Standard", col.standard.toUpperCase()],
   ]);
+  // Hashes and raw on-chain values, for those who need them.
+  const raw = h("details", { class: "sp-raw" }, h("summary", null, "Token id and raw values"),
+    h("dl", { class: "sp-rawdl" },
+      h("dt", null, "token id"), h("dd", null, h("span", { class: "mono sm" }, id.toString()), " ", copyBtn(id.toString(), "token id")),
+      ...(info.raw || []).flatMap(([k, v]) => [h("dt", null, k), h("dd", null, h("span", { class: "mono sm" }, v))])));
 
   // On narrow screens: image, then title and price, then details (CSS order).
-  const left = h("div", { class: "sp-left" }, art(col, id, info.title), h("div", { class: "sp-details" }, panel("Details", details)));
+  const left = h("div", { class: "sp-left" }, art(col, id, info), h("div", { class: "sp-details" }, panel("Details", details, raw)));
   const right = h("div", { class: "sp-right" },
     h("a", { href: `#/collection/${col.evm}`, class: "sm" }, col.name),
     h("h2", { class: "sp-title" }, info.title),
     h("p", { class: "faint sm" }, col.standard === "erc721" ? ["Owned by ", owner ? who(S, owner) : "nobody"] : (held > 0n ? `You hold ${group(held)}` : "ERC1155 item")),
     box, ...sideForms,
-    panel("Transactions", out));
+    txPanel(out));
   return h("div", null,
     h("nav", { class: "crumbs sm" }, h("a", { href: "#/" }, "Explore"), " / ", h("a", { href: `#/collection/${col.evm}` }, col.name), " / ", info.title),
     h("div", { class: "sp-item" }, left, right),
@@ -635,12 +671,12 @@ async function itemView(S, colAddr, idText, rerender) {
 
 function listForm(S, col, nftC, id, info, held, out) {
   const env = S.env;
-  const cur = select("currency", [...(S.tusd ? [[S.tusd, S.currencyName({ itemType: O.ITEM.ERC20, token: S.tusd })]] : []), ["native", `${S.valueSymbol} (native)`]]);
+  const cur = select("Currency", [...(S.tusd ? [[S.tusd, S.currencyName({ itemType: O.ITEM.ERC20, token: S.tusd })]] : []), ["native", `${S.valueSymbol} (native)`]]);
   const native = cur.el.querySelector("option[value=native]");
   if (!S.nativeOk) native.disabled = true;
-  const price = input({ label: "price", placeholder: "0.0" });
-  const qty = input({ label: "quantity", hint: `you hold ${group(held)}`, value: "1" });
-  const dur = select("duration", DURATIONS);
+  const price = input({ label: "Price", placeholder: "0.0" });
+  const qty = input({ label: "Quantity", hint: `you hold ${group(held)}`, value: "1" });
+  const dur = select("Duration", DURATIONS);
   dur.el.value = "2592000";
   const sum = h("dl", { class: "sp-sum" });
   const curOf = () => (cur.el.value === "native" ? { itemType: O.ITEM.NATIVE, token: O.ZERO } : { itemType: O.ITEM.ERC20, token: cur.el.value });
@@ -681,16 +717,18 @@ function listForm(S, col, nftC, id, info, held, out) {
   return h("section", { class: "sp-box" }, h("h3", null, "List for sale"),
     h("div", { class: "fform" }, h("div", { class: "fform arow sp-row" }, price.wrap, cur.wrap), col.standard === "erc1155" ? qty.wrap : null, dur.wrap),
     sum, h("div", { class: "sp-acts" }, go),
-    h("p", { class: "faint sm" }, "One wallet transaction: setApprovalForAll(Seaport) when it is missing, then Seaport.validate with your order. Seaport records the order on-chain instead of an EIP-712 signature, which a Starknet account cannot make."),
+    h("p", { class: "faint sm" }, "Listing costs one transaction and no signature: Seaport records the order on-chain. The item stays in your account until it sells; cancel any time."),
+    h("details", { class: "sp-how" }, h("summary", null, "What the transaction does"),
+      h("p", { class: "faint sm" }, "setApprovalForAll(Seaport) when it is missing, then Seaport.validate with your order. A Starknet account cannot make the EIP-712 signature Seaport usually reads, so the order is validated on-chain instead.")),
     note);
 }
 
 function offerForm(S, col, id, info, out, tusd, tusdBal, rerender) {
   const env = S.env;
   if (!tusd) return h("section", { class: "sp-box" }, h("h3", null, "Make offer"), h("p", { class: "faint sm" }, "Offers are in tUSD, which is not deployed on this network yet."));
-  const price = input({ label: "offer", hint: tusd.symbol, placeholder: "0.0" });
-  const qty = input({ label: "quantity", value: "1" });
-  const dur = select("duration", DURATIONS);
+  const price = input({ label: "Offer", hint: tusd.symbol, placeholder: "0.0" });
+  const qty = input({ label: "Quantity", value: "1" });
+  const dur = select("Duration", DURATIONS);
   dur.el.value = "259200";
   const me = S.me();
   const bal = h("p", { class: "faint sm" }, me ? (tusdBal === null ? "" : `Balance: ${fmt(tusdBal, tusd.decimals)} ${tusd.symbol}`) : "Connect a wallet to make an offer.");
@@ -717,8 +755,10 @@ function offerForm(S, col, id, info, out, tusd, tusdBal, rerender) {
     await send(S, out, `offer ${fmt(v, tusd.decimals)} ${tusd.symbol} for ${info.title}`, calls);
   }, "btn");
   const kids = [h("h3", null, "Make offer"), h("div", { class: "fform" }, h("div", { class: "fform arow sp-row" }, price.wrap, dur.wrap), col.standard === "erc1155" ? qty.wrap : null),
-    bal, h("div", { class: "sp-acts" }, go),
-    h("p", { class: "faint sm" }, `One wallet transaction: ${tusd.symbol}.approve(Seaport) when the allowance is short, then Seaport.validate with your offer. The ${tusd.symbol} stays in your account until the holder accepts.`)];
+    me ? bal : null, h("div", { class: "sp-acts" }, me ? go : connectBtn("Connect wallet to make an offer")),
+    h("p", { class: "faint sm" }, `One transaction. The ${tusd.symbol} stays in your account until the holder accepts; cancel any time.`),
+    h("details", { class: "sp-how" }, h("summary", null, "What the transaction does"),
+      h("p", { class: "faint sm" }, `${tusd.symbol}.approve(Seaport) when the allowance is short, then Seaport.validate with your offer.`))];
   if (me && tusdBal !== null && tusdBal === 0n) {
     const f = faucetPanel(env, out, rerender);
     if (f) kids.push(f);
@@ -795,13 +835,13 @@ async function activityRows(S, acts, withItem) {
 }
 
 async function activityView(S) {
-  const types = select("event", [["", "All events"], ["sale", "Sales"], ["list", "Listings"], ["offer", "Offers"], ["cancel", "Cancels"]]);
+  const types = select("Event", [["", "All events"], ["sale", "Sales"], ["list", "Listings"], ["offer", "Offers"], ["cancel", "Cancels"]]);
   const body = h("div");
   const draw = async () => {
     const t = types.el.value;
     const acts = S.activity.filter((a) => !t || a.type === t || (t === "cancel" && a.type === "cancel-all")).slice(0, 200);
     body.replaceChildren(table(["Event", "Item", "Price", "From", "To", "Time", "Transaction"], await activityRows(S, acts, true),
-      S.activity.length ? "No events of this kind." : "No Seaport activity yet: listings, offers, sales and cancels appear here."));
+      S.activity.length ? "No events of this kind." : emptyState("pulse", "No activity yet", "Listings, offers, sales and cancels appear here as they happen on-chain.", h("a", { class: "btn sm", href: "#/" }, "Explore"))));
   };
   types.el.addEventListener("change", draw);
   await draw();
@@ -817,13 +857,13 @@ async function accountView(S, rerender) {
   const me = S.me();
   const out = S.txs;
   if (!me) {
-    return h("div", null, h("div", { class: "empty sp-empty" }, "Connect a wallet to see the items you hold, your listings and your offers."),
+    return h("div", null, emptyState("wallet", "Your items, listings and offers", "Connect a Starknet wallet to see the ENS names and Uniswap v4 positions you hold, and to list them.", connectBtn()),
       ...[faucetPanel(env, out, rerender)].filter(Boolean));
   }
   const tusd = S.tusd ? await tokenInfo(env, S.tusd).catch(() => null) : null;
   const [strk, tb] = await Promise.all([ethersOf(env).getBalance(me).catch(() => null), tusd ? tusd.contract.balanceOf(me).catch(() => null) : null]);
   const bal = tiles([
-    ["address (msg.sender)", addrView(env, me, "your EVM address")],
+    ["EVM address (what contracts see)", addrView(env, me, "your EVM address")],
     [S.valueSymbol, strk === null ? "unavailable" : `${fmt(strk, 18, 4)} ${S.valueSymbol}`],
     ...(tusd ? [[tusd.symbol, tb === null ? "unavailable" : `${fmt(tb, tusd.decimals, 4)} ${tusd.symbol}`]] : []),
   ]);
@@ -834,13 +874,14 @@ async function accountView(S, rerender) {
     const lists = await Promise.all(S.cols.map(async (c) => (await N.holdings(env, c, me).catch(() => [])).map((x) => ({ col: c, ...x }))));
     const items = lists.flat();
     if (!items.length) {
-      held.replaceChildren(h("div", { class: "empty sp-empty" }, "No items from the listed collections in this account. Register a .eth name or mint a Uniswap v4 position, or open an item by token id on the Explore tab."));
+      held.replaceChildren(emptyState("grid", "No items in this account", "Items from the listed collections show here. Register a .eth name or open a Uniswap v4 position, then list it.",
+        h("a", { class: "btn primary sm", href: "/apps/ens/" }, "Register a .eth name"), h("a", { class: "btn sm", href: "/apps/uniswap/" }, "Open a v4 position")));
       return;
     }
     const cards = await Promise.all(items.map(async ({ col, id, amount }) => {
       const info = await N.itemOf(env, col, id);
       const listed = S.live("listing", col.evm, id).find((o) => same(o.params.offerer, me));
-      return h("a", { class: "sp-card", href: itemHref(col.evm, id) }, art(col, id, info.title),
+      return h("a", { class: "sp-card", href: itemHref(col.evm, id) }, art(col, id, info),
         h("div", { class: "sp-cb" }, h("span", { class: "t", title: info.title }, info.title), h("span", { class: "c" }, col.name, amount > 1n ? ` · ${group(amount)} held` : ""),
           h("span", { class: "p" }, listed ? S.price(listed.cls.currency, listed.cls.price(S.now)) : h("span", { class: "faint" }, "Not listed")),
           h("span", { class: "e" }, listed ? `Ends ${ends(S, listed.params.endTime)}` : "List for sale")));
@@ -879,13 +920,13 @@ async function accountView(S, rerender) {
     panel("Offers made", await table(["Item", "Price", "Status", "Expires", ""], await orderRows(myO, "offer"), "You have made no offers.")),
     panel("Offers received", table(["Item", "Price", "From", "Expires", ""], recvRows, "No open offers on items you hold.")),
     ...(cancelAll ? [panel("Cancel all", cancelAll)] : []),
-    panel("Transactions", out));
+    txPanel(out));
 }
 
 function stateText(S, o) {
   const t = {
-    active: o.issue ? `inactive: ${o.issue}` : "active", filled: o.cls.kind === "offer" ? "accepted" : "sold", cancelled: "cancelled", expired: "expired",
-    upcoming: "not started", stale: "cancelled (counter)", unvalidated: "not validated",
+    active: o.issue ? `Not fillable: ${o.issue}` : "Active", filled: o.cls.kind === "offer" ? "Accepted" : "Sold", cancelled: "Cancelled", expired: "Expired",
+    upcoming: "Not started", stale: "Cancelled (cancel all)", unvalidated: "Not validated",
   }[o.state] || o.state || "unknown";
   return h("span", { class: o.state === "active" && !o.issue ? "vok" : o.state === "active" ? "vbad" : "faint" }, t);
 }

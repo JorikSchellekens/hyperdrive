@@ -151,6 +151,37 @@ export function dateText(sec) {
   return `${d.getUTCDate()} ${m} ${d.getUTCFullYear()}, ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")} UTC`;
 }
 
+/// Can `balance` pay `need` (both wei)? { ok, short } where short is what is
+/// missing (0n when ok). balance null (no wallet): ok null.
+export function affordability(need, balance) {
+  if (balance === null || balance === undefined) return { ok: null, short: 0n };
+  const n = BigInt(need), b = BigInt(balance);
+  return { ok: b >= n, short: b >= n ? 0n : n - b };
+}
+
+/// "m:ss" for a countdown of `sec` seconds (bigint or number), "h:mm:ss" from an hour.
+export function clockText(sec) {
+  const s = Math.max(0, Number(sec));
+  const hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
+  const p2 = (x) => String(x).padStart(2, "0");
+  return hh ? `${hh}:${p2(mm)}:${p2(ss)}` : `${mm}:${p2(ss)}`;
+}
+
+/// A deterministic avatar for a name: an SVG disc in two hues from its
+/// namehash (the same name always gets the same avatar). Drawn here; the
+/// name's own avatar record is not fetched.
+export function avatarSvg(name, size = 40) {
+  const hx = namehash(String(name || ""));
+  const n = (i) => parseInt(hx.slice(2 + i * 2, 4 + i * 2), 16);
+  const h1 = Math.round((n(0) / 255) * 360), h2 = (h1 + 40 + Math.round((n(1) / 255) * 80)) % 360;
+  const cx = 20 + (n(2) % 60), cy = 15 + (n(3) % 50);
+  const id = `av${hx.slice(2, 12)}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true">`
+    + `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h1} 85% 66%)"/><stop offset="1" stop-color="hsl(${h2} 72% 48%)"/></linearGradient>`
+    + `<radialGradient id="${id}r" cx="${cx / 100}" cy="${cy / 100}" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`
+    + `<circle cx="50" cy="50" r="50" fill="url(#${id})"/><circle cx="50" cy="50" r="50" fill="url(#${id}r)"/></svg>`;
+}
+
 /// A fresh 32-byte commitment secret.
 export function randomSecret() {
   const b = new Uint8Array(32);

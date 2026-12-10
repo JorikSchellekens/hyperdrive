@@ -70,7 +70,7 @@ async function setup(env) {
   const p = ethersOf(env);
   const g = cfg.gov;
   const governor = new Contract(g.governor.evm, GOVERNOR_ABI, p);
-  const ctx = { env, governor, iface: new Interface(ERR_ABI), proposals: new Map(), streams: null };
+  const ctx = { env, governor, provider: p, iface: new Interface(ERR_ABI), proposals: new Map(), streams: null };
   const [name, token, timelock, votingDelay, votingPeriod, threshold, qNum, qDen, clockMode] = await Promise.all([
     governor.name(), governor.token(), governor.timelock(), governor.votingDelay(), governor.votingPeriod(), governor.proposalThreshold(),
     governor.quorumNumerator(), governor.quorumDenominator(), governor.CLOCK_MODE().catch(() => null),
@@ -166,6 +166,8 @@ async function loadProposals(ctx) {
     return pr;
   }));
   list.sort((x, y) => y.block - x.block || (x.id < y.id ? 1 : -1));
+  // "Proposal N": numbered in creation order, oldest first. The id stays one click away.
+  list.forEach((pr, i) => { pr.num = list.length - i; });
   ctx.proposals = new Map(list.map((pr) => [pr.id.toString(), pr]));
   return list;
 }
@@ -215,14 +217,17 @@ function proposalCard(ctx, pr) {
   return h("a", { class: "gprop", href: `#/proposal/${pr.id}` },
     h("div", { class: "gp-main" },
       h("div", { class: "gp-head" }, statePill(pr.state), h("b", null, pr.title)),
-      h("div", { class: "faint sm" }, `#${shortId(pr.id)} · by ${short(pr.proposer)} · ${pr.targets.length} action${pr.targets.length === 1 ? "" : "s"} · ${timeText(ctx, pr)}`)),
+      h("div", { class: "faint sm" }, `Proposal ${pr.num} · by ${ctx.nameOf(pr.proposer)} · ${pr.targets.length} action${pr.targets.length === 1 ? "" : "s"} · ${timeText(ctx, pr)}`)),
     h("div", { class: "gp-votes" }, voteBar(pr),
       h("div", { class: "faint sm num" }, `For ${fmt(pr.for, 18, 2)} · Against ${fmt(pr.against, 18, 2)} · Abstain ${fmt(pr.abstain, 18, 2)}`)));
 }
 
 function proposalList(ctx, list) {
   if (!list.length) {
-    return h("div", { class: "empty" }, "No proposals yet. ", h("a", { href: "#/new" }, "Create the first proposal"), ".");
+    return h("div", { class: "gzero" },
+      h("b", null, "No proposals yet"),
+      h("p", { class: "faint sm" }, `Anyone with ${votesText(ctx.threshold)} can propose: a proposal is a list of calls the timelock makes if the vote passes.`),
+      h("a", { class: "btn primary sm", href: "#/new" }, "Create the first proposal"));
   }
   return h("div", { class: "gprops" }, list.map((pr) => proposalCard(ctx, pr)));
 }
@@ -247,7 +252,9 @@ export async function mount(box, env) {
   const out = h("div", { class: "txlist" });
   const nav = h("nav", { class: "xtabs gtabs", "aria-label": "Governance" });
   const view = h("div", { class: "gview" });
-  box.replaceChildren(nav, view, panel("Transactions", out));
+  const txPanel = panel("Transactions", out);
+  txPanel.classList.add("app-txs");
+  box.replaceChildren(nav, view, txPanel);
   ctx.out = out;
   let seq = 0;
   const render = async () => {
@@ -313,13 +320,13 @@ async function overview(ctx) {
   const active = list instanceof Error ? [] : list.filter((pr) => STATES[pr.state] === "Active");
   const you = my
     ? tiles([
-      ["your voting power", votesText(my.votes ?? 0n)],
-      ["delegated to", delegateText(env, my.delegate)],
-      ["locked (vSTRK)", my.locked === null ? "unavailable" : `${fmt(my.locked, 18, 4)} vSTRK`],
+      ["Your voting power", votesText(my.votes ?? 0n)],
+      ["Delegated to", delegateText(env, my.delegate)],
+      ["Locked (vSTRK)", my.locked === null ? "unavailable" : `${fmt(my.locked, 18, 4)} vSTRK`],
       ["STRK in wallet", my.strk === null ? "unavailable" : `${fmt(my.strk, 18, 4)} STRK`],
-      ["can propose", (my.votes ?? 0n) >= ctx.threshold ? h("span", { class: "vok sm" }, "yes") : `needs ${votesText(ctx.threshold)}`],
+      ["Can propose", (my.votes ?? 0n) >= ctx.threshold ? h("span", { class: "vok sm" }, "Yes") : `needs ${votesText(ctx.threshold)}`],
     ])
-    : h("p", { class: "faint sm" }, "Connect a Starknet wallet to see your voting power and delegate.");
+    : h("div", null, h("p", { class: "faint sm" }, "Connect a Starknet wallet to see your voting power and delegate."), connectBtn());
   const youActions = h("div", { class: "factions gacts" },
     h("a", { class: "btn primary sm", href: "#/delegate" }, my && my.locked ? "Lock more STRK" : "Lock STRK and delegate"),
     h("a", { class: "btn sm", href: "#/new" }, "New proposal"));
@@ -327,12 +334,12 @@ async function overview(ctx) {
     h("div", { class: "grid2 gtop" },
       panel("Your votes", you, youActions),
       panel("Parameters", tiles([
-        ["quorum", quorumText(ctx, quorumNow)],
-        ["proposal threshold", votesText(ctx.threshold)],
-        ["voting delay", duration(ctx.votingDelay)],
-        ["voting period", duration(ctx.votingPeriod)],
-        ["timelock delay", ctx.minDelay === null ? "unavailable" : duration(ctx.minDelay)],
-        ["votes", "vSTRK (locked STRK), by timestamp"],
+        ["Quorum", quorumText(ctx, quorumNow)],
+        ["Proposal threshold", votesText(ctx.threshold)],
+        ["Voting delay", duration(ctx.votingDelay)],
+        ["Voting period", duration(ctx.votingPeriod)],
+        ["Timelock delay", ctx.minDelay === null ? "unavailable" : duration(ctx.minDelay)],
+        ["Votes", "vSTRK (locked STRK), by timestamp"],
       ]))),
     panel(`Active proposals`, list instanceof Error ? h("p", { class: "note err" }, `Could not read ProposalCreated logs: ${errText(list)}`)
       : active.length ? proposalList(ctx, active) : h("p", { class: "faint sm" }, "No proposal is open for voting.", list.length ? [" ", h("a", { href: "#/proposals" }, `All ${list.length} proposals`), "."] : null)),
@@ -448,10 +455,10 @@ async function proposalView(ctx, idText, rerender) {
   const results = panel("Results",
     resRow("For", pr.for, "f"), resRow("Against", pr.against, "a"), resRow("Abstain", pr.abstain, "x"),
     h("div", { class: "gquorum" },
-      h("div", { class: "gres-h" }, h("span", null, "Quorum (For + Abstain)"),
-        h("span", { class: "num" }, pr.quorum === null ? "set when voting starts" : `${fmt(qCount, 18, 2)} / ${fmt(pr.quorum, 18, 2)}`)),
+      h("div", { class: "gres-h" }, h("b", { class: "gq-line" }, pr.quorum === null ? "Quorum: set when voting starts"
+        : `Quorum: ${fmt(qCount, 18, 2)} of ${fmt(pr.quorum, 18, 2)} votes (${qCount >= pr.quorum ? "reached" : "not reached"})`)),
       h("div", { class: "gbar one" }, h("span", { class: qCount >= (pr.quorum ?? 1n << 255n) ? "f" : "q", style: `width:${qPct}%` })),
-      pr.quorum === null ? null : h("p", { class: "faint sm" }, qCount >= pr.quorum ? "Quorum reached." : `${fmt(pr.quorum - qCount, 18, 2)} more votes needed for quorum.`)));
+      pr.quorum === null ? null : h("p", { class: "faint sm" }, qCount >= pr.quorum ? "For and Abstain votes count toward the quorum." : `${fmt(pr.quorum - qCount, 18, 2)} more For or Abstain votes needed.`)));
 
   // Your vote.
   const vote = voteBox(ctx, pr, { hasVoted, myPower, votesLogs, me }, rerender);
@@ -463,33 +470,44 @@ async function proposalView(ctx, idText, rerender) {
     if (rc) rerender();
   };
   if (st === "Succeeded") {
-    acts.append(action("Queue", ctx.out, () => runGov(`queue proposal ${shortId(id)}`, "queue", `Governor.queue(${pr.targets.length} actions, descriptionHash)`)));
+    acts.append(action("Queue", ctx.out, () => runGov(`queue proposal ${pr.num}`, "queue", `Governor.queue(${pr.targets.length} actions, descriptionHash)`)));
     acts.append(h("span", { class: "faint sm" }, `Queuing schedules the actions on the timelock; they can run ${duration(ctx.minDelay ?? 0n)} later.`));
   }
   if (st === "Queued") {
     const ready = pr.eta <= ctx.now;
-    const b = action("Execute", ctx.out, () => runGov(`execute proposal ${shortId(id)}`, "execute", `Governor.execute(${pr.targets.length} actions, descriptionHash)`));
+    const b = action("Execute", ctx.out, () => runGov(`execute proposal ${pr.num}`, "execute", `Governor.execute(${pr.targets.length} actions, descriptionHash)`));
     b.disabled = !ready;
     acts.append(b, h("span", { class: "faint sm" }, ready ? "The timelock delay has passed: anyone can execute." : `Executable ${rel(pr.eta, ctx.now)} (${when(pr.eta)}).`));
   }
   if (st === "Pending" && me && getAddress(pr.proposer) === getAddress(me)) {
-    acts.append(action("Cancel proposal", ctx.out, () => runGov(`cancel proposal ${shortId(id)}`, "cancel", "Governor.cancel(...)"), "btn sm"),
+    acts.append(action("Cancel proposal", ctx.out, () => runGov(`cancel proposal ${pr.num}`, "cancel", "Governor.cancel(...)"), "btn sm"),
       h("span", { class: "faint sm" }, "The proposer can cancel until voting starts."));
   }
 
-  // Timeline.
+  // Timeline: created, voting, outcome, queued, executed; each with its time and, once it happened, the transaction.
   const [queued, executed, canceled] = lifeLogs;
-  const txLink = (l) => (l && env.net.explorer ? h("a", { class: "mono sm", href: `${env.net.explorer}/tx/${l.transactionHash}`, target: "_blank", rel: "noopener" }, short(l.transactionHash)) : null);
+  const tsOf = async (l) => {
+    if (!l) return null;
+    try { const b = await ctx.provider.getBlock(l.blockNumber); return b ? BigInt(b.timestamp) : null; } catch (e) { return null; }
+  };
+  const [tCreated, tQueued, tExecuted, tCanceled] = await Promise.all([{ blockNumber: pr.block }, queued, executed, canceled].map(tsOf));
+  const txLink = (l) => (l && env.net.explorer ? h("a", { class: "mono sm", href: `${env.net.explorer}/tx/${l.transactionHash}`, target: "_blank", rel: "noopener" }, `tx ${short(l.transactionHash)}`) : null);
+  const at = (t) => `${when(t)} (${rel(t, ctx.now)})`;
+  const passed = ["Succeeded", "Queued", "Executed"].includes(st);
   const steps = [
-    ["Created", `block ${group(pr.block)}`, true, pr.tx ? txLink({ transactionHash: pr.tx }) : null],
-    ["Voting starts", when(pr.voteStart), ctx.now > pr.voteStart],
-    ["Voting ends", when(pr.voteEnd), ctx.now > pr.voteEnd],
-    ...(st === "Canceled" ? [["Canceled", "", true, txLink(canceled)]]
-      : st === "Defeated" || st === "Expired" ? [[st, defeatReason(pr), true]]
-        : [["Queued", queued ? `executable ${when(pr.eta)}` : "after it passes", !!queued, txLink(queued)],
-          ["Executed", executed ? "" : pr.eta ? `from ${when(pr.eta)}` : `${duration(ctx.minDelay ?? 0n)} after queuing`, !!executed, txLink(executed)]]),
+    ["Created", tCreated ? `${when(tCreated)}, block ${group(pr.block)}` : `block ${group(pr.block)}`, "done", pr.tx ? txLink({ transactionHash: pr.tx }) : null],
+    [ctx.now >= pr.voteStart ? "Voting opened" : "Voting opens", at(pr.voteStart), ctx.now >= pr.voteStart ? "done" : st === "Pending" ? "cur" : null],
+    ...(st === "Canceled" ? [["Canceled", tCanceled ? when(tCanceled) : "", "bad", txLink(canceled)]]
+      : st === "Active" ? [["Voting closes", at(pr.voteEnd), "cur"]]
+        : st === "Pending" ? [["Voting closes", at(pr.voteEnd), null]]
+          : passed ? [["Succeeded", `voting closed ${at(pr.voteEnd)}`, "done"]]
+            : [[st, `${at(pr.voteEnd)}: ${defeatReason(pr)}`, "bad"]]),
+    ...(st === "Canceled" || st === "Defeated" || st === "Expired" ? []
+      : [["Queued", queued ? (tQueued ? when(tQueued) : "") : st === "Succeeded" ? "ready to queue: anyone can" : "after the vote passes", queued ? "done" : st === "Succeeded" ? "cur" : null, txLink(queued)],
+        ["Executed", executed ? (tExecuted ? when(tExecuted) : "") : queued && pr.eta ? `${pr.eta <= ctx.now ? "executable since" : "executable"} ${when(pr.eta)} (${rel(pr.eta, ctx.now)})` : `${duration(ctx.minDelay ?? 0n)} after queuing`,
+          executed ? "done" : st === "Queued" ? "cur" : null, txLink(executed)]]),
   ];
-  const timeline = h("ol", { class: "gtime" }, steps.map(([t, d, done, link]) => h("li", { class: done ? "done" : null }, h("b", null, t), d ? h("span", { class: "faint sm" }, d) : null, link)));
+  const timeline = h("ol", { class: "gtime" }, steps.map(([t, d, cls, link]) => h("li", { class: cls }, h("b", null, t), d ? h("span", { class: "faint sm" }, d) : null, link)));
 
   // Actions decoded.
   const tokens = ctx.tokens;
@@ -511,8 +529,11 @@ async function proposalView(ctx, idText, rerender) {
     h("div", { class: "gphead" },
       h("div", { class: "gp-head" }, statePill(pr.state), h("span", { class: "faint sm" }, timeText(ctx, pr))),
       h("h2", { class: "gptitle" }, pr.title),
-      h("p", { class: "faint sm" }, "Proposal ", h("span", { class: "mono", title: id.toString() }, shortId(id)), copyBtn(id.toString(), "proposal id"),
-        " · proposed by ", h("span", { class: "mono", title: pr.proposer }, short(pr.proposer)), " · ", `${pr.targets.length} action${pr.targets.length === 1 ? "" : "s"}`)),
+      h("p", { class: "faint sm" }, `Proposal ${pr.num} · proposed by `, h("span", { class: "mono", title: pr.proposer }, ctx.nameOf(pr.proposer)),
+        me && getAddress(pr.proposer) === getAddress(me) ? " (you)" : null, " · ", `${pr.targets.length} action${pr.targets.length === 1 ? "" : "s"}`),
+      h("details", { class: "gid" }, h("summary", null, "Proposal id"),
+        h("p", { class: "mono sm" }, id.toString(), copyBtn(id.toString(), "proposal id")),
+        h("p", { class: "faint sm" }, "The Governor's id: keccak256 of the targets, values, calldatas and description hash."))),
     h("div", { class: "gdetail" },
       h("div", { class: "gcol" },
         panel("Description", pr.body ? h("div", { class: "gdesc" }, pr.body) : h("p", { class: "faint sm" }, "No description beyond the title.")),
@@ -547,21 +568,31 @@ export function actionItem(ctx, tokens, target, value, data, markets) {
     return m ? m.name : null;
   };
   const d = decodeAction(ctx.known, tokens, target, value, data, { marketName, nameOf: ctx.nameOf });
+  const fnName = d.fn ? d.name.replace(/\(.*$/, "") : null;
+  const headline = d.note || (d.fn ? `Call ${fnName} on ${d.targetName || short(d.target)}` : `Call ${d.targetName || short(d.target)} with undecoded calldata`);
   return h("li", { class: "gaction" },
-    h("div", { class: "gact-h" },
-      h("b", null, d.targetName || "Contract"), h("span", { class: "mono faint sm", title: d.target }, ` ${short(d.target)}`),
-      d.fn ? h("code", { class: "gfn" }, d.name) : h("span", { class: "faint sm" }, "calldata not decoded"),
-      d.value ? h("span", { class: "sm" }, ` + ${fmt(d.value, 18)} STRK`) : null),
-    d.note ? h("p", { class: "sm" }, d.note) : null,
-    d.fn ? h("dl", { class: "tup gargs" }, d.args.flatMap(([k, v]) => [h("dt", null, k), h("dd", { class: "mono sm" }, v)])) : null,
-    h("details", { class: "rawd" }, h("summary", null, "calldata"), h("code", { class: "raw" }, d.raw)));
+    h("p", { class: "gact-t" }, headline),
+    h("div", { class: "gact-h faint sm" },
+      h("span", null, d.targetName || "Contract"), h("span", { class: "mono", title: d.target }, short(d.target)),
+      d.fn ? h("code", { class: "gfn" }, fnName) : h("span", null, "calldata not decoded"),
+      d.value ? h("span", null, `+ ${fmt(d.value, 18)} STRK`) : null),
+    h("details", { class: "rawd" }, h("summary", null, d.fn ? "Arguments and calldata" : "Calldata"),
+      d.fn ? h("dl", { class: "tup gargs" }, d.args.flatMap(([k, v]) => [h("dt", null, k), h("dd", { class: "mono sm" }, v)])) : null,
+      h("code", { class: "raw" }, d.raw)));
 }
+
+// TODO(common.js): the shared connect button replaces this once it lands (same helper in ens.js and seaport.js).
+/// "Connect wallet": opens the wallet bar's connect menu.
+const connectBtn = (text = "Connect wallet") => h("button", { type: "button", class: "btn primary sm gconnect", onclick: () => {
+  const b = [...document.querySelectorAll("#app-wallet button")].find((x) => /connect/i.test(x.textContent));
+  if (b) { b.scrollIntoView({ block: "center" }); b.click(); }
+} }, text);
 
 function voteBox(ctx, pr, { hasVoted, myPower, votesLogs, me }, rerender) {
   const env = ctx.env;
   const st = STATES[pr.state];
   const mine = votesLogs && me ? votesLogs.find((l) => getAddress(l.args.voter) === getAddress(me)) : null;
-  if (!me) return panel("Your vote", h("p", { class: "faint sm" }, "Connect a Starknet wallet to vote."));
+  if (!me) return panel("Your vote", h("p", { class: "faint sm" }, st === "Active" ? "Connect a Starknet wallet to vote." : "Connect a Starknet wallet to see your votes."), st === "Active" ? connectBtn("Connect wallet to vote") : null);
   const power = myPower === null || myPower === undefined ? null : myPower;
   const powerLine = h("p", { class: "sm" }, pr.voteStart < ctx.now ? "Your votes at the snapshot: " : "Your votes now (counted at the snapshot): ",
     h("b", { class: "num" }, power === null ? "unavailable" : fmt(power, 18, 4)));
@@ -585,7 +616,7 @@ function voteBox(ctx, pr, { hasVoted, myPower, votesLogs, me }, rerender) {
     const call = r
       ? await callOf(ctx.governor, "castVoteWithReason", [pr.id, support, r], `Governor.castVoteWithReason(${shortId(pr.id)}, ${SUPPORT[support]}, "${r.length > 40 ? r.slice(0, 40) + "…" : r}")`)
       : await callOf(ctx.governor, "castVote", [pr.id, support], `Governor.castVote(${shortId(pr.id)}, ${SUPPORT[support]})`);
-    const rc = await runBatch(env, ctx.out, `vote ${SUPPORT[support]} on ${shortId(pr.id)}`, [call], ctx.iface);
+    const rc = await runBatch(env, ctx.out, `vote ${SUPPORT[support]} on proposal ${pr.num}`, [call], ctx.iface);
     if (rc) rerender();
   });
   if (power === 0n) {
@@ -619,11 +650,11 @@ async function delegateView(ctx, rerender) {
   const stats = my
     ? tiles([
       ["STRK in wallet", `${fmt(my.strk ?? 0n, 18, 4)} STRK`],
-      ["locked (vSTRK)", `${fmt(my.locked ?? 0n, 18, 4)} vSTRK`],
-      ["voting power", votesText(my.votes ?? 0n)],
-      ["delegated to", delegateText(env, my.delegate)],
+      ["Locked (vSTRK)", `${fmt(my.locked ?? 0n, 18, 4)} vSTRK`],
+      ["Voting power", votesText(my.votes ?? 0n)],
+      ["Delegated to", delegateText(env, my.delegate)],
     ])
-    : h("p", { class: "faint sm" }, "Connect a Starknet wallet to lock STRK and delegate.");
+    : h("div", null, h("p", { class: "faint sm" }, "Connect a Starknet wallet to lock STRK and delegate."), connectBtn());
   const strkHex = F.hex64(ctx.strkSn), vHex = F.hex64(ctx.vstrk);
   const who = (d) => (d === meSn(env) ? "you" : short(F.hex64(d)));
 

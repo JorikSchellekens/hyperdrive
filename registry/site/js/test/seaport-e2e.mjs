@@ -71,7 +71,7 @@ const nft = (key, self, extra) => handler(NFT_ABI, {
 chain.contract(SN[REGISTRAR], REGISTRAR, nft("r", REGISTRAR, { name: () => [""], supportsInterface: ([s]) => [s === "0x80ac58cd"], nameExpires: () => [NOW + 86400n * 365n] }));
 chain.contract(SN[POSM], POSM, nft("p", POSM, {
   name: () => ["Uniswap v4 Positions NFT"], supportsInterface: ([s]) => [s === "0x80ac58cd"],
-  getPoolAndPositionInfo: () => [[addr(0n), TUSD, 3000, 60, addr(0n)], 0n], getPositionLiquidity: () => [10n ** 20n],
+  getPoolAndPositionInfo: () => [[addr(0n), TUSD, 3000, 60, addr(0n)], (BigInt(600) << 32n) | (BigInt(0x1000000 - 600) << 8n)], getPositionLiquidity: () => [10n ** 20n],
 }));
 const dns = (name) => "0x" + name.split(".").map((l) => l.length.toString(16).padStart(2, "0") + Buffer.from(l).toString("hex")).join("") + "00";
 chain.contract(SN[WRAPPER], WRAPPER, nft("w", WRAPPER, {
@@ -209,7 +209,7 @@ const BASE = `http://127.0.0.1:${srv.address().port}`;
 
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const errors = [];
-async function open(path, viewport = { width: 1280, height: 900 }) {
+async function open(path, viewport = { width: 1440, height: 900 }) {
   const page = await browser.newPage({ viewport });
   page.on("pageerror", (e) => errors.push(`${path}: ${e.message}`));
   page.on("console", (m) => { if (m.type() === "error") errors.push(`${path}: ${m.text()}`); if (process.env.HD_DEBUG) console.error("console", m.type(), m.text()); });
@@ -254,11 +254,11 @@ await p.close();
 p = await open("/apps/seaport/");
 await p.waitForSelector(".sp-card:has-text('bob.eth')");
 const stats = await p.locator(".sp-stats").innerText();
-assert.match(stats, /listed\s+3/);
-assert.match(stats, /floor price\s+5 tUSD, 2 STRK/);
-assert.match(stats, /open offers\s+1/);
-assert.match(stats, /best offer\s+10 tUSD/);
-assert.doesNotMatch(stats, /sales|volume/);
+assert.match(stats, /Listed\s+3/);
+assert.match(stats, /Floor price\s+5 tUSD, 2 STRK/);
+assert.match(stats, /Open offers\s+1/);
+assert.match(stats, /Best offer\s+10 tUSD/);
+assert.doesNotMatch(stats, /Sales|Volume/);
 ok("explore: stats from the order book (3 listed, floor per currency, 1 offer); zero counters hidden");
 const cols = await p.locator(".apanel:has(h2:text-is('Collections')) tbody tr").allInnerTexts();
 assert.equal(cols.length, 3);
@@ -271,7 +271,35 @@ assert.match(cards[2], /dave\.eth[\s\S]*2 STRK/);
 assert.match(cards.join("\n"), /bob\.eth[\s\S]*25 tUSD/);
 assert.match(cards.join("\n"), /dave\.eth[\s\S]*2 STRK/);
 ok("explore: listing cards sorted by price, names from NameRegistered logs and NameWrapper.names, v4 pools from getPoolAndPositionInfo");
+// The drawn cards: an ENS name card with its expiry, a v4 range card with the position's range.
+assert.match(await p.locator(".sp-card:has-text('bob.eth') svg").innerHTML(), /ens-96\.webp[\s\S]*bob\.eth[\s\S]*Expires \d{4}-\d\d-\d\d/);
+assert.match(await p.locator(".sp-card:has-text('#9') svg").innerHTML(), /uniswap-96\.webp[\s\S]*STRK \/ tUSD[\s\S]*0\.30% fee · Custom range/);
+// Desktop layout at 1440: the three cards on one row, the stat tiles on one row.
+const boxes = await p.locator(".sp-card").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ x: r.x, y: r.y, w: r.width })));
+assert.equal(new Set(boxes.map((b) => Math.round(b.y))).size, 1, "listing cards on one row at 1440 px");
+assert.ok(boxes.every((b) => b.w >= 180 && b.w <= 260), `card widths ${boxes.map((b) => b.w)}`);
+assert.equal(new Set(await p.locator(".sp-stats .tile").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().y)))).size, 1, "stat tiles on one row");
+ok("explore (1440 px): drawn ENS name and v4 range cards, cards and stats on one row each");
 await shot(p, "explore-desktop");
+
+// ---------------------------------------------------------------- item page, disconnected
+
+await p.click(".sp-card:has-text('#9')");
+await p.waitForSelector("h2.sp-title:has-text('#9')");
+await p.waitForSelector(".sp-box button:text-is('Connect wallet to buy')");
+await p.waitForSelector(".sp-box button:text-is('Connect wallet to make an offer')");
+const det = await p.locator(".sp-details").innerText();
+assert.match(det, /Price range\s+0\.9418 to 1\.062 tUSD per STRK/);
+assert.match(det, /Fee tier\s+0\.30%/);
+assert.ok(!(await p.locator(".sp-details details.sp-raw").evaluate((d) => d.open)), "raw values closed");
+assert.match(await p.locator(".sp-details details.sp-raw").innerText({ timeout: 2000 }).catch(() => ""), /Token id and raw values/);
+// Image left, price box right, side by side.
+const [lb, rb] = await Promise.all([p.locator(".sp-left").boundingBox(), p.locator(".sp-right").boundingBox()]);
+assert.ok(rb.x >= lb.x + lb.width && Math.abs(rb.y - lb.y) < 4, "item page: two columns at 1440 px");
+ok("item (disconnected, 1440 px): image and price box side by side, connect buttons in place of Buy and Make offer, price range in words, raw values under a disclosure");
+await shot(p, "item-disconnected-desktop");
+await p.evaluate(() => { location.hash = "#/"; });
+await p.waitForSelector(".sp-card:has-text('bob.eth')");
 
 // ---------------------------------------------------------------- buy (fulfillBasicOrder)
 
@@ -279,6 +307,7 @@ await connect(p);
 await p.click(".sp-card:has-text('bob.eth')");
 await p.waitForSelector("h2.sp-title:text-is('bob.eth')");
 assert.match(await p.locator(".sp-box").first().innerText(), /25 tUSD/);
+assert.match(await p.locator(".sp-details details.sp-raw").innerHTML(), /label hash \(token id\)/);
 await shot(p, "item-desktop");
 let d = await oneTx(p, () => p.click(".sp-box button:text-is('Buy now')"));
 assert.deepEqual(d.map((c) => [c.to, c.tx.name]), [[TUSD, "approve"], [SEAPORT, "fulfillBasicOrder"]]);
@@ -390,7 +419,7 @@ await p.waitForSelector(".apanel:has(h2:text-is('Offers made')) td:has-text('3 t
 const acct = await p.locator(".sp-view").innerText();
 assert.match(acct, /1,000 tUSD/);
 assert.match(acct, /bob\.eth/);
-assert.match(acct, /inactive: the seller no longer holds the item/);
+assert.match(acct, /Not fillable: the seller no longer holds the item/);
 await p.locator("button:has-text('Get test tUSD')").waitFor();
 await p.waitForSelector(".sp-card:has-text('bob.eth')");
 await shot(p, "account-desktop");
@@ -400,7 +429,7 @@ assert.deepEqual(d.map((c) => [c.to, c.tx.name]), [[SEAPORT, "cancel"]]);
 const comp = d[0].tx.args[0][0];
 assert.equal(comp.offerer, ME);
 assert.equal(comp.counter, 0n);
-await p.waitForSelector(".apanel:has(h2:text-is('Offers made')) td:has-text('cancelled')");
+await p.waitForSelector(".apanel:has(h2:text-is('Offers made')) td:has-text('Cancelled')");
 ok("cancel offer: ONE transaction Seaport.cancel([OrderComponents with counter 0]); the offer shows cancelled");
 
 // ---------------------------------------------------------------- activity
@@ -426,6 +455,22 @@ await p.waitForSelector("h2.sp-title:has-text('#11')");
 assert.ok(await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth) <= 0);
 await shot(p, "item-mobile");
 ok("mobile (390 px): explore and item pages fit the screen width");
+await p.close();
+
+// ---------------------------------------------------------------- an empty order book
+
+chain.events = chain.events.filter((e) => BigInt(e.from_address) !== BigInt(SN[SEAPORT]));
+p = await open("/apps/seaport/");
+await p.waitForSelector(".sp-zero:has-text('Nothing listed yet')");
+assert.equal(await p.locator(".sp-stats .tile").count(), 0);
+assert.match(await p.locator(".sp-status").innerText(), /No Seaport orders yet/);
+await p.click(".sp-zero button:text-is('Connect wallet to list')");
+await p.click("#app-wallet .wbtn.dev");
+await p.waitForSelector(".sp-zero a:text-is('List an item')");
+await shot(p, "explore-empty");
+await p.evaluate(() => { location.hash = "#/activity"; });
+await p.waitForSelector(".sp-zero:has-text('No activity yet')");
+ok("empty order book: no 0 counters, a designed empty state whose primary action connects, then lists");
 await p.close();
 
 await browser.close();

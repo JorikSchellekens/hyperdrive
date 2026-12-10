@@ -62,7 +62,7 @@ function world(withResolver) {
   const call0 = chain.call.bind(chain);
   chain.call = (c) => (BigInt(c.contract_address) === BigInt(REG) && c.entry_point_selector === SEL.valueToken ? [F.hex(STRK_SN)] : call0(c));
   const shortStr = (s) => BigInt("0x" + Buffer.from(s).toString("hex"));
-  chain.native(STRK_SN, STRK, { symbol: () => [shortStr("STRK")], name: () => [shortStr("Starknet Token")], decimals: () => [18n], balance_of: () => [5000n * E18, 0n] });
+  chain.native(STRK_SN, STRK, { symbol: () => [shortStr("STRK")], name: () => [shortStr("Starknet Token")], decimals: () => [18n], balance_of: () => [s.balance ?? 5000n * E18, 0n] });
 
   const s = { names: new Map(), nodes: new Map(), commitments: new Map(), records: new Map(), reverse: new Map(), made: [] };
   const RENTS = [0n, 0n, 20294266869609n, 5073566717402n, 158548959918n]; // attoUSD per second, the catalog's
@@ -193,7 +193,7 @@ function serve(dir) {
 
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const errors = [];
-async function open(base, path, chain, width = 1280) {
+async function open(base, path, chain, width = 1440) {
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   page.on("pageerror", (e) => errors.push(`${path}: ${e.message}`));
   page.on("console", (m) => { if (m.type() === "error") errors.push(`${path}: ${m.text()}`); if (process.env.HD_DEBUG) console.error("console", m.text()); });
@@ -256,16 +256,24 @@ async function sendBy(page, selector) {
 
   const { srv, base } = await serve(out);
   let p = await open(base, "/apps/ens/", chain);
-  await p.waitForSelector(".tile:has-text('names registered')");
+  await p.waitForSelector(".tile:has-text('Names registered')");
   const reg = await p.locator(".apanel", { has: p.locator("h2:text-is('Registry')") }).innerText();
-  assert.match(reg, /names registered\s+2/);
+  assert.match(reg, /Names registered\s+2/);
   assert.match(reg, /\$0\.125/);
-  assert.match(reg, /commitment wait\s+1 min/);
+  assert.match(reg, /Wait between request and register\s+1 min/);
   const rents = await p.locator(".apanel", { has: p.locator("h2:text-is('Yearly rent')") }).innerText();
   assert.match(rents, /5 or more\s+\$5\.00\s+40 STRK/);
   assert.match(rents, /3 characters\s+\$640\.00\s+5,120 STRK/);
   assert.match(await p.locator(".apanel", { has: p.locator("h2:text-is('Recent registrations')") }).innerText(), /mine\.eth[\s\S]*taken\.eth/);
   ok("home: registry stats (2 names, STRK/USD $0.125, wait 1 min), yearly rent by length in USD and STRK, recent registrations from logs");
+  // Desktop layout at 1440: a wide search field; rent and steps side by side; avatars on recent names.
+  const qb = await p.locator("input.ens-q").boundingBox();
+  assert.ok(qb.width >= 900, `search field ${qb.width} px wide`);
+  const [rb, sb] = await Promise.all(["Yearly rent", "Registration steps"].map((t) => p.locator(".apanel", { has: p.locator(`h2:text-is('${t}')`) }).boundingBox()));
+  assert.ok(sb.x >= rb.x + rb.width && Math.abs(sb.y - rb.y) < 4, "rent and steps side by side at 1440 px");
+  assert.equal(await p.locator(".apanel:has(h2:text-is('Recent registrations')) .ens-av svg").count(), 2);
+  assert.equal(await p.locator(".app-txs").isVisible(), false);
+  ok("home (1440 px): wide search, rent and steps in two columns, drawn avatars, no empty transaction list");
 
   await p.fill("input.ens-q", "Alice");
   await p.waitForSelector(".ens-row .pill.ok:has-text('Available')");
@@ -283,9 +291,13 @@ async function sendBy(page, selector) {
   // Register alice.eth: duration, profile, commit, wait, register.
   await p.click(".ens-row a:has-text('Register')");
   await p.waitForSelector("ol.ens-stepper li.cur:has-text('Duration')");
+  await p.waitForSelector(".ens-why button:text-is('Connect wallet to register')");
+  assert.match(await p.locator(".ens-fees").innerText(), /You need 41\.2 STRK \(price \+ 3% buffer\) plus the network fee\. Connect a wallet to check your balance/);
+  assert.ok(await p.locator("button:text-is('Next')").isDisabled());
+  ok("register (disconnected): the amount needed with the buffer, Next off, a connect button in its place");
   await connect(p);
   await p.waitForSelector("ol.ens-stepper li.cur:has-text('Duration')");
-  await p.waitForSelector(".ens-fees:has-text('Total')");
+  await p.waitForSelector(".ens-fees:has-text('covers it')");
   await p.click("button[aria-label='One year more']");
   await p.waitForSelector(".ens-fees:has-text('2 year registration')");
   const fee = await p.locator(".ens-fees").innerText();
@@ -315,6 +327,10 @@ async function sendBy(page, selector) {
   await p.waitForSelector(".ens-count:has-text(' s')");
   assert.match(await p.locator(".ens-count").innerText(), /^(60|59|58) s$/);
   assert.ok(await p.locator("button:text-is('Register')").isDisabled());
+  assert.match(await p.title(), /^(1:00|0:5\d) to register alice\.eth · /);
+  // The ring advances between ticks.
+  const off0 = Number(await p.locator(".ens-ring .arc").evaluate((c) => c.style.strokeDashoffset));
+  await p.waitForFunction((o) => Number(document.querySelector(".ens-ring .arc").style.strokeDashoffset) < o, off0, { timeout: 4000 });
   await shot(p, "ens-register-wait");
   // A reload keeps the request (the secret is in localStorage).
   await p.reload();
@@ -323,6 +339,8 @@ async function sendBy(page, selector) {
   ok("register: the wait counts down from 60 s with Register off, and survives a reload");
   chain.ts += 61n;
   await p.waitForSelector(".ens-count:text-is('Ready')", { timeout: 15000 });
+  await p.waitForSelector(".ens-ring.ready");
+  assert.match(await p.title(), /^Ready: register alice\.eth/);
   await connect(p);
   await p.waitForFunction(() => { const b = [...document.querySelectorAll("button")].find((x) => x.textContent === "Register"); return b && !b.disabled; }, null, { timeout: 15000 });
   before = chain.sent.length;
@@ -368,7 +386,7 @@ async function sendBy(page, selector) {
   ok("records: changing the website is one transaction, PublicResolver.setText(alice.eth, url, ...), and the table shows it");
 
   await p.click(".ens-tabs a:text-is('Ownership')");
-  await p.waitForSelector(".tile:has-text('registrant')");
+  await p.waitForSelector(".tile:has-text('Registrant')");
   assert.match(await p.locator(".tiles").innerText(), /NameWrapper expiry/);
   await p.click(".ens-tabs a:text-is('Permissions')");
   await p.waitForSelector("td:has-text('PARENT_CANNOT_CONTROL')");
@@ -414,8 +432,27 @@ async function sendBy(page, selector) {
   const { chain, s } = w;
   const out = siteFor(false);
   const { srv, base } = await serve(out);
+  // A balance below the rent: what is missing, the faucet, Next off with the reason.
+  s.balance = 10n * E18;
   let p = await open(base, "/apps/ens/#/register/carol.eth", chain);
   await connect(p);
+  await p.waitForSelector(".ens-short");
+  const short = await p.locator(".ens-short").innerText();
+  assert.match(short, /You need 31\.2 STRK more/);
+  assert.match(short, /sends 41\.2 STRK .* your balance is 10 STRK/);
+  assert.equal(await p.locator(".ens-short a").getAttribute("href"), "https://faucet.starknet.io");
+  assert.ok(await p.locator("button:text-is('Next')").isDisabled());
+  assert.match(await p.locator(".ens-why").innerText(), /Next opens once your balance covers 41\.2 STRK/);
+  await shot(p, "ens-register-short");
+  s.balance = undefined;
+  await p.waitForTimeout(400); // ethers keeps identical read results for 250 ms (cacheTimeout)
+  await p.click("button[aria-label='One year more']");
+  await p.waitForSelector(".ens-fees:has-text('2 year registration')");
+  await p.waitForSelector(".ens-fees:has-text('covers it')");
+  assert.ok(!(await p.locator("button:text-is('Next')").isDisabled()));
+  await p.click("button[aria-label='One year less']");
+  await p.waitForSelector(".ens-fees:has-text('1 year registration')");
+  ok("register with 10 STRK: \"You need 31.2 STRK more\", the Starknet faucet link, Next off with the reason; on with enough STRK");
   await p.waitForSelector(".ens-fees:has-text('Total')");
   const txt = await p.locator("#app-main").innerText();
   assert.match(txt, /PublicResolver is not deployed on this network yet/);

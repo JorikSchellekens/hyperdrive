@@ -84,3 +84,22 @@ test("PendingStore keeps a registration across reloads and drops it", () => {
   const sec = E.randomSecret();
   assert.match(sec, /^0x[0-9a-f]{64}$/);
 });
+
+test("affordability: the shortfall against the amount sent, null without a wallet", () => {
+  assert.deepEqual(E.affordability(100n, 150n), { ok: true, short: 0n });
+  assert.deepEqual(E.affordability(100n, 40n), { ok: false, short: 60n });
+  assert.deepEqual(E.affordability(100n, null), { ok: null, short: 0n });
+});
+
+test("clockText: m:ss, h:mm:ss from an hour", () => {
+  assert.equal(E.clockText(60n), "1:00");
+  assert.equal(E.clockText(9), "0:09");
+  assert.equal(E.clockText(3725), "1:02:05");
+  assert.equal(E.clockText(-3), "0:00");
+});
+
+test("avatarSvg: the same name gives the same avatar, other names other hues", () => {
+  assert.equal(E.avatarSvg("alice.eth"), E.avatarSvg("alice.eth"));
+  assert.notEqual(E.avatarSvg("alice.eth"), E.avatarSvg("bob.eth"));
+  assert.match(E.avatarSvg("alice.eth", 64), /^<svg[^>]+width="64"/);
+});
