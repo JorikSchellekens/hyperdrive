@@ -47,10 +47,28 @@ compiler brings them to Starknet.
 ## Quick start
 
 ```sh
-git clone https://github.com/JorikSchellekens/hyperdrive && cd hyperdrive
-cargo install --path crates/hyperdrive
-hyperdrive doctor                          # fetches solc and the Cairo corelib once
+curl -fsSL https://hyperdrive.mempoolsurfer.com/install.sh | sh
+```
 
+The [installer](registry/site/static/install.sh) puts `hyperdrive` in
+`~/.hyperdrive/bin` and runs `hyperdrive doctor`, which fetches solc and the
+Cairo corelib once. It uses a prebuilt binary from the GitHub release for
+macOS and Linux on x86_64 and arm64, verified against the release's
+`SHA256SUMS`, and otherwise builds from source with cargo. `sh -s -- --help`
+lists the options (`--version`, `--from-source`, `--modify-path`). Rerun it
+to upgrade.
+
+From source (Rust 1.85 or later):
+
+```sh
+cargo install --locked --git https://github.com/JorikSchellekens/hyperdrive hyperdrive
+hyperdrive doctor
+```
+
+Then, in a clone of this repository:
+
+```sh
+git clone https://github.com/JorikSchellekens/hyperdrive && cd hyperdrive
 hyperdrive check examples/Token.sol        # what the contract depends on
 hyperdrive run   examples/Token.sol --args '"Hyper", "HYP", 1000' "transfer(bob, 10)"
 hyperdrive test  examples                  # scenarios on Cairo and the EVM, Foundry tests on Cairo

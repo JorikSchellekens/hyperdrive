@@ -29,6 +29,19 @@ python3 -m http.server -d registry/site/dist 8000   # then open http://localhost
 Links are root-relative (`/contracts/...`), so serve `dist/` as the site
 root. Any static host works; map unknown paths to `/404.html`.
 
+`static/install.sh` is the CLI installer, copied to `dist/install.sh` and
+linked from the home and Developers pages as
+`curl -fsSL https://hyperdrive.mempoolsurfer.com/install.sh | sh`. It
+downloads the assets `.github/workflows/release.yml` attaches to a `v*`
+release. Caddy serves `.sh` with the host's mime.types entry for `sh`
+(`application/x-sh` or `text/x-sh`), which browsers download instead of
+showing. For the "Read the script" link to open as text, add to the site
+block:
+
+```caddy
+header /install.sh Content-Type "text/plain; charset=utf-8"
+```
+
 ## Layout
 
 ```

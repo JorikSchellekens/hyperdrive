@@ -15,12 +15,32 @@ reports every place where Starknet behaves differently from the EVM.
 
 ## Quickstart
 
-Install the CLI (Rust 1.85 or later) and fetch the toolchain:
+Install the CLI and fetch the toolchain:
 
 ```sh
-cargo install --path crates/hyperdrive
+curl -fsSL https://hyperdrive.mempoolsurfer.com/install.sh | sh
+```
+
+The installer puts `hyperdrive` in `~/.hyperdrive/bin` (or
+`$HYPERDRIVE_INSTALL_DIR`) and runs `hyperdrive doctor`. On macOS and Linux
+(x86_64 and arm64) it downloads the prebuilt binary from the GitHub release
+and checks it against the release's `SHA256SUMS`; elsewhere, or with
+`--from-source`, it runs `cargo install`, installing Rust through rustup
+first if cargo is missing (it asks before doing so). It does not edit shell
+profiles unless given `--modify-path`; it prints the line to add to PATH.
+Options: `--version <tag>`, `--from-source`, `-y`, `--no-doctor`,
+`--modify-path`, `--help` (pass them as `| sh -s -- --from-source`).
+Rerunning it upgrades in place.
+
+From source, with Rust 1.85 or later:
+
+```sh
+cargo install --locked --git https://github.com/JorikSchellekens/hyperdrive hyperdrive
 hyperdrive doctor
 ```
+
+`--locked` is required: `Cargo.lock` pins dependency versions the Cairo
+compiler needs. In a checkout, `cargo install --locked --path crates/hyperdrive`.
 
 `doctor` downloads solc and the Cairo corelib into `~/.hyperdrive`, once.
 The Cairo compiler and a reference EVM (revm) are built in. On a fresh

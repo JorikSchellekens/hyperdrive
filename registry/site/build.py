@@ -28,6 +28,9 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 GITHUB = "https://github.com/JorikSchellekens/hyperdrive"
 DOCS = GITHUB + "/blob/main/docs"
+# static/install.sh, served at /install.sh.
+INSTALL = "curl -fsSL https://hyperdrive.mempoolsurfer.com/install.sh | sh"
+INSTALL_SOURCE = f"cargo install --locked --git {GITHUB} hyperdrive"
 LIMIT = 81920
 TIERS = ["exact", "mapped", "divergent", "blocked"]
 STATUSES = ["deployed", "verified", "builds", "failing"]
@@ -615,8 +618,6 @@ class Site:
                  f'<h2>First transaction on {e(net)}</h2><p>Three steps from no wallet to a swap. The tokens are test tokens with no value.</p></div></div>{ob}</div></section>') if ob and has_apps else ""
         quick = "\n".join([
             "git clone https://github.com/JorikSchellekens/hyperdrive && cd hyperdrive",
-            "cargo install --path crates/hyperdrive",
-            "hyperdrive doctor",
             "hyperdrive check examples/Token.sol",
             "hyperdrive test examples",
         ])
@@ -661,7 +662,9 @@ class Site:
 
 <section class="block"><div class="wrap">
 <div id="quickstart"><p class="kicker">CLI</p><h2>For developers</h2>
-<p class="muted">Compile, test (including existing Foundry <code>*.t.sol</code> suites) and deploy unmodified Solidity. Rust 1.85 or later; <code>doctor</code> downloads solc and the Cairo corelib to <code>~/.hyperdrive</code>.</p>
+<p class="muted">Compile, test (including existing Foundry <code>*.t.sol</code> suites) and deploy unmodified Solidity. The installer puts <code>hyperdrive</code> in <code>~/.hyperdrive/bin</code> and runs <code>hyperdrive doctor</code>, which downloads solc and the Cairo corelib. Prebuilt for macOS and Linux on x86_64 and arm64; otherwise it builds from source with cargo (Rust 1.85 or later).</p>
+{cmd(INSTALL)}
+<p class="muted">Then try the examples:</p>
 <div class="cmd multi"><pre><code>{e(quick)}</code></pre>{copy_btn(quick, "commands")}</div>
 <div class="actions"><a class="btn" href="{DOCS}/guide.md">Read the guide</a><a class="btn" href="/developers/">Developers</a></div>
 </div>
@@ -1201,8 +1204,9 @@ class Site:
 
     def developers(self):
         steps = [
-            ("Install", "Rust 1.85 or later. <code>doctor</code> fetches solc and the Cairo corelib once.",
-             "git clone https://github.com/JorikSchellekens/hyperdrive && cargo install --path hyperdrive/crates/hyperdrive && hyperdrive doctor"),
+            ("Install", "Installs <code>hyperdrive</code> into <code>~/.hyperdrive/bin</code> (prebuilt for macOS and Linux on x86_64 and arm64, otherwise built with cargo) and runs <code>hyperdrive doctor</code>, which fetches solc and the Cairo corelib once. "
+             f'Options: <code>sh -s -- --help</code>. <a href="/install.sh">Read the script</a>. From source: <code>{e(INSTALL_SOURCE)}</code>, then <code>hyperdrive doctor</code>.',
+             INSTALL),
             ("Init a Foundry project", "In the project root. Adds <code>hyperdrive.toml</code>; <code>foundry.toml</code>, sources, tests and remappings stay as they are.",
              "hyperdrive init"),
             ("Check", "Every EVM dependency, with a code and the Solidity line. Acknowledge divergent findings in <code>hyperdrive.toml</code> with a reason; blocked ones need a source change.",
@@ -1596,7 +1600,7 @@ class Site:
         self.page("/404.html", "Not found", "Page not found.", body)
 
     def finish(self):
-        for name in ["style.css", "site.js", "og.png", "favicon-32.png", "apple-touch-icon.png"]:
+        for name in ["style.css", "site.js", "og.png", "favicon-32.png", "apple-touch-icon.png", "install.sh"]:
             shutil.copy2(HERE / "static" / name, self.out / name)
         # The explorer bundle (registry/site/js, `npm run bundle`). The dev
         # signer only with --dev-signer: it must never reach production.

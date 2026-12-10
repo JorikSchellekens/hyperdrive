@@ -1,0 +1,92 @@
+name: Release
+
+# Builds hyperdrive and hdreg for four targets when a v* tag is pushed and
+# attaches hyperdrive-<tag>-<target>.tar.gz plus SHA256SUMS to a GitHub
+# Release. registry/site/static/install.sh downloads these assets.
+#
+# Runner labels from the GitHub-hosted runners reference (checked
+# 2026-12-10): macos-13 is retired, so x86_64 macOS builds on
+# macos-15-intel; aarch64 Linux builds natively on ubuntu-22.04-arm.
+# Linux builds use 22.04 so the binaries need glibc 2.35, not 2.39.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            os: macos-15
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-22.04
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-22.04-arm
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Build
+        run: cargo build --release --locked --target ${{ matrix.target }} -p hyperdrive -p hd-registry
+      - name: Package
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          name="hyperdrive-$TAG-$TARGET"
+          mkdir -p "dist/$name"
+          for bin in hyperdrive hdreg; do
+            cp "target/$TARGET/release/$bin" "dist/$name/"
+            strip "dist/$name/$bin"
+          done
+          cp README.md LICENSE-MIT LICENSE-APACHE "dist/$name/"
+          "dist/$name/hyperdrive" --version
+          tar -C dist -czf "dist/$name.tar.gz" "$name"
+          ls -l "dist/$name" "dist/$name.tar.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hyperdrive-${{ matrix.target }}
+          path: dist/hyperdrive-${{ github.ref_name }}-${{ matrix.target }}.tar.gz
+          if-no-files-found: error
+
+  release:
+    name: GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: hyperdrive-*
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: |
+          sha256sum hyperdrive-*.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" dist/*.tar.gz dist/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" --generate-notes
