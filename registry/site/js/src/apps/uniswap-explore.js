@@ -10,7 +10,7 @@
 import * as V4 from "./v4.js";
 import { feeLabel, quoteSide, quotePrice, valueQ } from "./uniswap-data.js";
 import { h, short, errText, fmtAmt, fmtNum, fmtL, fmtQ, pairIcons, pairName, tokAmt, rawDetails, errorBox, emptyBox, skeleton } from "./uniswap-ui.js";
-import { copyBtn, addrView } from "./common.js";
+import { copyBtn, addrView, stackTable } from "./common.js";
 import { relTime } from "../ui.js";
 
 const priceOf = (pl, sqrtP = pl.sqrtP) => V4.price(sqrtP, pl.t0.decimals, pl.t1.decimals);
@@ -89,7 +89,7 @@ export function exploreView(ctx, box, sub) {
     }
     const list = [...pools.values()].sort((a, b) => (tvlQ(b) ?? -1) - (tvlQ(a) ?? -1) || Number((b.liquidity ?? 0n) - (a.liquidity ?? 0n)));
     const wait = () => h("span", { class: "uni-skline", "aria-label": "loading" });
-    body.replaceChildren(h("div", { class: "table rtable uni-table uni-pools" }, h("table", null,
+    body.replaceChildren(stackTable(h("div", { class: "table rtable uni-table uni-pools" }, h("table", null,
       h("thead", null, h("tr", null, ["#", "Pool", "TVL", "Price", "Volume, 24 h", "Fees, 24 h", "Fee APR"].map((t, i) => h("th", { scope: "col", class: i >= 2 ? "num" : null }, t)))),
       h("tbody", null, list.map((pl, i) => {
         const s = pl.stats;
@@ -105,7 +105,7 @@ export function exploreView(ctx, box, sub) {
           h("td", { class: "num", "data-label": "Volume, 24 h" }, withStats && s ? h("span", { "data-k": "vol" }, fmtQ(s.volQ, q)) : wait()),
           h("td", { class: "num", "data-label": "Fees, 24 h" }, withStats && s ? h("span", { "data-k": "fees" }, fmtQ(s.feesQ, q)) : wait()),
           h("td", { class: "num", "data-label": "Fee APR" }, withStats && s ? (apr === null ? h("span", { class: "faint" }, "-") : `${(apr * 100).toFixed(2)}%`) : wait()));
-      })))),
+      })))), { 0: "lo lo-md", 1: "pri", 5: "lo-md" }),
     h("p", { class: "faint sm uni-foot" }, "Values in the pool's test USD side. TVL: every range's liquidity (ModifyLiquidity logs) at the current price, fees owed not included. Volume: the test USD leg of each swap since the first block of the last 24 hours (Swap logs); fees at the swap's LP fee and rate. Fee APR: 24 h fees x 365 / TVL."));
   };
   load();
@@ -155,9 +155,10 @@ export function txTable(ctx, events, withPool) {
       d.range ? h("div", { class: "faint sm", title: d.raw }, d.range) : null),
       cell("Transaction", exp ? h("a", { class: "mono", href: `${exp}/tx/${e.tx}`, target: "_blank", rel: "noopener" }, short(e.tx)) : h("span", { class: "mono" }, short(e.tx))));
   });
-  return h("div", { class: "table rtable uni-table uni-txs" }, h("table", null,
+  const roles = withPool ? { 0: "tag", 1: "pri", 2: "wide", 4: "wide", 5: "lo" } : { 0: "tag", 1: "pri", 3: "wide", 4: "lo" };
+  return stackTable(h("div", { class: "table rtable uni-table uni-txs" }, h("table", null,
     h("thead", null, h("tr", null, ["Time", "Type", withPool ? "Pool" : null, "Value", "Amounts", "Transaction"].filter(Boolean).map((t) => h("th", { scope: "col", class: t === "Value" ? "num" : null }, t)))),
-    h("tbody", null, rows)));
+    h("tbody", null, rows))), roles);
 }
 
 // ---------------------------------------------------------------- pool page

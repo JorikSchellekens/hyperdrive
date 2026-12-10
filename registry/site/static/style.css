@@ -449,7 +449,7 @@ dl.outs dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .str { overflow-wrap: anywhere; }
 .hexv { display: inline-flex; align-items: center; overflow-wrap: anywhere; word-break: break-all; }
 ol.arr { margin: 0; padding-left: 26px; }
-ol.arr li::marker { font: 11px var(--mono); color: var(--text-3); }
+ol.arr li::marker { font: 12px var(--mono); color: var(--text-3); }
 dl.tup { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 10px; margin: 0; padding-left: 10px; border-left: 2px solid var(--line); }
 dl.tup dt { font: 12px var(--mono); color: var(--text-3); }
 dl.tup dd { margin: 0; min-width: 0; }
@@ -493,7 +493,7 @@ dl.evargs dt { display: flex; gap: 6px; align-items: baseline; font: 12.5px var(
 dl.evargs dd { margin: 0; min-width: 0; }
 .idx { font: 600 10px var(--sans); text-transform: uppercase; letter-spacing: .04em; color: var(--mapped); background: var(--mapped-bg); border-radius: 4px; padding: 1px 5px; }
 .rawlog { display: grid; gap: 4px; margin-top: 6px; }
-.rawlog code { word-break: break-all; font-size: 11.5px; }
+.rawlog code { word-break: break-all; font-size: 12px; }
 .factions .btn[hidden] { display: none; }
 
 /* apps */
@@ -823,7 +823,7 @@ a.sp-card:hover { text-decoration: none; box-shadow: var(--shadow); transform: t
 dl.sp-sum { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 12px 0 0; font-size: 13.5px; }
 dl.sp-sum dt { color: var(--text-3); }
 dl.sp-sum dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-.sp-tag { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--neutral-bg); color: var(--neutral); white-space: nowrap; }
+.sp-tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--neutral-bg); color: var(--neutral); white-space: nowrap; }
 .sp-tag.sale { background: var(--exact-bg); color: var(--exact); }
 .sp-tag.list { background: var(--mapped-bg); color: var(--mapped); }
 .sp-tag.offer { background: var(--divergent-bg); color: var(--divergent); }
@@ -837,7 +837,6 @@ dl.sp-sum dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums;
 .sp-stats .tiles, .sp-view .tiles { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
 .sp-view .fld label .pn { font: 600 13px var(--sans); }
 .sp-view .fld label .ty { font-family: var(--sans); }
-.sp-t th.num, .sp-t td.num { text-align: left; }
 .sp-stats .tile .v { font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
 details.sp-raw, details.sp-how { margin-top: 10px; font-size: 13px; }
 details.sp-raw > summary, details.sp-how > summary { cursor: pointer; color: var(--text-2); font-weight: 550; width: max-content; }
@@ -1069,17 +1068,6 @@ details.dev[open] > summary { margin-bottom: 8px; }
   .finding .loc { margin-left: 0; width: 100%; }
   details.mgroup .occ { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .count { margin-left: 0; width: 100%; }
-  /* table rows become cards */
-  .rtable table, .rtable tbody, .rtable tr, .rtable td { display: block; }
-  .rtable thead { display: none; }
-  .rtable tr { padding: 12px 14px; border-bottom: 1px solid var(--line); }
-  .rtable tr:last-child { border-bottom: 0; }
-  .rtable td { border: 0; padding: 3px 0; display: flex; justify-content: space-between; gap: 12px; text-align: right; }
-  .rtable td.num { text-align: right; }
-  .rtable td[data-label]::before { content: attr(data-label); color: var(--text-3); font-size: 12px; text-align: left; }
-  .rtable td.cname { display: block; text-align: left; padding-bottom: 6px; }
-  .rtable td.inl { display: inline-flex; margin: 0 6px 8px 0; padding: 0; }
-  .rtable td.inl::before { display: none; }
   /* header search: an icon that opens a full-width field */
   .gopen { display: inline-grid; margin-left: auto; }
   .gopen + nav.main { margin-left: 0; }
@@ -1107,3 +1095,166 @@ details.dev[open] > summary { margin-bottom: 8px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media print { header.top, .toc, .copy, .icon-btn, .sample { display: none !important; } }
 .nowrap { white-space: nowrap; }
+
+/* ------------------------------------------------------------------
+   Phones and tablets.
+   Data tables (ds.js dataTable / stackTable, build.py .rtable): tables
+   with right-aligned tabular numbers from 721 px up; at 720 px and below
+   each row is a card. Cell roles: .pri (or .cname) the card title, .tag
+   (or .inl) beside the title, label-over-value pairs two per line, .wide
+   a full line, .act a full-width action row, .lo left out on phones,
+   .lo-md left out on tablets (721 to 960 px), where the full table does
+   not fit and the cards do not apply yet.
+   ------------------------------------------------------------------ */
+.xtabs .ts { display: none; }
+@media (min-width: 721px) and (max-width: 960px) {
+  .rtable .lo-md { display: none; }
+}
+@media (max-width: 960px) {
+  /* app header: the wallet stays on the title row */
+  .apphead { flex-wrap: nowrap; }
+  .ah-id { min-width: 0; }
+  .ah-id h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  #app-wallet { flex: none; }
+  .wbar { flex-wrap: nowrap; }
+  .wchip .wname { display: none; }
+  .apphead { position: relative; }
+  .wbar > .wrecv:not(:empty), .wbar > .wwrong { position: absolute; left: 0; right: 0; top: calc(100% + 8px); font-size: 13px; }
+  .apphead:has(.wbar > .wrecv:not(:empty), .wbar > .wwrong) { margin-bottom: 34px; }
+}
+@media (max-width: 720px) {
+  .rtable { overflow: visible; }
+  .rtable table, .rtable tbody { display: block; }
+  .rtable thead { display: none; }
+  .rtable tr { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 16px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .rtable tr:last-child { border-bottom: 0; }
+  .rtable td { display: block; flex: 1 1 40%; min-width: 0; padding: 0; border: 0; text-align: left; overflow-wrap: anywhere; white-space: normal; }
+  .rtable td.num { text-align: left; }
+  .rtable td[data-label]:not([data-label=""])::before { content: attr(data-label); display: block; color: var(--text-3); font: 500 12px/1.4 var(--sans); margin-bottom: 2px; white-space: normal; }
+  .rtable td.pri, .rtable td.cname, .rtable.two td:first-child { order: -2; flex: 1 1 0; min-width: 50%; font-weight: 600; font-size: 15px; }
+  .rtable td.pri::before, .rtable td.cname::before, .rtable td.tag::before, .rtable td.inl::before { display: none !important; }
+  .rtable tr:not(:has(> .tag, > .inl)) > :is(.pri, .cname) { flex-basis: 100%; }
+  .rtable td.tag, .rtable td.inl { order: -1; flex: 0 1 auto; margin-left: auto; text-align: right; }
+  .rtable td.inl + td.inl { margin-left: 0; }
+  .rtable td.wide, .rtable.two td + td, .rtable td[colspan] { flex-basis: 100%; }
+  .rtable td.act { order: 9; flex-basis: 100%; }
+  .rtable td.act :is(.factions, .actions) { display: flex; flex-wrap: nowrap; gap: 8px; width: 100%; }
+  .rtable td.act :is(.btn, button) { flex: 1 1 0; justify-content: center; }
+  .rtable td.lo, .rtable td:empty { display: none; }
+  .rtable tr:is(.clk, .mrow):active { background: var(--bg-2); }
+  .rtable.bench td[data-label] { flex-basis: 25%; }
+  .rtable .nowrap { white-space: normal; }
+}
+
+/* touch: 44 px targets, no hover-only affordances */
+@media (pointer: coarse), (max-width: 720px) {
+  .btn, .btn.sm, .wbtn, .wchip { min-height: 44px; }
+  .icon-btn { width: 44px; height: 44px; }
+  .chip { height: 40px; padding: 0 14px; }
+  .copy::before { content: ""; position: absolute; inset: -9px; }
+  .lnk { position: relative; }
+  .lnk::before { content: ""; position: absolute; inset: -10px -4px; }
+  .xtabs a { min-height: 44px; display: inline-flex; align-items: center; }
+  nav.main a { min-height: 44px; display: inline-flex; align-items: center; }
+  .mmodes button { min-height: 40px; }
+  .mmax { position: relative; padding: 4px 9px; }
+  .mmax::before { content: ""; position: absolute; inset: -12px -6px; }
+  .gchoice { height: 44px; }
+  .ens-picker .btn { width: 44px; }
+  label.chk, .ens-flow label:has(> input[type="checkbox"]) { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
+  input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; }
+  details.fn > summary, details.mgroup summary, details.tcollapse > summary { min-height: 44px; }
+  .csec > h2 a.anchor { opacity: 1; }
+  a.sp-card:hover, .appcard:hover { transform: none; }
+}
+
+@media (max-width: 720px) {
+  /* text: nothing under 12 px; inputs at 16 px so iOS does not zoom */
+  code, .mono, .addr { font-size: max(12px, .88em); }
+  .ty, .pn, .meta, .meta code, .idx, .rawlog code, .xtabs .c, .gsearch kbd, .ltvbar .lbl, .finding .loc, .finding .code, code.raw { font-size: 12px; }
+  .fld input, .fld select, select, input[type="search"], .gsearch input, .mfindrow input, .gta, .fld input.mono, textarea { font-size: 16px; }
+  .fld input, .fld select, select, input[type="search"], .mfindrow input { height: 44px; }
+  .gsearch.open input { height: 44px; }
+
+  /* app header: logo, the name over the network pill, the wallet: one row */
+  .apphead { flex-wrap: nowrap; position: relative; gap: 12px; }
+  .ah-id { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 3px; align-items: center; flex: 1 1 auto; }
+  .ah-id .logo { grid-row: 1 / span 2; }
+  .ah-id h1 { font-size: 20px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .ah-id .netpill { justify-self: start; padding: 1px 8px 1px 7px; }
+  .ah-id:not(:has(.netpill)) h1 { grid-row: 1 / span 2; }
+  #app-wallet { flex: none; }
+  .wbar { flex-wrap: nowrap; justify-content: flex-end; gap: 6px; }
+  .wbar .btn.primary.sm { padding: 0 14px; }
+  .wchip { padding: 0 8px 0 10px; gap: 6px; }
+  .wchip .wname, .wbar > .wout { display: none; }
+  .wbar > .wrecv:not(:empty), .wbar > .wwrong { position: absolute; left: 0; right: 0; top: calc(100% + 8px); font-size: 13px; }
+  .apphead:has(.wbar > .wrecv:not(:empty), .wbar > .wwrong) { margin-bottom: 34px; }
+  .ah-desc { margin-top: 10px; }
+  .ens-flow .factions > .btn.primary, .sp-acts .btn, .gside .factions > .btn.primary, .g-vote .factions > .btn { flex: 1 1 auto; justify-content: center; height: 48px; font-size: 15px; }
+  .faucet .fc-a { width: 100%; }
+  .faucet .fc-a .btn { flex: 1 1 auto; justify-content: center; }
+  .ah-desc .ah-meta { font-size: 13px; }
+  /* the wallet menu is a bottom sheet */
+  .wpop { position: fixed; left: 0; right: 0; top: auto; bottom: 0; width: auto; max-width: none; max-height: 85vh; overflow-y: auto; z-index: 60;
+    border-radius: 18px 18px 0 0; border-bottom: 0; padding: 24px 18px calc(18px + env(safe-area-inset-bottom));
+    box-shadow: 0 0 0 100vmax rgba(8, 8, 29, .45), 0 -8px 32px rgba(14, 14, 44, .18); animation: sheet-up .22s ease-out; }
+  .wpop::before { content: ""; position: absolute; left: 50%; top: 8px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--line-2); }
+  .wpop .wbtn { height: 52px; font-size: 15px; }
+  .wpop .wdisc .btn { width: 100%; justify-content: center; }
+  /* app tabs stay under the site header while the view scrolls */
+  .app #app-main .uni-nav, .app #app-main .mnav, .app #app-main .gtabs, .app #app-main .ens-nav, .app #app-main .sp-nav {
+    position: sticky; top: 60px; z-index: 6; background: color-mix(in srgb, var(--bg) 94%, transparent);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .xtabs a { padding: 10px 12px; font-size: 14.5px; scroll-snap-align: start; }
+  .xtabs { scroll-snap-type: x proximity; }
+  .xtabs .tl { display: none; }
+  .xtabs .ts { display: inline; }
+  .xtabs:has(a:nth-child(5)) a { padding: 10px 8px; font-size: 14px; }
+  .xtabs.scrolls { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+  /* the primary action of a long form stays reachable at the bottom */
+  .stick-cta { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 4; }
+  .stick-cta:not(:disabled) { box-shadow: 0 6px 20px rgba(14, 14, 44, .2); }
+  /* toasts: full width above the home indicator, two at a time */
+  .toasts { left: 12px; right: 12px; width: auto; bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .toast:nth-last-child(n+3) { display: none; }
+  .toast-c { padding: 10px; margin: -8px -6px -8px 0; }
+  /* safe areas */
+  header.top .wrap { padding-left: max(18px, env(safe-area-inset-left)); padding-right: max(18px, env(safe-area-inset-right)); }
+  footer.site { padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
+  /* governance proposal: the vote comes first on phones */
+  .gdetail { display: flex; flex-direction: column; align-items: stretch; }
+  .gdetail .gcol { display: contents; }
+  .gdetail .g-vote { order: 1; }
+  .gdetail .g-results { order: 2; }
+  .gdetail .g-desc { order: 3; }
+  .gdetail .g-acts { order: 4; }
+  .gdetail .g-votes { order: 5; }
+  .gdetail .g-status { order: 6; }
+  .gdetail .apanel { margin-top: 24px; }
+}
+@media (max-width: 380px) {
+  .ah-id h1 { font-size: 18px; }
+  .ah-id .logo.lg { --s: 30px; }
+  .wbar .btn.primary.sm { padding: 0 12px; }
+}
+@keyframes sheet-up { from { transform: translateY(40px); opacity: .4; } }
+
+/* tablets: use the width, keep side panels readable */
+@media (min-width: 721px) and (max-width: 1180px) {
+  .wrap { padding: 0 28px; }
+  .gdetail { grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); }
+}
+@media (min-width: 721px) and (max-width: 960px) {
+  /* Morpho market and vault: the action card and "Your position" side by
+     side, the wide panels (allocation, details, activity) full width under them */
+  .mgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; align-items: start; }
+  .mgrid > .mmain, .mgrid > .mside { display: contents; }
+  .mgrid > .mmain > *, .mgrid > .mside > * { grid-column: 1 / -1; }
+  .mgrid > .mside > .mnotice { order: -3; margin-top: 20px; }
+  .mgrid > .mside > .mcard { order: -2; grid-column: 1; margin-top: 28px; }
+  .mgrid > .mmain > :first-child { order: -1; grid-column: 2; }
+  /* tables: tighter cells so four or five columns fit */
+  .rtable th, .rtable td { padding-left: 8px; padding-right: 8px; }
+  .rtable th:first-child, .rtable td:first-child { padding-left: 12px; }
+}

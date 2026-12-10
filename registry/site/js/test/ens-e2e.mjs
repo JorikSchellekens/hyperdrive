@@ -12,6 +12,7 @@
 // it (names register with resolver 0 and the page says records need it).
 
 import { chromium } from "playwright-core";
+import { snap, compactLayouts } from "./layout.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, readdirSync, copyFileSync, rmSync, existsSync } from "node:fs";
@@ -216,6 +217,7 @@ async function connect(page) {
 }
 const shot = async (page, name) => {
   if (!shots) return;
+  if (process.env.HD_SHOT_WIDTHS) return snap(page, shots, name);
   await page.screenshot({ path: join(shots, `${name}-desktop.png`), fullPage: true });
   const vp = page.viewportSize();
   await page.setViewportSize({ width: 390, height: 844 });
@@ -287,6 +289,7 @@ async function sendBy(page, selector) {
   await p.fill("input.ens-q", "alice");
   await p.waitForSelector(".ens-row .pill.ok");
   await shot(p, "ens-home");
+  await compactLayouts(p, "ens-home");
 
   // Register alice.eth: duration, profile, commit, wait, register.
   await p.click(".ens-row a:has-text('Register')");
@@ -305,6 +308,7 @@ async function sendBy(page, selector) {
   assert.match(fee, /82\.4 STRK, 3% above the price/);
   assert.match(fee, /5,000 STRK/);
   await shot(p, "ens-register-duration");
+  await compactLayouts(p, "ens-register-duration");
   await p.click("button:text-is('Next')");
   await p.waitForSelector("ol.ens-stepper li.cur:has-text('Profile')");
   await p.locator(".fld", { hasText: "Description" }).locator("input").fill("hello from Starknet");
@@ -332,6 +336,7 @@ async function sendBy(page, selector) {
   const off0 = Number(await p.locator(".ens-ring .arc").evaluate((c) => c.style.strokeDashoffset));
   await p.waitForFunction((o) => Number(document.querySelector(".ens-ring .arc").style.strokeDashoffset) < o, off0, { timeout: 4000 });
   await shot(p, "ens-register-wait");
+  await compactLayouts(p, "ens-register-wait");
   // A reload keeps the request (the secret is in localStorage).
   await p.reload();
   await p.waitForSelector(".ens-count:has-text(' s')");
@@ -361,6 +366,7 @@ async function sendBy(page, selector) {
   assert.equal(await p.evaluate(() => localStorage.length), 0);
   ok(`register: one transaction, STRK approve(controller, ${value}) and register(...) with msg.value = price + 3%; the stored request is dropped`);
   await shot(p, "ens-register-done");
+  await compactLayouts(p, "ens-register-done");
 
   // The name page.
   await p.click("a:text-is('View name')");
@@ -373,6 +379,7 @@ async function sendBy(page, selector) {
   assert.match(prof, new RegExp(ME.slice(0, 6)));
   ok("name page: alice.eth active, expires in 730 d, address and description records from the PublicResolver");
   await shot(p, "ens-name-profile");
+  await compactLayouts(p, "ens-name-profile");
 
   await p.click(".ens-tabs a:text-is('Records')");
   await p.waitForSelector("h2:text-is('Edit records')");
@@ -413,6 +420,7 @@ async function sendBy(page, selector) {
   assert.match(await p.locator(".apanel", { has: p.locator("h2:text-is('Primary name')") }).innerText(), /address record matches/);
   ok("my names: alice.eth and mine.eth (not taken.eth), soonest expiry first; primary name alice.eth, verified against its address record");
   await shot(p, "ens-my-names");
+  await compactLayouts(p, "ens-my-names");
 
   await p.click("a.ens-name:text-is('mine.eth')");
   await p.waitForSelector("button:text-is('Set as primary name')");
@@ -444,6 +452,7 @@ async function sendBy(page, selector) {
   assert.ok(await p.locator("button:text-is('Next')").isDisabled());
   assert.match(await p.locator(".ens-why").innerText(), /Next opens once your balance covers 41\.2 STRK/);
   await shot(p, "ens-register-short");
+  await compactLayouts(p, "ens-register-short");
   s.balance = undefined;
   await p.waitForTimeout(400); // ethers keeps identical read results for 250 ms (cacheTimeout)
   await p.click("button[aria-label='One year more']");
@@ -468,6 +477,7 @@ async function sendBy(page, selector) {
   await p.waitForSelector(".empty:has-text('Records need the ENS PublicResolver')");
   ok("no resolver: a name's profile says records need the PublicResolver");
   await shot(p, "ens-no-resolver");
+  await compactLayouts(p, "ens-no-resolver");
   await p.close();
   srv.close();
 }

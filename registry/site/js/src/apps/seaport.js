@@ -16,7 +16,7 @@
 
 import { Contract, Interface, getAddress } from "ethers";
 import {
-  h, ethersOf, account, emptyState, connectButton, skeleton, fmt, tiles, panel, input, select, runBatch, callOf, approveCalls, errText, tokenInfo, addrView, short, group, duration, parseAmount, copyBtn,
+  h, ethersOf, account, emptyState, connectButton, dataTable, skeleton, fmt, tiles, panel, input, select, runBatch, callOf, approveCalls, errText, tokenInfo, addrView, short, group, duration, parseAmount, copyBtn,
 } from "./common.js";
 import { relTime } from "../ui.js";
 import { faucetPanel } from "./faucet.js";
@@ -377,11 +377,24 @@ function txLink(S, hash) {
   return ex ? h("a", { href: `${ex}/tx/${hash}`, target: "_blank", rel: "noopener", class: "mono sm" }, short(hash)) : h("span", { class: "mono sm" }, short(hash));
 }
 
-/// A table; on narrow screens each row is a card with the column names (.rtable).
+// Column roles for the shared table (ds.js dataTable): the item or
+// collection is the card title on phones, the event tag sits beside it,
+// actions get a full-width row, the transaction hash is left out.
+const COLS = {
+  Collection: { label: "Collection", role: "pri" }, Item: { label: "Item", role: "pri" }, Event: { label: "Event", role: "tag" },
+  Price: { label: "Price", num: true }, Floor: { label: "Floor", num: true }, "Best offer": { label: "Best offer", num: true },
+  Volume: { label: "Volume", num: true }, Sales: { label: "Sales", num: true }, Listed: { label: "Listed", num: true },
+  Quantity: { label: "Quantity", num: true }, Transaction: { label: "Transaction", role: "lo" }, To: { label: "To", role: "lo" },
+  Standard: { label: "Standard", role: "lo" }, "": { label: "", role: "act" },
+};
+
+// On an item page the price is the title of each card.
+const PRICE_PRI = { label: "Price", num: true, role: "pri" };
+
+/// A table; on narrow screens each row is a card (ds.js dataTable).
 function table(head, rows, empty) {
   if (!rows.length) return empty instanceof Node ? empty : h("div", { class: "empty sp-empty" }, empty);
-  for (const tr of rows) [...tr.children].forEach((td, i) => { if (head[i]) td.setAttribute("data-label", head[i]); });
-  return h("div", { class: "table rtable" }, h("table", { class: "sp-t" }, h("thead", null, h("tr", null, head.map((t) => h("th", { scope: "col" }, t)))), h("tbody", null, rows)));
+  return dataTable(head.map((t) => COLS[t] || t), rows, { tableCls: "sp-t" });
 }
 
 /// Run one action as one wallet transaction, then re-read the order book.
@@ -533,7 +546,7 @@ async function card(S, o) {
 
 function openForm(S) {
   const colIn = input({ label: "Collection", hint: "ERC721 or ERC1155 address", placeholder: "0x...", mono: true });
-  const idIn = input({ label: "Token id", hint: "uint256", placeholder: "1" });
+  const idIn = input({ label: "Token id", hint: "uint256", placeholder: "1", inputmode: "numeric" });
   const out = h("div", { class: "out" });
   const go = btn("Open item", out, async () => {
     const a = colIn.value.trim();
@@ -640,9 +653,9 @@ async function itemView(S, colAddr, idText, rerender) {
   return h("div", null,
     h("nav", { class: "crumbs sm" }, h("a", { href: "#/" }, "Explore"), " / ", h("a", { href: `#/collection/${col.evm}` }, col.name), " / ", info.title),
     h("div", { class: "sp-item" }, left, right),
-    panel("Listings", table(["Price", "Quantity", "Expires", "From", ""], lRows, "No active listings.")),
-    panel("Offers", table(["Price", "Quantity", "Expires", "From", ""], oRows, "No active offers.")),
-    panel("Item activity", table(["Event", "Price", "From", "To", "Time", "Transaction"], aRows, "No Seaport activity for this item yet.")));
+    panel("Listings", table([PRICE_PRI, "Quantity", "Expires", "From", ""], lRows, "No active listings.")),
+    panel("Offers", table([PRICE_PRI, "Quantity", "Expires", "From", ""], oRows, "No active offers.")),
+    panel("Item activity", table(["Event", PRICE_PRI, "From", "To", "Time", "Transaction"], aRows, "No Seaport activity for this item yet.")));
 }
 
 function listForm(S, col, nftC, id, info, held, out) {
@@ -650,8 +663,8 @@ function listForm(S, col, nftC, id, info, held, out) {
   const cur = select("Currency", [...(S.tusd ? [[S.tusd, S.currencyName({ itemType: O.ITEM.ERC20, token: S.tusd })]] : []), ["native", `${S.valueSymbol} (native)`]]);
   const native = cur.el.querySelector("option[value=native]");
   if (!S.nativeOk) native.disabled = true;
-  const price = input({ label: "Price", placeholder: "0.0" });
-  const qty = input({ label: "Quantity", hint: `you hold ${group(held)}`, value: "1" });
+  const price = input({ label: "Price", placeholder: "0.0", inputmode: "decimal" });
+  const qty = input({ label: "Quantity", hint: `you hold ${group(held)}`, value: "1", inputmode: "numeric" });
   const dur = select("Duration", DURATIONS);
   dur.el.value = "2592000";
   const sum = h("dl", { class: "sp-sum" });
@@ -702,8 +715,8 @@ function listForm(S, col, nftC, id, info, held, out) {
 function offerForm(S, col, id, info, out, tusd, tusdBal, rerender) {
   const env = S.env;
   if (!tusd) return h("section", { class: "sp-box" }, h("h3", null, "Make offer"), h("p", { class: "faint sm" }, "Offers are in tUSD, which is not deployed on this network yet."));
-  const price = input({ label: "Offer", hint: tusd.symbol, placeholder: "0.0" });
-  const qty = input({ label: "Quantity", value: "1" });
+  const price = input({ label: "Offer", hint: tusd.symbol, placeholder: "0.0", inputmode: "decimal" });
+  const qty = input({ label: "Quantity", value: "1", inputmode: "numeric" });
   const dur = select("Duration", DURATIONS);
   dur.el.value = "259200";
   const me = S.me();

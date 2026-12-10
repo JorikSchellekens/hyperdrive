@@ -13,6 +13,7 @@
 // written here, so it needs no deployment and no network.
 
 import { chromium } from "playwright-core";
+import { snap, compactLayouts } from "./layout.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, readdirSync, copyFileSync, rmSync, existsSync } from "node:fs";
@@ -214,7 +215,7 @@ async function connect(page) {
   await page.click("#app-wallet .wbtn.dev");
   await page.waitForSelector("#app-wallet .dot.ok");
 }
-const shot = async (page, name) => { if (shots) await page.screenshot({ path: join(shots, name + ".png"), fullPage: true }); };
+const shot = async (page, name) => { if (shots) await snap(page, shots, name); };
 
 const all = new Interface(["function approve(address,uint256) returns (bool)", "function approve(address,address,uint160,uint48)", "function execute(bytes,bytes[],uint256) payable",
   "function modifyLiquidities(bytes,uint256) payable", "function initializePool((address,address,uint24,int24,address),uint160) payable returns (int24)"]);
@@ -267,10 +268,12 @@ assert.equal(await p.locator(".uni-quote dd[data-k=route]").innerText(), "STRK >
 assert.match(await p.locator(".uni-box").first().innerText(), /Balance: 1,000 STRK/);
 ok("swap: rate, price impact 0.00% (quote = pool price less fee), minimum received 2.48 tUSD at 0.5% slippage, route, balance 1,000 STRK");
 await shot(p, "swap-desktop");
+await compactLayouts(p, "swap-desktop");
 await cta(p).click();
 await p.waitForSelector("dialog.uni-dlg >> text=Confirm swap");
 assert.equal(await p.locator("dialog.uni-dlg ol.calls li").count(), 1);
 await shot(p, "swap-review");
+await compactLayouts(p, "swap-review");
 let sent = await oneTx(p, () => p.click("dialog.uni-dlg button:has-text('Confirm swap')"));
 assert.equal(sent.length, 2);
 assert.equal(sent[0].entry, "approve");
@@ -345,6 +348,7 @@ assert.match(await p.locator(".uni-hint").innerText(), /Create a pool/);
 ok("swap: USDC -> tUSD has no pool: 'No pool for this pair' with a link to create one");
 await p.fill("[data-role=sell]", "");
 await shot(p, "swap-mobile");
+await compactLayouts(p, "swap-mobile");
 await p.close();
 
 // ---------------------------------------------------------------- explore
@@ -367,6 +371,7 @@ assert.match(r1, /1,000 tUSD/); // TVL: 2,000 STRK at 0.25 + 500 tUSD
 assert.match(await p.locator(`tr[data-pool="${id1}"] td[data-label=TVL]`).getAttribute("title"), /1,999\.99|2,000 STRK/);
 ok("explore: pools with fee tier, price, TVL 1,000 tUSD from ModifyLiquidity, 24 h volume 3.49 tUSD and fees 0.0105 tUSD in one unit from Swap logs (the 3rd swap is older than 24 h by block time)");
 await shot(p, "explore-desktop");
+await compactLayouts(p, "explore-desktop");
 await p.click(".uni-subtabs a:has-text('Transactions')");
 await p.waitForSelector(".uni-table tbody tr td:has-text('Swap')");
 assert.equal(await p.locator(".uni-table tbody tr").count(), 5);
@@ -380,6 +385,7 @@ await p.close();
 p = await open("#/explore", 390);
 await p.waitForSelector(`tr[data-pool="${id1}"]`);
 await shot(p, "explore-mobile");
+await compactLayouts(p, "explore-mobile");
 await p.close();
 
 p = await open(`#/pool/${id1}`);
@@ -394,6 +400,7 @@ assert.equal(await p.locator(".uni-chart details tbody tr").count(), 4);
 assert.equal(await p.locator("section.uni-sec tbody tr").count(), 4);
 ok("pool page: price chart (initial price and 3 swaps), stats, 4 transactions of this pool");
 await shot(p, "pool-desktop");
+await compactLayouts(p, "pool-desktop");
 await p.close();
 
 // ---------------------------------------------------------------- positions
@@ -410,11 +417,13 @@ await p.click(".uni-seg button:has-text('Out of range')");
 assert.equal(await p.locator(".uni-pos").count(), 1);
 ok("positions: #7 in range and #8 out of range from Transfer logs (#9 sent away is left out), fees owed 1 STRK + 0.5 tUSD, status filter");
 await shot(p, "positions-desktop");
+await compactLayouts(p, "positions-desktop");
 await p.click(".uni-seg button:has-text('All')");
 await p.click(".uni-pos[data-pos='7']");
 await p.waitForSelector("button:has-text('Collect fees')");
 assert.equal(await p.locator("dd[data-k=fees0]").innerText(), "1");
 await shot(p, "position-desktop");
+await compactLayouts(p, "position-desktop");
 sent = await oneTx(p, async () => { await p.click("button:has-text('Collect fees')"); });
 assert.equal(sent.length, 1);
 assert.equal(sent[0].to, BigInt(POSM));
@@ -460,6 +469,7 @@ await p.fill("[data-role=amount0]", "2");
 await p.waitForFunction(() => Number(document.querySelector("[data-role=amount1]").value) > 0);
 assert.ok(Math.abs(Number(await p.inputValue("[data-role=amount1]")) - 0.5) < 1e-6);
 await shot(p, "new-position-desktop");
+await compactLayouts(p, "new-position-desktop");
 await p.click(".uni-panel .uni-cta:has-text('Review')");
 await p.waitForSelector("dialog.uni-dlg");
 sent = await oneTx(p, () => p.click("dialog.uni-dlg .uni-cta"));
@@ -488,6 +498,7 @@ await p.close();
 p = await open("#/positions/new", 390);
 await p.waitForSelector(".uni-tier");
 await shot(p, "new-position-mobile");
+await compactLayouts(p, "new-position-mobile");
 await p.close();
 
 // ---------------------------------------------------------------- Cartridge Controller
@@ -564,7 +575,7 @@ await p.reload();
 await p.waitForSelector("#app-wallet .dot.ok");
 assert.match(await p.locator("#app-wallet").innerText(), /Controller/);
 assert.equal(keychainLog.filter((e) => e.m === "connect").length, 1, "no second connect");
-await p.click("#app-wallet button:has-text('Disconnect')");
+await p.click("#app-wallet button.wout");
 await p.waitForSelector("#app-wallet button:has-text('Connect wallet')");
 await p.waitForFunction(() => !localStorage.getItem("hd-wallet"));
 assert.ok(keychainLog.some((e) => e.m === "disconnect"), "keychain logged out");
@@ -625,6 +636,7 @@ const cols7 = await p.locator(".uni-pos[data-pos='7'] .uni-poscol").evaluateAll(
 const cols8 = await p.locator(".uni-pos[data-pos='8'] .uni-poscol").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().x)));
 assert.deepEqual(cols7, cols8, "position cards share column positions");
 await shot(p, "positions-desktop");
+await compactLayouts(p, "positions-desktop");
 await p.close();
 ok("desktop 1440: swap card centred above the fold with drawn marks and SVG chevrons, close icon, pools table fits, pool chart beside stats with a time axis ending level at now, position cards aligned");
 await browser.close();

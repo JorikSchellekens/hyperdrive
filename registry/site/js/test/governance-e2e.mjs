@@ -11,6 +11,7 @@
 // one wallet transaction an action sends.
 
 import { chromium } from "playwright-core";
+import { snap, compactLayouts } from "./layout.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, readdirSync, copyFileSync, rmSync, existsSync } from "node:fs";
@@ -212,7 +213,7 @@ async function connect(page) {
   await page.click("#app-wallet .wbtn.dev");
   await page.waitForSelector("#app-wallet .dot.ok");
 }
-const shot = async (page, name) => { if (shots) await page.screenshot({ path: join(shots, name + ".png"), fullPage: true }); };
+const shot = async (page, name) => { if (shots) await snap(page, shots, name); };
 /// The one wallet transaction an action sends; returns its Starknet calls.
 async function oneTx(page, before, okCount) {
   await page.waitForFunction((k) => document.querySelectorAll(".txlist .pill.ok").length >= k, okCount, { timeout: 20000 });
@@ -246,6 +247,7 @@ assert.match(you, /yourself/);
 assert.match(you, /1,000 STRK/);
 ok("overview: voting power 250 and delegate (yourself) from vSTRK get_votes / delegates over starknet_call, STRK balance");
 await shot(p, "overview-desktop");
+await compactLayouts(p, "overview-desktop");
 await p.close();
 
 p = await open("#/proposals");
@@ -257,6 +259,7 @@ assert.match(await p.locator(".gprop", { hasText: "10% fee" }).innerText(), /quo
 assert.match(await p.locator(".gprop", { hasText: "Cancel stream" }).innerText(), /Voting starts in 30 s/);
 ok("proposals: 5 from ProposalCreated logs with state(): Active, Succeeded, Queued, Defeated (with the reason), Pending (with the countdown)");
 await shot(p, "proposals-desktop");
+await compactLayouts(p, "proposals-desktop");
 await p.close();
 
 // Vote on the Active proposal.
@@ -295,6 +298,7 @@ assert.equal(tx.args[2], "Too high for STRK collateral.");
 await p.waitForSelector("text=You voted Against with 250 votes");
 ok("proposal: actions decoded (Morpho enableLltv 91.5%), results and quorum; voting Against with a reason is one transaction, Governor.castVoteWithReason(id, 0, reason); then \"You voted Against\"");
 await shot(p, "proposal-active-desktop");
+await compactLayouts(p, "proposal-active-desktop");
 await p.close();
 
 // Queue the Succeeded one, execute the Queued one.
@@ -343,6 +347,7 @@ assert.deepEqual(sent[0].calldata.map(BigInt), [BigInt(ACCOUNT), 10n * E18, 0n])
 assert.match(await p.locator(".txlist .tx").first().innerText(), /STRK\.lock_and_delegate\(you, 10 STRK\)/);
 ok("lock and delegate: one Starknet transaction, STRK.lock_and_delegate(your account, 10e18 as u256)");
 await shot(p, "delegate-desktop");
+await compactLayouts(p, "delegate-desktop");
 await p.close();
 
 // New proposal from a template.
@@ -376,6 +381,7 @@ assert.match(row0, /86\.4 STRK \/ day/);
 assert.match(row0, /Streaming/);
 assert.match(await p.locator("tbody tr", { hasText: "#1" }).innerText(), /Ended/);
 await shot(p, "streams-desktop");
+await compactLayouts(p, "streams-desktop");
 before = chain.sent.length;
 await p.click("tr:has-text('#0') button:has-text('Withdraw')");
 sent = await oneTx(p, before, 1);

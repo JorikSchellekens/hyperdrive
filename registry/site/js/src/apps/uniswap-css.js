@@ -112,7 +112,7 @@ dialog.uni-dlg::backdrop { background: rgba(8, 8, 29, .45); }
 .uni-chart .grid { stroke: var(--line); stroke-width: 1; }
 .uni-chart svg { color: var(--brand); }
 .uni-chart .ln { fill: none; stroke: var(--brand); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.uni-chart .ax { fill: var(--text-3); font: 11px var(--sans); }
+.uni-chart .ax { fill: var(--text-3); font: 12px var(--sans); }
 .uni-chart .hair { stroke: var(--text-3); stroke-width: 1; stroke-dasharray: 3 3; }
 .uni-chart .dot { fill: var(--brand); stroke: var(--surface); stroke-width: 2; }
 .uni-tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; padding: 6px 9px; font-size: 12.5px; box-shadow: var(--shadow); white-space: nowrap; transform: translate(-50%, -110%); }
@@ -146,7 +146,7 @@ dialog.uni-dlg::backdrop { background: rgba(8, 8, 29, .45); }
 .uni-tiers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .uni-tier { border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); color: var(--text); padding: 8px 10px; text-align: left; cursor: pointer; font: inherit; display: grid; gap: 2px; }
 .uni-tier b { font-size: 14px; }
-.uni-tier span { font-size: 11.5px; color: var(--text-3); }
+.uni-tier span { font-size: 12px; color: var(--text-3); }
 .uni-tier[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
 .uni-steps { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 .uni-step { min-width: 0; }
@@ -205,4 +205,28 @@ dl.uni-tokdl dt { display: inline-flex; align-items: center; gap: 8px; color: va
   .uni-pairpick { grid-template-columns: minmax(0, 1fr); }
   .uni-nav .btn { width: 100%; justify-content: center; }
 }
+/* phones: dialogs are bottom sheets, rows and controls are thumb-sized */
+@media (max-width: 720px) {
+  dialog.uni-dlg { margin: auto 0 0; width: 100%; max-width: 100%; max-height: 88vh; max-height: 88dvh; border-radius: 18px 18px 0 0; border-bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom); animation: uni-sheet .22s ease-out; }
+  .uni-dlghead { padding: 16px 16px 10px; }
+  .uni-dlghead::before { content: ""; position: absolute; left: 50%; top: 6px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--line-2); }
+  .uni-x { padding: 10px; margin: -6px -6px -6px 0; }
+  .uni-list { max-height: none; }
+  .uni-item { min-height: 56px; }
+  .uni-search, .uni-inline input, .uni-pricebox input { font-size: 16px; }
+  .uni-search { height: 44px; }
+  .uni-chip { min-height: 36px; padding-right: 12px; }
+  .uni-tok { height: 40px; }
+  .uni-flip { width: 44px; height: 44px; top: -22px; }
+  .uni-gear { min-height: 44px; min-width: 44px; justify-content: center; }
+  .uni-seg button { min-height: 40px; }
+  .uni-subtabs a { padding: 10px 14px; }
+  .uni-pct button { min-height: 40px; padding: 6px 14px; }
+  .uni-max { position: relative; padding: 4px 9px; }
+  .uni-max::before { content: ""; position: absolute; inset: -12px -6px; }
+  .uni-tag { font-size: 12px; }
+  .uni-table td, .uni-table th { white-space: normal; }
+}
+@keyframes uni-sheet { from { transform: translateY(40px); opacity: .4; } }
 `;

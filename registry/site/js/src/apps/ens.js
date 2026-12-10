@@ -12,7 +12,7 @@
 
 import { Contract, Interface, getAddress, ZeroAddress, ZeroHash } from "ethers";
 import {
-  h, ethersOf, account, fmt, tiles, emptyState, connectButton, skeleton, panel, input, addressInput, runBatch, callOf, action, errText, addrView, short, group, copyBtn, duration,
+  h, ethersOf, account, fmt, tiles, emptyState, connectButton, skeleton, panel, stackTable, input, addressInput, runBatch, callOf, action, errText, addrView, short, group, copyBtn, duration,
 } from "./common.js";
 import {
   YEAR, TEXT_KEYS, round18, usdText, parseName, strlen, labelhash, namehash, reverseNode, dnsDecode, fuseList, nameStatus, withMargin, usdOf, phase, dateText, randomSecret, PendingStore, MARGIN_BPS,
@@ -334,6 +334,7 @@ export async function mount(box, env) {
             h("td", { class: "num" }, i.answer ? tok((usdYear * 10n ** 8n) / i.answer) : h("span", { class: "faint" }, "unavailable")));
         })))),
       h("p", { class: "faint sm" }, `From the price oracle's per-second rent (price1Letter to price5Letter), 1 year = 365 days. Names shorter than 3 characters cannot be registered. Recently expired names carry a premium that decays to 0.`));
+      stackTable(rents.firstChild, { 0: "pri" });
     } else rents.replaceChildren(h("p", { class: "note err" }, "Could not read the rent table from the price oracle."));
 
     try {
@@ -359,6 +360,7 @@ export async function mount(box, env) {
           h("td", { "data-label": "Owner" }, addrView(env, r.owner)),
           h("td", { class: "num", "data-label": "Paid" }, tok(r.baseCost + r.premium)),
           h("td", { "data-label": "Expires" }, dateText(r.expires).replace(/, .*$/, ""))))))));
+      stackTable(recent.firstChild, { 0: "pri" });
     } catch (e) {
       recent.replaceChildren(h("p", { class: "note err" }, `Could not read NameRegistered logs: ${errText(e)}`));
     }
@@ -466,6 +468,7 @@ export async function mount(box, env) {
           h("a", { class: "btn sm", href: `#/name/${encodeURIComponent(r.label + ".eth")}` }, "Manage"),
           h("button", { type: "button", class: "btn sm", onclick: () => ext.replaceChildren(panel(`Extend ${r.label}.eth`, extendForm(r.label, out, () => route()))) }, "Extend"))))))),
     ), ext);
+    stackTable(list.firstChild, { 0: "pri", 2: "tag", 3: "act" });
   }
 
   const statusPill = (s) => h("span", { class: s === "registered" || s === "free" ? "pill ok" : s === "grace" ? "pill pending" : "pill" },
@@ -673,6 +676,7 @@ export async function mount(box, env) {
       h("tbody", null,
         h("tr", null, h("td", null, "ETH address", h("div", { class: "faint sm mono" }, "addr, coin type 60")), h("td", null, rec.addr ? addrView(env, rec.addr) : h("span", { class: "faint" }, "not set"))),
         rec.texts.map(([key, val]) => h("tr", null, h("td", null, (TEXT_KEYS.find(([k0]) => k0 === key) || [key, key])[1], h("div", { class: "faint sm mono" }, `text: ${key}`)), h("td", { class: "str" }, val))))));
+    if (list.classList.contains("table")) stackTable(list, { 0: "pri", 1: "wide" });
     const view = panel("Records", list, r.resolver !== ZeroAddress ? h("p", { class: "faint sm" }, "Resolver ", addrView(env, r.resolver)) : null);
     if (!canEdit) return h("div", null, view, h("p", { class: "faint sm" }, me() ? "Only the owner can edit the records." : "Connect the owner's wallet to edit the records."));
     const resolverAddr = r.resolver !== ZeroAddress ? r.resolver : PR;
@@ -738,10 +742,10 @@ export async function mount(box, env) {
 
   function permissionsTab(r) {
     return panel("Permissions", h("p", { class: "faint sm" }, `NameWrapper fuses: ${group(r.fuses)}. A burned fuse cannot be restored until the name expires.`),
-      h("div", { class: "table" }, h("table", null,
+      stackTable(h("div", { class: "table" }, h("table", null,
         h("thead", null, h("tr", null, h("th", null, "Fuse"), h("th", null, "Meaning"), h("th", null, "State"))),
         h("tbody", null, fuseList(r.fuses).map((f) => h("tr", null, h("td", { class: "mono sm" }, f.name), h("td", null, f.text),
-          h("td", null, f.burned ? h("span", { class: "pill" }, "burned") : h("span", { class: "faint" }, "not burned"))))))));
+          h("td", null, f.burned ? h("span", { class: "pill" }, "burned") : h("span", { class: "faint" }, "not burned"))))))), { 0: "pri", 1: "wide", 2: "tag" }));
   }
 
   function moreTab(r) {

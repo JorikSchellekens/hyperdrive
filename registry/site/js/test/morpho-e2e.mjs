@@ -19,6 +19,7 @@
 // of its shares (1 share = 1 tUSD).
 
 import { chromium } from "playwright-core";
+import { snap, compactLayouts } from "./layout.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, readdirSync, copyFileSync, rmSync, existsSync } from "node:fs";
@@ -198,7 +199,7 @@ async function page(path, width = 1440) {
   await pg.goto(base + path);
   return pg;
 }
-const shot = async (pg, name) => { if (shots) await pg.screenshot({ path: join(shots, name + ".png"), fullPage: true }); };
+const shot = async (pg, name) => { if (shots) await snap(pg, shots, name); };
 async function connect(pg) {
   await pg.click("#app-wallet button:has-text('Connect wallet')");
   await pg.click("#app-wallet .wbtn.dev");
@@ -238,6 +239,7 @@ assert.match(row, /STRK/);
 assert.equal(await p.locator(".mnav a[aria-selected='true']").innerText(), "Earn");
 ok("earn: vault row with total deposits, liquidity, collateral and APY 2.31% (IRM rate x utilization, less the 10% fee)");
 await shot(p, "earn-desktop");
+await compactLayouts(p, "earn-desktop");
 
 // Faucet
 // Disconnected, the page's one faucet card (apps.js, faucet.js) offers "Connect wallet to claim".
@@ -265,6 +267,7 @@ for (const re of [/77%/, /1,000,000 tUSD/, /500,000 tUSD/, /50\.00%/, /2\.56%/, 
 assert.equal(await p.locator(".mtable tbody tr").count(), 1, "the idle market is not a borrow market");
 ok("borrow: market row: LLTV 77%, supplied, liquidity, utilization 50%, supply APY 2.56%, borrow APY 5.13%, your position tag");
 await shot(p, "borrow-desktop");
+await compactLayouts(p, "borrow-desktop");
 
 await p.click(".mtable tbody tr:has-text('STRK / tUSD')");
 await p.waitForSelector(".mcard");
@@ -272,6 +275,7 @@ const posText = await text(p, ".mmain .apanel");
 for (const re of [/50\.00%/, /4,000 STRK/, /1,000 tUSD/, /1\.54/, /0\.3246/, /35\.0[67]%/]) assert.match(posText, re);
 ok("market: LTV 50%, health factor 1.54, liquidation price 1 STRK = 0.3246 tUSD (35.06% below the oracle price)");
 await shot(p, "market-desktop");
+await compactLayouts(p, "market-desktop");
 
 // Borrow mode: too much is refused before the wallet opens.
 await fill(p, 1, "2000");
@@ -360,6 +364,7 @@ assert.equal(tx.name, "deposit");
 assert.deepEqual([tx.args[0], tx.args[1].toLowerCase()], [100n * E18, ME]);
 ok("vault: deposit 100 tUSD is ONE transaction: tUSD.approve(vault, 100), deposit(100, you); preview 100 hdtUSD, deposit 250 -> 350");
 await shot(p, "vault-desktop");
+await compactLayouts(p, "vault-desktop");
 
 await mode(p, "withdraw");
 await fill(p, 0, "50");
@@ -387,6 +392,7 @@ const dash = await p.locator(".mpage").innerText();
 for (const re of [/hyperdrive Test USD Vault/, /250 tUSD/, /4,000 STRK/, /1\.54/, /0\.3246/, /Market supply/, /100 tUSD/]) assert.match(dash, re);
 ok("dashboard: vault deposit, borrow position with health factor and liquidation price, market supply");
 await shot(p, "dashboard-desktop");
+await compactLayouts(p, "dashboard-desktop");
 await p.close();
 
 for (const [path, name] of [["/apps/morpho/#earn", "earn"], [`/apps/morpho/#market/${marketId}`, "market"], [`/apps/vault/${VSLUG}/`, "vault"]]) {

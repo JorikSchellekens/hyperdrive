@@ -3,7 +3,7 @@
 // the token's mark, balance and Max, before/after previews, the LTV bar and
 // health factor text. Styles: the Morpho section of static/style.css.
 
-import { h, fmt, fmtPlain, parseAmount, tiles, skeleton, emptyState, openWallet } from "./common.js";
+import { h, fmt, fmtPlain, parseAmount, tiles, skeleton, emptyState, openWallet, dataTable } from "./common.js";
 import { tokenMark, pairMarks } from "./uniswap-icons.js";
 
 export { tokenMark, pairMarks };
@@ -136,17 +136,10 @@ export function linkRow(href, cells, cls) {
   return tr;
 }
 
-/// A table that stacks into cards on narrow screens (labels from the heads).
-export function table(heads, rows, nums = []) {
-  for (const tr of rows) {
-    [...tr.children].forEach((td, i) => {
-      if (heads[i] && i > 0) td.setAttribute("data-label", heads[i]);
-      if (nums.includes(i)) td.classList.add("num");
-    });
-  }
-  return h("div", { class: "table rtable mtable" }, h("table", null,
-    h("thead", null, h("tr", null, heads.map((t, i) => h("th", { scope: "col", class: nums.includes(i) ? "num" : null }, t)))),
-    h("tbody", null, rows)));
+/// The shared data table (ds.js dataTable): the first column is the card
+/// title on phones; `nums` are numeric columns, `roles` { index: role }.
+export function table(heads, rows, nums = [], roles = {}) {
+  return dataTable(heads.map((t, i) => ({ label: t, num: nums.includes(i), role: i === 0 ? "pri" : roles[i] || "" })), rows, { cls: "mtable" });
 }
 
 /// One action of a card: fields, a live preview, a submit button and one

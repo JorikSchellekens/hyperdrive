@@ -254,7 +254,7 @@ async function depositCalls(ctx, pl, max0, max1) {
 
 /// The deposit button: Connect / errors / Insufficient balance / the action.
 function depositCta(ctx, dep, text, onclick) {
-  const b = h("button", { type: "button", class: "btn primary uni-cta" }, text);
+  const b = h("button", { type: "button", class: "btn primary uni-cta stick-cta" }, text);
   const hint = h("div", { class: "uni-hint" });
   const update = () => {
     const st = dep.st;

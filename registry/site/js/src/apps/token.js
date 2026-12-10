@@ -146,7 +146,7 @@ async function nft(box, env, c) {
     }
   };
   const to = addressInput(env, "To");
-  const tid = input({ label: "Token id", placeholder: "1" });
+  const tid = input({ label: "Token id", placeholder: "1", inputmode: "numeric" });
   const send = action("Transfer", out, async () => {
     const dest = await to.get();
     const id = BigInt(tid.value.trim());

@@ -8,10 +8,10 @@ import { BrowserProvider, Contract, Interface, getAddress, isError } from "ether
 import { h, copyBtn, short, group } from "../ui.js";
 import * as F from "../felt.js";
 
-import { tiles, emptyState, skeleton, toast, icon, tokenIcon, netPill, connectButton, openWallet } from "./ds.js";
+import { tiles, emptyState, skeleton, toast, icon, tokenIcon, netPill, connectButton, openWallet, dataTable, stackTable } from "./ds.js";
 
 export { h, copyBtn, short, group };
-export { tiles, emptyState, skeleton, toast, icon, tokenIcon, netPill, connectButton, openWallet };
+export { tiles, emptyState, skeleton, toast, icon, tokenIcon, netPill, connectButton, openWallet, dataTable, stackTable };
 
 export const MAX_UINT256 = (1n << 256n) - 1n;
 
@@ -94,7 +94,8 @@ let uid = 0;
 /// A labelled input. opts: { label, hint, placeholder, mono, value }.
 export function input(opts) {
   const id = `ai${++uid}`;
-  const el = h("input", { id, type: "text", class: opts.mono ? "mono" : null, placeholder: opts.placeholder || "", value: opts.value || null, autocomplete: "off", spellcheck: "false" });
+  const el = h("input", { id, type: "text", class: opts.mono ? "mono" : null, placeholder: opts.placeholder || "", value: opts.value || null, autocomplete: "off", spellcheck: "false",
+    inputmode: opts.inputmode || null, autocapitalize: opts.mono || opts.inputmode ? "off" : null });
   const note = h("div", { class: "note" });
   const wrap = h("div", { class: "fld" }, h("label", { for: id }, h("span", { class: "pn" }, opts.label), opts.hint ? h("span", { class: "ty" }, opts.hint) : null), el, note);
   return { wrap, el, note, get value() { return el.value; }, set value(v) { el.value = v; } };
@@ -149,7 +150,7 @@ export async function toEvm(env, text) {
 
 /// An amount field with an optional "Max" button. get() -> bigint units.
 export function amountInput(label, decimalsOf, maxOf) {
-  const f = input({ label, placeholder: "0.0" });
+  const f = input({ label, placeholder: "0.0", inputmode: "decimal" });
   if (maxOf) {
     const b = h("button", { type: "button", class: "lnk sm" }, "Max");
     b.addEventListener("click", async () => {
