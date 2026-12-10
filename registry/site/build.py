@@ -84,6 +84,13 @@ ENS = {"controller": "ens-eth-registrar-controller", "registry": "ens-registry",
 # chain (the catalog name is the Ethereum original's). Their pages are the
 # Morpho app opened on the vault; /apps/morpho/ lists them under Earn.
 METAMORPHO = {"metamorpho-steakhouse-usdc": "hyperdrive Test USD Vault"}
+# The Starknet Sepolia STRK faucet: Starknet's docs list "Sepolia Faucet:
+# Starknet Foundation" at this URL (docs.starknet.io/llms-full.txt, tools
+# section, checked 2026-12-10; the quickstarts also link
+# starknet-faucet.vercel.app).
+STRK_FAUCET = "https://faucet.starknet.io/"
+# Who signs attestations: known attester accounts -> label. Others are "independent".
+ATTESTERS = {"0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736": "hyperdrive maintainer"}
 # Seaport: the marketplace contract, the NFT collections its app lists
 # (slug -> name, standard, how the app names items), the ENS registrar
 # controller (its NameRegistered logs name .eth tokens) and the test
@@ -234,7 +241,44 @@ def load_logos():
             v = hashlib.sha256(b"".join(f.read_bytes() for f in files)).hexdigest()[:8]
             logos[lid] = dict(meta, id=lid, v=v)
     slugs = {s: logos[lid] for s, lid in (conf.get("contracts") or {}).items() if lid in logos}
-    return logos, slugs, conf.get("projects") or {}
+    # Slugs listed with "" have no logo on purpose (no protocol fallback).
+    none = {s for s, lid in (conf.get("contracts") or {}).items() if not lid}
+    return logos, slugs, conf.get("projects") or {}, none
+
+
+def protocol_fallback(slug_logo, none, contracts):
+    """A contract without its own logo shows its protocol's: the logo of another
+    contract of the same protocol (StateView gets Uniswap's, the ENS registry ENS's).
+    contracts: [(slug, protocol)]."""
+    by_proto = {}
+    for slug, proto in contracts:
+        if slug in slug_logo and proto:
+            by_proto.setdefault(proto, slug_logo[slug])
+    out = dict(slug_logo)
+    for slug, proto in contracts:
+        if slug not in out and slug not in none and proto in by_proto:
+            out[slug] = by_proto[proto]
+    return out
+
+
+def needs_line(text):
+    """The first clause of an `integration` text, without parentheses: what the
+    off-chain side must provide, in one line."""
+    t = re.sub(r"\s*\([^)]*\)", "", (text or "").strip())
+    t = re.split(r"(?<=[.;])\s|,\s(?:and|with|then)\s|\.\s*$", t, maxsplit=1)[0].rstrip(".;, ")
+    return t if len(t) <= 110 else t[:107].rstrip() + "..."
+
+
+def norm_felt(a):
+    """0x-hex felt with 64 digits, lowercase (attester addresses come padded or not)."""
+    try:
+        return "0x" + format(int(a, 16), "064x")
+    except (TypeError, ValueError):
+        return a or ""
+
+
+def attester_label(a):
+    return ATTESTERS.get(norm_felt(a), "independent")
 
 
 def monogram(label):
@@ -294,7 +338,8 @@ class Site:
         self.state = state or {}
         self.out, self.base, self.sample, self.dev_signer = out, base_url.rstrip("/"), sample, dev_signer
         self.pages = []
-        self.logos, self.slug_logo, self.projects = load_logos()
+        self.logos, self.slug_logo, self.projects, no_logo = load_logos()
+        self.slug_logo = protocol_fallback(self.slug_logo, no_logo, [(c["slug"], c.get("protocol")) for c in index["contracts"]])
         css = (HERE / "static" / "style.css").read_bytes()
         js = (HERE / "static" / "site.js").read_bytes()
         xjs = b"".join(p.read_bytes() for p in sorted((HERE / "static" / "x").glob("*.js")))
@@ -305,7 +350,10 @@ class Site:
         return f'/logos/{lg["id"]}-{size}.webp?v={lg["v"]}' if lg else None
 
     def logo(self, slug, label, cls=""):
-        """The project's logo on a neutral tile, or a monogram when there is none."""
+        """The project's logo on a neutral tile (its own, else its protocol's), or a
+        monogram when there is none. Slug "hyperdrive": hyperdrive's own mark."""
+        if slug == "hyperdrive":
+            return f'<span class="logo own {cls}">{MARK}</span>'
         src = self.logo_src(slug, 192 if cls == "lg" else 96)
         if src:
             return (f'<span class="logo {cls}"><img src="{src}" alt="" width="96" height="96" '
@@ -339,8 +387,8 @@ class Site:
         return bool(self.network(sn.get("network") or self.index.get("network"))["rpc"])
 
     def nav(self, active):
-        items = [("/apps/", "Apps", ""), ("/contracts/", "Contracts", ""), ("/how-it-works/", "Trust model", ""),
-                 ("/developers/", "Developers", "hide-sm")]
+        items = [("/apps/", "Apps", ""), ("/contracts/", "Contracts", ""), ("/how-it-works/", 'Trust<span class="hide-xs"> model</span>', ""),
+                 ("/developers/", "Developers", "")]
         links = "".join(
             f'<a href="{h}" class="{c}"{" aria-current=page" if active == h else ""}>{t}</a>' for h, t, c in items)
         return (f'{links}<a class="icon-btn" href="{GITHUB}" aria-label="hyperdrive on GitHub">{ICON["github"]}</a>'
@@ -453,7 +501,8 @@ class Site:
             trs.append(
                 f'<tr data-search="{e(search)}" data-kind="{e(s.get("kind", ""))}" data-status="{"integration" if integ else e(s.get("status", ""))}">'
                 f'<td class="cname"><div class="cn">{self.logo(s["slug"], s.get("protocol") or s.get("name"))}<div>'
-                f'<a href="/contracts/{e(s["slug"])}/">{e(s["name"])}</a><span class="proto">{e(s.get("protocol", ""))}</span>'
+                f'<a href="/contracts/{e(s["slug"])}/">{e(METAMORPHO.get(s["slug"]) or s["name"])}</a><span class="proto">{e(s.get("protocol", ""))}'
+                + (f', built from {e(s["name"])}' if s["slug"] in METAMORPHO else "") + '</span>'
                 + (f'<span class="why">{inline(cap(self.gap(s)))}</span>' if s.get("status") == "failing" and self.gap(s) else "")
                 + '</div></div></td>'
                 f'<td data-label="Kind" class="inl"><span class="kind">{e(s.get("kind", ""))}</span></td>'
@@ -475,6 +524,11 @@ class Site:
             return True
         return bool((self.state.get(slug) or {}).get("attestations"))
 
+    def attesters(self, slug):
+        """The accounts that attested a slug's deployment (site data, else registry state), normalised."""
+        a = (self.contracts.get(slug) or {}).get("attestations") or (self.state.get(slug) or {}).get("attestations") or []
+        return {norm_felt(x.get("attester")) for x in a if x.get("attester")}
+
     def live_rows(self):
         """The home page's live protocols (LIVE): [(protocol, contract, catalog slug, app path, app label, attested)],
         only for parts deployed on the site's network."""
@@ -486,7 +540,30 @@ class Site:
                 continue
             app = next((p for s in deployed for p, _, _ in self.app_kinds(s)), None)
             rows.append((protocol, contract, deployed[0], app, label, all(self.attested(s) for s in deployed)))
+        # Governance is hyperdrive's own (registry/governance), not a catalog
+        # contract: a row once the Governor is in registry state.
+        gov = self.deployment(GOVERNANCE["governor"])
+        if gov and gov["evm"] and self.app_network():
+            rows.append(("Governance", "OpenZeppelin Governor, TimelockController, vSTRK", None, "/apps/governance/", "Vote and propose",
+                         self.attested(GOVERNANCE["governor"])))
         return rows
+
+    def onboarding(self):
+        """Three steps from a first visit to a first transaction (home and /apps/)."""
+        if not self.app_network():
+            return ""
+        swap = "/apps/uniswap/" if self.deployment(UNISWAP["poolManager"]) else "/apps/"
+        ext = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M9 3h4v4M13 3 7.5 8.5M11.5 9.5V12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1h2.5"/></svg>'
+        tusd = "Claim test tUSD from the faucet card, then swap it on Uniswap v4." if self.faucets() else "Swap STRK on Uniswap v4."
+        steps = [
+            ("Connect a Starknet wallet", "Ready or Braavos (browser extension), or Cartridge Controller (passkey, no extension).",
+             f'<a class="btn" href="{swap}?connect">Connect wallet</a>'),
+            ("Get Sepolia STRK", "Test STRK pays the fees. The Starknet Sepolia faucet sends it to your Starknet address.",
+             f'<a class="btn" href="{STRK_FAUCET}" rel="noopener">Starknet faucet{ext}</a>'),
+            ("Claim tUSD, then swap" if self.faucets() else "Swap", tusd, f'<a class="btn primary" href="{swap}">Open Uniswap v4</a>'),
+        ]
+        lis = "".join(f"<li><h3>{t}</h3><p>{d}</p>{b}</li>" for t, d, b in steps)
+        return f'<ol class="onboard" aria-label="First steps on {e(self.app_network()["name"])}">{lis}</ol>'
 
     def home(self):
         cs = self.index["contracts"]
@@ -494,11 +571,15 @@ class Site:
         # Live means running on the network (site data, else registry state), attested or not.
         live = [c["slug"] for c in cs if self.deployment(c["slug"])]
         attested = sum(1 for s in live if self.attested(s))
+        attesters = {a for s in live for a in self.attesters(s)}
         net = self.network(self.index.get("network"))["name"]
         # A counter shows only once it is above zero.
+        n_att = f'{len(attesters)} attester{"" if len(attesters) == 1 else "s"}'
+        if attesters and all(a in ATTESTERS for a in attesters):
+            n_att += ": the " + " and ".join(sorted({ATTESTERS[a] for a in attesters}))
         stats = [(f"{fits:,} / {len(cs):,}", fits, "Ethereum contracts build and fit Starknet"),
                  (f"{len(live):,}", len(live), f"live on {net}"),
-                 (f"{attested:,}", attested, "deterministically verified and attested on-chain")]
+                 (f"{attested:,}", attested, f"rebuilt and attested on-chain ({n_att})")]
         stats_html = "".join(f"<div><b>{t}</b><span>{e(label)}</span></div>" for t, n, label in stats if n > 0)
         has_apps = bool(self.app_network()) and any(self.app_kinds(s) for s in self.contracts)
         actions = (('<a class="btn primary" href="/apps/">Try live apps</a>' if has_apps else "")
@@ -506,8 +587,9 @@ class Site:
                    + f'<a class="btn" href="{GITHUB}">{ICON["github"]}GitHub</a>')
         trs = []
         for protocol, contract, page, app, label, att in self.live_rows():
-            try_ = (f'<a href="{e(app)}">{e(label)}</a> · ' if app and label else "") + f'<a href="/contracts/{e(page)}/">Contract</a>'
-            trs.append(f'<tr><td class="cname"><div class="cn">{self.logo(page, protocol)}<div><b>{e(protocol)}</b></div></div></td>'
+            try_ = " · ".join(([f'<a href="{e(app)}">{e(label)}</a>'] if app and label else [])
+                              + ([f'<a href="/contracts/{e(page)}/">Contract</a>'] if page else []))
+            trs.append(f'<tr><td class="cname"><div class="cn">{self.logo(page or "hyperdrive", protocol)}<div><b>{e(protocol)}</b></div></div></td>'
                        f'<td data-label="Contract">{e(contract)}</td>'
                        f'<td data-label="Status">{"Live and attested" if att else "Live"}</td>'
                        f'<td data-label="Try it">{try_}</td></tr>')
@@ -522,6 +604,15 @@ class Site:
 <tbody>{"".join(trs)}</tbody></table></div>
 </div></section>"""
         integ = self.integration_section(net)
+        testnet = self.index.get("network") != "SN_MAIN"
+        eyebrow = (f"{net} testnet · test tokens, no value · MIT or Apache-2.0" if testnet
+                   else "Solidity to Starknet compiler, MIT or Apache-2.0")
+        gov = self.deployment(GOVERNANCE["governor"])
+        timelock = ('<a href="/apps/governance/">a timelock they vote through</a>' if gov and gov["evm"] and self.app_network()
+                    else "a timelock they vote through")
+        ob = self.onboarding()
+        start = (f'<section class="block start"><div class="wrap"><div class="section-head"><div><p class="kicker">Start</p>'
+                 f'<h2>First transaction on {e(net)}</h2><p>Three steps from no wallet to a swap. The tokens are test tokens with no value.</p></div></div>{ob}</div></section>') if ob and has_apps else ""
         quick = "\n".join([
             "git clone https://github.com/JorikSchellekens/hyperdrive && cd hyperdrive",
             "cargo install --path crates/hyperdrive",
@@ -540,12 +631,13 @@ class Site:
         proved = f"{thm:,} Lean 4 theorems cover" if thm else "Lean 4 theorems cover"
         body = f"""
 <section class="hero"><div class="wrap">
-<div class="eyebrow"><span class="dot"></span>Solidity to Starknet compiler, MIT or Apache-2.0</div>
+<div class="eyebrow"><span class="dot"></span>{e(eyebrow)}</div>
 <h1>Ethereum's ecosystem, live on Starknet.</h1>
-<p class="lead">hyperdrive compiles unmodified Ethereum Solidity to Starknet, diffs every call against revm and proves the translation in Lean 4. As Ethereum ships new protocols, Starknet gets them too. STRK holders govern the deployments: a timelock they vote through owns Morpho Blue and the Uniswap v4 PoolManager.</p>
+<p class="lead">hyperdrive compiles unmodified Ethereum Solidity to Starknet, diffs every call against revm and proves the translation in Lean 4. As Ethereum ships new protocols, Starknet gets them too. STRK holders govern the deployments: {timelock} owns Morpho Blue and the Uniswap v4 PoolManager.</p>
 <div class="actions">{actions}</div>
 <div class="stats" aria-label="Registry status">{stats_html}</div>
 </div></section>
+{start}
 {live_sec}
 {integ}
 <section class="block"><div class="wrap">
@@ -588,17 +680,18 @@ class Site:
         for c in rows:
             d = self.contracts.get(c["slug"]) or {}
             dep = self.deployment(c["slug"])
-            where = (f"Deployed on {e(net)}" if dep else "Builds; not deployed yet")
-            trs.append(f'<tr><td class="cname"><div class="cn">{self.logo(c["slug"], c.get("protocol"))}<div><b>{e(c.get("protocol") or "")}</b></div></div></td>'
-                       f'<td data-label="Contract"><a href="/contracts/{e(c["slug"])}/">{e(c["name"])}</a></td>'
-                       f'<td data-label="Status">{integration_badge()}<small class="faint" style="display:block;margin-top:4px">{where}</small></td>'
-                       f'<td data-label="Missing">{inline(cap(d.get("integration") or c.get("integration") or ""))}</td>'
-                       f'<td data-label="Get it live"><a href="{e(integration_issue(c.get("protocol") or c["name"]))}">Open an issue</a></td></tr>')
+            where = ("Deployed" if dep else "Builds, not deployed")
+            # One "Needs" line; the owner-call recipe is on the contract page.
+            trs.append(f'<tr><td class="cname"><div class="cn">{self.logo(c["slug"], c.get("protocol"))}<div>'
+                       f'<a href="/contracts/{e(c["slug"])}/">{e(c["name"])}</a><span class="proto">{e(c.get("protocol") or "")}</span></div></div></td>'
+                       f'<td data-label="Needs" class="integ-needs">{inline(cap(needs_line(d.get("integration") or c.get("integration") or "")))}</td>'
+                       f'<td data-label="Status" class="faint sm">{where}</td></tr>')
         return f"""
 <section class="block"><div class="wrap">
 <div class="section-head"><div><p class="kicker">Bridges and oracles</p><h2>Ready for integration</h2>
-<p>The on-chain contracts are rebuilt from Ethereum and work once their off-chain network is connected. Each row says what is missing. {e(INTEGRATION_CTA)}</p></div></div>
-<div class="table rtable"><table><thead><tr><th scope="col">Protocol</th><th scope="col">Contract</th><th scope="col">Status</th><th scope="col">Missing off-chain</th><th scope="col">Get it live</th></tr></thead>
+<p>The on-chain contracts are rebuilt from Ethereum and work once their off-chain network is connected. Each row says what is missing; the contract page has the setup calls.</p></div>
+<a class="btn" href="{e(integration_issue("bridge or oracle network"))}">{e(INTEGRATION_CTA)}</a></div>
+<div class="table rtable"><table><thead><tr><th scope="col">Contract</th><th scope="col">Needs</th><th scope="col">Status</th></tr></thead>
 <tbody>{"".join(trs)}</tbody></table></div>
 </div></section>"""
 
@@ -661,7 +754,7 @@ class Site:
         elif d.get("not_launched"):
             fail = (f'<div class="callout note"><strong>Builds and passes its tests; not deployed.</strong> {inline(cap(d["not_launched"]))}.</div>')
         elif notes:
-            fail = f'<div class="callout note"><strong>Deployment notes.</strong> {inline(cap(notes))}</div>'
+            fail = f'<div class="callout info"><strong>Deployment notes.</strong> {inline(cap(notes))}</div>'
         if d.get("integration"):
             issue = integration_issue(d.get("protocol") or d.get("name") or slug)
             fail += (f'<div class="callout note integration"><strong>Ready for integration.</strong> '
@@ -674,7 +767,7 @@ class Site:
             eth_links.append(f'<a href="{e(eth["source_url"])}">Source on Sourcify</a>')
         proxy = ""
         if eth.get("proxy"):
-            proxy = f'<p class="faint" style="font-size:13px;margin-top:8px">Implementation behind proxy {addr(eth["proxy"], "proxy address")}</p>'
+            proxy = f'<details class="dev"><summary>Proxy</summary><p class="faint sm">Implementation behind proxy {addr(eth["proxy"], "proxy address")}</p></details>'
         sn_links = []
         if sn.get("address") and voyager:
             sn_links.append(f'<a href="{voyager}/contract/{e(sn["address"])}">Voyager</a>')
@@ -683,7 +776,9 @@ class Site:
             sn_links.append(f'<a href="{voyager}/tx/{e(sn["deploy_tx"])}">Deploy transaction</a>')
         alias = ""
         if sn.get("alias"):
-            alias = f'<p class="faint" style="font-size:13px;margin-top:8px">Sees itself as {addr(sn["alias"], "EVM alias")} (address(this))</p>'
+            alias = (f'<div class="evmrow"><div class="k">EVM address on Starknet</div>{addr(sn["alias"], "EVM address")}'
+                     '<p>Starknet addresses are 251 bits; hyperdrive gives each contract a 160-bit EVM address, registered in HdRegistry. '
+                     'Contracts see it as <code>address(this)</code>. <a href="/how-it-works/#assumed">How addresses map</a>.</p></div>')
 
         def full_addr(a, label):
             if not a:
@@ -693,15 +788,16 @@ class Site:
         header = f"""
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/contracts/">Contracts</a> / {e(d.get("protocol") or "")}</nav>
 <p class="kicker">{e(d.get("protocol") or "")}</p>
-<div class="chead">{self.logo(slug, d.get("protocol") or d.get("name"), "lg")}<h1>{e(d.get("name") or slug)}</h1>{badge(status)}{integration_badge() if d.get("integration") else ""}<span class="kind">{e(d.get("kind") or "")}</span></div>
+<div class="chead">{self.logo(slug, d.get("protocol") or d.get("name"), "lg")}<h1>{e(METAMORPHO.get(slug) or d.get("name") or slug)}</h1>{badge(status)}{integration_badge() if d.get("integration") else ""}<span class="kind">{e(d.get("kind") or "")}</span></div>
 {f'<p class="cdesc">{inline(cap(d["description"]))}</p>' if d.get("description") else ""}
+{self.built_from(slug, d)}
 {self.summary_bar(slug, d)}
 {fail}
 <div class="chains">
 <div class="chain"><div class="label">{ICON["eth"]}{e(eth_name)}</div>{full_addr(eth.get("address"), "Ethereum address")}<div class="links">{" ".join(eth_links)}</div>{proxy}</div>
 <div class="chain"><div class="label">{ICON["stark"]}{e(net_name)}</div>{full_addr(sn.get("address"), "Starknet address")}<div class="links">{" ".join(sn_links) or ('<span class="faint">No public explorer for this network</span>' if sn.get("address") else '<span class="faint">No explorer links until it is deployed</span>')}</div>{alias}</div>
 </div>
-<div class="callout note"><strong>State.</strong> The Starknet deployment starts with empty storage: balances, positions, owners and settings on Ethereum do not carry over.</div>"""
+<div class="callout info"><strong>State.</strong> The Starknet deployment starts with empty storage: balances, positions, owners and settings on Ethereum do not carry over.</div>"""
         secs = []
         secs.append(("differences", "Check findings", self.sec_findings(d)))
         secs.append(("assumptions", "Assumptions", self.sec_assumptions(d)))
@@ -728,6 +824,15 @@ class Site:
 </div>"""
         desc = f'{d.get("protocol") or ""} {d.get("name") or slug} on Starknet: status {status}. ' + (d.get("description") or "")
         self.page(f"/contracts/{slug}/", f'{d.get("name") or slug} ({d.get("protocol") or ""})', desc.strip(), body, "/contracts/", scripts)
+
+    def built_from(self, slug, d):
+        """A renamed deployment (METAMORPHO: the on-chain name differs from the
+        Ethereum original's): which Ethereum contract's source it was built from."""
+        if slug not in METAMORPHO:
+            return ""
+        a = (d.get("ethereum") or {}).get("address")
+        where = f' ({e(short(a))})' if a else ""
+        return f'<p class="faint sm builtfrom">Built from the {e(d.get("name") or slug)} MetaMorpho source on Ethereum{where}.</p>'
 
     def summary_bar(self, slug, d):
         """Under the description: exact operations, blocked findings, revm matches (each only when measured)
@@ -761,7 +866,7 @@ class Site:
             return ""
         chips = "".join(
             f'<a class="sib" href="/contracts/{e(s["slug"])}/">{self.logo(s["slug"], s.get("protocol") or s.get("name"))}'
-            f'<span>{e(s["name"])}</span>{badge(s.get("status", ""))}</a>' for s in rows)
+            f'<span>{e(METAMORPHO.get(s["slug"]) or s["name"])}</span>{badge(s.get("status", ""))}</a>' for s in rows)
         return f'<section class="siblings" aria-labelledby="sib-h"><h2 id="sib-h">More from {e(me)}</h2><div class="sibs">{chips}</div></section>'
 
     def trademarks(self):
@@ -987,7 +1092,7 @@ class Site:
               ("Via IR (deployed)", v(eth.get("via_ir"))), ("Compilation target", v(eth.get("compilation_target"))),
               ("Sourcify match", v(eth.get("sourcify")))]
         dl = "".join(f"<dt>{k}</dt><dd>{val}</dd>" for k, val in kv)
-        return intro + c + f'<dl class="kv">{dl}</dl>'
+        return intro + c + f'<details class="dev"><summary>Compiler settings of the Ethereum build</summary><dl class="kv">{dl}</dl></details>'
 
     def sec_attest(self, d, voyager):
         a = d.get("attestations") or []
@@ -997,11 +1102,16 @@ class Site:
                  + (f' Registry: {addr(reg, "registry address")}' if reg else "") + '</p>')
         if not a:
             return ""
+        who = {attester_label(x.get("attester")) for x in a}
+        if who == {"hyperdrive maintainer"}:
+            intro += ('<p class="callout info"><strong>Self-attested.</strong> Every attestation of this contract is from the hyperdrive maintainer. '
+                      'An independent rebuild with <code>hyperdrive verify --attest</code> adds a second attester.</p>')
         rows = []
         for x in a:
             tx = x.get("tx")
             txl = f'<a class="mono" href="{voyager}/tx/{e(tx)}">{e(short(tx))}</a>' if tx and voyager else e(short(tx or ""))
-            rows.append(f'<tr><td data-label="Attester">{addr(x.get("attester"), "attester")}</td><td data-label="Kind">{e(x.get("kind") or "")}</td>'
+            rows.append(f'<tr><td data-label="Attester">{addr(x.get("attester"), "attester")}<span class="att-who">{e(attester_label(x.get("attester")))}</span></td>'
+                        f'<td data-label="Kind">{e(x.get("kind") or "")}</td>'
                         f'<td data-label="Time">{e(x.get("time") or "")}</td><td data-label="Transaction">{txl}</td></tr>')
         return (intro + '<div class="table rtable"><table><thead><tr><th scope="col">Attester</th><th scope="col">Kind</th><th scope="col">Time</th>'
                 f'<th scope="col">Transaction</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>')
@@ -1217,22 +1327,29 @@ class Site:
                 known[dep["evm"].lower()] = {"slug": slug, "name": METAMORPHO.get(slug, dep["name"]), "app": apps[0] if apps else None}
         return known
 
-    def app_page(self, path, title, kicker, kind, slug, desc, cfg, logo_slug=None):
+    def app_page(self, path, title, kicker, kind, slug, desc, cfg, logo_slug=None, contract_link=None):
         net = self.app_network()
         cfg = {**cfg, "network": {k: net.get(k) for k in ["key", "name", "chain_id", "rpc", "explorer", "registry", "value_token", "dev"]},
                "known": self.known_tokens()}
         cfg_json = json.dumps(cfg, separators=(",", ":")).replace("</", "<\\/")
-        meta = [e(net["name"]), '<span title="Storage started empty on Starknet; nothing from Ethereum carries over">Fresh state</span>']
+        # One header row (logo, name, network pill, wallet) so the app's first
+        # control is above the fold; the description is one line under it.
+        meta = ['<span title="Storage started empty on Starknet">Empty at launch: Ethereum balances do not carry over.</span>'] if logo_slug != "hyperdrive" else []
         if slug and slug in self.contracts:
             meta.append(f'<a href="/contracts/{e(slug)}/">{"View verified contract" if self.attested(slug) else "View contract"}</a>')
+        elif contract_link:
+            meta.append(contract_link)
+        testnet = net.get("key") != "SN_MAIN"
+        pill = (f'<span class="netpill" title="{e(net["name"])}: test tokens with no value"><span class="dot"></span>'
+                f'{e(net["name"].replace("Starknet ", ""))} testnet</span>') if testnet else ""
         body = f"""<div class="wrap app">
-<nav class="crumbs" aria-label="Breadcrumb"><a href="/apps/">Apps</a> / {e(kicker)}</nav>
-<p class="kicker">{e(kicker)}</p>
-<div class="chead">{self.logo(logo_slug or slug or "", kicker, "lg")}<h1>{e(title)} on Starknet</h1><span class="kind">{e(kind)}</span></div>
-<p class="cdesc">{desc}</p>
-<p class="faint sm">{" · ".join(meta)}</p>
+<div class="apphead">
+<div class="ah-id">{self.logo(logo_slug or slug or "", kicker, "lg")}<h1>{e(title)}</h1>{pill}</div>
 <div id="app-wallet"></div>
-<div id="app-main"><p class="faint">Loading…</p><noscript><p class="muted">The app needs JavaScript.</p></noscript></div>
+</div>
+<p class="ah-desc">{desc} <span class="ah-meta">{" · ".join(meta)}</span></p>
+<div id="app-faucet"></div>
+<div id="app-main"><div class="app-load" aria-busy="true"><span class="skel" style="width:40%"></span><span class="skel"></span><span class="skel" style="width:70%"></span></div><noscript><p class="muted">The app needs JavaScript.</p></noscript></div>
 <script type="application/json" id="hd-app">{cfg_json}</script>
 </div>"""
         scripts = f'<script type="module" src="/x/apps.js?v={self.v}"></script>\n'
@@ -1275,9 +1392,11 @@ class Site:
                 fn = {i.get("name") for i in d.get("abi") or [] if i.get("type") == "function"}
                 if std in ("erc20", "erc721"):
                     tokens.append((slug, d, path, std))
-                    self.app_page(path, d.get("name") or slug, d.get("protocol") or "", std.upper(), slug,
-                                  (f"Balance, transfer and approve on the unmodified {e(d.get('name') or slug)} ERC20 contract." if std == "erc20" else
-                                   f"Owned tokens and transfers on the unmodified {e(d.get('name') or slug)} ERC721 contract."),
+                    tname = self.display_name(slug, d)
+                    self.app_page(path, tname, d.get("protocol") or "", std.upper(), slug,
+                                  (f"Balance, transfer and approve on the unmodified {e(tname)} ERC20 contract." if std == "erc20" else
+                                   f"Owned tokens and transfers on the unmodified {e(d.get('name') or slug)} ERC721 contract.")
+                                  + (f" Built from the {e(d.get('name') or slug)} MetaMorpho source on Ethereum." if slug in METAMORPHO else ""),
                                   {"app": "token", "standard": std, "contract": self.contract_cfg(dep, {"enumerable": "tokenOfOwnerByIndex" in fn}),
                                    "faucets": self.faucets(slug) if std == "erc20" else []})
                 elif std == "erc4626":
@@ -1285,7 +1404,8 @@ class Site:
                     morpho = self.deployment(MORPHO)
                     if slug in METAMORPHO and morpho and morpho["evm"]:
                         self.app_page(path, METAMORPHO[slug], "Morpho", "MetaMorpho", slug,
-                                      f"Deposit and withdraw on {e(METAMORPHO[slug])}, an unmodified MetaMorpho vault on the registry's Morpho Blue.",
+                                      f"Deposit and withdraw on {e(METAMORPHO[slug])}, an unmodified MetaMorpho vault on the registry's Morpho Blue, "
+                                      f"built from the {e(d.get('name') or slug)} MetaMorpho source on Ethereum.",
                                       {"app": "morpho", "contract": self.contract_cfg(morpho), "vaults": self.metamorpho_vaults(),
                                        "start": f"vault/{dep['evm'].lower()}", "faucets": self.faucets()})
                         continue
@@ -1344,9 +1464,12 @@ class Site:
                # Contracts the timelock owns or is expected to own, and the tokens its treasury holds besides the value token.
                "owned": {"morpho": part(morpho), "poolManager": part(pool_manager)},
                "tokens": [part(tusd)] if tusd and tusd["evm"] else []}
-        self.app_page("/apps/governance/", "hyperdrive governance", "Governance", "governance", None,
+        explorer = self.app_network().get("explorer")
+        link = (f'<a href="{e(explorer)}/contract/{e(gov["governor"]["sn"])}">View the Governor on Voyager</a>' if explorer else None)
+        self.app_page("/apps/governance/", "hyperdrive governance", "Governance", "governance", GOVERNANCE["governor"],
                       "STRK holders lock STRK into vSTRK, delegate, and vote on proposals. A passed proposal runs through the timelock, "
-                      "which owns the registry's Morpho Blue and Uniswap v4 PoolManager and pays token streams.", cfg)
+                      "which owns the registry's Morpho Blue and Uniswap v4 PoolManager and pays token streams.", cfg,
+                      logo_slug="hyperdrive", contract_link=link)
         return gov
 
     def seaport_app(self):
@@ -1360,75 +1483,112 @@ class Site:
             if c and c["evm"]:
                 cols.append({"slug": slug, "name": name, "evm": c["evm"], "deploy_block": c["deploy_block"], "standard": std, "special": special})
         ctl, tusd = self.deployment(ENS_CONTROLLER), self.deployment(TUSD)
-        # logo_slug "-" (no logo): a monogram, not the original marketplace's logo.
         self.app_page("/apps/seaport/", "Seaport", "Seaport", "nft-market", SEAPORT,
-                      "Buy, list and make offers on NFTs through the unmodified Seaport 1.6 contract. Orders are recorded with "
-                      "Seaport's <code>validate</code> instead of EIP-712 signatures. "
+                      "Buy, list and make offers on NFTs through the unmodified Seaport 1.6 contract. "
+                      "Listing costs one transaction (no off-chain signature). "
                       + (f"Collections: {e(', '.join(c['name'] for c in cols))}." if cols else "No NFT collection is deployed yet."),
                       {"app": "seaport", "contract": self.contract_cfg(dep), "collections": cols,
                        "ensController": {"evm": ctl["evm"], "deploy_block": ctl["deploy_block"]} if ctl and ctl["evm"] else None,
                        "tusd": {"evm": tusd["evm"]} if tusd and tusd["evm"] else None,
-                       "valueSymbol": "STRK", "faucets": self.faucets(TUSD)}, logo_slug="-")
+                       "valueSymbol": "STRK", "faucets": self.faucets(TUSD)})
         return [SEAPORT]
 
     def value_symbol(self):
         """The symbol of msg.value on the site's network: index.json `networks[key].value_symbol`, else STRK."""
         return self.network(self.index.get("network")).get("value_symbol") or "STRK"
 
+    # The /apps/ card per protocol app: (key, path, title, subtitle, verb,
+    # logo slug, live count) where the live count is (event signature,
+    # contract slug, unit singular, unit plural) for apps.js to count logs.
+    APP_CARDS = [
+        ("dex", "/apps/uniswap/", "Uniswap v4", "Swap and provide liquidity", "Swap tokens, explore pools and manage liquidity positions.",
+         "uniswap-v4-pool-manager", ("Initialize(bytes32,address,address,uint24,int24,address,uint160,int24)", "uniswap-v4-pool-manager", "pool", "pools")),
+        ("lending", "/apps/morpho/", "Morpho", "Lend and borrow", "Earn in a MetaMorpho vault; supply, borrow and repay on Morpho Blue markets.",
+         "morpho-blue", ("CreateMarket(bytes32,(address,address,address,address,uint256))", "morpho-blue", "market", "markets")),
+        ("names", "/apps/ens/", "ENS", "Register .eth names", "Search, register and renew .eth names; set their records.",
+         "ens-eth-registrar-controller", ("NameRegistered(string,bytes32,address,uint256,uint256,uint256)", "ens-eth-registrar-controller", "name registered", "names registered")),
+        ("nft", "/apps/seaport/", "Seaport", "NFT marketplace", "List, buy and make offers on ENS names and Uniswap v4 positions.",
+         SEAPORT, ("OrderFulfilled(bytes32,address,address,address,(uint8,address,uint256,uint256)[],(uint8,address,uint256,uint256,address)[])", SEAPORT, "sale", "sales")),
+        ("governance", "/apps/governance/", "Governance", "Vote and propose", "Lock STRK into vSTRK, delegate and vote; the timelock runs passed proposals.",
+         "hyperdrive", ("ProposalCreated(uint256,address,address[],uint256[],string[],bytes[],uint256,uint256,string)", GOVERNANCE["governor"], "proposal", "proposals")),
+    ]
+
+    def display_name(self, slug, d=None):
+        """The name a deployment goes by on Starknet (METAMORPHO: its on-chain name), else the catalog name."""
+        d = d if d is not None else (self.contracts.get(slug) or {})
+        nft = SEAPORT_NFTS.get(slug)
+        return METAMORPHO.get(slug) or (nft[0] if nft else None) or d.get("name") or STATE_NAMES.get(slug, slug)
+
+    def app_entries(self, have):
+        """The protocol apps that exist: [(key, path, title, subtitle, verb, logo slug, count cfg or None, fallback text)]."""
+        out = []
+        for key, path, title, sub, verb, logo, count in self.APP_CARDS:
+            if key not in have:
+                continue
+            sig, cslug, one, many = count
+            dep = self.deployment(cslug)
+            cfg = {"id": key, "sig": sig, "evm": dep["evm"], "from": dep.get("deploy_block") or 0, "one": one, "many": many} if dep and dep["evm"] else None
+            out.append((key, path, title, sub, verb, logo, cfg, have[key]))
+        return out
+
     def apps_index(self, tokens, vaults, lending, dex, parts, gov=None, ens_names=(), market=()):
         net = self.app_network()
-        def row(slug, d, path, kind):
-            return (f'<tr><td class="cname"><div class="cn">{self.logo(slug, d.get("protocol") or d.get("name"))}<div>'
-                    f'<a href="{path}">{e(d.get("name") or slug)}</a><span class="proto">{e(d.get("protocol") or "")}</span></div></div></td>'
-                    f'<td><span class="kind">{e(kind)}</span></td><td><a href="/contracts/{e(slug)}/">contract</a></td></tr>')
-        def table(rows):
-            return f'<div class="table"><table><thead><tr><th scope="col">App</th><th scope="col">Standard</th><th scope="col">Registry</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
-        secs = []
-        if tokens:
-            secs.append(("tokens", "Tokens", f"{len(tokens)} deployed ERC20 and ERC721 contracts: balances, transfers, approvals.",
-                         table([row(s, d, p, std.upper()) for s, d, p, std in sorted(tokens, key=lambda t: (t[3], (t[1].get("name") or "").lower()))])))
-        if vaults:
-            secs.append(("vaults", "Vaults", f"{len(vaults)} ERC-4626 vaults: deposit, withdraw, redeem with previews.",
-                         table([row(s, d, p, "ERC-4626") for s, d, p in vaults])))
-        if lending:
-            d = self.contracts[MORPHO]
-            secs.append(("lending", "Lending", "Morpho: MetaMorpho vaults (Earn), Morpho Blue markets (Borrow) and your positions.", table([row(MORPHO, d, "/apps/morpho/", "Morpho Blue")])))
+        # The fallback line of a card until (or unless) its live count is above 0.
+        have = {}
         if dex:
-            d = self.contracts[UNISWAP["poolManager"]]
-            have = sum(1 for v in parts.values() if v)
-            secs.append(("dex", "DEX", f"Uniswap v4: {have} of {len(parts)} contracts deployed (PoolManager, Permit2 and periphery).",
-                         table([row(UNISWAP["poolManager"], d, "/apps/uniswap/", "Uniswap v4")])))
-        if gov:
-            have = sum(1 for v in gov.values() if v)
-            secs.append(("governance", "Governance", f"STRK-holder governance: {have} of {len(gov)} contracts deployed (Governor, timelock, votes, streams).",
-                         '<div class="table"><table><thead><tr><th scope="col">App</th><th scope="col">Standard</th><th scope="col">Registry</th></tr></thead><tbody>'
-                         f'<tr><td class="cname"><div class="cn">{self.logo("", "Governance")}<div><a href="/apps/governance/">hyperdrive governance</a>'
-                         '<span class="proto">OpenZeppelin Governor, vSTRK votes</span></div></div></td><td><span class="kind">Governor</span></td>'
-                         f'<td><a href="{GITHUB}/tree/main/registry/governance">source</a></td></tr></tbody></table></div>'))
+            n = sum(1 for v in parts.values() if v)
+            have["dex"] = f"{n} of {len(parts)} contracts deployed"
+        if lending:
+            have["lending"] = f"{len(self.metamorpho_vaults())} vault{'' if len(self.metamorpho_vaults()) == 1 else 's'}, Morpho Blue markets"
         if ens_names:
-            d = self.contracts.get(ENS["controller"]) or {"name": "ETHRegistrarController", "protocol": "ENS"}
-            secs.append(("names", "Names", f".eth names: search, register with commit and reveal, renew, records. Rent in {self.value_symbol()}.",
-                         table([row(ENS["controller"], d, "/apps/ens/", "ENS")])))
+            have["names"] = f"Rent in {self.value_symbol()}"
         if market:
-            d = self.contracts.get(SEAPORT) or {"name": "Seaport", "protocol": "Seaport"}
-            secs.append(("nft", "NFT marketplace", "Seaport 1.6: listings, offers and sales of ENS names and Uniswap v4 positions, validated on-chain.",
-                         table([row(SEAPORT, d, "/apps/seaport/", "Seaport 1.6")])))
-        counts = [(len(tokens), "token apps"), (len(vaults), "vault apps"), (len(lending) + len(dex) + (1 if gov else 0) + len(ens_names) + len(market), "protocol apps")]
-        stats = "".join(f"<div><b>{n:,}</b><span>{e(label)}</span></div>" for n, label in counts if n > 0)
-        body_secs = "".join(f'<section class="csec" id="{i}"><h2>{t}</h2><p class="muted">{e(p)}</p>{h}</section>' for i, t, p, h in secs)
-        protocols = (["Uniswap v4"] if dex else []) + (["Morpho Blue"] if lending else []) + (["ENS"] if ens_names else []) + (["Seaport"] if market else []) + (["STRK-holder governance"] if gov else []) + sorted(
-            {d.get("protocol") or d.get("name") or s for s, d, _ in vaults})
-        names = ", ".join(protocols + ([f"{len(tokens)} Ethereum tokens (ERC20 and ERC721)"] if tokens else []))
-        names = re.sub(r", ([^,]*)$", r" and \1", names) if names else "the deployed contracts"
+            have["nft"] = "Listings, offers and sales"
+        if gov:
+            n = sum(1 for v in gov.values() if v)
+            have["governance"] = f"{n} of {len(gov)} deployed"
+        entries = self.app_entries(have)
+        cards = []
+        counts = []
+        for key, path, title, sub, verb, logo, cfg, fallback in entries:
+            if cfg:
+                counts.append(cfg)
+            # One stretched link to the app, so a card can carry a second
+            # link (the Governor's contract).
+            extra = ""
+            g = (gov or {}).get("governor") if key == "governance" else None
+            if g and GOVERNANCE["governor"] in self.contracts:
+                extra = f'<a class="ac-x" href="/contracts/{GOVERNANCE["governor"]}/">Governor contract</a>'
+            elif g and g.get("sn") and net.get("explorer"):
+                extra = f'<a class="ac-x" href="{e(net["explorer"])}/contract/{e(g["sn"])}">Governor contract</a>'
+            cards.append(f'<div class="appcard"><div class="ac-h">{self.logo(logo, title)}<div><a class="ac-l" href="{path}"><b>{e(title)}</b></a><small>{e(sub)}</small></div></div>'
+                         f'<p>{e(verb)}</p><div class="ac-n" data-count="{e(key)}"><span class="ac-v">{e(fallback)}</span>{extra}<span class="go">Open</span></div></div>')
+        others = []
+        for s, d, p, std in sorted(tokens, key=lambda t: (t[3], self.display_name(t[0], t[1]).lower())):
+            if s in METAMORPHO:
+                continue  # its vault is listed below
+            others.append((s, self.display_name(s, d), p, std.upper()))
+        for s, d, p in vaults:
+            others.append((s, self.display_name(s, d), p, "ERC-4626 vault"))
+        listing = "".join(f'<a href="{p}">{self.logo(s, n)}<span>{e(n)}</span><small>{e(k)}</small></a>' for s, n, p, k in others)
+        other_sec = (f'<section class="block"><h2>Tokens and vaults</h2><p class="muted" style="margin-top:8px">Balance, transfer, approve; '
+                     f'deposit and withdraw. One page per deployed token and vault contract.</p><div class="applist">{listing}</div></section>') if others else ""
+        cfg_json = json.dumps({"network": {k: net.get(k) for k in ["key", "name", "chain_id", "rpc", "explorer", "registry", "value_token", "dev"]},
+                               "counts": counts}, separators=(",", ":")).replace("</", "<\\/")
         body = f"""<div class="wrap">
-<section class="block narrow" style="padding-top:56px">
-<h1>Ethereum apps, running live on Starknet.</h1>
-<p class="lead">Use {e(names)} directly with your Starknet wallet. The frontends are standard Ethereum code (ethers.js v6) over an <a href="/developers/#provider">EIP-1193 provider</a>; the contracts are the unmodified Ethereum ones, with no Cairo rewrite. Reads need no wallet.</p>
-<div class="stats">{stats}</div>
+<section class="block" style="padding-top:56px">
+<p class="kicker">{e(net["name"])}{" testnet" if net.get("key") != "SN_MAIN" else ""}</p>
+<h1>Ethereum apps on Starknet</h1>
+<p class="lead">The unmodified Ethereum contracts, used from a Starknet wallet. The frontends are standard Ethereum code (ethers.js v6) over an <a href="/developers/#provider">EIP-1193 provider</a>. Reads need no wallet.</p>
+{self.onboarding()}
+<h2 style="margin-top:56px">{len(cards)} apps</h2>
+<div class="appcards">{"".join(cards)}</div>
 </section>
-{body_secs}
+{other_sec}
+<script type="application/json" id="hd-apps-index">{cfg_json}</script>
 </div>"""
-        self.page("/apps/", "Apps", f"Token, vault, lending and DEX interfaces for the hyperdrive contracts deployed on {net['name']}.", body, "/apps/")
+        scripts = f'<script type="module" src="/x/apps.js?v={self.v}"></script>\n'
+        self.page("/apps/", "Apps", f"Uniswap v4, Morpho, ENS, Seaport and governance on {net['name']}: the unmodified Ethereum contracts with their apps.", body, "/apps/", scripts)
 
     def not_found(self):
         body = """<div class="wrap big404"><h1>404</h1><p>This page is not in the registry. The contract may have been renamed.</p>
@@ -1447,12 +1607,21 @@ class Site:
                 shutil.copy2(HERE / "static" / "logos" / f'{lg["id"]}-{size}.webp', self.out / "logos")
         if self.dev_signer:
             shutil.copy2(HERE / "static" / "devsigner.js", self.out / "devsigner.js")
-        # The header search's index.
+        # The header search's index: apps first (site.js ranks rows with a
+        # url "u" above contracts), then every contract.
         rows = []
+        if self.app_network():
+            built = {p for p in self.pages}
+            for key, path, title, sub, verb, logo, _ in self.APP_CARDS:
+                if path in built:
+                    rows.append({"u": path, "n": title, "p": f"App: {sub}", "q": f"{verb} {key} app".lower(),
+                                 "l": "/favicon.svg" if logo == "hyperdrive" else self.logo_src(logo)})
         for s in self.index["contracts"]:
             d = self.contracts.get(s["slug"]) or {}
             sn = d.get("starknet") or s.get("starknet") or {}
-            rows.append({"s": s["slug"], "n": s.get("name"), "p": s.get("protocol"), "k": s.get("kind"), "st": s.get("status"),
+            rows.append({"s": s["slug"], "n": METAMORPHO.get(s["slug"]) or s.get("name"),
+                         "p": s.get("protocol") + (f", built from {s.get('name')}" if s["slug"] in METAMORPHO else "") if s.get("protocol") else s.get("protocol"),
+                         "q": (s.get("name") or "").lower(), "k": s.get("kind"), "st": s.get("status"),
                          "e": (s.get("ethereum") or {}).get("address"), "sn": sn.get("address"), "a": sn.get("alias"),
                          "l": self.logo_src(s["slug"])})
         (self.out / "search.json").write_text(json.dumps(rows, separators=(",", ":")))

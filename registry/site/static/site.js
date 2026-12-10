@@ -65,8 +65,10 @@
         var name = (r.n || "").toLowerCase(), proto = (r.p || "").toLowerCase();
         if (name.indexOf(t) === 0) score = 3;
         else if (name.indexOf(t) >= 0) score = 2;
-        else if (proto.indexOf(t) >= 0 || (r.s || "").indexOf(t) >= 0 || (r.k || "") === t) score = 1;
+        else if (proto.indexOf(t) >= 0 || (r.s || "").indexOf(t) >= 0 || (r.k || "") === t || (r.q || "").indexOf(t) >= 0) score = 1;
         if (score) why = r.p || "";
+        // Apps (rows with a url) rank above the contracts they use.
+        if (score && r.u) score += 10;
       }
       if (score) out.push({ r: r, why: why, score: score });
     });
@@ -81,8 +83,10 @@
       var mono = ((m.r.p || m.r.n || "").match(/[A-Za-z0-9]/) || ["?"])[0].toUpperCase();
       var logo = m.r.l ? '<span class="logo"><img src="' + esc(m.r.l) + '" alt="" width="96" height="96" decoding="async"></span>'
         : '<span class="logo mg" aria-hidden="true">' + esc(mono) + "</span>";
-      return '<a role="option" id="gr' + i + '" href="/contracts/' + esc(m.r.s) + '/"' + (i === 0 ? ' aria-selected="true"' : "") + ">" +
-        logo + "<b>" + esc(m.r.n) + "</b><span class=\"badge " + esc(m.r.st) + "\">" + esc(m.r.st) + "</span><small>" + esc(m.why) + "</small></a>";
+      var href = m.r.u || "/contracts/" + m.r.s + "/";
+      var badge = m.r.u ? '<span class="badge app">app</span>' : '<span class="badge ' + esc(m.r.st) + '">' + esc(m.r.st) + "</span>";
+      return '<a role="option" id="gr' + i + '" href="' + esc(href) + '"' + (i === 0 ? ' aria-selected="true"' : "") + ">" +
+        logo + "<b>" + esc(m.r.n) + "</b>" + badge + "<small>" + esc(m.why) + "</small></a>";
     }).join("") : "<p>" + (hx !== null && hx.length >= 38 ? "No contract in the registry has this address." : "No contracts match.") + "</p>";
     gres.hidden = false;
     gq.setAttribute("aria-expanded", "true");
