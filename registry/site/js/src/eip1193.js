@@ -175,6 +175,12 @@ export function parseInvoke(calldata) {
   return { to: evm.to, data: toHex(bytes), value, calls };
 }
 
+/// The node's "Contract not found" (Starknet RPC error 20): an account that
+/// is not deployed yet.
+function notDeployed(e) {
+  return !!e && (e.code === 20 || /contract not found/i.test(String((e && e.message) || e)));
+}
+
 export class StarknetEip1193 {
   /// opts: { rpc: Rpc (call, batch), registry, chainId (hex), valueToken?,
   ///   requestSigner?: async () => signer, logRange?: blocks per getEvents window }
@@ -499,7 +505,17 @@ export class StarknetEip1193 {
   /// A revert of any call is error 3, as eth_call reports it.
   async estimateCalls(calls) {
     const s = this.signer;
-    const nonce = await this.nonceOf(s.address);
+    let nonce;
+    try {
+      nonce = await this.nonceOf(s.address);
+    } catch (e) {
+      // A new account is not deployed until its first transaction, and the
+      // node answers "Contract not found" (error 20) for its nonce. The
+      // wallet deploys it with this transaction and estimates the fee itself,
+      // so skip the check here rather than refuse to send.
+      if (notDeployed(e)) return 0n;
+      throw e;
+    }
     const exec = [F.hex(calls.length)];
     for (const c of calls) exec.push(c.contract_address, F.snSelector(c.entry_point), F.hex(c.calldata.length), ...c.calldata);
     const zero = { max_amount: "0x0", max_price_per_unit: "0x0" };
