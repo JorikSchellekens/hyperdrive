@@ -14,6 +14,9 @@ oracles/              Morpho Blue oracles over native Starknet feeds (Pragma, Ch
                       morpho-market-sepolia.sh (deploys and sets up a Morpho market; --dry-run)
 launch/sepolia.sh     the whole Sepolia launch in one run (deployments, wiring, pool, market,
                       vault, governance handoff); dry run by default, --send to execute
+launch/seed-sepolia.sh  activity for the apps after the launch: ENS names, Seaport orders and a
+                      sale, Uniswap swaps, a vault deposit, a Morpho loan, two governance
+                      proposals; dry run by default
 governance/           an OpenZeppelin Governor + timelock voted with vSTRK (locked STRK), token
                       streams, their scenario, and sepolia.sh (hands Morpho Blue and the
                       PoolManager to the timelock; dry run by default)
@@ -187,6 +190,39 @@ printed at the end), the ENS set with its PublicResolver, Seaport over
 its ConduitController, the ready-for-integration contracts, and last
 governance/sepolia.sh (Morpho Blue and the PoolManager to the timelock).
 It needs Foundry's `cast` for ABI encoding and keccak.
+
+## Seeding the Sepolia apps
+
+```sh
+registry/launch/seed-sepolia.sh                                    # dry run: reads, simulations, fee estimates per section
+registry/launch/seed-sepolia.sh --account test --voter v1 --voter v2 --buyer b1 --send
+registry/launch/seed-sepolia.sh --account test --only uniswap,morpho --send
+```
+
+Sections (`--only ens,seaport,uniswap,vault,morpho,gov`, all by default):
+
+- ens: four .eth names, commit then register with the PublicResolver
+  (addr, url, description), one primary name.
+- seaport: a native STRK listing, a tUSD offer, and a tUSD listing that
+  `--buyer` fills with `fulfillBasicOrder`; orders recorded with
+  `Seaport.validate`.
+- uniswap: a narrow position around the price of the tUSD / STRK pool and
+  8 swaps in both directions through the UniversalRouter (Permit2), with
+  the price impact of each.
+- vault: MetaMorpho acceptCap, setSupplyQueue, a 10,000 tUSD deposit.
+- morpho: STRK collateral and a tUSD borrow on the market; prints
+  utilization and APYs.
+- gov: a treasury top-up, vSTRK locks for the deployer and each `--voter`,
+  proposal 1 (enableLltv 91.5% and a 7-day STRK stream) voted For /
+  Against / Abstain and executed, proposal 2 (enableLltv 86%) left Active.
+
+`--voter` and `--buyer` are sncast accounts you create and fund; the
+script passes their names to `hyperdrive --account` and reads no keys.
+The header of the script lists what each account needs, measured on a
+fork. Each step is skipped when the chain shows it done. The ABIs it calls
+with are `launch/SeedAbi.sol`. On a devnet fork of Sepolia, use
+`--network http://127.0.0.1:5090/rpc --state registry/state/sepolia.json`
+and `devnet:N` accounts.
 
 ## Testing on a local devnet
 
