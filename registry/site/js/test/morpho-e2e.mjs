@@ -223,9 +223,9 @@ ok("earn: vault row with total deposits, liquidity, collateral and APY 2.31% (IR
 await shot(p, "earn-desktop");
 
 // Faucet
-const fbtn = p.locator("button:has-text('Get test tUSD')");
-await fbtn.waitFor();
-assert.ok(await fbtn.isDisabled());
+// Disconnected, the page's one faucet card (apps.js, faucet.js) offers "Connect wallet to claim".
+await p.locator("#faucet button:has-text('Connect wallet to claim')").waitFor();
+const fbtn = p.locator("#faucet button:has-text('Get test tUSD')");
 await connect(p);
 await p.waitForSelector(".fstatus:has-text('You can claim now')");
 let k = chain.sent.length;

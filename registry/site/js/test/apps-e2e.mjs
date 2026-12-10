@@ -5,7 +5,7 @@
 //
 // Builds the site twice from the data dir (default registry/site/data,
 // written by `hdreg site`):
-// - live: token, NFT and vault pages read the Sepolia deployments (read-only:
+// - live: home, /apps/, token and app pages read the Sepolia deployments (read-only:
 //   starknet_call and starknet_getEvents only; no wallet, nothing sent).
 // - mock: Morpho Blue against test/mockchain.mjs (markets,
 //   a native token and a faucet; Uniswap v4 is test/uniswap-e2e.mjs), with a test
@@ -24,6 +24,10 @@ import { Interface, AbiCoder, keccak256, getBytes, MaxUint256 } from "ethers";
 import { MockChain, handler } from "./mockchain.mjs";
 import * as F from "../src/felt.js";
 import * as V4 from "../src/apps/v4.js";
+import { desktopLayout, mobileLayout } from "./layout.mjs";
+
+// build.py STRK_FAUCET: the faucet Starknet's docs link.
+const STRK_FAUCET = "https://faucet.starknet.io/";
 
 const args = process.argv.slice(2);
 const SITE = new URL("../../", import.meta.url).pathname;
@@ -79,11 +83,28 @@ if (live) {
   const out = join(tmp, "live");
   build(data, out, join(SITE, "..", "state"));
   const { srv, base } = await serve(out);
-  let p = await open(base, "/apps/");
+
+  // Home: the testnet eyebrow, Governance in the live table, the onboarding strip.
+  let p = await open(base, "/");
+  assert.match(await p.locator(".eyebrow").innerText(), /testnet/);
+  assert.equal(await p.locator(".hero a[href='/apps/governance/']").count(), 1);
+  assert.match(await p.locator("table", { hasText: "Governance" }).first().innerText(), /Vote and propose/);
+  assert.equal(await p.locator(`.onboard a[href='${STRK_FAUCET}']`).count(), 1);
+  await desktopLayout(p, "/");
+  await mobileLayout(p, "/");
+  ok("home: testnet eyebrow, Governance row and hero link, onboarding with the Starknet faucet; no overflow at 1440 and 390");
+  await p.close();
+
+  p = await open(base, "/apps/");
   const idx = await p.locator("main").innerText();
-  assert.match(idx, /token apps/);
+  for (const app of ["Uniswap v4", "Morpho", "ENS", "Seaport", "Governance"]) assert.match(idx, new RegExp(app));
+  assert.equal(await p.locator(".appcard").count(), 5);
   assert.equal(await p.locator("a[href='/developers/#provider']").count(), 1);
-  ok("/apps/ lists the apps and links the provider reference");
+  assert.match(await p.locator(".applist").innerText(), /hyperdrive Test USD Vault/);
+  assert.doesNotMatch(idx, /Steakhouse USDC\b(?! MetaMorpho)/);
+  await desktopLayout(p, "/apps/");
+  await mobileLayout(p, "/apps/");
+  ok("/apps/: one card per app, tokens and vaults below, the vault by its on-chain name; no overflow");
   await p.close();
 
   p = await open(base, "/developers/");
@@ -92,36 +113,57 @@ if (live) {
   ok("/developers/ documents the EIP-1193 provider");
   await p.close();
 
-  p = await open(base, "/apps/token/ena/");
-  await p.waitForSelector(".tile:has-text('totalSupply')");
-  assert.match(await p.locator(".tile", { hasText: "totalSupply" }).innerText(), /15,000,000,000 ENA/);
-  ok("token page (ena): name, symbol, totalSupply read from Sepolia through ethers");
-  await shot(p, "token-ena");
+  // Search: an app ranks above the contracts it uses.
+  p = await open(base, "/contracts/");
+  await p.fill("#gq", "uniswap");
+  await p.waitForSelector("#gres a[role=option]");
+  assert.equal(await p.locator("#gres a[role=option]").first().getAttribute("href"), "/apps/uniswap/");
+  ok("search: \"uniswap\" lists the Uniswap v4 app first");
   await p.close();
 
-  p = await open(base, "/apps/token/pudgy-penguins/");
-  await p.waitForSelector(".tile:has-text('symbol')");
-  assert.match(await p.locator(".tiles").first().innerText(), /PPG/);
-  ok("NFT page (pudgy-penguins): collection read from Sepolia");
-  await p.close();
-
-  p = await open(base, "/apps/vault/ethena-susde/");
-  await p.waitForSelector(".tile:has-text('cooldownDuration')");
-  assert.match(await p.locator(".tiles").first().innerText(), /USDe/);
+  p = await open(base, "/apps/token/metamorpho-steakhouse-usdc/");
+  assert.equal(await p.locator("h1").innerText(), "hyperdrive Test USD Vault");
+  await p.waitForSelector(".tile:has-text('Total supply')");
+  assert.match(await p.locator(".tiles").first().innerText(), /hdtUSD/);
   assert.doesNotMatch(await p.locator("#app-main").innerText(), /\bnull\b|undefined|NaN/);
-  ok("vault page (ethena-susde): asset, totals, share price and cooldownDuration");
-  await shot(p, "vault-susde");
+  await desktopLayout(p, "token");
+  await mobileLayout(p, "token");
+  ok("token page (vault shares, ERC20): on-chain name, symbol and total supply read from Sepolia through ethers");
+  await shot(p, "token-hdtusd");
   await p.close();
 
-  p = await open(base, "/apps/vault/frax-sfrxeth/");
-  await p.waitForSelector(".tile:has-text('1 share')");
-  ok("vault page (frax-sfrxeth): share price");
+  p = await open(base, "/apps/token/ens-base-registrar/");
+  assert.equal(await p.locator("h1").innerText(), "ENS .eth names");
+  await p.waitForSelector(".tile:has-text('EVM address')");
+  const labels = await p.locator(".tiles").first().locator(".tile .k").allInnerTexts();
+  assert.ok(!labels.includes("Name") && !labels.includes("Symbol"), `empty name and symbol are hidden: ${labels}`);
+  ok("NFT page (ENS .eth names): titled by what it holds; the registrar's empty name and symbol are not shown");
   await p.close();
 
   p = await open(base, "/contracts/morpho-blue/");
   assert.equal(await p.locator(".applink a[href='/apps/morpho/']").count(), 1);
-  ok("contract pages link to their app");
+  assert.match(await p.locator(".chain").nth(1).innerText(), /EVM address on Starknet/);
+  assert.match(await p.locator("#attestations").innerText(), /hyperdrive maintainer/);
+  await mobileLayout(p, "/contracts/morpho-blue/");
+  ok("contract page: app link, the EVM address row, attesters labelled");
   await p.close();
+
+  // Every app page: one-row header with the wallet, first control above the fold, nothing wider than a phone.
+  for (const path of ["/apps/uniswap/", "/apps/morpho/", "/apps/ens/", "/apps/seaport/", "/apps/governance/"]) {
+    p = await open(base, path);
+    await p.waitForFunction(() => !document.querySelector("#app-main .app-load"), null, { timeout: 30000 });
+    await p.waitForTimeout(1500);
+    await desktopLayout(p, path);
+    await mobileLayout(p, path);
+    await p.close();
+  }
+  ok("app pages (uniswap, morpho, ens, seaport, governance): one-row header, first control above the fold at 1440 x 900, no overflow at 390");
+  for (const path of ["/how-it-works/", "/contracts/"]) {
+    p = await open(base, path);
+    await mobileLayout(p, path);
+    await p.close();
+  }
+  ok("/how-it-works/ and /contracts/: no overflow at 390");
   srv.close();
 }
 
@@ -159,12 +201,12 @@ const MORPHO = morphoC.starknet.alias, PM = pmC.starknet.alias, P2 = p2C.starkne
 const stateDir = join(tmp, "state");
 mkdirSync(stateDir);
 const st = (k, a) => ({ address: sn(k), evm_address: a, deploy_block: HEAD - 1000 });
-// The test USDe faucet (registry/oracles/src/Faucet.sol), registered under
+// The test tUSD faucet (registry/oracles/src/Faucet.sol), registered under
 // the FAUCETS slug build.py reads from registry state.
 const [FAUCET_SN, FAUCET] = [sn(0x3001n), addr(0x3001n)];
 writeFileSync(join(stateDir, "mock.json"), JSON.stringify({ chain_id: net, contracts: {
   "uniswap-universal-router-v2": st(0x2001n, ROUTER), "uniswap-v4-position-manager": st(0x2002n, POSM), "uniswap-v4-state-view": st(0x2003n, SVIEW), "uniswap-v4-quoter": st(0x2004n, QUOTER),
-  "faucet-usde": st(0x3001n, FAUCET),
+  "faucet-tusd": st(0x3001n, FAUCET), "test-usd": st(0x1001n, TUSD),
 } }));
 
 const E18 = 10n ** 18n;
@@ -179,9 +221,6 @@ const token = (sym, self) => handler(ERC20, {
 }, chain);
 chain.contract(sn(0x1001n), TUSD, token("TUSD", TUSD));
 chain.contract(sn(0x1002n), TWETH, token("TWETH", TWETH));
-const usdeC = contract("ethena-usde");
-const USDE = usdeC.starknet.alias;
-chain.contract(usdeC.starknet.address, USDE, token("USDe", USDE));
 // A native Starknet token (STRK) linked at the low 160 bits of its address.
 const NSTRK_SN = 0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938dn;
 const NSTRK = addr(NSTRK_SN & ((1n << 160n) - 1n));
@@ -214,13 +253,13 @@ for (const [id, p] of [[marketId, params], [marketId2, params2]]) {
   chain.log(morphoC.starknet.address, [keccak256(Buffer.from(`CreateMarket(bytes32,${MP})`)), id], coder.encode(["address", "address", "address", "address", "uint256"], p), HEAD - 50);
 }
 
-// The faucet gives 100 USDe a day; once a claim is sent, 23 h are left.
+// The faucet gives 100 TUSD a day; once a claim is sent, 23 h are left.
 const FAUCET_ABI = ["function token() view returns (address)", "function amount() view returns (uint256)", "function period() view returns (uint256)",
   "function cooldown(address) view returns (uint256)", "function claim()"];
 let claimed = false;
 chain.onExecute = (calls) => { if (calls.some((c) => BigInt(c.contract_address) === BigInt(FAUCET_SN))) claimed = true; };
 chain.contract(FAUCET_SN, FAUCET, handler(FAUCET_ABI, {
-  token: () => [USDE], amount: () => [100n * E18], period: () => [86400n], cooldown: () => [claimed ? 82800n : 0n],
+  token: () => [TUSD], amount: () => [100n * E18], period: () => [86400n], cooldown: () => [claimed ? 82800n : 0n],
 }, chain));
 
 // Uniswap v4: one TUSD / TWETH pool at price 1, a position #7 owned by the account.
@@ -294,19 +333,29 @@ const all = new Interface(["function approve(address,uint256) returns (bool)", "
   "function modifyLiquidities(bytes,uint256) payable", "function claim()"]);
 
 // Morpho
-let p = await mockPage("/apps/morpho/");
+let p = await mockPage("/apps/morpho/#borrow");
 // The Morpho app's flows are in test/morpho-e2e.mjs; here only the faucet on its page.
 await p.waitForSelector(".mtable tbody tr:has-text('TWETH / TUSD')");
 assert.match(await p.locator(".mtable tbody tr", { hasText: "TWETH / TUSD" }).innerText(), /86%/);
 ok("morpho: market from CreateMarket logs (flows: test/morpho-e2e.mjs)");
 
-// The faucet before and after connecting.
-const fbtn = p.locator(".apanel button:has-text('Get test USDe')");
-await fbtn.waitFor();
-assert.ok(await fbtn.isDisabled());
-assert.match(await p.locator(".fstatus").innerText(), /Connect a wallet to claim/);
-assert.match(await p.locator(".apanel", { has: p.locator("button:has-text('Get test USDe')") }).innerText(), /100 USDe per account every 1 d/);
-await connect(p);
+// The faucet: one card under the header; "Connect wallet to claim" opens the wallet menu.
+assert.equal(await p.locator(".faucet-card").count(), 1);
+assert.equal(await p.locator(".apanel button:has-text('Get test')").count(), 0, "no faucet panel inside the app's tabs");
+const cbtn = p.locator("#faucet button:has-text('Connect wallet to claim')");
+await cbtn.waitFor();
+assert.match(await p.locator("#faucet").innerText(), /Test TUSD: 100 per day, no value/);
+await cbtn.click();
+await p.waitForSelector("#app-wallet .wpop .wbtn.dev");
+await p.click("#app-wallet .wbtn.dev");
+await p.waitForSelector("#app-wallet .dot.ok");
+assert.match(await p.locator("#app-wallet .wchip").innerText(), /Test signer\s+0x0123/);
+assert.doesNotMatch(await p.locator("#app-wallet").innerText(), /msg\.sender|null|undefined/);
+await p.click("#app-wallet .wchip");
+assert.match(await p.locator("#app-wallet .wpop").innerText(), /EVM address used by the contracts[\s\S]*0x89ab/i);
+await p.keyboard.press("Escape");
+ok("wallet: one chip (name and Starknet address); the EVM address is in its popover");
+const fbtn = p.locator("#faucet button:has-text('Get test TUSD')");
 await p.waitForSelector(".fstatus:has-text('You can claim now')");
 let before = chain.sent.length;
 await fbtn.click();
@@ -314,24 +363,23 @@ let sent = await oneTx(p, before, 1);
 assert.equal(sent.length, 1);
 assert.equal(toAlias(sent[0]), BigInt(FAUCET));
 assert.equal(decodeSent(sent[0], all).name, "claim");
+await p.waitForSelector(".toast.ok:has-text('succeeded in block')");
 await p.waitForSelector(".fstatus:has-text('Your next claim opens in 23 h')");
 assert.ok(await fbtn.isDisabled());
-ok("morpho: \"Get test USDe\" is one transaction calling Faucet.claim(); then the cooldown from cooldown(you) shows 23 h and the button is off");
+ok("faucet: \"Get test TUSD\" is one transaction calling Faucet.claim(); a toast reports it; then the cooldown shows 23 h and the button is off");
+await desktopLayout(p, "mock morpho");
+await mobileLayout(p, "mock morpho");
 
 await p.close();
 
 // Uniswap v4: test/uniswap-e2e.mjs (self-contained, its own mock pools and positions).
 
-// Token page: the faucet shows on its token's page only.
-p = await mockPage("/apps/token/ethena-usde/");
-await p.waitForSelector(".tile:has-text('totalSupply')");
-await p.locator(".apanel button:has-text('Get test USDe')").waitFor();
-await p.close();
+// Token pages: a faucet only on its own token's page (tUSD has none in the catalog).
 const cfgOf = (path) => JSON.parse(readFileSync(join(mockOut, path, "index.html"), "utf8").match(/<script type="application\/json" id="hd-app">(.*?)<\/script>/s)[1]);
-assert.deepEqual(cfgOf("apps/token/ethena-usde").faucets.map((f) => f.evm.toLowerCase()), [FAUCET]);
-const other = readdirSync(join(mockOut, "apps", "token")).find((s) => s !== "ethena-usde" && cfgOf(`apps/token/${s}`).standard === "erc20");
-assert.deepEqual(cfgOf(`apps/token/${other}`).faucets, []);
-ok(`token pages: ethena-usde offers "Get test USDe"; other tokens (${other}) have no faucet`);
+assert.deepEqual(cfgOf("apps/morpho").faucets.map((f) => f.evm.toLowerCase()), [FAUCET]);
+const erc20s = readdirSync(join(mockOut, "apps", "token")).filter((s) => cfgOf(`apps/token/${s}`).standard === "erc20");
+for (const s of erc20s) assert.deepEqual(cfgOf(`apps/token/${s}`).faucets, [], s);
+ok(`token pages (${erc20s.join(", ")}) have no faucet; the Morpho page has the tUSD faucet`);
 srv.close();
 
 await browser.close();
