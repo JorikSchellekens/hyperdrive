@@ -1925,8 +1925,10 @@ class Site:
         """A business license still before its change date: production use needs the licensor's grant."""
         return bool(l and l.get("business") and not self.lic_converted(l))
 
-    def lic_badge(self, l):
+    def lic_badge(self, l, short=False):
         cls = " biz" if self.lic_restricted(l) else ""
+        if short and l and l.get("spdx"):
+            l = {**l, "converts_by": None}
         title = LICENSE_NAMES.get((l or {}).get("spdx") or "", "")
         if title and self.lic_converted(l):
             title = f"{title}, converted on its change date {l['converts_by']}"
@@ -1994,7 +1996,7 @@ class Site:
                       else "licensor's grant" + (f', or from {e(l["converts_by"])}' if l.get("converts_by") else ""))
             rows.append(f'<tr><td class="cname"><div class="cn">{self.logo(slug, d.get("protocol") or name)}<div><a href="/contracts/{e(slug)}/#license">{e(name)}</a>'
                         f'<span class="proto">{e(d.get("protocol") or "")}</span></div></div></td>'
-                        f'<td data-label="License">{self.lic_badge(l)}</td><td data-label="Licensor">{e(l.get("licensor") or "not given")}</td>'
+                        f'<td data-label="License">{self.lic_badge(l, short=True)}</td><td data-label="Licensor">{e(l.get("licensor") or "not given")}</td>'
                         f'<td data-label="Change date" class="wide lo-md">{inline(l.get("change_date") or "not given")}</td>'
                         f'<td data-label="Change license" class="lo-md">{e(l.get("change_license") or "not named")}</td>'
                         f'<td data-label="Production use">{status}</td>'
