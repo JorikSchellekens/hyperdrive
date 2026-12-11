@@ -17,6 +17,7 @@
 import { Contract, Interface, getAddress } from "ethers";
 import {
   h, ethersOf, account, emptyState, connectButton, dataTable, skeleton, fmt, tiles, panel, input, select, runBatch, callOf, approveCalls, errText, tokenInfo, addrView, short, group, duration, parseAmount, copyBtn,
+  friendlyError, toast, receivesNative, forgetReceiver, enableReceivingCall, runStarknet, disabledWhy, help, confirmDialog,
 } from "./common.js";
 import { relTime } from "../ui.js";
 import { faucetPanel } from "./faucet.js";
@@ -31,7 +32,7 @@ export async function mount(box, env) {
   const S = new Market(env);
   env.seaportCollections = S.cols;
   const stats = h("div", { class: "sp-stats" });
-  const nav = h("nav", { class: "xtabs sp-nav", "aria-label": "Marketplace" });
+  const nav = h("nav", { class: "xtabs sp-nav", "aria-label": "Marketplace", role: "tablist" });
   const view = h("div", { class: "sp-view" });
   const status = h("p", { class: "faint sm sp-status" });
   box.replaceChildren(stats, status, nav, view);
@@ -42,7 +43,7 @@ export async function mount(box, env) {
     if (S.onBusy) S.onBusy(true);
     const r = parseRoute(location.hash);
     nav.replaceChildren(...[["#/", "Explore", r.view === "explore" || r.view === "item"], ["#/activity", "Activity", r.view === "activity"], ["#/account", "Account", r.view === "account"]]
-      .map(([href, t, on]) => h("a", { href, "aria-selected": on ? "true" : "false" }, t)));
+      .map(([href, t, on]) => h("a", { href, role: "tab", "aria-selected": on ? "true" : "false" }, t)));
     renderStats(S, stats);
     let el;
     try {
@@ -90,8 +91,13 @@ class Market {
     this.iface = new Interface(O.SEAPORT_ABI);
     this.cols = N.configCollections(env.cfg);
     this.tusd = env.cfg.tusd && env.cfg.tusd.evm ? getAddress(env.cfg.tusd.evm) : null;
-    // Native STRK payouts to a seller are off unless the page config turns them on (see listForm).
-    this.nativeOk = !!env.cfg.nativePayouts;
+    // Native STRK payouts: Seaport pays the seller's 160-bit address, which
+    // reaches the seller's account only if they registered it (HdRegistry
+    // register_account, "Enable receiving from contracts"). recv: seller ->
+    // true | false | null (cannot tell), filled by loadReceivers.
+    // cfg.nativePayouts skips the check (a network where every address resolves).
+    this.forceNative = !!env.cfg.nativePayouts;
+    this.recv = new Map();
     this.valueSymbol = env.cfg.valueSymbol || "STRK";
     this.orders = new Map();
     this.activity = [];
@@ -288,14 +294,26 @@ class Market {
     return (this.money.get(lc(currency.token)) || { symbol: short(currency.token) }).symbol;
   }
 
+  /// Look up whether the sellers of native STRK listings can receive STRK.
+  async loadReceivers(list) {
+    if (this.forceNative) return;
+    await Promise.all(list.filter((o) => o.cls.currency.itemType === O.ITEM.NATIVE).map(async (o) => {
+      const k = lc(o.params.offerer);
+      if (!this.recv.has(k)) this.recv.set(k, await receivesNative(this.env, o.params.offerer));
+    }));
+  }
+
   /// Can a buyer fill this listing here? null, or the reason it cannot.
   blocked(o) {
-    if (o.cls.currency.itemType === O.ITEM.NATIVE && !this.nativeOk) return NATIVE_NOTE;
-    return null;
+    if (o.cls.currency.itemType !== O.ITEM.NATIVE || this.forceNative) return null;
+    const r = this.recv.get(lc(o.params.offerer));
+    if (r === true) return null;
+    return r === false ? NATIVE_NOTE : NATIVE_UNKNOWN;
   }
 }
 
-const NATIVE_NOTE = "Paying this listing sends STRK from Seaport to the seller's 160-bit address. hyperdrive maps that address back to a Starknet account only for the transaction's own account and registered contracts, so the seller would not receive the STRK. Buying STRK listings is off; tUSD listings work.";
+const NATIVE_NOTE = "The seller has not turned on \"Enable receiving from contracts\", so Seaport cannot pay them native STRK and buying would fail. Buying this listing is off until they do; listings in tUSD work.";
+const NATIVE_UNKNOWN = "This network's registry cannot tell whether the seller can receive native STRK, so buying this STRK listing is off. Listings in tUSD work.";
 
 // ---------------------------------------------------------------- shared bits
 
@@ -398,8 +416,8 @@ function table(head, rows, empty) {
 }
 
 /// Run one action as one wallet transaction, then re-read the order book.
-async function send(S, out, label, calls) {
-  const rc = await runBatch(S.env, out, label, calls, S.iface);
+async function send(S, out, label, calls, opts = {}) {
+  const rc = await runBatch(S.env, out, label, calls, S.iface, opts);
   if (rc) await S.refresh();
   return rc;
 }
@@ -412,7 +430,9 @@ function btn(text, out, fn, cls = "btn primary") {
     try {
       await fn();
     } catch (e) {
-      out.prepend(h("div", { class: "res bad" }, h("span", { class: "rv" }, "Not sent"), h("span", null, errText(e, S_IFACE))));
+      const f = friendlyError(e, S_IFACE);
+      out.prepend(h("div", { class: "res bad" }, h("span", { class: "rv" }, "Not sent"), h("span", null, f.text, f.fix ? [" ", f.fix] : null)));
+      toast(`${text}: not sent. ${f.text}`, { kind: "bad", extra: f.fix ? f.fix.cloneNode(true) : null });
     } finally {
       b.disabled = false;
     }
@@ -573,6 +593,7 @@ async function itemView(S, colAddr, idText, rerender) {
   const held = me ? await N.heldBy(env, col, id, me) : 0n;
   const listings = S.live("listing", col.evm, id).sort((a, b) => cmpPrice(a, b, (o) => o.cls.price(S.now)));
   const offers = S.live("offer", col.evm, id).sort((a, b) => cmpPrice(b, a, (o) => o.cls.price(S.now)));
+  await S.loadReceivers(listings);
   const myListings = me ? listings.filter((o) => same(o.params.offerer, me)) : [];
   const out = S.txs;
   const tusd = S.tusd ? await tokenInfo(env, S.tusd).catch(() => null) : null;
@@ -616,7 +637,7 @@ async function itemView(S, colAddr, idText, rerender) {
     const why = S.blocked(o);
     return h("tr", null, h("td", { class: "num" }, S.price(o.cls.currency, o.cls.price(S.now))), h("td", { class: "num" }, group(o.cls.nft.amount)),
       h("td", null, ends(S, o.params.endTime)), h("td", null, who(S, o.params.offerer)),
-      h("td", null, mine ? btn("Cancel", out, () => cancel(S, out, o, info.title), "btn sm") : why ? h("span", { class: "faint sm", title: why }, "STRK: off")
+      h("td", null, mine ? btn("Cancel", out, () => cancel(S, out, o, info.title), "btn sm") : why ? h("span", { class: "faint sm", title: why }, "Off: seller cannot receive STRK")
         : me ? btn("Buy", out, () => buy(S, out, o, info.title), "btn primary sm") : null));
   });
   const oRows = offers.map((o) => {
@@ -661,8 +682,38 @@ async function itemView(S, colAddr, idText, rerender) {
 function listForm(S, col, nftC, id, info, held, out) {
   const env = S.env;
   const cur = select("Currency", [...(S.tusd ? [[S.tusd, S.currencyName({ itemType: O.ITEM.ERC20, token: S.tusd })]] : []), ["native", `${S.valueSymbol} (native)`]]);
-  const native = cur.el.querySelector("option[value=native]");
-  if (!S.nativeOk) native.disabled = true;
+  // Native STRK: the buyer's payment goes to your 160-bit address, which
+  // reaches your account only after "Enable receiving from contracts".
+  const nativeBox = h("div", { class: "sp-native", hidden: true });
+  let canNative = S.forceNative ? true : null;
+  const go = h("span");
+  const checkNative = async () => {
+    const me = S.me();
+    if (cur.el.value !== "native" || S.forceNative || !me) { nativeBox.hidden = true; if (go.btn) disabledWhy(go.btn, null); return; }
+    nativeBox.hidden = false;
+    nativeBox.replaceChildren(h("p", { class: "faint sm" }, "Checking whether your account can receive native STRK..."));
+    canNative = await receivesNative(env, me);
+    if (canNative) {
+      nativeBox.replaceChildren(h("p", { class: "vok sm" }, "Buyers pay you native STRK directly: your account can receive it (receiving from contracts is on)."));
+      if (go.btn) disabledWhy(go.btn, null);
+      return;
+    }
+    const en = h("button", { type: "button", class: "btn sm" }, "Enable receiving from contracts");
+    en.addEventListener("click", async () => {
+      en.disabled = true;
+      const rc = await runStarknet(env, out, "enable receiving from contracts", [enableReceivingCall(env)],
+        { done: "Contracts can now pay your account native STRK. You can list in STRK." });
+      forgetReceiver(env, me);
+      S.recv.delete(lc(me));
+      en.disabled = false;
+      if (rc) await checkNative();
+    });
+    nativeBox.replaceChildren(h("p", { class: "note sm" }, canNative === null
+      ? "This network's registry cannot confirm that contracts can pay your account native STRK. List in tUSD instead."
+      : ["To be paid in STRK, your account must accept native STRK from contracts: Seaport pays you during the buyer's transaction. Turn it on once (one transaction), then list. ", help("native-payout")]),
+    canNative === null ? null : en);
+    if (go.btn) disabledWhy(go.btn, canNative === null ? "STRK listings need a registry that can confirm your account receives STRK." : "Turn on receiving from contracts first (above), or list in tUSD.");
+  };
   const price = input({ label: "Price", placeholder: "0.0", inputmode: "decimal" });
   const qty = input({ label: "Quantity", hint: `you hold ${group(held)}`, value: "1", inputmode: "numeric" });
   const dur = select("Duration", DURATIONS);
@@ -679,12 +730,13 @@ function listForm(S, col, nftC, id, info, held, out) {
   };
   price.el.addEventListener("input", update);
   cur.el.addEventListener("change", update);
+  cur.el.addEventListener("change", checkNative);
   update();
-  const go = btn("Complete listing", out, async () => {
+  go.btn = btn("Complete listing", out, async () => {
     const me = S.me();
     if (!me) throw new Error("connect a wallet first");
     const c = curOf();
-    if (c.itemType === O.ITEM.NATIVE && !S.nativeOk) throw new Error(NATIVE_NOTE);
+    if (c.itemType === O.ITEM.NATIVE && !S.forceNative && !(await receivesNative(env, me))) throw new Error("turn on receiving from contracts before listing in STRK");
     let v;
     try { v = parseAmount(price.value, await decOf()); } catch (e) { price.el.setAttribute("aria-invalid", "true"); throw new Error(`price: ${e.message}`); }
     if (v === 0n) throw new Error("price: above 0");
@@ -700,16 +752,15 @@ function listForm(S, col, nftC, id, info, held, out) {
     if (!(await nftC.isApprovedForAll(me, S.addr))) calls.push(await callOf(nftC, "setApprovalForAll", [S.addr, true], `${col.name}.setApprovalForAll(Seaport, true)`));
     calls.push(await callOf(S.seaport, "validate", [[{ parameters: params, signature: "0x" }]],
       `Seaport.validate([listing: ${info.title} for ${S.price(c, v)}, ${dur.el.selectedOptions[0].textContent}])`));
-    await send(S, out, `list ${info.title} for ${S.price(c, v)}`, calls);
+    await send(S, out, `list ${info.title} for ${S.price(c, v)}`, calls, { done: `${info.title} is listed for ${S.price(c, v)}. It stays in your account until it sells.`,
+      next: { label: "See your listings", href: "#/account" } });
   });
-  const note = S.nativeOk ? null : h("p", { class: "faint sm" }, `${S.valueSymbol} listings are off: `, NATIVE_NOTE);
   return h("section", { class: "sp-box" }, h("h3", null, "List for sale"),
     h("div", { class: "fform" }, h("div", { class: "fform arow sp-row" }, price.wrap, cur.wrap), col.standard === "erc1155" ? qty.wrap : null, dur.wrap),
-    sum, h("div", { class: "sp-acts" }, go),
+    nativeBox, sum, h("div", { class: "sp-acts" }, go.btn),
     h("p", { class: "faint sm" }, "Listing costs one transaction and no signature: Seaport records the order on-chain. The item stays in your account until it sells; cancel any time."),
     h("details", { class: "sp-how" }, h("summary", null, "What the transaction does"),
-      h("p", { class: "faint sm" }, "setApprovalForAll(Seaport) when it is missing, then Seaport.validate with your order. A Starknet account cannot make the EIP-712 signature Seaport usually reads, so the order is validated on-chain instead.")),
-    note);
+      h("p", { class: "faint sm" }, "setApprovalForAll(Seaport) when it is missing, then Seaport.validate with your order. A Starknet account cannot make the EIP-712 signature Seaport usually reads, so the order is validated on-chain instead.")));
 }
 
 function offerForm(S, col, id, info, out, tusd, tusdBal, rerender) {
@@ -761,6 +812,7 @@ async function buy(S, out, o, title) {
   const env = S.env;
   const me = S.me();
   if (!me) throw new Error("connect a wallet first");
+  await S.loadReceivers([o]);
   const why = S.blocked(o);
   if (why) throw new Error(why);
   if (same(o.params.offerer, me)) throw new Error("this is your own listing");
@@ -786,7 +838,10 @@ async function buy(S, out, o, title) {
     const basic = await callOf(S.seaport, "fulfillBasicOrder", [bp], `Seaport.fulfillBasicOrder(${title}, ${priceText})`, value);
     main = (await simulates(env, [...calls, basic])) ? basic : full;
   }
-  await send(S, out, `buy ${title} for ${priceText}`, [...calls, main]);
+  if (!(await confirmDialog({ title: `Buy ${title}?`, confirm: `Buy for ${priceText}`,
+    body: [h("p", null, `You pay ${priceText} and receive ${title} in the same transaction. A purchase cannot be undone.`),
+      h("p", { class: "faint sm" }, "Your wallet shows the calls and the network fee next.")] }))) return;
+  await send(S, out, `buy ${title} for ${priceText}`, [...calls, main], { done: `${title} is in your account.`, next: { label: "See your items", href: "#/account" } });
 }
 
 async function accept(S, out, o, col, nftC, title) {
@@ -797,7 +852,9 @@ async function accept(S, out, o, col, nftC, title) {
   const calls = [];
   if (!(await nftC.isApprovedForAll(me, S.addr))) calls.push(await callOf(nftC, "setApprovalForAll", [S.addr, true], `${col.name}.setApprovalForAll(Seaport, true)`));
   calls.push(await callOf(S.seaport, "fulfillOrder", [{ parameters: o.params, signature: "0x" }, O.ZERO32], `Seaport.fulfillOrder(offer for ${title}, you receive ${got})`));
-  await send(S, out, `accept ${got} for ${title}`, calls);
+  if (!(await confirmDialog({ title: `Sell ${title} for ${got}?`, confirm: `Accept ${got}`,
+    body: [h("p", null, `${title} goes to the bidder and you receive ${got} in the same transaction. A sale cannot be undone.`)] }))) return;
+  await send(S, out, `accept ${got} for ${title}`, calls, { done: `You sold ${title} and received ${got}.` });
 }
 
 async function cancel(S, out, o, title) {

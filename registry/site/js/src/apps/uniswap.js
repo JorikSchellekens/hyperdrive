@@ -68,7 +68,7 @@ export async function mount(box, env) {
   if (faucet) faucet.id = "faucet";
   ctx.sideFor = () => h("div", { class: "uni-side" }, faucet);
 
-  const tabs = h("nav", { class: "xtabs", "aria-label": "Uniswap" });
+  const tabs = h("nav", { class: "xtabs", "aria-label": "Uniswap", role: "tablist" });
   const view = h("div", { class: "uni-view" });
   box.replaceChildren(
     h("div", { class: "uni-nav" }, tabs),

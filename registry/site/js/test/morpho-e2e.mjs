@@ -315,7 +315,7 @@ assert.equal(decodeSent(sent[0], mI).args[1], 10n * E18);
 assert.equal(decodeSent(sent[1], mI).args[1], E18);
 ok("market: repay 10 tUSD (50 allowed: no approval) and withdraw 1 STRK is ONE transaction: repay, withdrawCollateral");
 
-await p.waitForSelector(".mcard [data-mode='repay'][aria-pressed='true']");
+await p.waitForSelector(".mcard [data-mode='repay'][aria-selected='true']");
 ok("market: the chosen action stays open after the page reloads the position");
 
 await mode(p, "supply");

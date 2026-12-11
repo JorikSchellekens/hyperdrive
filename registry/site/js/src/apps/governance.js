@@ -20,6 +20,7 @@ import { Contract, Interface, AbiCoder, keccak256, id as textHash, getAddress } 
 import * as F from "../felt.js";
 import {
   h, ethersOf, account, fmt, tiles, emptyState, connectButton, skeleton, panel, dataTable, input, amountInput, runBatch, runStarknet, callOf, action, errText, tokenInfo, short, group, duration, copyBtn,
+  addrView, confirmDialog, disabledWhy, help, term,
 } from "./common.js";
 import { STATES, SUPPORT, GOVERNOR_ABI, TIMELOCK_ABI, VOTES_ABI, MORPHO_OWNER_ABI, POOL_MANAGER_OWNER_ABI, STREAMS_ABI, ALL_ERRORS, knownTargets, decodeAction, pct } from "./governance-abi.js";
 
@@ -250,7 +251,7 @@ export async function mount(box, env) {
     return;
   }
   const out = h("div", { class: "txlist" });
-  const nav = h("nav", { class: "xtabs gtabs", "aria-label": "Governance" });
+  const nav = h("nav", { class: "xtabs gtabs", "aria-label": "Governance", role: "tablist" });
   const view = h("div", { class: "gview" });
   const txPanel = panel("Transactions", out);
   txPanel.classList.add("app-txs");
@@ -263,7 +264,7 @@ export async function mount(box, env) {
     const params = new URLSearchParams(query || "");
     const [route, arg] = path.split("/");
     const tab = route === "proposal" ? "proposals" : route;
-    nav.replaceChildren(...TABS.map(([r, t, s]) => h("a", { href: `#/${r}`, "aria-selected": String(r === (tab || "")) }, s ? [h("span", { class: "tl" }, t), h("span", { class: "ts" }, s)] : t,
+    nav.replaceChildren(...TABS.map(([r, t, s]) => h("a", { href: `#/${r}`, role: "tab", "aria-selected": String(r === (tab || "")) }, s ? [h("span", { class: "tl" }, t), h("span", { class: "ts" }, s)] : t,
       r === "proposals" && ctx.proposals.size ? h("span", { class: "c" }, String(ctx.proposals.size)) : null)));
     // On a phone the tab row scrolls: keep the open tab in view.
     const sel = nav.querySelector("[aria-selected=true]");
@@ -385,8 +386,11 @@ async function ownersOf(ctx) {
       owner = getAddress(await c.owner());
     } catch (e) { /* shown as unavailable */ }
     const byTimelock = owner && owner === ctx.timelockEvm;
-    rows.push(h("tr", null, h("td", null, label),
-      h("td", null, owner ? h("span", { class: "mono nowrap", title: owner }, short(owner)) : h("span", { class: "faint" }, "unavailable")),
+    const cfgPart = label === "Morpho Blue" ? ctx.env.cfg.owned.morpho : ctx.env.cfg.owned.poolManager;
+    const app = label === "Morpho Blue" ? "/apps/morpho/" : "/apps/uniswap/";
+    rows.push(h("tr", null, h("td", null, cfgPart && cfgPart.slug ? h("a", { href: `/contracts/${cfgPart.slug}/` }, label) : label,
+      h("div", { class: "faint sm" }, h("a", { href: app }, "Open the app"))),
+      h("td", null, owner ? addrView(ctx.env, owner, "owner") : h("span", { class: "faint" }, "unavailable")),
       h("td", null, owner === null ? "" : byTimelock ? h("span", { class: "vok sm" }, "the timelock: changes need a proposal") : h("span", { class: "faint sm" }, "not the timelock yet"))));
   }
   return dataTable([{ label: "Contract", role: "pri" }, "Owner", { label: "", role: "wide" }], rows);
@@ -567,6 +571,13 @@ async function marketNames(ctx) {
   return ctx.markets;
 }
 
+/// The governed contract's name, linked to its app or registry page (else Voyager) when the site knows it.
+function targetLink(env, target, name) {
+  const k = (env.cfg.known || {})[String(target).toLowerCase()];
+  const url = k && (k.url || k.app);
+  return url ? h("a", { href: url }, name) : h("span", null, name);
+}
+
 export function actionItem(ctx, tokens, target, value, data, markets) {
   const marketName = (mp) => {
     const m = (markets || []).find((x) => x.params.every((v, i) => String(v).toLowerCase() === String(mp[i]).toLowerCase()));
@@ -578,7 +589,7 @@ export function actionItem(ctx, tokens, target, value, data, markets) {
   return h("li", { class: "gaction" },
     h("p", { class: "gact-t" }, headline),
     h("div", { class: "gact-h faint sm" },
-      h("span", null, d.targetName || "Contract"), h("span", { class: "mono", title: d.target }, short(d.target)),
+      targetLink(ctx.env, d.target, d.targetName || "Contract"), h("span", { class: "mono", title: d.target }, short(d.target)),
       d.fn ? h("code", { class: "gfn" }, fnName) : h("span", null, "calldata not decoded"),
       d.value ? h("span", null, `+ ${fmt(d.value, 18)} STRK`) : null),
     h("details", { class: "rawd" }, h("summary", null, d.fn ? "Arguments and calldata" : "Calldata"),
@@ -614,7 +625,10 @@ function voteBox(ctx, pr, { hasVoted, myPower, votesLogs, me }, rerender) {
     const call = r
       ? await callOf(ctx.governor, "castVoteWithReason", [pr.id, support, r], `Governor.castVoteWithReason(${shortId(pr.id)}, ${SUPPORT[support]}, "${r.length > 40 ? r.slice(0, 40) + "…" : r}")`)
       : await callOf(ctx.governor, "castVote", [pr.id, support], `Governor.castVote(${shortId(pr.id)}, ${SUPPORT[support]})`);
-    const rc = await runBatch(env, ctx.out, `vote ${SUPPORT[support]} on proposal ${pr.num}`, [call], ctx.iface);
+    if (!(await confirmDialog({ title: `Vote ${SUPPORT[support]} on proposal ${pr.num}?`, confirm: `Vote ${SUPPORT[support]}`,
+      body: [h("p", null, "A vote is final: it cannot be changed or withdrawn once it is in a block."), r ? h("p", { class: "faint sm" }, `Reason, stored on-chain: "${r}"`) : null] }))) return;
+    const rc = await runBatch(env, ctx.out, `vote ${SUPPORT[support]} on proposal ${pr.num}`, [call], ctx.iface,
+      { done: `Your ${SUPPORT[support]} vote is counted.` });
     if (rc) rerender();
   });
   if (power === 0n) {
@@ -672,7 +686,7 @@ async function delegateView(ctx, rerender) {
     const rc = await runStarknet(env, ctx.out, `lock ${fmt(v, 18)} STRK and delegate to ${who(d)}`, [{
       contract_address: strkHex, entry_point: "lock_and_delegate", calldata: [d, v & ((1n << 128n) - 1n), v >> 128n].map(F.hex),
       label: `STRK.lock_and_delegate(${who(d)}, ${fmt(v, 18)} STRK)`,
-    }]);
+    }], { done: `${fmt(v, 18)} STRK locked as vSTRK; its votes go to ${who(d)} from the next proposal on.`, next: { label: "See proposals", href: "#/proposals" } });
     if (rc) rerender();
   });
 

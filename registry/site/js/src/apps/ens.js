@@ -220,7 +220,7 @@ export async function mount(box, env) {
 
   // ------------------------------------------------------------ routing
 
-  const navEl = h("nav", { class: "xtabs ens-nav", "aria-label": "ENS app" });
+  const navEl = h("nav", { class: "xtabs ens-nav", "aria-label": "ENS app", role: "tablist" });
   const view = h("div", { class: "ens" });
   const out = h("div", { class: "txlist" });
   const txPanel = panel("Transactions", out);
@@ -242,9 +242,9 @@ export async function mount(box, env) {
     const parts = path.split("/").filter(Boolean);
     const tab = parts[0] === "my" ? "my" : parts[0] === "name" || parts[0] === "register" ? "name" : "search";
     navEl.replaceChildren(
-      h("a", { href: "#/", "aria-selected": tab === "search" ? "true" : "false" }, "Search"),
-      h("a", { href: "#/my", "aria-selected": tab === "my" ? "true" : "false" }, "My names"),
-      ...(tab === "name" && parts[1] ? [h("a", { href: `#/name/${encodeURIComponent(parts[1])}`, "aria-selected": "true" }, parts[1])] : []),
+      h("a", { href: "#/", role: "tab", "aria-selected": tab === "search" ? "true" : "false" }, "Search"),
+      h("a", { href: "#/my", role: "tab", "aria-selected": tab === "my" ? "true" : "false" }, "My names"),
+      ...(tab === "name" && parts[1] ? [h("a", { href: `#/name/${encodeURIComponent(parts[1])}`, role: "tab", "aria-selected": "true" }, parts[1])] : []),
     );
     view.replaceChildren(h("p", { class: "faint" }, "Loading…"));
     try {
@@ -353,11 +353,22 @@ export async function mount(box, env) {
           action: { label: "Search for a name", onclick: () => { q.focus(); q.scrollIntoView({ block: "center" }); } } }));
         return;
       }
+      // The owner now, not the registrant: a name may have been transferred
+      // or sold since (NameWrapper owner when wrapped, else the registrar's).
+      const last = all.slice(-8).reverse();
+      const owners = await Promise.all(last.map(async (r) => {
+        const [w, b] = await Promise.all([
+          k.wrapper ? k.wrapper.ownerOf(BigInt(namehash(`${r.name}.eth`))).catch(() => ZeroAddress) : ZeroAddress,
+          k.base ? k.base.ownerOf(BigInt(labelhash(r.name))).catch(() => ZeroAddress) : ZeroAddress]);
+        return w !== ZeroAddress ? w : b !== ZeroAddress ? b : r.owner;
+      }));
+      if (!alive()) return;
       recent.replaceChildren(h("div", { class: "table rtable" }, h("table", null,
         h("thead", null, h("tr", null, ["Name", "Owner", "Paid", "Expires"].map((t) => h("th", null, t)))),
-        h("tbody", null, all.slice(-8).reverse().map((r) => h("tr", null,
+        h("tbody", null, last.map((r, j) => h("tr", null,
           h("td", { class: "cname" }, h("a", { class: "ens-nl", href: `#/name/${encodeURIComponent(r.name + ".eth")}` }, av(`${r.name}.eth`, 24), `${r.name}.eth`)),
-          h("td", { "data-label": "Owner" }, addrView(env, r.owner)),
+          h("td", { "data-label": "Owner" }, addrView(env, owners[j]),
+            owners[j].toLowerCase() !== r.owner.toLowerCase() ? h("div", { class: "faint sm" }, "registered by ", h("span", { class: "mono", title: r.owner }, short(r.owner))) : null),
           h("td", { class: "num", "data-label": "Paid" }, tok(r.baseCost + r.premium)),
           h("td", { "data-label": "Expires" }, dateText(r.expires).replace(/, .*$/, ""))))))));
       stackTable(recent.firstChild, { 0: "pri" });
@@ -596,7 +607,7 @@ export async function mount(box, env) {
     }
     const tabs = [["profile", "Profile"], ["records", "Records"], ["ownership", "Ownership"], ...(r.wrapped ? [["permissions", "Permissions"]] : []), ["more", "More"]];
     if (!tabs.some(([id]) => id === tab)) tab = "profile";
-    const tabBar = h("nav", { class: "xtabs ens-tabs", "aria-label": "Name sections" }, tabs.map(([id, text]) => h("a", { href: `${base}/${id}`, "aria-selected": id === tab ? "true" : "false" }, text)));
+    const tabBar = h("nav", { class: "xtabs ens-tabs", "aria-label": "Name sections", role: "tablist" }, tabs.map(([id, text]) => h("a", { href: `${base}/${id}`, role: "tab", "aria-selected": id === tab ? "true" : "false" }, text)));
     const body = h("div");
     v.replaceChildren(head, tabBar, body);
     const reload = () => route();
@@ -607,6 +618,13 @@ export async function mount(box, env) {
       actions.after(ext);
     }
     if (r.mine) actions.append(primaryButton(r, out, reload));
+    // The name is an NFT: its card on the marketplace (sell it, or see offers).
+    const E = env.cfg.ens || {};
+    const col = r.wrapped ? E.nameWrapper : E.baseRegistrar;
+    if (env.cfg.seaport && n.eth2ld && col && col.evm) {
+      const id = r.wrapped ? BigInt(r.node) : BigInt(labelhash(n.label));
+      actions.append(h("a", { class: "btn sm", href: `${env.cfg.seaport}#/item/${getAddress(col.evm)}/${id}` }, r.mine ? "Sell on Seaport" : "View on Seaport"));
+    }
 
     if (tab === "profile") body.replaceChildren(profileTab(r));
     else if (tab === "records") body.replaceChildren(recordsTab(r, out, reload));

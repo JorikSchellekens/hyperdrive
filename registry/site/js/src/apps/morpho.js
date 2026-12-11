@@ -27,7 +27,7 @@ export async function mount(box, env) {
   const ctx = { env, store, vaults, out, faucet: null, render: null };
   ctx.faucet = faucetPanel(env, out, () => ctx.render(true));
   const tabs = [["earn", "Earn"], ["borrow", "Borrow"], ["dashboard", "Dashboard"]];
-  const nav = h("nav", { class: "xtabs mnav", "aria-label": "Morpho" }, tabs.map(([k, t]) => h("a", { href: `#${k}`, "data-tab": k }, t)));
+  const nav = h("nav", { class: "xtabs mnav", "aria-label": "Morpho", role: "tablist" }, tabs.map(([k, t]) => h("a", { href: `#${k}`, role: "tab", "data-tab": k }, t)));
   const view = h("div", { class: "mview" });
   const start = env.cfg.start || (vaults.length ? "earn" : "borrow");
   let shown = null;

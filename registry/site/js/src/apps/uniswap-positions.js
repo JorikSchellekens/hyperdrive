@@ -15,6 +15,7 @@ import {
 } from "./uniswap-ui.js";
 import { quoteSide, valueQ } from "./uniswap-data.js";
 import { connectButton } from "./common.js";
+import { getAddress } from "ethers";
 
 const sqrtAt = V4.sqrtPriceAtTick;
 const priceAt = (pl, t) => V4.priceAtTick(t, pl.t0.decimals, pl.t1.decimals);
@@ -140,7 +141,9 @@ export function positionView(ctx, box, id) {
     box.replaceChildren(
       h("nav", { class: "crumbs sm", "aria-label": "Breadcrumb" }, h("a", { href: "#/positions" }, "Your positions"), " / ", `#${p.id}`),
       h("div", { class: "uni-head", style: "margin-top:10px" }, pairIcons(pl.t0, pl.t1), h("h2", null, pairName(pl)), h("span", { class: "uni-chiptag" }, feeLabel(p.key.fee)),
-        h("span", { class: `uni-st ${cls}` }, txt), h("span", { class: "grow" }), h("a", { class: "btn sm", href: `#/pool/${pl.id}` }, "Pool")),
+        h("span", { class: `uni-st ${cls}` }, txt), h("span", { class: "grow" }), h("a", { class: "btn sm", href: `#/pool/${pl.id}` }, "Pool"),
+        // The position is an ERC721: its card on the marketplace (list it, or see offers).
+        ctx.env.cfg.seaport && ctx.u.positionManager ? h("a", { class: "btn sm", href: `${ctx.env.cfg.seaport}#/item/${getAddress(ctx.u.positionManager.evm)}/${p.id}` }, mine ? "Sell on Seaport" : "View on Seaport") : null),
       !mine ? h("p", { class: "faint sm" }, me ? `Owned by ${p.owner}; only the owner can change it.` : "Connect the owner's wallet to change this position.") : "",
       h("div", { class: "uni-grid", style: "margin-top:16px" },
         h("div", null,
@@ -485,7 +488,8 @@ export function newPositionView(ctx, box, params) {
           h("dt", null, "Range"), h("dd", null, rangeText(pl, r.tl, r.tu)),
           h("dt", null, "Max slippage"), h("dd", null, slipText(ctx)))], calls, isNew ? "Create pool and position" : "Create position");
       if (!ok) return;
-      const rc = await submit(ctx, status, `New position: ${what} in ${t0.label}/${t1.label} ${feeLabel(key.fee)}`, calls);
+      const rc = await submit(ctx, status, `New position: ${what} in ${t0.label}/${t1.label} ${feeLabel(key.fee)}`, calls,
+        { done: "Your position earns a share of the pool's swap fees while the price is in its range.", next: { label: "Your positions", onclick: () => { location.hash = "#/positions"; } } });
       if (rc) status.prepend(h("p", { class: "sm" }, "Position created. ", h("a", { href: "#/positions" }, "View your positions"), "."));
     }));
     function update() {

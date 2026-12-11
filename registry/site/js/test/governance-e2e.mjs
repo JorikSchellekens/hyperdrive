@@ -248,6 +248,18 @@ assert.match(you, /1,000 STRK/);
 ok("overview: voting power 250 and delegate (yourself) from vSTRK get_votes / delegates over starknet_call, STRK balance");
 await shot(p, "overview-desktop");
 await compactLayouts(p, "overview-desktop");
+// The governed contracts link to their registry pages and apps; the owner is named.
+const gov = p.locator(".apanel:has(h2:text-is('Protocols governed'))");
+assert.ok(await gov.locator("a[href='/apps/morpho/']").count() >= 1);
+// Five tabs in one row at 360 px (no sideways scrolling).
+for (const w of [360, 390]) {
+  await p.setViewportSize({ width: w, height: 800 });
+  await p.waitForTimeout(100);
+  const tabs = await p.evaluate(() => { const n = document.querySelector(".gtabs"); return [n.scrollWidth, n.clientWidth]; });
+  assert.ok(tabs[0] <= tabs[1], `${w} px: the governance tab row scrolls (${tabs[0]} > ${tabs[1]})`);
+}
+await p.setViewportSize({ width: 1440, height: 900 });
+ok("overview: governed contracts link to their apps; the five tabs fit one row at 360 and 390 px");
 await p.close();
 
 p = await open("#/proposals");
@@ -289,6 +301,11 @@ await p.locator(".gchoice", { hasText: "Against" }).click();
 await p.fill(".gside textarea", "Too high for STRK collateral.");
 let before = chain.sent.length;
 await p.click("button:has-text('Cast vote')");
+// A vote is final: the page asks first.
+await p.waitForSelector("dialog.hdconfirm[open]");
+assert.match(await p.locator("dialog.hdconfirm").innerText(), /Vote Against on proposal[\s\S]*cannot be changed/);
+assert.equal(chain.sent.length, before, "nothing sent before the confirmation");
+await p.click("dialog.hdconfirm button.primary");
 let sent = await oneTx(p, before, 1);
 let tx = govCall(sent[0]);
 assert.equal(tx.name, "castVoteWithReason");

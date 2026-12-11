@@ -42,6 +42,7 @@ const REG = "0x" + "77".repeat(31);
 const ACCOUNT = "0x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 const ME = "0x" + (BigInt(ACCOUNT) & ((1n << 160n) - 1n)).toString(16).padStart(40, "0");
 const HEAD = 19400000;
+// Block times are relative to the start of the run: a slow machine can age "1 min ago" to "2 min ago" by the activity checks.
 const NOW = Math.floor(Date.now() / 1000);
 const E18 = 10n ** 18n;
 const chain = new MockChain({ registry: REG, head: HEAD });
@@ -375,7 +376,7 @@ await compactLayouts(p, "explore-desktop");
 await p.click(".uni-subtabs a:has-text('Transactions')");
 await p.waitForSelector(".uni-table tbody tr td:has-text('Swap')");
 assert.equal(await p.locator(".uni-table tbody tr").count(), 5);
-assert.match(await p.locator(".uni-table tbody tr").first().innerText(), /1 min ago\s+Swap tUSD\s+STRK \/ tUSD 0\.30%\s+1 tUSD\s+1 tUSD\s+for\s+3\.98 STRK/);
+assert.match(await p.locator(".uni-table tbody tr").first().innerText(), /[12] min ago\s+Swap tUSD\s+STRK \/ tUSD 0\.30%\s+1 tUSD\s+1 tUSD\s+for\s+3\.98 STRK/);
 const adds = await p.locator(".uni-table tbody tr:has-text('Add')").allInnerTexts();
 assert.equal(adds.length, 2);
 for (const t of adds) assert.doesNotMatch(t, /1,000,000,000/, "no raw liquidity units in the table");

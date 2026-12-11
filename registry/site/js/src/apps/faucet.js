@@ -12,7 +12,7 @@
 // shell card (tests, other hosts) it returns the card itself.
 
 import { Contract, Interface } from "ethers";
-import { h, ethersOf, account, fmt, runBatch, callOf, errText, tokenInfo, duration, addrView, tokenIcon, skeleton } from "./common.js";
+import { h, ethersOf, account, fmt, runBatch, callOf, errText, tokenInfo, duration, addrView, tokenIcon, skeleton, STRK_FAUCET } from "./common.js";
 
 const FAUCET_ABI = [
   "function token() view returns (address)",
@@ -87,7 +87,8 @@ function faucetRow(env, f, outOf, onClaimed) {
     }
     const per = Number(period) === 86400 ? "per day" : `every ${duration(period)}`;
     const what = h("div", { class: "fc-t" }, h("b", null, `Test ${tok.symbol}: ${fmt(amount, tok.decimals)} ${per}, no value.`),
-      h("span", { class: "fc-s" }, "Faucet ", addrView(env, f.evm, "faucet address")));
+      h("span", { class: "fc-s" }, "Faucet ", addrView(env, f.evm, "faucet address"), " · Fees are paid in Sepolia STRK: ",
+        h("a", { href: STRK_FAUCET, target: "_blank", rel: "noopener" }, "Starknet faucet", h("span", { class: "sr" }, " (opens in a new tab)"))));
     let btn, why;
     if (!me) {
       btn = h("button", { type: "button", class: "btn primary sm", "data-open-wallet": "" }, "Connect wallet to claim");
@@ -103,8 +104,14 @@ function faucetRow(env, f, outOf, onClaimed) {
         btn.disabled = true;
         const out = outOf();
         if (out) out.hidden = false;
+        const app = env.cfg.app;
+        const next = app === "uniswap" ? { label: `Swap ${tok.symbol} for STRK`, onclick: () => { location.hash = "#/swap"; } }
+          : app === "morpho" ? { label: `Lend ${tok.symbol} in Earn`, onclick: () => { location.hash = "#earn"; } }
+            : app === "seaport" ? { label: "Browse items", onclick: () => { location.hash = "#/"; } }
+              : { label: `Swap ${tok.symbol} on Uniswap`, href: "/apps/uniswap/#/swap" };
         const rc = await runBatch(env, out, `claim ${fmt(amount, tok.decimals)} test ${tok.symbol} from the faucet`,
-          [await callOf(faucet, "claim", [], "Faucet.claim()")], IFACE);
+          [await callOf(faucet, "claim", [], "Faucet.claim()")], IFACE,
+          { done: `${fmt(amount, tok.decimals)} ${tok.symbol} added to your account.`, next });
         await render();
         if (rc && onClaimed) onClaimed();
       });

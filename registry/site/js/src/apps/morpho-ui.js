@@ -48,13 +48,13 @@ export function tok(t, size = 20) {
 export function modeCard(modes, initial) {
   const body = h("div", { class: "mbody" });
   const btns = modes.map(([key, label, build]) => {
-    const b = h("button", { type: "button", role: "tab", "aria-pressed": "false", "data-mode": key }, label);
+    const b = h("button", { type: "button", role: "tab", "aria-selected": "false", "data-mode": key }, label);
     b.addEventListener("click", () => open(key));
     return [key, b, build];
   });
   const open = (key) => {
     for (const [k, b, build] of btns) {
-      b.setAttribute("aria-pressed", String(k === key));
+      b.setAttribute("aria-selected", String(k === key));
       if (k === key) body.replaceChildren(build());
     }
   };

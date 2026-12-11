@@ -285,7 +285,9 @@ export function swapView(ctx, box, params) {
     go.addEventListener("click", async () => {
       close();
       const sent = [inAmt.value, outAmt.value];
-      const rc = await submit(ctx, status, exactIn ? `Swap ${fmtAmt(q.amountIn, tin)} ${tin.label} for ${tout.label}` : `Swap ${tin.label} for ${fmtAmt(q.amountOut, tout)} ${tout.label}`, calls);
+      const rc = await submit(ctx, status, exactIn ? `Swap ${fmtAmt(q.amountIn, tin)} ${tin.label} for ${tout.label}` : `Swap ${tin.label} for ${fmtAmt(q.amountOut, tout)} ${tout.label}`, calls,
+        { done: exactIn ? `You received about ${fmtAmt(q.amountOut, tout)} ${tout.label} (at least the minimum you set).` : `You received ${fmtAmt(q.amountOut, tout)} ${tout.label}.`,
+          next: { label: "Earn fees: add liquidity", onclick: () => { location.hash = "#/positions/new"; } } });
       // Done: clear the amounts, as the original does after a swap lands,
       // unless a new amount was typed while the page read the chain again.
       if (rc && inAmt.value === sent[0] && outAmt.value === sent[1]) {
