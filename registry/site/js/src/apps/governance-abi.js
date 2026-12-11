@@ -75,6 +75,7 @@ export const MORPHO_OWNER_ABI = [
   "function isLltvEnabled(uint256 lltv) view returns (bool)",
   "function isIrmEnabled(address irm) view returns (bool)",
   `function idToMarketParams(bytes32 id) view returns ${MP}`,
+  "function position(bytes32 id, address user) view returns (uint256 supplyShares, uint128 borrowShares, uint128 collateral)",
   "function market(bytes32 id) view returns (uint128 totalSupplyAssets, uint128 totalSupplyShares, uint128 totalBorrowAssets, uint128 totalBorrowShares, uint128 lastUpdate, uint128 fee)",
   "function setOwner(address newOwner)",
   "function enableIrm(address irm)",
@@ -87,6 +88,7 @@ export const MORPHO_OWNER_ABI = [
 export const POOL_MANAGER_OWNER_ABI = [
   "function owner() view returns (address)",
   "function protocolFeeController() view returns (address)",
+  "function protocolFeesAccrued(address currency) view returns (uint256)",
   "function setProtocolFeeController(address controller)",
   "function transferOwnership(address newOwner)",
 ];

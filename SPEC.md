@@ -2110,6 +2110,14 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       sepolia.sh (dry run by default) estimates 388.86 STRK on Sepolia for
       the steps it can simulate, 99.7% of it class declarations; not run
       with --send.
+      Site (2026-12-11): /governance/ is a top-level page (nav item; the
+      old /apps/governance/ redirects with its hash route) with live
+      numbers (vSTRK supply, quorum, proposals, contracts owned by the
+      timelock, treasury STRK), a data-driven "What governance controls"
+      table (owner() reads of GOVERNED and every deployed contract with
+      owner()), treasury and protocol fees; a governance band on the home
+      page; a "Governed by STRK holders" badge on governed contract pages.
+      `npm run test:gov` (registry/site/js).
 - [x] M14 minimal proxy clones (2026-12-11): `create`/`create2` of OpenZeppelin
       Clones' and Solady LibClone's minimal proxy init code (plain, PUSH0,
       with immutable args; see Calls) deploys the shared class HdClone at

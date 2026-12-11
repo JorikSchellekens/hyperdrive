@@ -1,4 +1,6 @@
-// Browser tests of /apps/governance/ against test/mockchain.mjs (playwright-core
+// Browser tests of /governance/ (the landing page and the governance app;
+// /apps/governance/ redirects there), the home page's governance band and the
+// "Governed by STRK holders" badge, against test/mockchain.mjs (playwright-core
 // with the installed Chrome; nothing talks to a network):
 //
 //   node test/governance-e2e.mjs [site data dir] [--shots DIR]
@@ -46,8 +48,8 @@ const chain = new MockChain({ registry: REG, head: HEAD });
 chain.account = ACCOUNT;
 const addr = (k) => "0x" + BigInt(k).toString(16).padStart(40, "0");
 const sn = (k) => "0x" + (0x5n << 248n | BigInt(k)).toString(16);
-const [GOV, TL, VOTES, STREAMS, MORPHO, PM, TUSD, OTHER] = [0x4001n, 0x4002n, 0x4003n, 0x4004n, 0x4005n, 0x4006n, 0x4007n, 0x4999n].map(addr);
-const [GOV_SN, TL_SN, VOTES_SN, STREAMS_SN, MORPHO_SN, PM_SN, TUSD_SN] = [0x4001n, 0x4002n, 0x4003n, 0x4004n, 0x4005n, 0x4006n, 0x4007n].map(sn);
+const [GOV, TL, VOTES, STREAMS, MORPHO, PM, TUSD, VAULT, OTHER] = [0x4001n, 0x4002n, 0x4003n, 0x4004n, 0x4005n, 0x4006n, 0x4007n, 0x4008n, 0x4999n].map(addr);
+const [GOV_SN, TL_SN, VOTES_SN, STREAMS_SN, MORPHO_SN, PM_SN, TUSD_SN, VAULT_SN] = [0x4001n, 0x4002n, 0x4003n, 0x4004n, 0x4005n, 0x4006n, 0x4007n, 0x4008n].map(sn);
 const STRK_SN = 0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938dn;
 const STRK = addr(STRK_SN & ((1n << 160n) - 1n));
 const VSTRK_SN = 0x035c332b8de00874e702b4831c84b22281fb3246f714475496d74e644f35d492n;
@@ -60,7 +62,7 @@ chain.native(STRK_SN, STRK, {
   balance_of: ([who]) => [who === BigInt(TL_SN) ? 5000n * E18 : 1000n * E18, 0n], allowance: () => [0n, 0n], total_supply: () => [10n ** 9n * E18, 0n],
 });
 chain.native(VSTRK_SN, VSTRK, {
-  get_votes: () => [250n * E18, 0n], get_past_votes: () => [250n * E18, 0n], balance_of: () => [250n * E18, 0n], delegates: () => [BigInt(ACCOUNT)],
+  total_supply: () => [1844n * E18, 0n], get_votes: () => [250n * E18, 0n], get_past_votes: () => [250n * E18, 0n], balance_of: () => [250n * E18, 0n], delegates: () => [BigInt(ACCOUNT)],
 });
 
 const gIface = new Interface(GOVERNOR_ABI);
@@ -107,10 +109,14 @@ chain.contract(GOV_SN, GOV, handler(GOVERNOR_ABI, {
 }, chain));
 chain.contract(TL_SN, TL, handler(["function getMinDelay() view returns (uint256)"], { getMinDelay: () => [60n] }, chain));
 chain.contract(VOTES_SN, VOTES, handler(["function VSTRK() view returns (address)", "function CLOCK_MODE() view returns (string)"], { VSTRK: () => [VSTRK], CLOCK_MODE: () => ["mode=timestamp"] }, chain));
-chain.contract(MORPHO_SN, MORPHO, handler(MORPHO_OWNER_ABI, { owner: () => [TL], isLltvEnabled: ([v]) => [v === 77n * 10n ** 16n] }, chain));
+// Morpho Blue sends fees to the timelock: a 10% fee on the market, the timelock holds 25 of its 1,000 supply shares (100 tUSD of 4,000).
+chain.contract(MORPHO_SN, MORPHO, handler(MORPHO_OWNER_ABI, { owner: () => [TL], isLltvEnabled: ([v]) => [v === 77n * 10n ** 16n], feeRecipient: () => [TL],
+  market: () => [4000n * E18, 1000n * E18, 0n, 0n, 0n, 10n ** 17n], position: ([, who]) => [who.toLowerCase() === TL.toLowerCase() ? 25n * E18 : 0n, 0n, 0n] }, chain));
 chain.log(MORPHO_SN, [keccak256(toUtf8Bytes("CreateMarket(bytes32,(address,address,address,address,uint256))")), keccak256(coder.encode(["address", "address", "address", "address", "uint256"], MP))],
   coder.encode(["address", "address", "address", "address", "uint256"], MP), HEAD - 900);
-chain.contract(PM_SN, PM, handler(POOL_MANAGER_OWNER_ABI, { owner: () => [TL], protocolFeeController: () => [addr(0n)] }, chain));
+chain.contract(PM_SN, PM, handler(POOL_MANAGER_OWNER_ABI, { owner: () => [TL], protocolFeeController: () => [addr(0n)], protocolFeesAccrued: () => [0n] }, chain));
+// A vault (mock-owned-vault below): not in GOVERNED, found through the owner() in its ABI; the timelock owns it.
+chain.contract(VAULT_SN, VAULT, handler(["function owner() view returns (address)"], { owner: () => [TL] }, chain));
 const ERC20 = ["function symbol() view returns (string)", "function name() view returns (string)", "function decimals() view returns (uint8)", "function balanceOf(address) view returns (uint256)"];
 chain.contract(TUSD_SN, TUSD, handler(ERC20, { symbol: () => ["tUSD"], name: () => ["hyperdrive Test USD"], decimals: () => [18], balanceOf: () => [20000n * E18] }, chain));
 // Streams: #0 STRK to the account, running (1 h of 2 h); #1 tUSD to someone else, ended.
@@ -147,8 +153,14 @@ const net = index.network;
 index.networks = { ...(index.networks || {}), [net]: { ...((index.networks || {})[net] || {}), rpc: ["http://mock.rpc/rpc"], registry: REG, dev: true, value_token: F.hex64(STRK_SN) } };
 const mockData = join(tmp, "mockdata");
 mkdirSync(join(mockData, "contracts"), { recursive: true });
+// A contract with owner() that GOVERNED does not list: the page finds it by the owner() in its ABI.
+const OWNED = "mock-owned-vault";
+const mb = index.contracts.find((c) => c.slug === "morpho-blue");
+index.contracts.push({ ...mb, slug: OWNED, name: "Mock vault", integration: undefined });
+writeFileSync(join(mockData, "contracts", `${OWNED}.json`), JSON.stringify({ ...JSON.parse(readFileSync(join(data, "contracts", "morpho-blue.json"))), slug: OWNED, name: "Mock vault",
+  abi: [{ type: "function", name: "owner", inputs: [], outputs: [{ name: "", type: "address" }], stateMutability: "view" }], starknet: { address: null } }));
 writeFileSync(join(mockData, "index.json"), JSON.stringify(index));
-for (const f of readdirSync(join(data, "contracts"))) {
+for (const f of readdirSync(join(data, "contracts")).filter((f) => f !== `${OWNED}.json`)) {
   // Morpho Blue and the PoolManager come from the mock state below, not the data.
   const c = JSON.parse(readFileSync(join(data, "contracts", f)));
   if (c && c.starknet && ["morpho-blue.json", "uniswap-v4-pool-manager.json"].includes(f)) c.starknet.address = null;
@@ -159,16 +171,20 @@ mkdirSync(stateDir);
 const st = (s, a) => ({ address: s, evm_address: a, deploy_block: HEAD - 1000 });
 writeFileSync(join(stateDir, "mock.json"), JSON.stringify({ chain_id: net, contracts: {
   "hyper-governor": st(GOV_SN, GOV), "gov-timelock": st(TL_SN, TL), "vstrk-votes": st(VOTES_SN, VOTES), "token-streams": st(STREAMS_SN, STREAMS),
-  "morpho-blue": st(MORPHO_SN, MORPHO), "uniswap-v4-pool-manager": st(PM_SN, PM), "test-usd": st(TUSD_SN, TUSD),
+  "morpho-blue": st(MORPHO_SN, MORPHO), "uniswap-v4-pool-manager": st(PM_SN, PM), "test-usd": st(TUSD_SN, TUSD), [OWNED]: st(VAULT_SN, VAULT),
 } }));
 const out = join(tmp, "site");
 execFileSync("python3", [join(SITE, "build.py"), "--data", mockData, "--out", out, "--state", stateDir], { stdio: ["ignore", "ignore", "inherit"] });
-const cfg = JSON.parse(readFileSync(join(out, "apps", "governance", "index.html"), "utf8").match(/<script type="application\/json" id="hd-app">(.*?)<\/script>/s)[1]);
+const cfg = JSON.parse(readFileSync(join(out, "governance", "index.html"), "utf8").match(/<script type="application\/json" id="hd-app">(.*?)<\/script>/s)[1]);
 assert.equal(cfg.app, "governance");
 assert.equal(cfg.gov.governor.evm, GOV);
 assert.equal(cfg.owned.morpho.evm, MORPHO);
-assert.match(readFileSync(join(out, "apps", "index.html"), "utf8"), /href="\/apps\/governance\/"/);
-ok("build.py: /apps/governance/ from registry state (Governor, timelock, votes, streams, Morpho Blue, PoolManager, tUSD); /apps/ links it");
+assert.match(readFileSync(join(out, "apps", "index.html"), "utf8"), /href="\/governance\/"/);
+assert.deepEqual(cfg.governable.filter((g) => g.known).map((g) => g.slug), ["morpho-blue", "uniswap-v4-pool-manager"]);
+assert.ok(cfg.governable.some((g) => g.slug === OWNED && !g.known && g.evm === VAULT));
+assert.match(readFileSync(join(out, "apps", "governance", "index.html"), "utf8"), /location\.replace\("\/governance\/" \+ location\.search \+ location\.hash\)/);
+assert.ok(!readFileSync(join(out, "sitemap.xml"), "utf8").includes("/apps/governance/"));
+ok("build.py: /governance/ from registry state (Governor, timelock, votes, streams, Morpho Blue, PoolManager, tUSD); governable contracts (GOVERNED and every deployed owner()); /apps/ links it; /apps/governance/ is a redirect outside the sitemap");
 
 // ---------------------------------------------------------------- browser
 
@@ -186,7 +202,7 @@ const base = `http://127.0.0.1:${srv.address().port}`;
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const errors = [];
 
-async function open(hash = "", width = 1440) {
+async function open(hash = "", width = 1440, path = "/governance/") {
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   page.on("pageerror", (e) => errors.push(`${hash}: ${e.message}`));
   page.on("console", (m) => { if (m.type() === "error") errors.push(`${hash}: ${m.text()}`); if (process.env.HD_DEBUG) console.error("console", m.text()); });
@@ -199,7 +215,7 @@ async function open(hash = "", width = 1440) {
   await page.addInitScript((account) => {
     window.__hdDevSigner = { signer: async () => ({ kind: "dev", name: "Test signer", address: account, chainId: "0x534e5f5345504f4c4941", execute: (calls) => window.__mockExecute(calls) }) };
   }, ACCOUNT);
-  await page.goto(`${base}/apps/governance/${hash}`);
+  await page.goto(`${base}${path}${hash}`);
   // On a timeout, show what the page says.
   const wait = page.waitForSelector.bind(page);
   page.waitForSelector = (sel, o) => wait(sel, { timeout: 15000, ...o }).catch(async (e) => {
@@ -233,12 +249,35 @@ let text = await p.locator("#app-main").innerText();
 assert.match(text, /73\.76 votes now \(4% of vSTRK supply\)/);
 assert.match(text, /1 min/); // voting delay 60 s
 assert.match(text, /Enable LLTV 91\.5% on Morpho Blue/);
-assert.match(text, /Connect a Starknet wallet to see your voting power/);
+assert.match(text, /Who can vote\s+Anyone with delegated vSTRK. Three steps:\s+1?\s*Lock STRK/);
+assert.equal(await p.locator(".apanel", { hasText: "Who can vote" }).locator("button:has-text('Connect wallet to see your votes')").count(), 1);
 assert.match(await p.locator("tr", { hasText: "Morpho Blue" }).first().innerText(), /the timelock/);
 assert.match(text, /5,000 STRK/);
 assert.match(text, /20,000 tUSD/);
 assert.doesNotMatch(text, /\bnull\b|undefined|NaN/);
 ok("overview: quorum 73.76 votes (4% of vSTRK), parameters, the Active proposal, treasury 5,000 STRK and 20,000 tUSD, Morpho Blue owned by the timelock");
+// The landing numbers, read live: vSTRK total_supply, quorum, proposals (1 Active of 5), contracts the timelock owns (owner() reads), treasury STRK.
+await p.waitForSelector("#gov-numbers.filled [data-k='governed']:not([hidden])");
+const nums = Object.fromEntries(await p.locator("#gov-numbers [data-k]").evaluateAll((els) => els.map((el) => [el.dataset.k, el.hidden ? null : el.innerText.replace(/\s+/g, " ")])));
+assert.deepEqual(nums, {
+  vstrk: "1,844 vSTRK locked: the STRK that can vote", quorum: "73.76 votes for quorum (4% of vSTRK)", proposals: "1 proposal open for voting, 5 in all",
+  governed: "3 contracts owned by the timelock", treasury: "5,000 STRK in the treasury (timelock)",
+});
+assert.equal(await p.locator("nav.main a[href='/governance/'][aria-current=page]").count(), 1);
+assert.equal(await p.locator(".ghero a.btn.primary[href='#/delegate']").innerText(), "Lock STRK and delegate");
+// What governance controls: GOVERNED rows with their owner functions, the vault found by its owner(), the Governor's own settings.
+const controls = p.locator("#gcontrols");
+assert.match(await controls.locator("#gc-morpho-blue").innerText(), /enableLltv[\s\S]*setFeeRecipient[\s\S]*the timelock: changes need a proposal/);
+assert.match(await controls.locator("#gc-uniswap-v4-pool-manager").innerText(), /Uniswap v4 PoolManager[\s\S]*setProtocolFeeController/);
+assert.match(await controls.locator(`#gc-${OWNED}`).innerText(), /Every owner-only function[\s\S]*the timelock/);
+assert.match(await controls.locator("#gc-hyper-governor").innerText(), /updateQuorumNumerator/);
+// Protocol fees: Morpho's fee recipient is the timelock; the market's 10% fee and the 100 tUSD the timelock holds in it.
+const fees = await p.locator(".apanel:has(h2:text-is('Protocol fees'))").innerText();
+assert.match(fees, /fee recipient:\s+GovTimelock[\s\S]*the timelock/);
+assert.doesNotMatch(fees, /Accrued/);
+assert.match(fees, /10%[\s\S]*100 tUSD/);
+assert.match(fees, /protocol fee controller: not set/);
+ok("landing: live numbers (1,844 vSTRK, quorum 73.76, 1 of 5 proposals open, 3 contracts owned by the timelock, 5,000 STRK); nav Governance current; controls table from owner() reads (GOVERNED, a discovered vault, the Governor); fees: recipient, market fee, timelock's 100 tUSD");
 await connect(p);
 await p.waitForSelector(".tile:has-text('Your voting power')");
 const you = await p.locator(".apanel", { hasText: "Your votes" }).innerText();
@@ -249,8 +288,10 @@ ok("overview: voting power 250 and delegate (yourself) from vSTRK get_votes / de
 await shot(p, "overview-desktop");
 await compactLayouts(p, "overview-desktop");
 // The governed contracts link to their registry pages and apps; the owner is named.
-const gov = p.locator(".apanel:has(h2:text-is('Protocols governed'))");
-assert.ok(await gov.locator("a[href='/apps/morpho/']").count() >= 1);
+const gov = p.locator("#gcontrols");
+// The app link needs Morpho Blue's ABI in the site data (sample data has none); the contract page link is always there.
+assert.ok(await gov.locator("#gc-morpho-blue a[href='/contracts/morpho-blue/']").count() === 1);
+if (cfg.governable.find((g) => g.slug === "morpho-blue").app) assert.equal(await gov.locator("#gc-morpho-blue a[href='/apps/morpho/']").count(), 1);
 // Five tabs in one row at 360 px (no sideways scrolling).
 for (const w of [360, 390]) {
   await p.setViewportSize({ width: w, height: 800 });
@@ -438,6 +479,53 @@ assert.equal(appr.args[1], rate * 864000n);
 assert.deepEqual(lc([cr.args[0], cr.args[1], cr.args[2], cr.args[3]]), lc([OTHER, STRK, rate, 864000n]));
 ok("new proposal: the stream template is STRK.approve(TokenStreams, rate * duration) then TokenStreams.create(recipient, STRK, rate, 10 days)");
 await p.close();
+
+// Old URLs: /apps/governance/ with a hash route lands on the same route under /governance/.
+p = await open(`#/proposal/${ids[0]}`, 1440, "/apps/governance/");
+await p.waitForSelector(".gaction");
+assert.equal(new URL(p.url()).pathname, "/governance/");
+assert.equal(new URL(p.url()).hash, `#/proposal/${ids[0]}`);
+assert.ok(await p.locator(".ghero").isHidden(), "the landing numbers stay on the overview");
+await p.close();
+p = await open("?connect", 1440, "/apps/governance/");
+await p.waitForSelector(".gprop");
+assert.equal(new URL(p.url()).pathname + new URL(p.url()).search, "/governance/?connect");
+await p.close();
+ok("redirect: /apps/governance/#/proposal/<id> opens /governance/#/proposal/<id>; the query string is kept");
+
+// Contract page badge: Morpho Blue is governed; the badge opens the controls table on its row.
+p = await open("", 1440, "/contracts/morpho-blue/");
+const badge = p.locator(".chead a.govbadge");
+assert.equal(await badge.innerText(), "Governed by STRK holders");
+assert.equal(await badge.getAttribute("href"), "/governance/#/controls/morpho-blue");
+assert.match(await p.locator(".callout.gov").innerText(), /enableLltv[\s\S]*setFee/);
+await badge.click();
+await p.waitForSelector("#gc-morpho-blue.sel");
+assert.equal(new URL(p.url()).pathname, "/governance/");
+const rowTop = await p.locator("#gc-morpho-blue").evaluate((el) => el.getBoundingClientRect().top);
+assert.ok(rowTop >= -1 && rowTop < 900, `the governed row is in view (${rowTop})`);
+await shot(p, "controls-desktop");
+await p.close();
+p = await open("", 1440, "/contracts/seaport-1-6/");
+assert.equal(await p.locator("a.govbadge").count(), 0);
+await p.close();
+ok("contract pages: Morpho Blue has the \"Governed by STRK holders\" badge and its owner functions; the badge opens /governance/#/controls/morpho-blue on the highlighted row; Seaport has none");
+
+// Home: the governance band after the hero, numbers from the mock chain.
+p = await open("", 1440, "/");
+await p.waitForSelector(".govband #gov-numbers.filled [data-k='governed']:not([hidden])");
+const band = await p.locator(".govband").innerText();
+assert.match(band, /Governed by STRK holders/);
+assert.match(band, /1,844\s+vSTRK locked/);
+assert.match(band, /73\.76\s+votes for quorum/);
+assert.match(band, /3\s+contracts owned by the timelock/);
+assert.equal(await p.locator(".govband [data-k='treasury']").count(), 0);
+const order = await p.evaluate(() => [...document.querySelectorAll("main > section")].map((s) => s.className));
+assert.equal(order.indexOf("block govband"), 1, `the band follows the hero: ${order}`);
+await shot(p, "home-band-desktop");
+await compactLayouts(p, "home-band-desktop");
+await p.close();
+ok("home: the governance band right after the hero with live vSTRK, quorum and governed counts, Vote and Delegate STRK links");
 
 // Mobile.
 if (shots) {

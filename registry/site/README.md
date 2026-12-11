@@ -303,14 +303,19 @@ without `wallet_sendCalls` gets one `eth_sendTransaction` per call.
 
 ### Governance
 
-`/apps/governance/` (`js/src/apps/governance*.js`) is the app of
-registry/governance. It shows once registry state has the Governor under the
+`/governance/` (`js/src/apps/governance*.js`, a top-level nav item) is the
+page of registry/governance; `/apps/governance/` is a redirect page that keeps
+the query and hash (`#/proposal/<id>`). It shows once registry state has the Governor under the
 slug `hyper-governor`; `gov-timelock`, `vstrk-votes` and `token-streams` are
 optional (the timelock and votes token are read from the Governor), and
 `morpho-blue`, `uniswap-v4-pool-manager` and `test-usd` give the owned
-protocols and the treasury's tUSD. Tabs: overview (your votes and delegate,
-parameters, active proposals, treasury, owners of Morpho Blue and the
-PoolManager), proposals (ProposalCreated logs, `state()`), a proposal page
+protocols and the treasury's tUSD. Above the tabs, live numbers (vSTRK
+supply, quorum, proposals, contracts the timelock owns, treasury STRK; each
+hidden while it is 0; `apps/govstats.js`, no ethers) and the calls to action.
+Tabs: overview (who can vote, parameters, active proposals, "What governance
+controls", treasury, protocol fees: Morpho Blue's fee recipient and what it
+holds per market, the PoolManager's fee controller and accrued fees),
+proposals (ProposalCreated logs, `state()`), a proposal page
 (decoded actions, results, quorum at the snapshot, vote with reason, queue,
 execute, cancel), a builder with templates (Morpho `enableLltv`,
 `enableIrm`, `setFee`, `setFeeRecipient`; PoolManager
@@ -321,6 +326,15 @@ recipient; cancelling is a proposal). Voting power is read from vSTRK's own
 `VSTRKVotes.getVotes` read off-chain returns 0. Locking is the STRK token's
 `lock_and_delegate`, a Starknet call the wallet sends (`runStarknet` in
 common.js). Test: `node test/governance-e2e.mjs [data dir] [--shots DIR]`.
+
+"What governance controls" is data-driven: build.py `governable()` lists the
+`GOVERNED` contracts (slug -> owner functions and what each changes) and every
+other deployed contract whose ABI has `owner()`; the page reads each
+`owner()` and lists those the timelock owns (`#/controls/<slug>` scrolls to
+one). Contract pages of `GOVERNED` slugs carry a "Governed by STRK holders"
+badge and the list of owner functions. The home page has a governance band
+after the hero with the same live numbers (apps.js, `hd-gov-band`). To add a
+contract once it moves to the timelock: one `GOVERNED` entry.
 
 ### Test token faucet
 

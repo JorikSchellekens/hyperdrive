@@ -58,10 +58,12 @@ for (const theme of ["light", "dark"]) {
       // Contract pages share one template: the first three and every app page.
       if (w === 390 && /^\/contracts\/[^/]+\/$/.test(path) && !/morpho-blue|uniswap-v4-pool-manager|seaport/.test(path)) continue;
       await page.goto(base + path, { waitUntil: "load" });
-      if (path.startsWith("/apps/") && path !== "/apps/") {
+      if ((path.startsWith("/apps/") && path !== "/apps/") || path === "/governance/") {
         await page.waitForFunction(() => !document.querySelector("#app-main .app-load"), null, { timeout: 30000 }).catch(() => {});
         await page.waitForTimeout(2500);
       }
+      // The home page's governance band fills its numbers from the chain.
+      if (path === "/") await page.waitForTimeout(1500);
       const v = await axeRun(page);
       const lines = axeLines(v);
       total += v.reduce((s, x) => s + x.nodes.length, 0);

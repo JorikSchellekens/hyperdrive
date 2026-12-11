@@ -121,6 +121,32 @@ FAUCETS = {"faucet-tusd": "test-usd"}
 # votes token, timelock and vSTRK are read from the Governor, so only the
 # Governor is required.
 GOVERNANCE = {"governor": "hyper-governor", "timelock": "gov-timelock", "votes": "vstrk-votes", "streams": "token-streams"}
+# The governance page (/governance/; /apps/governance/ redirects to it,
+# hash routes included).
+GOV_PATH = "/governance/"
+# Contracts the launch hands to the timelock (registry/launch/sepolia.sh):
+# slug -> [(owner-only function, what a passed proposal changes with it)].
+# The governance page reads owner() of these and of every deployed contract
+# whose ABI has owner(), and lists those the timelock owns; contract pages of
+# these slugs carry the "Governed by STRK holders" badge.
+GOVERNED = {
+    "morpho-blue": [
+        ("enableLltv", "allow a liquidation LTV for new markets"),
+        ("enableIrm", "allow an interest rate model for new markets"),
+        ("setFee", "set a market's protocol fee (at most 25% of interest)"),
+        ("setFeeRecipient", "set the address that receives protocol fees"),
+        ("setOwner", "hand the contract to a new owner"),
+    ],
+    "uniswap-v4-pool-manager": [
+        ("setProtocolFeeController", "set the contract that sets pool protocol fees (at most 0.1% of a swap) and collects them"),
+        ("transferOwnership", "hand the contract to a new owner"),
+    ],
+}
+GOVERNED_NAMES = {"morpho-blue": "Morpho Blue", "uniswap-v4-pool-manager": "Uniswap v4 PoolManager"}
+# The live numbers of the governance page and the home band: data-k -> label
+# (apps/govstats.js reads them; a number shows once it is above 0).
+GOV_NUMBERS = [("vstrk", "vSTRK locked"), ("quorum", "votes for quorum"), ("proposals", "proposals"),
+               ("governed", "contracts owned by the timelock"), ("treasury", "STRK in the treasury")]
 # Names of app contracts that may be deployed before they are in the catalog.
 STATE_NAMES = {"uniswap-v4-state-view": "StateView", "uniswap-v4-quoter": "V4Quoter", "weth9": "WETH9", "faucet-tusd": "Test USD faucet",
                "test-usd": "hyperdrive Test USD", "hyper-governor": "HyperGovernor", "gov-timelock": "GovTimelock",
@@ -190,6 +216,7 @@ ICON = {
     "sun": '<svg class="theme-light" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></svg>',
     "moon": '<svg class="theme-dark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7Z"/></svg>',
     "github": '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .2a8 8 0 0 0-2.5 15.6c.4 0 .5-.2.5-.4v-1.5c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.3 1.9.9 2.3.7.1-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8a7.5 7.5 0 0 1 4 0c1.5-1 2.2-.8 2.2-.8.4 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.1 0 3.1-1.9 3.7-3.6 3.9.3.3.5.8.5 1.5v2.2c0 .2.1.5.6.4A8 8 0 0 0 8 .2Z"/></svg>',
+    "vote": '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2.5" y="7" width="11" height="6.5" rx="1.5"/><path d="M5 7V3.5h6V7M6.5 5h3"/></svg>',
     "eth": '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" opacity=".55" d="M8 1 3.5 8.3 8 11l4.5-2.7z"/><path fill="currentColor" d="M8 12 3.5 9.3 8 15.5l4.5-6.2z"/></svg>',
     "stark": '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.5c.5 3.3 1.5 4.3 4.8 4.8-3.3.5-4.3 1.5-4.8 4.8-.5-3.3-1.5-4.3-4.8-4.8C6.5 5.8 7.5 4.8 8 1.5Z" transform="translate(0 1.2)"/></svg>',
 }
@@ -406,9 +433,15 @@ class Site:
             return False
         return bool(self.network(sn.get("network") or self.index.get("network"))["rpc"])
 
+    def gov_ready(self):
+        """Is the Governor deployed on the site's network (registry state or data), with an RPC to read it?"""
+        gov = self.deployment(GOVERNANCE["governor"])
+        return bool(gov and gov["evm"] and self.app_network())
+
     def nav(self, active):
-        items = [("/apps/", "Apps", ""), ("/contracts/", "Contracts", ""), ("/how-it-works/", 'Trust<span class="hide-xs"> model</span>', ""),
-                 ("/developers/", "Developers", "")]
+        gov = [(GOV_PATH, "Governance", "")] if self.gov_ready() else []
+        items = [("/apps/", "Apps", ""), *gov, ("/contracts/", "Contracts", ""), ("/how-it-works/", 'Trust<span class="hide-xs"> model</span>', ""),
+                 ("/developers/", "Developers", "nav-dev" if gov else "")]
         links = "".join(
             f'<a href="{h}" class="{c}"{" aria-current=page" if active == h else ""}>{t}</a>' for h, t, c in items)
         return (f'{links}<a class="icon-btn" href="{GITHUB}" aria-label="hyperdrive on GitHub">{ICON["github"]}</a>'
@@ -473,7 +506,7 @@ class Site:
 <footer class="site"><div class="wrap">
 <div>hyperdrive. Open source (MIT or Apache-2.0). No cookies, no tracking.<br>Data generated {e(gen)} by {ver_html}.
 <p class="tm">hyperdrive is not affiliated with or endorsed by the listed protocols. Names and logos are trademarks of their owners and identify the original Ethereum contracts. <a href="/how-it-works/#trademarks">Logo sources</a>.</p></div>
-<nav aria-label="Footer"><a href="/start/">New here</a><a href="/glossary/">Glossary</a><a href="/apps/">Apps</a><a href="/contracts/">Contracts</a><a href="/how-it-works/">Trust model</a><a href="/developers/">Developers</a><a href="{GITHUB}">GitHub</a><a href="{DOCS}/guide.md">Guide</a></nav>
+<nav aria-label="Footer"><a href="/start/">New here</a><a href="/glossary/">Glossary</a><a href="/apps/">Apps</a>{f'<a href="{GOV_PATH}">Governance</a>' if self.gov_ready() else ""}<a href="/contracts/">Contracts</a><a href="/how-it-works/">Trust model</a><a href="/developers/">Developers</a><a href="{GITHUB}">GitHub</a><a href="{DOCS}/guide.md">Guide</a></nav>
 </div></footer>
 </body>
 </html>
@@ -564,7 +597,7 @@ class Site:
         # contract: a row once the Governor is in registry state.
         gov = self.deployment(GOVERNANCE["governor"])
         if gov and gov["evm"] and self.app_network():
-            rows.append(("Governance", "OpenZeppelin Governor, TimelockController, vSTRK", None, "/apps/governance/", "Vote and propose",
+            rows.append(("Governance", "OpenZeppelin Governor, TimelockController, vSTRK", None, GOV_PATH, "Vote and propose",
                          self.attested(GOVERNANCE["governor"])))
         return rows
 
@@ -630,7 +663,7 @@ class Site:
         eyebrow = (f"{net} testnet · test tokens, no value · MIT or Apache-2.0" if testnet
                    else "Solidity to Starknet compiler, MIT or Apache-2.0")
         gov = self.deployment(GOVERNANCE["governor"])
-        timelock = ('<a href="/apps/governance/">a timelock they vote through</a>' if gov and gov["evm"] and self.app_network()
+        timelock = (f'<a href="{GOV_PATH}">a timelock they vote through</a>' if self.gov_ready()
                     else "a timelock they vote through")
         ob = self.onboarding()
         start = (f'<section class="block start"><div class="wrap"><div class="section-head"><div><p class="kicker">Start</p>'
@@ -657,6 +690,7 @@ class Site:
 <div class="actions">{actions}</div>
 <div class="stats" aria-label="Registry status">{stats_html}</div>
 </div></section>
+{self.gov_band()}
 {start}
 {live_sec}
 {integ}
@@ -691,7 +725,26 @@ class Site:
 """
         self.page("/", "hyperdrive: Ethereum's ecosystem, live on Starknet",
                   "hyperdrive compiles unmodified Ethereum Solidity to Starknet, diffs every call against revm and proves the translation in Lean 4. Live apps and a registry of Starknet builds of Ethereum contracts.",
-                  body, "/")
+                  body, "/", f'<script type="module" src="/x/apps.js?v={self.v}"></script>\n' if self.gov_ready() else "")
+
+    def gov_band(self):
+        """The home page's governance band (after the hero): what it is, live numbers (apps.js), Vote and Delegate."""
+        if not self.gov_ready():
+            return ""
+        net = self.app_network()
+        owned = self.governed_names()
+        owns = f"owns {' and '.join(owned)}, " if owned else ""
+        stats = "".join(f'<div data-k="{k}" hidden><b></b><span>{e(t)}</span></div>' for k, t in GOV_NUMBERS if k != "treasury")
+        cfg = {"network": {k: net.get(k) for k in ["key", "name", "chain_id", "rpc", "explorer", "registry", "value_token", "dev"]}, **self.gov_cfg()}
+        cfg_json = json.dumps(cfg, separators=(",", ":")).replace("</", "<\\/")
+        return f"""<section class="block govband" aria-labelledby="govband-h"><div class="wrap"><div class="gband">
+<div class="gb-text"><p class="kicker">Governance</p><h2 id="govband-h">Governed by STRK holders</h2>
+<p>Lock STRK into vSTRK, Starknet's voting token, delegate it and vote. A passed proposal runs through a timelock that {owns}holds the treasury and pays token streams.</p>
+<div class="actions"><a class="btn primary" href="{GOV_PATH}#/proposals">Vote</a><a class="btn" href="{GOV_PATH}#/delegate">Delegate STRK</a><a class="btn" href="{GOV_PATH}">How governance works</a></div></div>
+<div class="stats gstats" id="gov-numbers" aria-live="polite">{stats}</div>
+</div></div>
+<script type="application/json" id="hd-gov-band">{cfg_json}</script>
+</section>"""
 
     def integration_section(self, net):
         """The home page's "Ready for integration" table: contracts with an `integration` text."""
@@ -810,10 +863,11 @@ class Site:
         header = f"""
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/contracts/">Contracts</a> / {e(d.get("protocol") or "")}</nav>
 <p class="kicker">{e(d.get("protocol") or "")}</p>
-<div class="chead">{self.logo(slug, d.get("protocol") or d.get("name"), "lg")}<h1>{e(METAMORPHO.get(slug) or d.get("name") or slug)}</h1>{badge(status)}{integration_badge() if d.get("integration") else ""}<span class="kind">{e(d.get("kind") or "")}</span></div>
+<div class="chead">{self.logo(slug, d.get("protocol") or d.get("name"), "lg")}<h1>{e(METAMORPHO.get(slug) or d.get("name") or slug)}</h1>{badge(status)}{integration_badge() if d.get("integration") else ""}{self.gov_badge(slug)}<span class="kind">{e(d.get("kind") or "")}</span></div>
 {f'<p class="cdesc">{inline(cap(d["description"]))}</p>' if d.get("description") else ""}
 {self.built_from(slug, d)}
 {self.summary_bar(slug, d)}
+{self.gov_callout(slug)}
 {fail}
 <div class="chains">
 <div class="chain"><div class="label">{ICON["eth"]}{e(eth_name)}</div>{full_addr(eth.get("address"), "Ethereum address")}<div class="links">{" ".join(eth_links)}</div>{proxy}</div>
@@ -846,6 +900,26 @@ class Site:
 </div>"""
         desc = f'{d.get("protocol") or ""} {d.get("name") or slug} on Starknet: status {status}. ' + (d.get("description") or "")
         self.page(f"/contracts/{slug}/", f'{d.get("name") or slug} ({d.get("protocol") or ""})', desc.strip(), body, "/contracts/", scripts)
+
+    def governed(self, slug):
+        """Is this one of the GOVERNED contracts, deployed, with the Governor deployed?"""
+        dep = self.deployment(slug)
+        return slug in GOVERNED and bool(dep and dep["evm"]) and self.gov_ready()
+
+    def gov_badge(self, slug):
+        if not self.governed(slug):
+            return ""
+        return (f'<a class="govbadge" href="{GOV_PATH}#/controls/{e(slug)}" title="The owner is the governance timelock">'
+                f'{ICON["vote"]}Governed by STRK holders</a>')
+
+    def gov_callout(self, slug):
+        """Contract pages of governed contracts: which owner functions need a passed proposal."""
+        if not self.governed(slug):
+            return ""
+        fns = "".join(f"<li><code>{e(fn)}</code>: {e(t)}</li>" for fn, t in GOVERNED[slug])
+        return (f'<div class="callout gov" id="governance"><strong>Governed by STRK holders.</strong> The owner is the governance timelock: '
+                f'these calls run only as part of a proposal that vSTRK holders passed.<ul class="govfns">{fns}</ul>'
+                f'<p><a href="{GOV_PATH}#/controls/{e(slug)}">Owner and parameters, live</a> · <a href="{GOV_PATH}#/new">Propose a change</a></p></div>')
 
     def built_from(self, slug, d):
         """A renamed deployment (METAMORPHO: the on-chain name differs from the
@@ -1374,7 +1448,7 @@ class Site:
                 known[dep["evm"].lower()] = {"slug": slug, "name": METAMORPHO.get(slug, dep["name"]), "app": apps[0] if apps else None, "url": url}
         return known
 
-    def app_page(self, path, title, kicker, kind, slug, desc, cfg, logo_slug=None, contract_link=None):
+    def app_page(self, path, title, kicker, kind, slug, desc, cfg, logo_slug=None, contract_link=None, active="/apps/", hero="", page_title=None):
         net = self.app_network()
         cfg = {**cfg, "network": {k: net.get(k) for k in ["key", "name", "chain_id", "rpc", "explorer", "registry", "value_token", "dev"]},
                "known": self.known_tokens()}
@@ -1397,14 +1471,14 @@ class Site:
 <div id="app-wallet"></div>
 </div>
 <p class="ah-desc">{desc} <span class="ah-meta">{" · ".join(meta)}</span></p>
-<div id="app-faucet"></div>
+{hero}<div id="app-faucet"></div>
 <div id="app-main"><div class="app-load" aria-busy="true"><span class="skel" style="width:40%"></span><span class="skel"></span><span class="skel" style="width:70%"></span></div><noscript><p class="muted">The app needs JavaScript.</p></noscript></div>
 <script type="application/json" id="hd-app">{cfg_json}</script>
 </div>"""
         scripts = f'<script type="module" src="/x/apps.js?v={self.v}"></script>\n'
         if self.dev_signer and net["dev"]:
             scripts += f'<script src="/devsigner.js?v={self.v}" defer></script>\n'
-        self.page(path, f"{title} app", re.sub(r"<[^>]+>", "", desc), body, "/apps/", scripts)
+        self.page(path, page_title or f"{title} app", re.sub(r"<[^>]+>", "", desc), body, active, scripts)
 
     def faucets(self, token_slug=None):
         """Deployed faucets (FAUCETS), all or those of one token: [{ slug, evm, token }]."""
@@ -1518,24 +1592,85 @@ class Site:
                        "ens": ens if ens["registry"] else None, "ensApp": "/apps/ens/" if self.ens_ready() else None})
         return [EAS["eas"]]
 
+    def governed_names(self):
+        """Names of the GOVERNED contracts deployed on the site's network, for prose ("Morpho Blue and the Uniswap v4 PoolManager")."""
+        the = lambda n: f"the {n}" if n.startswith("Uniswap") else n
+        return [the(GOVERNED_NAMES.get(s) or self.display_name(s)) for s in GOVERNED if (d := self.deployment(s)) and d["evm"]]
+
+    def governable(self):
+        """Contracts governance may own: GOVERNED (with what a proposal can change), then every other
+        deployed contract whose ABI has owner(). The page reads each owner() and lists the timelock's."""
+        out = []
+
+        def add(slug, params):
+            dep = self.deployment(slug)
+            if not (dep and dep["evm"]):
+                return
+            apps = [p for p, _, _ in self.app_kinds(slug)]
+            name = GOVERNED_NAMES.get(slug) or self.display_name(slug)
+            out.append({"slug": slug, "name": name, "evm": dep["evm"], "sn": dep["sn"],
+                        "page": f"/contracts/{slug}/" if slug in self.contracts else None, "app": apps[0] if apps else None,
+                        "params": [list(p) for p in params], "known": slug in GOVERNED})
+        for slug, params in GOVERNED.items():
+            add(slug, params)
+        for slug in sorted(self.contracts):
+            abi = (self.contracts.get(slug) or {}).get("abi") or []
+            if slug not in GOVERNED and any(i.get("type") == "function" and i.get("name") == "owner" and not i.get("inputs")
+                                            and i.get("stateMutability") in ("view", "pure") for i in abi):
+                add(slug, [])
+        return out
+
+    def gov_cfg(self):
+        """What the home band and the governance page read live: the Governor, timelock, votes and the governable contracts."""
+        part = lambda v: {"slug": v["slug"], "name": v["name"], "address": v["sn"], "evm": v["evm"], "deploy_block": v["deploy_block"]} if v and v["evm"] else None
+        gov = {k: part(self.deployment(v)) for k, v in GOVERNANCE.items()}
+        return {"gov": gov, "governable": self.governable()}
+
     def governance_app(self, morpho, pool_manager):
-        """/apps/governance/ once the Governor is deployed (registry state, GOVERNANCE). Returns the deployed parts."""
+        """/governance/ once the Governor is deployed (registry state, GOVERNANCE): the numbers, what
+        governance controls, the treasury, then the app (proposals, delegate, vote, queue, execute).
+        /apps/governance/ redirects to it. Returns the deployed parts."""
         gov = {k: self.deployment(v) for k, v in GOVERNANCE.items()}
         if not (gov["governor"] and gov["governor"]["evm"]):
             return None
         part = lambda v: {"slug": v["slug"], "name": v["name"], "address": v["sn"], "evm": v["evm"], "deploy_block": v["deploy_block"]} if v and v["evm"] else None
         tusd = self.deployment("test-usd")
-        cfg = {"app": "governance", "gov": {k: part(v) for k, v in gov.items()},
+        cfg = {"app": "governance", **self.gov_cfg(),
                # Contracts the timelock owns or is expected to own, and the tokens its treasury holds besides the value token.
                "owned": {"morpho": part(morpho), "poolManager": part(pool_manager)},
                "tokens": [part(tusd)] if tusd and tusd["evm"] else []}
         explorer = self.app_network().get("explorer")
         link = (f'<a href="{e(explorer)}/contract/{e(gov["governor"]["sn"])}">View the Governor on Voyager</a>' if explorer else None)
-        self.app_page("/apps/governance/", "hyperdrive governance", "Governance", "governance", GOVERNANCE["governor"],
-                      "Lock STRK to get votes (vSTRK), delegate them, and vote on proposals. A passed proposal runs through the timelock, "
-                      "which owns the registry's Morpho Blue and Uniswap v4 PoolManager. Start in Delegate.", cfg,
-                      logo_slug="hyperdrive", contract_link=link)
+        owned = self.governed_names()
+        owns = f" The timelock owns {' and '.join(owned)}." if owned else ""
+        # The numbers are read live (governance.js fills them); each stays hidden until it is above 0.
+        stats = "".join(f'<div data-k="{k}" hidden><b></b><span>{e(t)}</span></div>' for k, t in GOV_NUMBERS)
+        hero = f"""<section class="ghero" aria-label="Governance in numbers">
+<div class="stats gstats" id="gov-numbers" aria-live="polite">{stats}</div>
+<div class="actions gh-acts"><a class="btn primary" href="#/delegate">Lock STRK and delegate</a><a class="btn" href="#/proposals">Vote on proposals</a><a class="btn gh-more" href="#/new">New proposal</a><a class="btn gh-more" href="#/controls">What governance controls</a></div>
+</section>
+"""
+        self.app_page(GOV_PATH, "Governance", "Governance", "governance", GOVERNANCE["governor"],
+                      "Anyone with vSTRK (STRK locked in Starknet's voting token and delegated) votes. "
+                      f"A passed proposal runs through the timelock after its delay.{owns}", cfg,
+                      logo_slug="hyperdrive", contract_link=link, active=GOV_PATH, hero=hero,
+                      page_title="Governance: STRK holders govern the deployed protocols")
+        self.redirect("/apps/governance/", GOV_PATH)
         return gov
+
+    def redirect(self, path, to):
+        """A static redirect page at `path` that keeps the query and hash (#/proposal/<id> deep links)."""
+        url = self.base + to
+        doc = f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Moved to {e(to)}</title>
+<link rel="canonical" href="{e(url)}"><meta name="robots" content="noindex">
+<script>location.replace({json.dumps(to)} + location.search + location.hash)</script>
+<meta http-equiv="refresh" content="0; url={e(to)}">
+</head><body><p>This page moved to <a href="{e(to)}">{e(to)}</a>.</p></body></html>
+"""
+        target = self.out / path.lstrip("/") / "index.html"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(doc)
 
     def seaport_path(self):
         """/apps/seaport/ when the marketplace page exists (Seaport deployed), else None: the ENS and Uniswap apps link items to it."""
@@ -1581,7 +1716,7 @@ class Site:
          SEAPORT, ("OrderFulfilled(bytes32,address,address,address,(uint8,address,uint256,uint256)[],(uint8,address,uint256,uint256,address)[])", SEAPORT, "sale", "sales")),
         ("attest", "/apps/eas/", "EAS", "Attestations", "Register schemas, make and revoke attestations, timestamp data.",
          "eas", ("Attested(address,address,bytes32,bytes32)", "eas", "attestation", "attestations")),
-        ("governance", "/apps/governance/", "Governance", "Vote and propose", "Lock STRK into vSTRK, delegate and vote; the timelock runs passed proposals.",
+        ("governance", GOV_PATH, "Governance", "Vote and propose", "Lock STRK into vSTRK, delegate and vote; the timelock runs passed proposals.",
          "hyperdrive", ("ProposalCreated(uint256,address,address[],uint256[],string[],bytes[],uint256,uint256,string)", GOVERNANCE["governor"], "proposal", "proposals")),
     ]
 
