@@ -326,6 +326,8 @@ fn codesize_as_empty_region_offset_is_exact() {
     for ok in [
         "pop(call(gas(), calldataload(0), callvalue(), codesize(), 0x00, codesize(), 0x00))",
         "pop(staticcall(gas(), calldataload(0), codesize(), 0, codesize(), 0))",
+        // Optimized Yul (Coinbase Smart Wallet's Solady): the size is a variable that is always 0.
+        "let z := 0 pop(call(gas(), calldataload(0), callvalue(), z, z, codesize(), z))",
     ] {
         let c = runtime(ok);
         assert!(!c.iter().any(|c| c == "HD0180"), "{ok}: {c:?}");
@@ -334,6 +336,10 @@ fn codesize_as_empty_region_offset_is_exact() {
         "mstore(0, codesize())",
         "pop(call(gas(), calldataload(0), 0, codesize(), 1, 0, 0))",
         "pop(call(gas(), calldataload(0), 0, 0, codesize(), 0, 0))",
+        // Not always 0: assigned, declared otherwise too, or a parameter.
+        "let z := 0 z := calldataload(0) pop(call(gas(), calldataload(0), 0, codesize(), z, 0, 0))",
+        "{ let z := 0 } { let z := 1 pop(call(gas(), calldataload(0), 0, codesize(), z, 0, 0)) }",
+        "function f(z) { pop(call(gas(), calldataload(0), 0, codesize(), z, 0, 0)) } f(0)",
     ] {
         let c = runtime(bad);
         assert!(c.iter().any(|c| c == "HD0180"), "{bad}: {c:?}");

@@ -839,8 +839,9 @@ ERC1967I and beacon proxies and Solady v0.0.150's `clone(impl, data)`
 (receive event plus args, another layout): still 'hd: create of unknown
 object'. hd-check reports a raw create in an object holding a literal with
 one of the runtime tails as HD0175 (mapped); `codesize()` as the offset of
-a zero-length call region (Solady's ERC-1967 creation with value) reads no
-code and is not HD0180. Proved (Clones.lean, a model of the instructions
+a zero-length call region (Solady's ERC-1967 creation with value; the size
+is the literal 0 or, in optimized Yul, a variable only ever declared
+`let x := 0` in that function) reads no code and is not HD0180. Proved (Clones.lean, a model of the instructions
 involved): every init form returns its runtime (`init_returns_*`,
 `init_1967`), every runtime forwards or emits its receive event
 (`runtime_forwards_*`, `runtime_receive_splits`), and clone_of's
@@ -2138,4 +2139,11 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       to it emits ReceiveETH(1000) with no delegatecall, and distribute
       credits 599 and 399 in the warehouse. The local runner now also
       counts events of contracts created inside a typed-entry run.
+      `hyperdrive verify` of the factories HD0173 blocked before (chain
+      1): 0xSplits PullSplitFactory 0x80f1...E017, Coinbase Smart Wallet
+      factory 0x0BA5...428a, Light Account factory 0x0000...BC24, Euler
+      EVK GenericFactory 0x29a5...CC8e, EulerSwap v2 factory
+      0xD052...DF5F and the ERC-6551 registry 0x0000...5758 build; Ajna
+      ERC20PoolFactory 0x6146...C625 builds with HD0151 acknowledged
+      (block.timestamp in its libraries, unrelated to clones).
       Clones.lean: 18 theorems (see Calls).

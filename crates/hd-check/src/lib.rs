@@ -173,6 +173,9 @@ struct Cx {
     function: Option<String>,
     /// Yul functions of the current object whose every path reverts.
     reverting: HashSet<String>,
+    /// Per function (None: outside any), the variables that are always 0:
+    /// every declaration is `let x := 0` and none is assigned.
+    zero_vars: HashMap<Option<String>, HashSet<String>>,
     /// The contract reads msg.sender or tx.origin.
     reads_sender: bool,
     /// ecrecover calls (precompile 0x01).
@@ -204,6 +207,7 @@ impl Cx {
         self.function = None;
         self.mem_lits.clear();
         self.clone_lits = block_has_clone_lit(&o.code);
+        self.zero_vars = zero_vars(&o.code);
         self.block(&o.code);
     }
 
@@ -321,14 +325,23 @@ impl Cx {
             self.predictions.push((loc, self.phase.unwrap(), self.function.clone()));
         }
         // A call's memory regions (offset, size): an offset whose size is
-        // the literal 0 is never read or written, whatever its value
-        // (Solady passes `codesize()` there).
+        // 0 (the literal, or a variable that is always 0, as the optimizer
+        // leaves it) is never read or written, whatever its value (Solady
+        // passes `codesize()` there).
         let regions: &[(usize, usize)] = match n {
             "call" | "callcode" => &[(3, 4), (5, 6)],
             "staticcall" | "delegatecall" => &[(2, 3), (4, 5)],
             _ => &[],
         };
-        let zero_len = |i: usize| regions.iter().any(|&(o, z)| o == i && lit(args.get(z)) == Some(U256::ZERO));
+        let zeros = self.zero_vars.get(&self.function);
+        let is_zero = |e: Option<&Expr>| match e {
+            Some(Expr::Lit(l)) => l.value == U256::ZERO,
+            Some(Expr::Ident(id)) => zeros.is_some_and(|z| z.contains(&id.name)),
+            _ => false,
+        };
+        let zero_len: Vec<bool> =
+            (0..args.len()).map(|i| regions.iter().any(|&(o, z)| o == i && is_zero(args.get(z)))).collect();
+        let zero_len = |i: usize| zero_len[i];
         for (i, a) in args.iter().enumerate() {
             let sub = Ctx {
                 gas_arg: i == 0 && matches!(n, "call" | "staticcall" | "delegatecall" | "callcode"),
@@ -607,6 +620,53 @@ fn mentions_user_address(e: &Expr) -> bool {
         Expr::Call { name, args, .. } => matches!(name.name.as_str(), "caller" | "origin") || args.iter().any(mentions_user_address),
         _ => false,
     }
+}
+
+/// The variables that are always 0, per function: declared only as
+/// `let x := 0` in that function's body (outside nested functions) and
+/// never assigned there.
+fn zero_vars(b: &Block) -> HashMap<Option<String>, HashSet<String>> {
+    fn scan(b: &Block, f: &Option<String>, zero: &mut HashMap<Option<String>, HashSet<String>>, bad: &mut HashMap<Option<String>, HashSet<String>>) {
+        for s in &b.stmts {
+            match s {
+                Stmt::Let { vars, value: Some(Expr::Lit(l)), .. } if vars.len() == 1 && l.value == U256::ZERO => {
+                    zero.entry(f.clone()).or_default().insert(vars[0].name.clone());
+                }
+                Stmt::Let { vars, .. } | Stmt::Assign { vars, .. } => {
+                    bad.entry(f.clone()).or_default().extend(vars.iter().map(|v| v.name.clone()));
+                }
+                Stmt::Function(g) => {
+                    let inner = Some(g.name.name.clone());
+                    bad.entry(inner.clone()).or_default().extend(g.params.iter().chain(&g.returns).map(|v| v.name.clone()));
+                    scan(&g.body, &inner, zero, bad);
+                }
+                Stmt::Block(b) => scan(b, f, zero, bad),
+                Stmt::If { body, .. } => scan(body, f, zero, bad),
+                Stmt::Switch { cases, default, .. } => {
+                    for c in cases {
+                        scan(&c.body, f, zero, bad);
+                    }
+                    if let Some(d) = default {
+                        scan(d, f, zero, bad);
+                    }
+                }
+                Stmt::For { init, post, body, .. } => {
+                    scan(init, f, zero, bad);
+                    scan(post, f, zero, bad);
+                    scan(body, f, zero, bad);
+                }
+                Stmt::Break(_) | Stmt::Continue(_) | Stmt::Leave(_) | Stmt::Expr(_) => {}
+            }
+        }
+    }
+    let (mut zero, mut bad) = (HashMap::new(), HashMap::new());
+    scan(b, &None, &mut zero, &mut bad);
+    for (f, z) in zero.iter_mut() {
+        if let Some(b) = bad.get(f) {
+            z.retain(|v| !b.contains(v));
+        }
+    }
+    zero
 }
 
 fn collect_functions<'a>(b: &'a Block, out: &mut HashMap<String, &'a FunctionDef>) {
