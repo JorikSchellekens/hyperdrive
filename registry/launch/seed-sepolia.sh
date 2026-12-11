@@ -218,7 +218,7 @@ name, rpc = sys.argv[1], sys.argv[2]
 if name == "devnet" or name.startswith("devnet:"):
     i = int(name.split(":")[1]) if ":" in name else 0
     req = {"jsonrpc": "2.0", "id": 1, "method": "devnet_getPredeployedAccounts", "params": {}}
-    r = json.load(urllib.request.urlopen(urllib.request.Request(rpc, json.dumps(req).encode(), {"content-type": "application/json"})))
+    r = json.load(urllib.request.urlopen(urllib.request.Request(rpc, json.dumps(req).encode(), {"content-type": "application/json", "user-agent": "hyperdrive"})))
     print(r["result"][i]["address"]); sys.exit()
 d = json.load(open(os.path.expanduser("~/.starknet_accounts/starknet_open_zeppelin_accounts.json")))
 hits = [n[name] for n in d.values() if name in n]
@@ -242,7 +242,7 @@ req = {"jsonrpc": "2.0", "id": 1, "method": "starknet_call", "params": {"request
        "calldata": [hex(int(a, 0)) for a in args]}, "block_id": "latest"}}
 for attempt in range(6):  # an RPC failure (a timeout, a fork's upstream error) is read again
     try:
-        r = json.load(urllib.request.urlopen(urllib.request.Request(rpc, json.dumps(req).encode(), {"content-type": "application/json"}), timeout=120))
+        r = json.load(urllib.request.urlopen(urllib.request.Request(rpc, json.dumps(req).encode(), {"content-type": "application/json", "user-agent": "hyperdrive"}), timeout=120))
     except OSError as e:
         r = {"error": str(e)}
     if "error" not in r or not any(w in json.dumps(r["error"]) for w in ("forking origin", "imed out", "imeout", "onnection")):
@@ -269,7 +269,7 @@ while True:
     req = {"jsonrpc": "2.0", "id": 1, "method": "starknet_getEvents", "params": {"filter": f}}
     for attempt in range(6):
         try:
-            r = json.load(urllib.request.urlopen(urllib.request.Request(rpc, json.dumps(req).encode(), {"content-type": "application/json"}), timeout=120))
+            r = json.load(urllib.request.urlopen(urllib.request.Request(rpc, json.dumps(req).encode(), {"content-type": "application/json", "user-agent": "hyperdrive"}), timeout=120))
             if "error" not in r: break
         except OSError as e:
             r = {"error": str(e)}
@@ -302,7 +302,7 @@ while True:
     req = {"jsonrpc": "2.0", "id": 1, "method": "starknet_getEvents", "params": {"filter": f}}
     for attempt in range(6):
         try:
-            r = json.load(urllib.request.urlopen(urllib.request.Request(rpc, json.dumps(req).encode(), {"content-type": "application/json"}), timeout=120))
+            r = json.load(urllib.request.urlopen(urllib.request.Request(rpc, json.dumps(req).encode(), {"content-type": "application/json", "user-agent": "hyperdrive"}), timeout=120))
             if "error" not in r: break
         except OSError as e:
             r = {"error": str(e)}

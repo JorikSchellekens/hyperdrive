@@ -21,7 +21,8 @@
 #                  transferOwnership (it is not an OApp: no delegate to move)
 #   Chainlink      CCIP Router and the OCR2 aggregator transferOwnership
 #                  (ConfirmedOwner: the timelock accepts in phase 2)
-#   VaultV2        the demo vault createVaultV2($deployer, tUSD, 0), when it
+#   VaultV2        the demo vault seed-sepolia.sh creates (createVaultV2($deployer,
+#                  tUSD, keccak256("hyperdrive seed vault v2"))), when it
 #                  exists: curator submits fee recipient = timelock, then
 #                  curator and owner = timelock
 # PHASE 2  one proposal on the current governor (its timings, read on chain):
@@ -333,6 +334,7 @@ MM_EVM=$(st metamorpho-steakhouse-usdc evm_address)
 CCIP_EVM=$(st chainlink-ccip-router evm_address)
 AGG_EVM=$(st chainlink-eth-usd-aggregator evm_address)
 TUSD_EVM=$(st test-usd evm_address)
+V2_SALT=$(cast keccak "hyperdrive seed vault v2")  # the salt registry/launch/seed-sepolia.sh creates the demo vault with
 ORACLE_EVM=$(st pragma-strk-usd evm_address)
 IRM_EVM=$(st morpho-adaptive-curve-irm evm_address)
 PARAMS="($TUSD_EVM, $STRK_EVM, $ORACLE_EVM, $IRM_EVM, $LLTV_MARKET)"
@@ -357,13 +359,20 @@ who() {
 VAULT2=""
 vault2() {
   [ -n "$(st morpho-vault-v2-factory address)" ] || return 0
-  v=$(addr_of "$(view VaultV2FactoryStub morpho-vault-v2-factory "vaultV2($ME, $TUSD_EVM, 0x0000000000000000000000000000000000000000000000000000000000000000)")")
+  v=$(addr_of "$(view VaultV2FactoryStub morpho-vault-v2-factory "vaultV2($ME, $TUSD_EVM, $V2_SALT)")")
   same "$v" $ZERO || VAULT2=$v
 }
 vault2
-# VaultV2 is not a state slug: read it at its address.
-vview() { "$HD" call "$ABI" -c VaultV2Owner --at "$VAULT2" --network "$NET" "$1" 2>&1 | tail -1; }
-vsend() { run "it needs an earlier transaction of this run" "$HD" invoke "$ABI" -c VaultV2Owner --at "$VAULT2" --network "$NET" --account "$ACCOUNT" $DRY "$1"; }
+# VaultV2 is not a state slug: read it at its Starknet address, which the
+# hyperdrive registry resolves from its EVM address (resolve_with, mode 3).
+HD_REG=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('hd_registry',''))" "$STATE")
+VAULT2_SN=""
+if [ -n "$VAULT2" ]; then
+  r=$(snc "$HD_REG" resolve_with $(python3 -c "import sys;v=int(sys.argv[1],16);print(v & ((1<<128)-1), v >> 128)" "$VAULT2") 3)
+  VAULT2_SN=$(python3 -c "import sys;print('0x%064x' % int(sys.argv[1]))" "${r%% *}")
+fi
+vview() { "$HD" call "$ABI" -c VaultV2Owner --at "$VAULT2_SN" --network "$NET" "$1" 2>&1 | tail -1; }
+vsend() { run "it needs an earlier transaction of this run" "$HD" invoke "$ABI" -c VaultV2Owner --at "$VAULT2_SN" --network "$NET" --account "$ACCOUNT" $DRY "$1"; }
 
 report() {
   say "fee paths and their controllers ($1)"
@@ -383,7 +392,7 @@ report() {
     row "VaultV2 $VAULT2 owner / curator" "$(who "$(addr_of "$(vview "owner()")")") / $(who "$(addr_of "$(vview "curator()")")")"
     row "VaultV2 performance / management fee recipient" "$(who "$(addr_of "$(vview "performanceFeeRecipient()")")") / $(who "$(addr_of "$(vview "managementFeeRecipient()")")")"
   else
-    row "VaultV2 demo vault (deployer, tUSD, salt 0)" "not created"
+    row "VaultV2 demo vault (deployer, tUSD, seed salt)" "not created"
   fi
   row "ENS ETHRegistrarController owner (rent)" "$(who "$(owner_of EnsControllerOwner ens-eth-registrar-controller)")"
   row "ENS ETHRegistrarController STRK balance" "$(tok "$(strk_of "$(st ens-eth-registrar-controller address)")")"
@@ -467,7 +476,14 @@ run_proposal() {
       none)
         tick; sleep 2; tick
         retry GovernorStub hyper-governor "propose($1, \"$PDESC\")"
-        echo "proposed: Pending for the voting delay" ;;
+        echo "proposed: Pending for the voting delay"
+        # The RPC can answer the next read from a block before the proposal
+        # (GovernorNonexistentProposal): wait for it instead of proposing
+        # again, which reverts GovernorUnexpectedProposalState.
+        for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+          [ "$(state "$PID")" != none ] && break
+          sleep 10
+        done ;;
       0) wait_until "$(nth "$(view GovernorStub hyper-governor "proposalSnapshot($PID)")" 1)" "voting delay" ;;
       1)
         vote "$PID" "$ACCOUNT" "$ME" "$3"
@@ -554,7 +570,7 @@ if [ -n "$VAULT2" ]; then
     echo "VaultV2 owner: $(who "$vo")"
   fi
 else
-  echo "VaultV2 demo vault: not created. Created later, route it with: createVaultV2(\$deployer, tUSD, 0), then run this script again"
+  echo "VaultV2 demo vault: not created. Created later, route it with: registry/launch/seed-sepolia.sh --only vault2 (createVaultV2 with the seed salt), then run this script again"
 fi
 section_end
 

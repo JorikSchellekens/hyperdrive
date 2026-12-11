@@ -292,7 +292,8 @@
       ],
       "wired": [
         "$ens-name-wrapper: setController($ens-eth-registrar-controller, true)",
-        "$ens-reverse-registrar: setController($ens-eth-registrar-controller, true)"
+        "$ens-reverse-registrar: setController($ens-eth-registrar-controller, true)",
+        "$ens-eth-registrar-controller: transferOwnership($gov-timelock)"
       ]
     },
     "ens-name-wrapper": {
@@ -709,6 +710,10 @@
           "config_hash": "0x28eba1c9602c59f819a66e8f0bfdfe3ed165f03ecb4f947eabaff50fb45daaf",
           "hyperdrive_commit": "9476fb54b7a93149eca80ad0a1cb8a06ef7b3814"
         }
+      ],
+      "wired": [
+        "$metamorpho-steakhouse-usdc: setFeeRecipient($gov-timelock)",
+        "$metamorpho-steakhouse-usdc: setSkimRecipient($gov-timelock)"
       ]
     },
     "morpho-adaptive-curve-irm": {
@@ -751,6 +756,9 @@
           "config_hash": "0x2ea3787d037ff1f677f4df894e092cdcf24281bcf8b84d508bd15d70a8ead45",
           "hyperdrive_commit": "9476fb54b7a93149eca80ad0a1cb8a06ef7b3814"
         }
+      ],
+      "wired": [
+        "$morpho-blue: setFeeRecipient($gov-timelock)"
       ]
     },
     "morpho-market-v1-adapter-v2-factory": {
@@ -1216,6 +1224,9 @@
           "config_hash": "0x88abd74ebc94bf25b70d851304c7c2167dc53db1b1f1a4a70839306ffa0c91",
           "hyperdrive_commit": "9476fb54b7a93149eca80ad0a1cb8a06ef7b3814"
         }
+      ],
+      "wired": [
+        "$uniswap-v4-pool-manager: setProtocolFeeController($gov-timelock)"
       ]
     },
     "uniswap-v4-position-manager": {
