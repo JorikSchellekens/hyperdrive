@@ -44,7 +44,10 @@
 #            proposal 1 (Morpho enableLltv 91.5% and a 7-day STRK stream from
 #            the treasury) through propose, votes For / Against / Abstain with
 #            reasons, queue, execute; then proposal 2 (enableLltv 86%) is
-#            proposed and voted at the end of the run and left Active
+#            proposed and voted at the end of the run and left Active. Run
+#            it before registry/governance/handover-sepolia.sh, which sets
+#            the governor to 1 day + 5 days + 2 days: after that each
+#            proposal here waits 8 days
 #
 # DRY RUN BY DEFAULT: every read runs and every transaction is simulated
 # with its fee estimated, per section (a transaction that needs an earlier
@@ -81,7 +84,7 @@ while [ $# -gt 0 ]; do
     --only) ONLY=$2; shift ;;
     --network) NET=$2; shift ;;
     --state) STATE=$2; shift ;;
-    -h|--help) sed -n '2,65p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,68p' "$0"; exit 0 ;;
     *) echo "unknown option $1"; exit 2 ;;
   esac
   shift

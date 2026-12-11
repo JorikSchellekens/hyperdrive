@@ -31,7 +31,15 @@
 #      points and SimpleAccountFactories (Across needs a proxy: skipped)
 #  10  Governance: registry/governance/sepolia.sh hands Morpho Blue and the
 #      PoolManager to the STRK holders' timelock (last: enableIrm and
-#      enableLltv are governance actions afterwards)
+#      enableLltv are governance actions afterwards). The timelock is the
+#      fee recipient of Morpho Blue, MetaMorpho, the PoolManager (protocol
+#      fee controller) and the ENS controller (owner) from their `after`
+#      wiring in registry/catalog.toml, so it deploys with the first of them
+#  11  Handover: registry/governance/handover-sepolia.sh moves the owners
+#      the deployer still holds (ENS, LayerZero, Stargate, Chainlink,
+#      MetaMorpho) to the timelock and proposes the two-step acceptances;
+#      the proposal runs on the governor's timings (8 days), so the script
+#      stops at the first long wait: run it again to finish
 #
 # DRY RUN BY DEFAULT: `hdreg plan` estimates every deployment (a deployment
 # whose constructor calls a contract that does not exist yet is estimated
@@ -148,6 +156,7 @@ if [ -z "$SEND" ]; then
   IRM, $LLTV), supply 50,000 tUSD
 - MetaMorpho: submitCap(market, 1,000,000 tUSD); 24 h later acceptCap and setSupplyQueue
 - governance: registry/governance/sepolia.sh $ACCOUNT --send
+- handover: registry/governance/handover-sepolia.sh --account $ACCOUNT --send (owners to the timelock)
 EOF
   say "governance (dry run)"
   NET="$NET" "$REG/governance/sepolia.sh" "$ACCOUNT" --dry-run || true
@@ -263,6 +272,9 @@ deploy chainlink-eth-usd-aggregator chainlink-ccip-router layerzero-endpoint-v2 
 
 say "10. Governance: Morpho Blue and the PoolManager to the STRK holders' timelock"
 NET="$NET" "$REG/governance/sepolia.sh" "$ACCOUNT" --send
+
+say "11. Handover: the deployer's remaining owners to the timelock (proposal on the governor's timings)"
+"$REG/governance/handover-sepolia.sh" --network "$NET" --account "$ACCOUNT" --send
 
 say "done"
 "$HDREG" status --network "$NET" | grep -v "not launched" || true
