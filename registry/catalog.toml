@@ -44,8 +44,9 @@ description = "Holds every Uniswap v4 pool and settles swaps and liquidity chang
 chain = 1
 address = "0x000000000004444c5dc75cB358380D2e3dE08A90"
 featured = true
-notes = "Singleton; the constructor takes the initial owner (it sets the protocol fee controller)."
+notes = "Singleton; the constructor takes the initial owner (it sets the protocol fee controller). `after` makes the governance timelock the protocol fee controller from the start (it alone sets and collects protocol fees; rates start at 0); registry/governance/sepolia.sh then hands it ownership."
 args = "$deployer"
+after = ["$uniswap-v4-pool-manager: setProtocolFeeController($gov-timelock)"]
 [contract.survey]
 name = "UniswapV4PoolManager"
 contract = "PoolManager"
@@ -278,8 +279,9 @@ description = "One contract for many isolated lending markets, each set by a loa
 chain = 1
 address = "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb"
 featured = false
-notes = "The deployer is the owner: registry/launch/sepolia.sh enables the AdaptiveCurveIrm and LLTV 77% and creates the tUSD / native STRK market (oracle pragma-strk-usd), then hands ownership to the governance timelock. Borrowing or withdrawing native STRK to a receiver other than the transaction's account reverts (native adapters pay only the transaction's account or registered contracts)."
+notes = "The deployer is the owner: registry/launch/sepolia.sh enables the AdaptiveCurveIrm and LLTV 77% and creates the tUSD / native STRK market (oracle pragma-strk-usd), then hands ownership to the governance timelock. `after` makes the timelock the fee recipient from the start (market fees start at 0). Borrowing or withdrawing native STRK to a receiver other than the transaction's account reverts (native adapters pay only the transaction's account or registered contracts)."
 args = "$deployer"
+after = ["$morpho-blue: setFeeRecipient($gov-timelock)"]
 [contract.acknowledge]
 HD0151 = "interest accrues over elapsed Unix seconds and authorization deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
 [contract.survey]
@@ -600,12 +602,13 @@ description = "Registers and renews .eth names with a commit-reveal scheme, pric
 chain = 1
 address = "0x253553366Da8546fC250F225fe3d25d0C782303b"
 featured = false
-notes = "Deployed with the ENS set: its constructor claims its reverse record, so `setup` first gives addr.reverse in the ENS registry to the ReverseRegistrar (the deployer owns the registry's root); `after` makes it a controller of the NameWrapper and the ReverseRegistrar. Rent is paid in msg.value (STRK), priced by ens-price-oracle; refunds go to the transaction's account. Commitments last 60 seconds to 1 day."
+notes = "Deployed with the ENS set: its constructor claims its reverse record, so `setup` first gives addr.reverse in the ENS registry to the ReverseRegistrar (the deployer owns the registry's root); `after` makes it a controller of the NameWrapper and the ReverseRegistrar. Rent is paid in msg.value (STRK), priced by ens-price-oracle, and withdraw() (anyone may call it) pays it to the owner: `after` makes that the governance timelock. Refunds go to the transaction's account. Commitments last 60 seconds to 1 day."
 args = "$ens-base-registrar, $ens-price-oracle, 60, 86400, $ens-reverse-registrar, $ens-name-wrapper, $ens-registry"
 setup = ["$ens-registry: setSubnodeOwner(0x0000000000000000000000000000000000000000000000000000000000000000, 0xdec08c9dbbdd0890e300eb5062089b2d4b1c40e3673bbccb5423f7b37dcf9a9c, $deployer)", "$ens-registry: setSubnodeOwner(0xa097f6721ce401e757d1223a763fef49b8b5f90bb18567ddb86fd205dff71d34, 0xe5e14487b78f85faa6e1808e89246cf57dd34831548ff2e6097380d98db2504a, $ens-reverse-registrar)"]
 after = [
   "$ens-name-wrapper: setController($ens-eth-registrar-controller, true)",
   "$ens-reverse-registrar: setController($ens-eth-registrar-controller, true)",
+  "$ens-eth-registrar-controller: transferOwnership($gov-timelock)",
 ]
 [contract.acknowledge]
 HD0151 = "commitment ages are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
@@ -1139,8 +1142,12 @@ description = "A MetaMorpho ERC-4626 vault that lends USDC across Morpho Blue ma
 chain = 1
 address = "0xBEEF01735c132Ada46AA9aA4c54623cAA92A64CB"
 featured = false
-notes = "Mainnet's vault code with hyperdrive's own name and asset: the asset is test-usd (\"hyperdrive Test USD\", registry/oracles/src/TestToken.sol, no value), the vault is \"hyperdrive Test USD Vault\" (hdtUSD); Steakhouse's name and USDC are not used. Uses the registry's Morpho Blue; the deployer is the owner, curator and allocator; timelock 1 day, so the market's cap is submitted at launch and accepted 24 h later (registry/launch/sepolia.sh prints the command)."
+notes = "Mainnet's vault code with hyperdrive's own name and asset: the asset is test-usd (\"hyperdrive Test USD\", registry/oracles/src/TestToken.sol, no value), the vault is \"hyperdrive Test USD Vault\" (hdtUSD); Steakhouse's name and USDC are not used. Uses the registry's Morpho Blue; the deployer is the owner, curator and allocator; timelock 1 day, so the market's cap is submitted at launch and accepted 24 h later (registry/launch/sepolia.sh prints the command). `after` makes the governance timelock the fee and skim recipient (fee 0); registry/governance/handover-sepolia.sh moves ownership to the timelock (two steps: the timelock accepts by proposal)."
 args = "$deployer, $morpho-blue, 86400, $test-usd, \"hyperdrive Test USD Vault\", \"hdtUSD\""
+after = [
+  "$metamorpho-steakhouse-usdc: setFeeRecipient($gov-timelock)",
+  "$metamorpho-steakhouse-usdc: setSkimRecipient($gov-timelock)",
+]
 [contract.acknowledge]
 HD0151 = "timelocks and interest accrual are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
 [contract.survey]
@@ -1443,10 +1450,14 @@ contract = "PragmaAggregatorV3"
 args = '0xaf622c848b2499b66b41d611bac95e13cfca131a, 0x5354524b2f555344, "STRK / USD", 3600, 3'
 notes = "Same age and source checks as pragma-strk-usd."
 
-# Governance by STRK holders (registry/governance; deployed last by
-# registry/governance/sepolia.sh, which then hands Morpho Blue and the
-# PoolManager to the timelock). Demo parameters: voting delay 60 s, voting
-# period 300 s, proposal threshold 1 vSTRK, quorum 4%, timelock delay 60 s.
+# Governance by STRK holders (registry/governance; registry/governance/
+# sepolia.sh deploys and wires it and hands Morpho Blue and the PoolManager
+# to the timelock; handover-sepolia.sh moves the other owners). The
+# timelock is the fee recipient of every app (the entries' `after`), so it
+# deploys with the first of them. Parameters: voting delay 1 day, voting
+# period 5 days, proposal threshold 1 vSTRK, quorum 4%, timelock delay 2
+# days (registry/governance/README.md, "Timings"). The Sepolia deployment
+# was made with 60 s, 300 s and 60 s and set to these by its own proposal.
 
 [[local]]
 slug = "vstrk-votes"
@@ -1462,7 +1473,7 @@ name = "GovTimelock"
 description = "OpenZeppelin TimelockController that owns the governed contracts; the Governor proposes and cancels, anyone executes."
 source = "governance/src/GovTimelock.sol"
 contract = "GovTimelock"
-args = "60, [], [0x0000000000000000000000000000000000000000], $deployer"
+args = "172800, [], [0x0000000000000000000000000000000000000000], $deployer"
 notes = "The deployer is admin until registry/governance/sepolia.sh grants the Governor its roles and renounces it."
 
 [[local]]
@@ -1471,7 +1482,7 @@ name = "HyperGovernor"
 description = "OpenZeppelin Governor voted with vSTRK: proposals run through gov-timelock."
 source = "governance/src/HyperGovernor.sol"
 contract = "HyperGovernor"
-args = '"hyperdrive STRK Governor", $vstrk-votes, $gov-timelock, 60, 300, 1000000000000000000, 4'
+args = '"hyperdrive STRK Governor", $vstrk-votes, $gov-timelock, 86400, 432000, 1000000000000000000, 4'
 
 [[local]]
 slug = "token-streams"

@@ -5,10 +5,10 @@
 #   votes        VSTRKVotes: vSTRK (locked STRK) through its adapter,
 #                clock = block timestamp ("mode=timestamp")
 #   governor     HyperGovernor (OpenZeppelin Governor 5.1.0): voting delay
-#                60 s, voting period 300 s, proposal
+#                1 day, voting period 5 days, proposal
 #                threshold 1 vSTRK, quorum 4% of vSTRK supply
 #   timelock     GovTimelock (OpenZeppelin TimelockController): delay
-#                60 s; proposer and canceller: the Governor;
+#                2 days; proposer and canceller: the Governor;
 #                executor: anyone; no admin
 #   streams      TokenStreams: cancellable token streams paid by the timelock
 #   ownership    Morpho Blue (setOwner) and the Uniswap v4 PoolManager
@@ -33,7 +33,10 @@
 # a failure. The four contracts are `[[local]]` entries of
 # registry/catalog.toml (vstrk-votes, gov-timelock, hyper-governor,
 # token-streams), deployed with `hdreg deploy` and recorded under those
-# slugs; their demo parameters are the catalog's `args`.
+# slugs; their parameters are the catalog's `args`. (The Sepolia
+# deployment was made with 60 s, 300 s and 60 s; handover-sepolia.sh sets
+# it to these by proposal and moves the remaining owners and fee
+# recipients to the timelock.)
 set -e
 ACCOUNT=${1:?usage: $0 <sncast account> [--send]}
 shift
@@ -54,9 +57,9 @@ GOV="$ROOT/registry/governance"
 NET=${NET:-sepolia}
 
 # As in the catalog's gov-timelock and hyper-governor `args`.
-VOTING_DELAY=60
-VOTING_PERIOD=300
-TIMELOCK_DELAY=60
+VOTING_DELAY=86400
+VOTING_PERIOD=432000
+TIMELOCK_DELAY=172800
 
 # Deployed on Starknet Sepolia (registry/state/sepolia.json, registry/native/sepolia.toml).
 # Deployed addresses, from the registry's record for this network.

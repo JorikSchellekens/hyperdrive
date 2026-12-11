@@ -968,8 +968,9 @@ a test token with no value) with a faucet (1,000 tUSD per claim, once per
 STRK collateral priced by Pragma's STRK/USD feed, and a MetaMorpho vault
 "hyperdrive Test USD Vault" (hdtUSD) over that market. Registry, token,
 pool, market and vault addresses: TODO(redeploy). Governance
-(registry/governance, M13) is planned to own Morpho Blue and the
-PoolManager on it.
+(registry/governance, M13) owns Morpho Blue and the PoolManager on it;
+registry/governance/handover-sepolia.sh routes every fee to its timelock
+and gives it live timings (M13, fees to governance).
 
 One command runs the whole launch (2026-12-09): `registry/launch/sepolia.sh`
 (a dry run with fee estimates by default; `--send` deploys, idempotent:
@@ -2118,6 +2119,26 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       owner()), treasury and protocol fees; a governance band on the home
       page; a "Governed by STRK holders" badge on governed contract pages.
       `npm run test:gov` (registry/site/js).
+      Fees to governance (2026-12-11; registry/governance/README.md,
+      "Fees and ownership"): an inventory of every Sepolia deployment's
+      fee source, rate setter, recipient and controller (chain reads);
+      registry/governance/handover-sepolia.sh (dry run by default,
+      idempotent) moves what the deployer owned (MetaMorpho recipients and
+      ownership, the ENS controller, registrars and roots, LayerZero,
+      Stargate, Chainlink) to the GovTimelock, and one proposal on the
+      current governor sets Morpho Blue's fee recipient and the
+      PoolManager's protocol fee controller to the timelock, accepts the
+      two-step owners and sets voting delay 1 day, voting period 5 days,
+      timelock delay 2 days (in place: GovernorSettings and updateDelay, no
+      new governor). Rates stay 0; `--rates` and `--collect` are the
+      proposals that turn them on and collect. Catalog `after` lines make
+      the timelock the fee recipient from the first deployment on a new
+      network. On a devnet fork of Sepolia: phase 1 (14 transactions)
+      0.0236 STRK, the proposal with locks and votes 0.3308 STRK (738 s
+      wall time on the governor's 60 + 300 + 60 s), ENS withdraw 0.0036;
+      473.35 STRK of ENS rent reached the timelock. Kept by the deployer:
+      HdRegistry admin (no transfer function), the attestations owner
+      (native Cairo), tUSD and its faucet (test token, no fee).
 - [x] M14 minimal proxy clones (2026-12-11): `create`/`create2` of OpenZeppelin
       Clones' and Solady LibClone's minimal proxy init code (plain, PUSH0,
       with immutable args; see Calls) deploys the shared class HdClone at

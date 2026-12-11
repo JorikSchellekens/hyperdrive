@@ -48,7 +48,10 @@
 #            proposal 1 (Morpho enableLltv 91.5% and a 7-day STRK stream from
 #            the treasury) through propose, votes For / Against / Abstain with
 #            reasons, queue, execute; then proposal 2 (enableLltv 86%) is
-#            proposed and voted at the end of the run and left Active
+#            proposed and voted at the end of the run and left Active. Run
+#            it before registry/governance/handover-sepolia.sh, which sets
+#            the governor to 1 day + 5 days + 2 days: after that each
+#            proposal here waits 8 days
 #   vault2   Morpho Vault V2 over tUSD, owned and curated by the deployer:
 #            createVaultV2 with a fixed salt, name and symbol, curator and
 #            allocator, a MorphoMarketV1AdapterV2, caps on the adapter, STRK
