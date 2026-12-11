@@ -1,0 +1,9 @@
+# EAS SchemaRegistry: schemas registered by two accounts, Cairo and revm
+# compared call by call.
+deploy
+
+VERSION()
+register("uint256 score", 0x0000000000000000000000000000000000000000, true)
+bob: register("string name, bool verified", 0x0000000000000000000000000000000000000000, false)
+register("uint256 score", 0x0000000000000000000000000000000000000000, true)   # taken: reverts
+getSchema(0x0000000000000000000000000000000000000000000000000000000000000001)
