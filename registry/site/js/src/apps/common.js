@@ -4,7 +4,7 @@
 // tokenIcon, netPill) live in ds.js and are re-exported here: see the API
 // comment at the top of ds.js.
 
-import { BrowserProvider, Contract, Interface, getAddress, isError } from "ethers";
+import { AbiCoder, BrowserProvider, Contract, Interface, getAddress, id, isError, toBeHex, toUtf8String } from "ethers";
 import { h, copyBtn, short, group } from "../ui.js";
 import * as F from "../felt.js";
 
@@ -262,6 +262,24 @@ export function errText(e, iface) {
   return m.length > 300 ? m.slice(0, 300) + "..." : m;
 }
 
+/// The price oracles (registry/oracles: PragmaOracle for Morpho,
+/// PragmaAggregatorV3 for ENS rent) revert StalePrice(uint128 pair, uint64
+/// lastUpdated) when Pragma's median is more than an hour old. Pragma's
+/// Sepolia publishers sometimes stop for hours; say so, with the age.
+const STALE_SEL = id("StalePrice(uint128,uint64)").slice(0, 10);
+function staleFeed(e, all) {
+  const data = e && typeof e.data === "string" ? e.data : (all.match(/0x[0-9a-fA-F]{8,}/g) || []).find((d) => d.toLowerCase().startsWith(STALE_SEL)) || "";
+  if (!data.toLowerCase().startsWith(STALE_SEL) && !/StalePrice/.test(all)) return null;
+  let age = "";
+  try {
+    const [pair, updated] = AbiCoder.defaultAbiCoder().decode(["uint128", "uint64"], "0x" + data.slice(10));
+    const h = (Date.now() / 1000 - Number(updated)) / 3600;
+    const name = toUtf8String(toBeHex(pair)).replace(/\0/g, "");
+    age = ` Pragma's ${name} price was last updated ${h >= 1 ? `${h.toFixed(1)} hours` : `${Math.round(h * 60)} minutes`} ago.`;
+  } catch (x) { /* the age is optional */ }
+  return `The price feed is stale, so this is paused until it updates.${age} The oracle accepts prices up to 1 hour old. Nothing was sent.`;
+}
+
 /// What went wrong, for a person: { text, fix } where fix is a link or a
 /// button that resolves it, or null. Known cases: rejected in the wallet,
 /// not enough STRK for the fee or the value, an account that is not
@@ -272,6 +290,8 @@ export function friendlyError(e, iface, opts = {}) {
   const all = `${raw} ${(e && e.message) || ""} ${(e && e.info && JSON.stringify(e.info).slice(0, 2000)) || ""}`;
   const faucet = (need) => h("a", { href: STRK_FAUCET, target: "_blank", rel: "noopener" }, need ? `Get ${need} Sepolia STRK from the faucet` : "Get Sepolia STRK from the faucet", h("span", { class: "sr" }, " (opens in a new tab)"));
   if (raw === "rejected in the wallet") return { text: "You declined it in the wallet. Nothing was sent.", fix: null };
+  const stale = staleFeed(e, all);
+  if (stale) return { text: stale, fix: null };
   if (/insufficient (max )?fee|insufficient (account )?balance|exceeds balance|balance is (too )?(low|small)|not enough (balance|funds)|max fee .*exceed|resources bounds|fee.*higher than|transfer amount exceeds/i.test(all)) {
     return { text: "Your account does not have enough STRK for this transaction (the amount plus the network fee).", fix: faucet(opts.need) };
   }

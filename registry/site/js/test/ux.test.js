@@ -81,3 +81,14 @@ test("friendlyError: each known failure says what happened and offers the fix", 
 
   assert.equal(friendlyError(new Error("reverted: InsufficientLiquidity()")).text, "reverted: InsufficientLiquidity()");
 });
+
+test("friendlyError: a stale Pragma price says the feed is stale and how old it is", async () => {
+  const { AbiCoder, id } = await import("ethers");
+  const updated = Math.floor(Date.now() / 1000) - 19 * 3600;
+  const data = id("StalePrice(uint128,uint64)").slice(0, 10) +
+    AbiCoder.defaultAbiCoder().encode(["uint128", "uint64"], [0x5354524b2f555344n, updated]).slice(2);
+  const r = friendlyError({ data, message: "execution reverted" });
+  assert.match(r.text, /price feed is stale/);
+  assert.match(r.text, /STRK\/USD price was last updated 19\.0 hours ago/);
+  assert.equal(r.fix, null);
+});
