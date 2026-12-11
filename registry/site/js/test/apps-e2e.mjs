@@ -87,13 +87,19 @@ if (live) {
   // Home: the testnet eyebrow, Governance in the live table, the onboarding strip.
   let p = await open(base, "/");
   assert.match(await p.locator(".eyebrow").innerText(), /testnet/);
-  assert.equal(await p.locator(".hero a[href='/apps/governance/']").count(), 1);
+  assert.equal(await p.locator(".hero a[href='/governance/']").count(), 1);
+  assert.equal(await p.locator("nav.main a[href='/governance/']").count(), 1);
+  // The governance band after the hero: numbers read from Sepolia, Vote and Delegate.
+  await p.waitForSelector(".govband #gov-numbers.filled [data-k='quorum']:not([hidden])", { timeout: 30000 });
+  assert.match(await p.locator(".govband [data-k='vstrk']").innerText(), /\d[\d,.]*\s+vSTRK locked/);
+  assert.equal(await p.locator(".govband a[href='/governance/#/proposals']").count(), 1);
+  assert.equal(await p.locator(".govband a[href='/governance/#/delegate']").count(), 1);
   assert.match(await p.locator("table", { hasText: "Governance" }).first().innerText(), /Vote and propose/);
   assert.equal(await p.locator(`.onboard a[href='${STRK_FAUCET}']`).count(), 1);
   await desktopLayout(p, "/");
   await tabletLayout(p, "/");
   await mobileLayout(p, "/");
-  ok("home: testnet eyebrow, Governance row and hero link, onboarding with the Starknet faucet; no overflow at 1440 and 390");
+  ok("home: testnet eyebrow, Governance nav item, band with live vSTRK and quorum, Governance row and hero link, onboarding with the Starknet faucet; no overflow at 1440 and 390");
   await p.close();
 
   p = await open(base, "/apps/");
@@ -153,7 +159,7 @@ if (live) {
   await p.close();
 
   // Every app page: one-row header with the wallet, first control above the fold, nothing wider than a phone.
-  for (const path of ["/apps/uniswap/", "/apps/morpho/", "/apps/ens/", "/apps/seaport/", "/apps/governance/"]) {
+  for (const path of ["/apps/uniswap/", "/apps/morpho/", "/apps/ens/", "/apps/seaport/", "/governance/"]) {
     p = await open(base, path);
     await p.waitForFunction(() => !document.querySelector("#app-main .app-load"), null, { timeout: 30000 });
     await p.waitForTimeout(1500);

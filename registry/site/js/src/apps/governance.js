@@ -3,7 +3,9 @@
 // EIP-1193 provider, with vSTRK (Starknet's native locked STRK) read and
 // called directly on Starknet:
 //
-//   #/                 overview: your votes and delegate, parameters, treasury, owned protocols, proposals
+//   #/                 overview (the /governance/ landing): who can vote, parameters, active proposals,
+//                      what governance controls, treasury and protocol fees, contracts
+//   #/controls[/<slug>] the overview scrolled to "What governance controls" (contract pages' badge links here)
 //   #/proposal/<id>    one proposal: description, decoded actions, results, quorum, vote, queue, execute
 //   #/new              proposal builder with templates (governance-builder.js)
 //   #/delegate         lock STRK and delegate (STRK.lock_and_delegate), change delegate, unlock
@@ -22,6 +24,7 @@ import {
   h, ethersOf, account, fmt, tiles, emptyState, connectButton, skeleton, panel, dataTable, input, amountInput, runBatch, runStarknet, callOf, action, errText, tokenInfo, short, group, duration, copyBtn,
   addrView, confirmDialog, disabledWhy, help, term,
 } from "./common.js";
+import { govNumbers, fillNumbers } from "./govstats.js";
 import { STATES, SUPPORT, GOVERNOR_ABI, TIMELOCK_ABI, VOTES_ABI, MORPHO_OWNER_ABI, POOL_MANAGER_OWNER_ABI, STREAMS_ABI, ALL_ERRORS, knownTargets, decodeAction, pct } from "./governance-abi.js";
 
 const ERR_ABI = [...GOVERNOR_ABI, ...STREAMS_ABI];
@@ -106,6 +109,8 @@ async function setup(env) {
   });
   ctx.nameOf = (a) => { const k = ctx.known.get(String(a).toLowerCase()); return k ? k.name : short(String(a)); };
   ctx.markets = null;
+  // The page's headline numbers and the owner() of every governable contract (govstats.js).
+  ctx.numbers = govNumbers(env.shim, cfg).catch(() => null);
   ctx.now = await governor.clock();
   ctx.refreshClock = async () => { ctx.now = await governor.clock(); return ctx.now; };
   return ctx;
@@ -263,7 +268,10 @@ export async function mount(box, env) {
     const [path, query] = (location.hash.replace(/^#\/?/, "") || "").split("?");
     const params = new URLSearchParams(query || "");
     const [route, arg] = path.split("/");
-    const tab = route === "proposal" ? "proposals" : route;
+    const tab = route === "proposal" ? "proposals" : route === "controls" ? "" : route;
+    // The page's numbers and calls to action belong to the overview; other tabs start at their content.
+    const hero = document.querySelector(".ghero");
+    if (hero) hero.hidden = !!tab;
     nav.replaceChildren(...TABS.map(([r, t, s]) => h("a", { href: `#/${r}`, role: "tab", "aria-selected": String(r === (tab || "")) }, s ? [h("span", { class: "tl" }, t), h("span", { class: "ts" }, s)] : t,
       r === "proposals" && ctx.proposals.size ? h("span", { class: "c" }, String(ctx.proposals.size)) : null)));
     // On a phone the tab row scrolls: keep the open tab in view.
@@ -278,11 +286,15 @@ export async function mount(box, env) {
       else if (route === "new") el = await (await import("./governance-builder.js")).builderView(ctx, params, rerender);
       else if (route === "delegate") el = await delegateView(ctx, rerender);
       else if (route === "streams") el = await (await import("./governance-streams.js")).streamsView(ctx, rerender);
-      else el = await overview(ctx);
+      else el = await overview(ctx, route === "controls" ? arg || "" : null);
     } catch (e) {
       el = h("p", { class: "note err" }, errText(e, ERR_ABI));
     }
     if (my === seq) view.replaceChildren(el);
+    if (my === seq && route === "controls") {
+      const row = (arg && view.querySelector(`#gc-${CSS.escape(arg)}`)) || view.querySelector("#gcontrols");
+      if (row) row.scrollIntoView({ block: "start" });
+    }
     // The tab counter, once proposals are known.
     if (my === seq) {
       const c = nav.querySelector("a[href='#/proposals']");
@@ -312,17 +324,23 @@ async function ensureProposals(ctx) {
 
 // ---------------------------------------------------------------- overview
 
-async function overview(ctx) {
+async function overview(ctx, focus = null) {
   const env = ctx.env;
-  const [list, my, quorumNow, treasury, owners, streamCount] = await Promise.all([
+  const [list, my, quorumNow, treasury, numbers, streamCount, fees] = await Promise.all([
     ensureProposals(ctx).catch((e) => e),
     myVotes(ctx).catch(() => null),
     ctx.governor.quorum(ctx.now - 1n).catch(() => null),
     treasuryBalances(ctx),
-    ownersOf(ctx),
+    ctx.numbers,
     ctx.streamsC ? ctx.streamsC.count().catch(() => null) : null,
+    feesView(ctx),
   ]);
+  fillNumbers(document.getElementById("gov-numbers"), numbers || {});
   const active = list instanceof Error ? [] : list.filter((pr) => STATES[pr.state] === "Active");
+  const steps = h("ol", { class: "gsteps" },
+    h("li", null, h("b", null, "Lock STRK"), h("span", null, "STRK.lock_and_delegate moves STRK into vSTRK, Starknet's voting token. It stays yours: unlock returns it.")),
+    h("li", null, h("b", null, "Delegate"), h("span", null, "To yourself or to someone who votes for you. A proposal counts the votes delegated when its voting starts.")),
+    h("li", null, h("b", null, "Vote"), h("span", null, `For, Against or Abstain while a proposal is Active. ${votesText(ctx.threshold)} lets you propose.`)));
   const you = my
     ? tiles([
       ["Your voting power", votesText(my.votes ?? 0n)],
@@ -331,30 +349,110 @@ async function overview(ctx) {
       ["STRK in wallet", my.strk === null ? "unavailable" : `${fmt(my.strk, 18, 4)} STRK`],
       ["Can propose", (my.votes ?? 0n) >= ctx.threshold ? h("span", { class: "vok sm" }, "Yes") : `needs ${votesText(ctx.threshold)}`],
     ])
-    : emptyState({ icon: "wallet", text: "Connect a Starknet wallet to see your voting power and delegate.", action: connectButton() });
-  const youActions = !my ? null : h("div", { class: "factions gacts" },
-    h("a", { class: "btn primary sm", href: "#/delegate" }, my && my.locked ? "Lock more STRK" : "Lock STRK and delegate"),
-    h("a", { class: "btn sm", href: "#/new" }, "New proposal"));
+    : null;
+  const youActions = my ? h("div", { class: "factions gacts" },
+    h("a", { class: "btn primary sm", href: "#/delegate" }, my.locked ? "Lock more STRK" : "Lock STRK and delegate"),
+    h("a", { class: "btn sm", href: "#/new" }, "New proposal"))
+    : h("div", { class: "factions gacts" }, connectButton("Connect wallet to see your votes", "btn sm"));
   return h("div", null,
     h("div", { class: "grid2 gtop" },
-      panel("Your votes", you, youActions),
+      my ? panel("Your votes", you, youActions) : panel("Who can vote", h("p", { class: "sm" }, "Anyone with delegated vSTRK. Three steps:"), steps, youActions),
       panel("Parameters", tiles([
+        ["vSTRK supply", numbers && numbers.vstrk !== null ? `${fmt(numbers.vstrk, 18, 2)} vSTRK` : "unavailable"],
         ["Quorum", quorumText(ctx, quorumNow)],
         ["Proposal threshold", votesText(ctx.threshold)],
         ["Voting delay", duration(ctx.votingDelay)],
         ["Voting period", duration(ctx.votingPeriod)],
         ["Timelock delay", ctx.minDelay === null ? "unavailable" : duration(ctx.minDelay)],
-        ["Votes", "vSTRK (locked STRK), by timestamp"],
-      ]))),
-    panel(`Active proposals`, list instanceof Error ? h("p", { class: "note err" }, `Could not read ProposalCreated logs: ${errText(list)}`)
-      : active.length ? proposalList(ctx, active) : h("p", { class: "faint sm" }, "No proposal is open for voting.", list.length ? [" ", h("a", { href: "#/proposals" }, `All ${list.length} proposals`), "."] : null)),
+      ], { cols: 3 }), h("p", { class: "faint sm" }, "Votes are vSTRK checkpoints by timestamp (VSTRKVotes). A proposal passes with more For than Against and For plus Abstain at or above the quorum."))),
+    panel("Active proposals", list instanceof Error ? h("p", { class: "note err" }, `Could not read ProposalCreated logs: ${errText(list)}`)
+      : active.length ? proposalList(ctx, active) : h("p", { class: "faint sm" }, "No proposal is open for voting.", list.length ? [" ", h("a", { href: "#/proposals" }, `All ${list.length} proposals`), "."] : [" ", h("a", { href: "#/new" }, "Make the first one"), "."])),
+    controlsPanel(ctx, numbers, focus),
     h("div", { class: "grid2" },
       panel("Treasury (timelock)", treasury,
-        h("p", { class: "faint sm" }, "The timelock holds the treasury and makes every call of a passed proposal. ",
+        h("p", { class: "faint sm" }, "The timelock holds the treasury and makes every call of a passed proposal: transfers, approvals and token streams. ",
           streamCount === null ? null : [`${group(streamCount)} token stream${streamCount === 1n ? "" : "s"} created. `, h("a", { href: "#/streams" }, "Streams"), "."])),
-      panel("Protocols governed", owners)),
+      panel("Protocol fees", fees)),
     panel("Contracts", contractsTable(ctx)),
   );
+}
+
+// The Governor's and timelock's own settings: changed only by a proposal (onlyGovernance, and the timelock calling itself).
+const SELF_ROWS = [
+  ["governor", "HyperGovernor", [["setVotingDelay, setVotingPeriod", "voting delay and period"], ["setProposalThreshold", "votes needed to propose"], ["updateQuorumNumerator", "quorum, as a share of the vSTRK supply"]], "the timelock: changes need a proposal"],
+  ["timelock", "GovTimelock (treasury)", [["updateDelay", "the delay between queue and execute"], ["grantRole, revokeRole", "who proposes, cancels and executes"], ["transfer, approve", "pay or approve treasury tokens, start and stop token streams"]], "itself: changes need a proposal"],
+];
+
+/// "What governance controls": the governable contracts (build.py governable()) the timelock owns, by live
+/// owner(); the GOVERNED ones are listed even before the handover. Then the Governor's and timelock's own settings.
+function controlsPanel(ctx, numbers, focus) {
+  const env = ctx.env;
+  const owners = numbers ? numbers.owners : new Map();
+  const tl = ctx.timelockEvm.toLowerCase();
+  const rows = [];
+  for (const g of env.cfg.governable || []) {
+    const owner = owners.get(g.slug);
+    const byTl = owner === tl;
+    if (!byTl && !g.known) continue;
+    const params = g.params.length ? h("ul", { class: "govfns" }, g.params.map(([fn, t]) => h("li", null, h("code", null, fn), `: ${t}`)))
+      : h("span", { class: "sm" }, "Every owner-only function. ", g.page ? h("a", { href: `${g.page}#write` }, "Write tab") : null);
+    rows.push(h("tr", { id: `gc-${g.slug}`, class: focus === g.slug ? "sel" : null },
+      h("td", null, g.page ? h("a", { href: g.page }, g.name) : g.name, g.app ? h("div", { class: "faint sm gapp" }, h("a", { href: g.app }, "Open the app")) : null),
+      h("td", null, params),
+      h("td", null, owner ? addrView(env, owner, `${g.name} owner`) : h("span", { class: "faint" }, "unavailable"),
+        owner === undefined || owner === null ? null : h("div", null, byTl ? h("span", { class: "vok sm" }, "the timelock: changes need a proposal") : h("span", { class: "faint sm" }, "not the timelock yet")))));
+  }
+  for (const [k, name, params, who] of SELF_ROWS) {
+    const part = env.cfg.gov[k];
+    rows.push(h("tr", { id: `gc-${part ? part.slug : k}`, class: focus && part && focus === part.slug ? "sel" : null },
+      h("td", null, name),
+      h("td", null, h("ul", { class: "govfns" }, params.map(([fn, t]) => h("li", null, h("code", null, fn), `: ${t}`)))),
+      h("td", null, h("span", { class: "vok sm" }, who))));
+  }
+  const p = panel("What governance controls",
+    h("p", { class: "faint sm" }, "Contracts whose owner() is the timelock, read live, and what a passed proposal can change on each. The list grows as more contracts move to the timelock."),
+    dataTable([{ label: "Contract", role: "pri" }, { label: "What a proposal can change", role: "wide" }, "Owner"], rows),
+    h("div", { class: "factions gacts" }, h("a", { class: "btn sm", href: "#/new" }, "Propose a change")));
+  p.id = "gcontrols";
+  return p;
+}
+
+/// Protocol fees: Morpho Blue's fee recipient, each market's fee and what the timelock holds in it; the
+/// PoolManager's protocol fee controller and the fees accrued for it.
+async function feesView(ctx) {
+  const env = ctx.env;
+  const tl = ctx.timelockEvm;
+  const isTl = (a) => a && getAddress(a) === tl;
+  const who = (a, label) => h("span", null, addrView(env, a, label), isTl(a) ? h("span", { class: "vok sm" }, " the timelock") : null);
+  const out = [];
+  if (ctx.morpho) {
+    const [recipient, markets] = await Promise.all([ctx.morpho.feeRecipient().catch(() => null), marketNames(ctx)]);
+    const rows = await Promise.all(markets.map(async (m) => {
+      try {
+        const [mk, pos] = await Promise.all([ctx.morpho.market(m.id), recipient ? ctx.morpho.position(m.id, recipient) : null]);
+        const loan = m.loan;
+        const assets = pos && mk.totalSupplyShares > 0n ? (pos.supplyShares * mk.totalSupplyAssets) / mk.totalSupplyShares : 0n;
+        return h("tr", null, h("td", null, m.name), h("td", { class: "num" }, pct(mk.fee, 2)),
+          h("td", { class: "num" }, loan ? `${fmt(assets, loan.decimals, 4)} ${loan.symbol}` : group(assets)));
+      } catch (e) {
+        return h("tr", null, h("td", null, m.name), h("td", { colspan: "2" }, h("span", { class: "faint" }, "unavailable")));
+      }
+    }));
+    out.push(h("div", { class: "gfee" }, h("p", { class: "sm" }, h("b", null, "Morpho Blue"), " fee recipient: ", recipient === null ? h("span", { class: "faint" }, "unavailable") : BigInt(recipient) === 0n ? h("span", { class: "faint" }, "not set (address 0)") : who(recipient, "fee recipient")),
+      rows.length ? dataTable([{ label: "Market", role: "pri" }, { label: "Fee", num: true }, { label: "Fees held by the recipient", num: true }], rows) : null));
+  }
+  if (ctx.poolManager) {
+    const ctrl = await ctx.poolManager.protocolFeeController().catch(() => null);
+    const currencies = [{ address: ZERO, symbol: "STRK", decimals: 18 }, ...ctx.treasury.filter((t) => ctx.strk !== t)];
+    const accrued = await Promise.all(currencies.map((c) => ctx.poolManager.protocolFeesAccrued(c.address).catch(() => null)));
+    const acc = currencies.map((c, i) => (accrued[i] ? `${fmt(accrued[i], c.decimals, 4)} ${c.symbol}` : null)).filter(Boolean);
+    out.push(h("div", { class: "gfee" }, h("p", { class: "sm" }, h("b", null, "Uniswap v4 PoolManager"), " protocol fee controller: ",
+      ctrl === null ? h("span", { class: "faint" }, "unavailable") : BigInt(ctrl) === 0n ? h("span", { class: "faint" }, "not set (no protocol fee can be set)") : who(ctrl, "protocol fee controller")),
+    acc.length ? h("p", { class: "faint sm" }, `Accrued, collectable by the controller: ${acc.join(", ")}.`) : null));
+  }
+  if (!out.length) return h("p", { class: "faint sm" }, "No fee-charging contract is deployed on this network.");
+  out.push(h("p", { class: "faint sm" }, "A proposal that calls setFeeRecipient (Morpho Blue) or setProtocolFeeController (PoolManager) with the timelock's address makes these fees treasury income."));
+  return h("div", null, out);
 }
 
 function quorumText(ctx, q) {
@@ -372,28 +470,6 @@ async function treasuryBalances(ctx) {
     }
   }));
   return tiles(rows);
-}
-
-async function ownersOf(ctx) {
-  const rows = [];
-  for (const [label, c] of [["Morpho Blue", ctx.morpho], ["Uniswap v4 PoolManager", ctx.poolManager]]) {
-    if (!c) {
-      rows.push(h("tr", null, h("td", null, label), h("td", { colspan: "2" }, h("span", { class: "faint" }, "not deployed on this network"))));
-      continue;
-    }
-    let owner = null;
-    try {
-      owner = getAddress(await c.owner());
-    } catch (e) { /* shown as unavailable */ }
-    const byTimelock = owner && owner === ctx.timelockEvm;
-    const cfgPart = label === "Morpho Blue" ? ctx.env.cfg.owned.morpho : ctx.env.cfg.owned.poolManager;
-    const app = label === "Morpho Blue" ? "/apps/morpho/" : "/apps/uniswap/";
-    rows.push(h("tr", null, h("td", null, cfgPart && cfgPart.slug ? h("a", { href: `/contracts/${cfgPart.slug}/` }, label) : label,
-      h("div", { class: "faint sm gapp" }, h("a", { href: app }, "Open the app"))),
-      h("td", null, owner ? addrView(ctx.env, owner, "owner") : h("span", { class: "faint" }, "unavailable")),
-      h("td", null, owner === null ? "" : byTimelock ? h("span", { class: "vok sm" }, "the timelock: changes need a proposal") : h("span", { class: "faint sm" }, "not the timelock yet"))));
-  }
-  return dataTable([{ label: "Contract", role: "pri" }, "Owner", { label: "", role: "wide" }], rows);
 }
 
 function contractsTable(ctx) {
@@ -565,7 +641,7 @@ async function marketNames(ctx) {
       const mp = l.args.marketParams;
       const [loan, coll] = await Promise.all([tokenInfo(ctx.env, mp.loanToken).catch(() => null), tokenInfo(ctx.env, mp.collateralToken).catch(() => null)]);
       const params = [mp.loanToken, mp.collateralToken, mp.oracle, mp.irm, mp.lltv];
-      return { id: l.args.id, params, name: `${coll ? coll.symbol : short(mp.collateralToken)} / ${loan ? loan.symbol : short(mp.loanToken)} (LLTV ${pct(mp.lltv, 2)})` };
+      return { id: l.args.id, params, loan, name: `${coll ? coll.symbol : short(mp.collateralToken)} / ${loan ? loan.symbol : short(mp.loanToken)} (LLTV ${pct(mp.lltv, 2)})` };
     }));
   } catch (e) { /* no market names */ }
   return ctx.markets;

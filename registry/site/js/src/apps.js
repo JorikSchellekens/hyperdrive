@@ -25,6 +25,8 @@ const APPS = {
 async function main() {
   const idx = document.getElementById("hd-apps-index");
   if (idx) return indexCounts(JSON.parse(idx.textContent));
+  const band = document.getElementById("hd-gov-band");
+  if (band) return govBand(JSON.parse(band.textContent));
   const el = document.getElementById("hd-app");
   if (!el) return;
   const cfg = JSON.parse(el.textContent);
@@ -81,6 +83,17 @@ async function indexCounts(cfg) {
       if (n > 0) el.replaceChildren(h("b", null, n.toLocaleString("en-US")), ` ${n === 1 ? c.one : c.many}`);
     } catch (e) { /* the static line stays */ }
   }));
+}
+
+// The home page's governance band: vSTRK supply, quorum, proposals and the
+// contracts the timelock owns, read live (apps/govstats.js). A number that
+// is 0 or could not be read stays hidden.
+async function govBand(cfg) {
+  const net = cfg.network;
+  if (!net || !net.rpc || !net.rpc.length) return;
+  const shim = new StarknetEip1193({ rpc: new Rpc(net.rpc), registry: net.registry, chainId: net.chain_id, valueToken: net.value_token });
+  const { govNumbers, fillNumbers } = await import("./apps/govstats.js");
+  fillNumbers(document.getElementById("gov-numbers"), await govNumbers(shim, cfg));
 }
 
 // localStorage key: "controller" while a Cartridge Controller account is

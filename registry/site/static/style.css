@@ -1332,3 +1332,64 @@ dialog.hdconfirm h2 { font-size: 18px; margin: 0 0 10px; }
 .guide .faq details p { margin: 8px 0 0; color: var(--text-2); }
 /* Governed-contract links: stacked links get 24 px tall targets (WCAG 2.5.8). */
 td:has(> .gapp) > a, .gapp a { display: inline-block; min-height: 24px; line-height: 24px; }
+
+/* ---------------------------------------------------------------- governance: /governance/, home band, contract badge */
+.gstats { margin-top: 0; max-width: none; }
+.gstats:not(.filled) { display: none; }
+.gstats > div { flex: 1 1 170px; }
+.ghero { margin: 4px 0 8px; }
+.ghero .gstats { margin-top: 16px; }
+.ghero .actions { margin-top: 16px; }
+.ghero[hidden] { display: none; }
+section.block.govband { padding-top: 56px; }
+.gband { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 40px; align-items: center;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 28px; }
+.gband h2 + p { margin-top: 10px; color: var(--text-2); max-width: 560px; }
+.gband .actions { margin-top: 20px; }
+.gband .gstats > div { flex: 1 1 45%; }
+.govbadge { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+  background: var(--exact-bg); color: var(--exact); white-space: nowrap; min-height: 24px; }
+.govbadge svg { width: 14px; height: 14px; }
+.govbadge:hover { text-decoration: none; box-shadow: inset 0 0 0 1px currentColor; }
+.callout.gov { border-left-color: var(--exact); }
+.callout.gov p { margin-top: 8px; }
+ul.govfns { margin: 6px 0 0; padding-left: 18px; }
+ul.govfns li { margin: 2px 0; font-size: 14px; }
+td > ul.govfns { margin-top: 0; }
+ol.gsteps { margin: 8px 0 0; padding: 0; list-style: none; counter-reset: gs; display: grid; gap: 10px; }
+ol.gsteps li { counter-increment: gs; display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 10px; font-size: 14px; }
+ol.gsteps li::before { content: counter(gs); grid-row: span 2; width: 22px; height: 22px; border-radius: 50%; background: var(--bg-2);
+  border: 1px solid var(--line-2); display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+ol.gsteps li span { color: var(--text-2); }
+.gfee + .gfee { margin-top: 16px; }
+.gfee .table { margin-top: 8px; }
+#gcontrols { scroll-margin-top: 16px; }
+#gcontrols tr.sel td { background: var(--exact-bg); }
+@media (max-width: 860px) {
+  .gband { grid-template-columns: minmax(0, 1fr); padding: 20px; }
+}
+@media (max-width: 720px) {
+  .ghero .gh-more { display: none; }
+}
+/* the Governance nav item: room for it between 720 and 960 px */
+@media (max-width: 960px) {
+  nav.main a > .hide-xs { display: none; }
+  nav.main a.icon-btn { display: none; }
+}
+@media (max-width: 640px) {
+  nav.main a.nav-dev { display: none; }
+}
+@media (max-width: 520px) {
+  .brand > span:not(.sub) { display: none; }
+}
+@media (max-width: 800px) {
+  header.top .wrap { gap: 12px; }
+  nav.main { gap: 0; }
+  nav.main a { padding: 6px 8px; }
+}
+/* /contracts/ at tablet width: the "ready for integration" badge wraps so the table fits */
+@media (min-width: 721px) and (max-width: 900px) {
+  td.inl .badge.integration { white-space: normal; line-height: 1.25; }
+}
+/* contract pages: long call arguments (32-byte hex) wrap inside the tests and cost tables */
+.csec td.mono.pri { overflow-wrap: anywhere; }
