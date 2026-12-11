@@ -87,6 +87,15 @@ ENS = {"controller": "ens-eth-registrar-controller", "registry": "ens-registry",
 # chain (the catalog name is the Ethereum original's). Their pages are the
 # Morpho app opened on the vault; /apps/morpho/ lists them under Earn.
 METAMORPHO = {"metamorpho-steakhouse-usdc": "hyperdrive Test USD Vault"}
+# Morpho Vault V2 (in the Morpho app: Earn lists the vaults VaultV2Factory
+# created, Curate creates and sets one up): app part -> registry slug. Both
+# optional; the app says which one is not deployed on the network.
+VAULT_V2 = {"factory": "morpho-vault-v2-factory", "adapterFactory": "morpho-market-v1-adapter-v2-factory"}
+MORPHO_IRM = "morpho-adaptive-curve-irm"
+# Ethereum Attestation Service (/apps/eas/): the page exists once EAS is
+# deployed; the SchemaRegistry is read from EAS.getSchemaRegistry() when it
+# is not in the data or state.
+EAS = {"eas": "eas", "registry": "eas-schema-registry"}
 # The Starknet Sepolia STRK faucet: Starknet's docs list "Sepolia Faucet:
 # Starknet Foundation" at this URL (docs.starknet.io/llms-full.txt, tools
 # section, checked 2026-12-10; the quickstarts also link
@@ -116,7 +125,9 @@ GOVERNANCE = {"governor": "hyper-governor", "timelock": "gov-timelock", "votes":
 STATE_NAMES = {"uniswap-v4-state-view": "StateView", "uniswap-v4-quoter": "V4Quoter", "weth9": "WETH9", "faucet-tusd": "Test USD faucet",
                "test-usd": "hyperdrive Test USD", "hyper-governor": "HyperGovernor", "gov-timelock": "GovTimelock",
                "vstrk-votes": "VSTRKVotes", "token-streams": "TokenStreams",
-               "ens-public-resolver": "PublicResolver"}
+               "ens-public-resolver": "PublicResolver", "eas": "EAS", "eas-schema-registry": "SchemaRegistry",
+               "morpho-vault-v2-factory": "VaultV2Factory", "morpho-market-v1-adapter-v2-factory": "MorphoMarketV1AdapterV2Factory",
+               "morpho-adaptive-curve-irm": "AdaptiveCurveIrm"}
 
 # The home page's "Live on Starknet" table: protocol, contract label, the
 # registry slugs it covers (a row shows once one of them is deployed) and the
@@ -126,7 +137,9 @@ LIVE = [
     ("Morpho", "Morpho Blue", ["morpho-blue"], "Lend and borrow"),
     ("Morpho", "MetaMorpho vault", ["metamorpho-steakhouse-usdc"], "Vault"),
     ("ENS", "ETHRegistrarController and NameWrapper", ["ens-eth-registrar-controller", "ens-name-wrapper"], "Register names"),
+    ("Morpho", "Vault V2 factories", list(VAULT_V2.values()), "Earn and curate"),
     ("Seaport", "Seaport 1.6", [SEAPORT], "NFT marketplace"),
+    ("Ethereum Attestation Service", "EAS and SchemaRegistry", list(EAS.values()), "Attest"),
     ("Uniswap", "Permit2", ["uniswap-permit2"], None),
 ]
 
@@ -1296,6 +1309,10 @@ class Site:
         dep = self.deployment(slug)
         if slug == SEAPORT and dep and dep["evm"]:
             return [("/apps/seaport/", "Seaport: NFT listings, offers and sales", "nft-market")]
+        if slug in EAS.values() and self.eas_ready():
+            return [("/apps/eas/", "EAS: schemas, attestations, timestamps", "attest")]
+        if slug in VAULT_V2.values() and self.vault_v2_ready():
+            return [("/apps/morpho/#curate", "Morpho Vault V2: earn, create and curate vaults", "lending")]
         ens = [("/apps/ens/", "ENS: register and manage .eth names", "names")] if slug in ENS.values() and self.ens_ready() else []
         if not (dep and dep["evm"] and d.get("abi")):
             if ens:
@@ -1316,6 +1333,23 @@ class Site:
             out.append((f"/apps/token/{slug}/", "ERC20: balance, transfer, approve", "erc20"))
         elif {"ownerOf", "balanceOf", "transferFrom", "safeTransferFrom"} <= fn:
             out.append((f"/apps/token/{slug}/", "ERC721: owned tokens, transfer", "erc721"))
+        return out
+
+    def eas_ready(self):
+        dep = self.deployment(EAS["eas"])
+        return bool(dep and dep["evm"] and self.app_network())
+
+    def vault_v2_ready(self):
+        """The Morpho app shows Vault V2 once Morpho Blue and VaultV2Factory are deployed."""
+        m, f = self.deployment(MORPHO), self.deployment(VAULT_V2["factory"])
+        return bool(m and m["evm"] and f and f["evm"] and self.app_network())
+
+    def vault_v2(self):
+        """Vault V2 parts for the Morpho app: { factory, adapterFactory, irm, tusd }, each { evm, deploy_block } or None."""
+        part = lambda v: {"evm": v["evm"], "deploy_block": v["deploy_block"]} if v and v["evm"] else None
+        out = {k: part(self.deployment(v)) for k, v in VAULT_V2.items()}
+        out["irm"] = part(self.deployment(MORPHO_IRM))
+        out["tusd"] = part(self.deployment(TUSD))
         return out
 
     def ens_ready(self):
@@ -1421,7 +1455,7 @@ class Site:
                         self.app_page(path, METAMORPHO[slug], "Morpho", "MetaMorpho", slug,
                                       f"Deposit and withdraw on {e(METAMORPHO[slug])}, an unmodified MetaMorpho vault on the registry's Morpho Blue, "
                                       f"built from the {e(d.get('name') or slug)} MetaMorpho source on Ethereum.",
-                                      {"app": "morpho", "contract": self.contract_cfg(morpho), "vaults": self.metamorpho_vaults(),
+                                      {"app": "morpho", "contract": self.contract_cfg(morpho), "vaults": self.metamorpho_vaults(), "v2": self.vault_v2(),
                                        "start": f"vault/{dep['evm'].lower()}", "faucets": self.faucets()})
                         continue
                     cool = "cooldownAssets" in fn
@@ -1434,8 +1468,9 @@ class Site:
         if morpho and morpho["evm"]:
             lending.append(MORPHO)
             self.app_page("/apps/morpho/", "Morpho", "Morpho", "lending", MORPHO,
-                          "Lend tUSD to earn interest, or borrow tUSD against STRK. Connect a wallet and claim free tUSD below, then deposit in Earn or pick a market in Borrow. Unmodified Morpho contracts.",
-                          {"app": "morpho", "contract": self.contract_cfg(morpho), "vaults": self.metamorpho_vaults(), "faucets": self.faucets()})
+                          "Lend tUSD to earn interest, or borrow tUSD against STRK. Connect a wallet and claim free tUSD below, then deposit in Earn or pick a market in Borrow."
+                          + (" Curate creates and sets up a Vault V2." if self.vault_v2_ready() else "") + " Unmodified Morpho contracts.",
+                          {"app": "morpho", "contract": self.contract_cfg(morpho), "vaults": self.metamorpho_vaults(), "v2": self.vault_v2(), "faucets": self.faucets()})
         names = []
         if self.ens_ready():
             names.append(ENS["controller"])
@@ -1466,7 +1501,22 @@ class Site:
                           {"app": "uniswap", "uniswap": u, "faucets": self.faucets(), "seaport": self.seaport_path()})
         gov = self.governance_app(morpho, parts["poolManager"])
         market = self.seaport_app()
-        self.apps_index(tokens, vaults, lending, dex, parts, gov, names, market)
+        attest = self.eas_app()
+        self.apps_index(tokens, vaults, lending, dex, parts, gov, names, market, attest)
+
+    def eas_app(self):
+        """/apps/eas/: schemas, attestations and timestamps on EAS, when it is deployed. Returns [slug] or []."""
+        if not self.eas_ready():
+            return []
+        part = lambda v: {"slug": v["slug"] if v["in_registry"] else None, "evm": v["evm"], "deploy_block": v["deploy_block"]} if v and v["evm"] else None
+        dep, reg = self.deployment(EAS["eas"]), self.deployment(EAS["registry"])
+        ens = {k: part(self.deployment(ENS[k])) for k in ("registry", "publicResolver")}
+        self.app_page("/apps/eas/", "Ethereum Attestation Service", "EAS", "attest", EAS["eas"],
+                      "Register a schema, attest to an address or a piece of data under it, revoke, and timestamp data. "
+                      "Attestations are made on-chain from your Starknet account. Unmodified EAS contracts.",
+                      {"app": "eas", "eas": part(dep), "registry": part(reg),
+                       "ens": ens if ens["registry"] else None, "ensApp": "/apps/ens/" if self.ens_ready() else None})
+        return [EAS["eas"]]
 
     def governance_app(self, morpho, pool_manager):
         """/apps/governance/ once the Governor is deployed (registry state, GOVERNANCE). Returns the deployed parts."""
@@ -1523,12 +1573,14 @@ class Site:
     APP_CARDS = [
         ("dex", "/apps/uniswap/", "Uniswap v4", "Swap and provide liquidity", "Swap tokens, explore pools and manage liquidity positions.",
          "uniswap-v4-pool-manager", ("Initialize(bytes32,address,address,uint24,int24,address,uint160,int24)", "uniswap-v4-pool-manager", "pool", "pools")),
-        ("lending", "/apps/morpho/", "Morpho", "Lend and borrow", "Earn in a MetaMorpho vault; supply, borrow and repay on Morpho Blue markets.",
+        ("lending", "/apps/morpho/", "Morpho", "Lend and borrow", "Earn in Morpho vaults; supply, borrow and repay on Morpho Blue markets.",
          "morpho-blue", ("CreateMarket(bytes32,(address,address,address,address,uint256))", "morpho-blue", "market", "markets")),
         ("names", "/apps/ens/", "ENS", "Register .eth names", "Search, register and renew .eth names; set their records.",
          "ens-eth-registrar-controller", ("NameRegistered(string,bytes32,address,uint256,uint256,uint256)", "ens-eth-registrar-controller", "name registered", "names registered")),
         ("nft", "/apps/seaport/", "Seaport", "NFT marketplace", "List, buy and make offers on ENS names and Uniswap v4 positions.",
          SEAPORT, ("OrderFulfilled(bytes32,address,address,address,(uint8,address,uint256,uint256)[],(uint8,address,uint256,uint256,address)[])", SEAPORT, "sale", "sales")),
+        ("attest", "/apps/eas/", "EAS", "Attestations", "Register schemas, make and revoke attestations, timestamp data.",
+         "eas", ("Attested(address,address,bytes32,bytes32)", "eas", "attestation", "attestations")),
         ("governance", "/apps/governance/", "Governance", "Vote and propose", "Lock STRK into vSTRK, delegate and vote; the timelock runs passed proposals.",
          "hyperdrive", ("ProposalCreated(uint256,address,address[],uint256[],string[],bytes[],uint256,uint256,string)", GOVERNANCE["governor"], "proposal", "proposals")),
     ]
@@ -1551,7 +1603,7 @@ class Site:
             out.append((key, path, title, sub, verb, logo, cfg, have[key]))
         return out
 
-    def apps_index(self, tokens, vaults, lending, dex, parts, gov=None, ens_names=(), market=()):
+    def apps_index(self, tokens, vaults, lending, dex, parts, gov=None, ens_names=(), market=(), attest=()):
         net = self.app_network()
         # The fallback line of a card until (or unless) its live count is above 0.
         have = {}
@@ -1559,11 +1611,14 @@ class Site:
             n = sum(1 for v in parts.values() if v)
             have["dex"] = f"{n} of {len(parts)} contracts deployed"
         if lending:
-            have["lending"] = f"{len(self.metamorpho_vaults())} vault{'' if len(self.metamorpho_vaults()) == 1 else 's'}, Morpho Blue markets"
+            have["lending"] = (f"{len(self.metamorpho_vaults())} vault{'' if len(self.metamorpho_vaults()) == 1 else 's'}, Morpho Blue markets"
+                               + (", Vault V2" if self.vault_v2_ready() else ""))
         if ens_names:
             have["names"] = f"Rent in {self.value_symbol()}"
         if market:
             have["nft"] = "Listings, offers and sales"
+        if attest:
+            have["attest"] = "Schemas and attestations"
         if gov:
             n = sum(1 for v in gov.values() if v)
             have["governance"] = f"{n} of {len(gov)} deployed"
@@ -1608,7 +1663,7 @@ class Site:
 <script type="application/json" id="hd-apps-index">{cfg_json}</script>
 </div>"""
         scripts = f'<script type="module" src="/x/apps.js?v={self.v}"></script>\n'
-        self.page("/apps/", "Apps", f"Uniswap v4, Morpho, ENS, Seaport and governance on {net['name']}: the unmodified Ethereum contracts with their apps.", body, "/apps/", scripts)
+        self.page("/apps/", "Apps", f"Uniswap v4, Morpho, ENS, Seaport, EAS and governance on {net['name']}: the unmodified Ethereum contracts with their apps.", body, "/apps/", scripts)
 
     def start(self):
         """/start/: the guide for someone new to Starknet, testnets and these apps."""

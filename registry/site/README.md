@@ -180,6 +180,9 @@ npm run test:apps [-- site data dir]             # headless Chrome: app pages li
 npm run test:ens [-- --shots DIR]                 # headless Chrome: the ENS app on a mock ENS deployment (sample data)
 npm run test:uniswap [-- --shots DIR]            # headless Chrome: the Uniswap app on a mock chain (no data dir needed),
                                                   # and Cartridge Controller (real SDK, stand-in keychain)
+npm run test:vault2 [-- --shots DIR]             # headless Chrome: Morpho Vault V2 (Earn, vault page, Curate) on JS models
+                                                  # of VaultV2, its factories and the market adapter (sample data)
+npm run test:eas [-- --shots DIR]                # headless Chrome: the EAS app on JS models of EAS and SchemaRegistry v0.26
 ```
 
 `npm run bundle` prints sizes. Measured 2026-12-07, JS a page loads from
@@ -214,7 +217,14 @@ with APY from their markets' IRM rates and utilization; Borrow: markets from
 and repay, previews of the position after each action, LTV against LLTV,
 health factor and liquidation price from the oracle; a positions dashboard;
 `/apps/vault/<slug>/` of a MetaMorpho vault in `METAMORPHO` opens this app
-on the vault) and
+on the vault; with `morpho-vault-v2-factory` deployed, Earn also lists the
+vaults from `CreateVaultV2` logs, a Vault V2 page shows allocations per
+market with their absolute and relative caps, adapters, pending timelocked
+actions, deposit, withdraw and redeem, and Curate creates a vault and walks
+the owner through name, curator, allocator, the Morpho Market V1 adapter,
+caps on the adapter, collateral and market ids, and allocation, each step
+one transaction, timelocked changes as `submit` + the call when the
+timelock is 0) and
 `/apps/uniswap/` (Swap, Explore and Positions, routed by the URL hash: a
 swap card with exact input or output over direct and two-pool routes
 quoted by the V4Quoter, price impact, slippage and deadline settings;
@@ -233,7 +243,13 @@ from `NameRegistered` and transfer logs with renewal, a name page with
 records, ownership, NameWrapper fuses, record editing through the
 PublicResolver and the primary name through the ReverseRegistrar; routes in
 the URL hash; without an `ens-public-resolver` deployment names register
-with resolver 0 and the page says records need it). Each
+with resolver 0 and the page says records need it) and
+`/apps/eas/` (EAS and SchemaRegistry v0.26: attestations, schemas and
+timestamps from `Attested`, `Revoked`, `Timestamped` and `Registered` logs,
+a schema builder, attestation forms generated from the schema's fields with
+the recipient as an address or an ENS name, revoke, address pages, schema
+names from EAS's naming schema; delegated and off-chain attestations need
+an EIP-712 Ethereum signature and are not offered). Each
 contract page links to its app. An app's contract addresses come from the
 data, else from `registry/state/<network>.json` (`--state`, matched by
 `chain_id`), so periphery deployed after the last `hdreg site` shows up on
