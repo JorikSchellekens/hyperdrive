@@ -441,6 +441,7 @@ fn add(path: &Path, address: &str, chain: u64, slug: Option<String>, name: Optio
         acknowledge: Default::default(),
         config: String::new(),
         survey: None,
+        license: None,
     };
     let mut text = std::fs::read_to_string(path).unwrap_or_else(|_| "# hyperdrive registry catalog: see crates/hd-registry (hdreg).\n".into());
     text.push_str(&catalog::block(&e));
@@ -1078,7 +1079,7 @@ fn write_site(reg: &Path, c: &Catalog, network: &str, out: &Path, sample: bool) 
     // Contracts hyperdrive does not launch (other projects' tokens) stay
     // in the catalog and its builds, not on the site.
     let shown: Vec<Entry> = c.contracts.iter().filter(|e| e.not_launched.is_empty()).cloned().collect();
-    let n = site::write(out, &shown, reg, &st, &now(), hyperdrive, sample)?;
+    let n = site::write(out, &shown, &c.protocols, reg, &st, &now(), hyperdrive, sample)?;
     println!("wrote {n} contracts to {}", out.display());
     Ok(())
 }

@@ -18,6 +18,52 @@ pub struct Catalog {
     /// contracts so `$<slug>` resolves to them (tUSD, its faucet, oracles).
     #[serde(default, rename = "local", skip_serializing_if = "Vec::is_empty")]
     pub locals: Vec<Local>,
+    /// `[[protocol]]`: what each protocol is on Ethereum, for the site's
+    /// protocol directory (one line per protocol name an entry uses).
+    #[serde(default, rename = "protocol", skip_serializing_if = "Vec::is_empty")]
+    pub protocols: Vec<Protocol>,
+}
+
+/// A `[[protocol]]` table.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Protocol {
+    /// As the entries' `protocol` (`Uniswap v4`).
+    pub name: String,
+    /// One or two sentences: what it is on Ethereum.
+    pub about: String,
+}
+
+/// `[contract.license]`: license facts the SPDX tags in the sources cannot
+/// give, read from the project's LICENSE file (`text`). The SPDX counts
+/// themselves are measured from the verified sources (site.rs `license`).
+/// Nothing here is enforced on-chain; the site shows it.
+#[derive(Debug, Default, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct License {
+    /// URL of the license text that applies to the deployed version.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    /// Business licenses: who grants production use.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub licensor: Option<String>,
+    /// The Change Date as the license states it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub change_date: Option<String>,
+    /// The latest date (YYYY-MM-DD) the license converts by.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub converts_by: Option<String>,
+    /// The license it converts to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub change_license: Option<String>,
+    /// How the licensor grants production use before the change date.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grant: Option<String>,
+    /// The repository's license, when the deployed file carries no SPDX tag.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repository: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
 }
 
 /// A `[[local]]` table: a contract whose source is in the repository.
@@ -135,6 +181,9 @@ pub struct Entry {
     /// reads the catalog); absent for contracts outside the survey.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub survey: Option<Survey>,
+    /// `[contract.license]`: license details beyond the SPDX tags.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub license: Option<License>,
 }
 
 /// `[contract.survey]`: what scripts/survey/survey.py needs beyond the
@@ -212,6 +261,21 @@ impl Catalog {
             }
             if !e.config.is_empty() {
                 toml::from_str::<toml::Table>(&e.config).with_context(|| format!("{}: `config` is not TOML", e.slug))?;
+            }
+            if let Some(d) = e.license.as_ref().and_then(|l| l.converts_by.as_deref()) {
+                let ok = d.len() == 10 && d.bytes().enumerate().all(|(i, b)| if i == 4 || i == 7 { b == b'-' } else { b.is_ascii_digit() });
+                if !ok {
+                    bail!("{}: license `converts_by` `{d}`: use YYYY-MM-DD", e.slug);
+                }
+            }
+        }
+        let mut names = std::collections::BTreeSet::new();
+        for p in &self.protocols {
+            if !names.insert(p.name.as_str()) {
+                bail!("protocol `{}` appears twice", p.name);
+            }
+            if !self.contracts.iter().any(|e| e.protocol == p.name) {
+                bail!("protocol `{}`: no contract has this `protocol`", p.name);
             }
         }
         for l in &self.locals {
@@ -423,6 +487,7 @@ mod tests {
             acknowledge: BTreeMap::from([("HD0151".into(), "deadlines in \"seconds\"".into())]),
             config: String::new(),
             survey: None,
+            license: None,
         }
     }
 
@@ -448,13 +513,29 @@ mod tests {
 
     #[test]
     fn validates() {
-        let mut c = Catalog { contracts: vec![entry(), entry()], locals: Vec::new() };
+        let mut c = Catalog { contracts: vec![entry(), entry()], locals: Vec::new(), protocols: Vec::new() };
         assert!(c.validate().is_err(), "duplicate slug");
         c.contracts[1].slug = "Bad Slug".into();
         assert!(c.validate().is_err());
         c.contracts[1].slug = "ok".into();
         c.contracts[1].address = "0x12".into();
         assert!(c.validate().is_err());
+    }
+
+    #[test]
+    fn license_and_protocol_tables() {
+        let text = "[[contract]]\nslug = \"p\"\nname = \"P\"\nprotocol = \"Proto\"\naddress = \"0x000000000022D473030F116dDEE9F6B43aC78BA3\"\n\
+                    [contract.license]\nlicensor = \"L Inc.\"\nconverts_by = \"2027-06-15\"\n\n[[protocol]]\nname = \"Proto\"\nabout = \"A thing.\"\n";
+        let mut c: Catalog = toml::from_str(text).unwrap();
+        c.validate().unwrap();
+        assert_eq!(c.contracts[0].license.as_ref().unwrap().licensor.as_deref(), Some("L Inc."));
+        assert_eq!(c.protocols[0].about, "A thing.");
+        c.contracts[0].license.as_mut().unwrap().converts_by = Some("June 2027".into());
+        assert!(c.validate().is_err(), "converts_by is a date");
+        c.contracts[0].license = None;
+        c.protocols[0].name = "Other".into();
+        assert!(c.validate().is_err(), "a protocol no contract uses");
+        assert!(toml::from_str::<Catalog>(&text.replace("licensor", "lisensor")).is_err(), "unknown license field");
     }
 
     #[test]
@@ -468,7 +549,7 @@ mod tests {
 
     #[test]
     fn validates_references() {
-        let mut c = Catalog { contracts: vec![entry()], locals: Vec::new() };
+        let mut c = Catalog { contracts: vec![entry()], locals: Vec::new(), protocols: Vec::new() };
         c.contracts[0].args = "$nope".into();
         assert!(c.validate().is_err(), "unknown slug");
         c.contracts[0].args = "$permit2".into();

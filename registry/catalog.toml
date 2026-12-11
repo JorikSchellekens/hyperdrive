@@ -32,6 +32,14 @@
 #   [contract.survey]       for the compile survey: name (its results file),
 #                 contract (main contract name), solc (the deployed version on
 #                 Sourcify), why (selection reason), notes
+#   [contract.license]      license facts the SPDX tags cannot give, read
+#                 from the project's LICENSE file: text (URL), licensor,
+#                 change_date (as written), converts_by (YYYY-MM-DD, the latest
+#                 conversion date), change_license, grant, repository (the
+#                 repository's license when the file has no SPDX tag), note.
+#                 The SPDX counts come from the verified sources (hdreg site).
+#   [[protocol]]  name (as the entries' `protocol`), about: what it is on
+#                 Ethereum (the site's protocol directory)
 # A scenario in registry/scenarios/<slug>.scenario adds a differential test
 # against revm and gas numbers; the survey's smoke run uses it too.
 
@@ -53,6 +61,13 @@ contract = "PoolManager"
 solc = "0.8.26"
 why = "Uniswap v4 singleton: every v4 pool and swap goes through it"
 notes = "transient storage (tload/tstore), custom accounting"
+[contract.license]
+text = "https://github.com/Uniswap/v4-core/blob/main/licenses/BUSL_LICENSE"
+licensor = "Universal Navigation Inc."
+change_date = "the earlier of 2027-06-15 or a date set at v4-core-license-date.uniswap.eth"
+converts_by = "2027-06-15"
+change_license = "MIT"
+grant = "Additional Use Grants listed at v4-core-license-grants.uniswap.eth"
 
 [[contract]]
 slug = "uniswap-v4-position-manager"
@@ -193,6 +208,8 @@ name = "PendleRouterV4"
 contract = "PendleRouterV4"
 solc = "0.8.24"
 why = "Pendle yield trading router (selector-routing proxy to facets)"
+[contract.license]
+note = "The router's own files are tagged GPL-3.0-or-later. The repository LICENSE (pendle-finance/pendle-core-v2-public) is BUSL-1.1 for Pendle V2 Core, licensor Pendle Labs, change date 2023-07-01 (passed), change license GPL-2.0-or-later."
 
 [[contract]]
 slug = "aave-v3-pool"
@@ -289,6 +306,14 @@ name = "MorphoBlue"
 contract = "Morpho"
 solc = "0.8.19"
 why = "Morpho Blue singleton lending protocol"
+[contract.license]
+text = "https://github.com/morpho-org/morpho-blue/blob/24b4d02071f15d55e399a1321a44a0d3e433b4a0/LICENSE"
+licensor = "Morpho Association"
+change_date = "the earlier of 2026-01-01, a date set at morpho-blue-core-license-date.morpho.eth, or the activation of setFee in a production deployment"
+converts_by = "2026-01-01"
+change_license = "GPL-2.0-or-later"
+grant = "Additional Use Grants listed at morpho-blue-core-license-grants.morpho.eth"
+note = "src/Morpho.sol on morpho-org/morpho-blue main is tagged GPL-2.0-or-later since commit 792a3c9 (2026-01-15)."
 
 [[contract]]
 slug = "sky-usds"
@@ -570,6 +595,13 @@ name = "LayerZeroEndpointV2"
 contract = "EndpointV2"
 solc = "0.8.22"
 why = "LayerZero v2 messaging endpoint (OFT tokens bridge through it)"
+[contract.license]
+text = "https://github.com/LayerZero-Labs/LayerZero-v2/blob/main/LICENSE-LZBL-1.2"
+licensor = "LayerZero Labs Ltd."
+change_date = "4 years from 2023-12-14 for Permissionless Applications; Permissioned Applications have no change date and may not use the code"
+converts_by = "2027-12-14"
+change_license = "GPL-2.0-or-later, or a license compatible with it"
+grant = "none: other use needs a commercial license from LayerZero Labs"
 
 [[contract]]
 slug = "seaport-1-6"
@@ -628,6 +660,10 @@ chain = 11155111
 address = "0x94f523b8261B815b87EFfCf4d18E6aBeF18d6e4b"
 featured = false
 notes = "The Sepolia deployment (solc 0.8.17), the fallback of the Sepolia ENSRegistryWithFallback (ens-registry). The deployer owns the root node."
+[contract.license]
+text = "https://github.com/ensdomains/ens-contracts/blob/staging/LICENSE.txt"
+repository = "MIT"
+note = "The deployed file carries no SPDX tag; ensdomains/ens-contracts is MIT licensed."
 
 [[contract]]
 slug = "ens-registry"
@@ -640,6 +676,10 @@ address = "0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e"
 featured = false
 notes = "The Sepolia deployment at ENS's mainnet registry address (solc 0.8.17; mainnet's is 0.5.16). The deployer owns the root node."
 args = "$ens-registry-old"
+[contract.license]
+text = "https://github.com/ensdomains/ens-contracts/blob/staging/LICENSE.txt"
+repository = "MIT"
+note = "The deployed file carries no SPDX tag; ensdomains/ens-contracts is MIT licensed."
 
 [[contract]]
 slug = "ens-reverse-registrar"
@@ -652,6 +692,10 @@ address = "0xa58E81fe9b61B5c3fE2AFD33CF304c454AbFc7Cb"
 featured = false
 notes = "Needs addr.reverse in ens-registry to claim records: ens-name-wrapper's and ens-eth-registrar-controller's `setup` hands it over."
 args = "$ens-registry"
+[contract.license]
+text = "https://github.com/ensdomains/ens-contracts/blob/staging/LICENSE.txt"
+repository = "MIT"
+note = "The deployed file carries no SPDX tag; ensdomains/ens-contracts is MIT licensed."
 
 [[contract]]
 slug = "ens-base-registrar"
@@ -669,6 +713,10 @@ after = [
 ]
 [contract.acknowledge]
 HD0151 = "name expiries and the grace period are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+[contract.license]
+text = "https://github.com/ensdomains/ens-contracts/blob/staging/LICENSE.txt"
+repository = "MIT"
+note = "The deployed file carries no SPDX tag; ensdomains/ens-contracts is MIT licensed."
 
 [[contract]]
 slug = "ens-price-oracle"
@@ -922,6 +970,14 @@ name = "ChainlinkCCIPRouter"
 contract = "Router"
 solc = "0.8.19"
 why = "Chainlink CCIP: the cross-chain messaging entry point on Ethereum"
+[contract.license]
+text = "https://github.com/smartcontractkit/ccip/blob/ff6a38d5b9705df795eb05c415b034a0809c004f/contracts/src/v0.8/ccip/LICENSE.md"
+licensor = "SmartContract Chainlink Limited SEZC"
+change_date = "2027-05-23"
+converts_by = "2027-05-23"
+change_license = "MIT"
+grant = "v1.2-CCIP-License-grants: importing client-side libraries or example clients only"
+note = "Router 1.2.0 (its typeAndVersion) is CCIP v1.2; later CCIP versions carry later change dates."
 
 [[contract]]
 slug = "stargate-pool-usdc"
@@ -942,6 +998,13 @@ name = "StargatePoolUSDC"
 contract = "StargatePoolUSDC"
 solc = "0.8.22"
 why = "Stargate v2 USDC pool, the most used LayerZero liquidity bridge"
+[contract.license]
+text = "https://github.com/stargate-protocol/stargate-v2/blob/main/LICENSE"
+licensor = "LayerZero Labs Ltd"
+change_date = "2027-02-01"
+converts_by = "2027-02-01"
+grant = "none listed"
+note = "The LICENSE parameters name no Change License."
 
 [[contract]]
 slug = "across-spoke-pool"
@@ -965,6 +1028,13 @@ name = "AcrossSpokePool"
 contract = "Ethereum_SpokePool"
 solc = "0.8.30"
 why = "Across bridge spoke pool on Ethereum (intent-based bridge, UUPS proxy)"
+[contract.license]
+text = "https://github.com/across-protocol/contracts/blob/3634df5ec327326ce030629aa0a089f651f20bc0/LICENSE"
+licensor = "Risk Labs"
+change_date = "the earlier of 2027-07-27, or earlier if Risk Labs modifies the license"
+converts_by = "2027-07-27"
+change_license = "GPL-3.0-or-later"
+grant = "none"
 
 [[contract]]
 slug = "chainlink-eth-usd-aggregator"
@@ -1545,3 +1615,49 @@ featured = false
 args = "$aerodrome-pool"
 notes = "Candidate (2026-12-11). createPool clones the Pool implementation with OpenZeppelin Clones.cloneDeterministic (HD0175: the shared class HdClone at the EVM's CREATE2 address, so the address Aerodrome's router computes with predictDeterministicAddress is the pool's). The deployer is the voter, pauser and fee manager."
 not_launched = "candidate: deployed and exercised on a local starknet-devnet only; Aerodrome's Voter, Router and gauges are not in the catalog"
+
+# What each protocol is on Ethereum (the site's /protocols/ directory).
+
+[[protocol]]
+name = "Uniswap v4"
+about = "The fourth version of the Uniswap AMM: one PoolManager contract holds every pool, and hook contracts can add logic to a pool's swaps and liquidity changes."
+
+[[protocol]]
+name = "Uniswap"
+about = "Uniswap's shared periphery: Permit2 (token approvals by signature, for any app) and the UniversalRouter (swaps across Uniswap versions in one transaction)."
+
+[[protocol]]
+name = "Morpho"
+about = "Morpho Blue is a lending primitive: anyone creates an isolated market from a loan token, a collateral token, an oracle, an interest rate model and an LLTV. MetaMorpho and Vault V2 vaults allocate deposits across those markets."
+
+[[protocol]]
+name = "ERC-4337"
+about = "Account abstraction without a protocol change: the EntryPoint validates and runs UserOperations for smart contract accounts; the SimpleAccount factories deploy the reference account."
+
+[[protocol]]
+name = "LayerZero"
+about = "A cross-chain messaging protocol: the EndpointV2 contract on each chain sends and receives messages that verifier networks (DVNs) check and executors deliver."
+
+[[protocol]]
+name = "OpenSea"
+about = "Seaport is OpenSea's marketplace protocol: an order offers and asks for any mix of native tokens, ERC-20, ERC-721 and ERC-1155 items and is filled peer to peer; the ConduitController manages token approvals through conduits."
+
+[[protocol]]
+name = "ENS"
+about = "The Ethereum Name Service: a registry of names (alice.eth) that resolve to addresses and records. .eth names are ERC-721 tokens rented through the registrar controller."
+
+[[protocol]]
+name = "Chainlink"
+about = "The CCIP Router is the entry point for Chainlink's cross-chain messages and token transfers; the ETH / USD aggregator is a price feed that Chainlink's oracle network updates."
+
+[[protocol]]
+name = "Stargate"
+about = "Stargate V2 is a bridge built on LayerZero: a pool on each chain holds one token, and transfers between chains travel as LayerZero messages."
+
+[[protocol]]
+name = "Multicall"
+about = "Multicall3 batches many contract calls into one: wallets and front ends use it to read state in one request."
+
+[[protocol]]
+name = "Ethereum Attestation Service"
+about = "EAS records attestations: structured statements about anything, made under schemas registered in the SchemaRegistry."

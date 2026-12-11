@@ -106,6 +106,7 @@ async function setup(env) {
   ctx.known = knownTargets({
     morpho: ctx.morpho && ctx.morpho.target, poolManager: ctx.poolManager && ctx.poolManager.target, streams: ctx.streamsC && ctx.streamsC.target,
     timelock: ctx.timelockEvm, governor: governor.target, tokens: ctx.treasury.map((t) => ({ address: t.address, symbol: t.symbol })),
+    protocols: cfg.protocols || [],
   });
   ctx.nameOf = (a) => { const k = ctx.known.get(String(a).toLowerCase()); return k ? k.name : short(String(a)); };
   ctx.markets = null;

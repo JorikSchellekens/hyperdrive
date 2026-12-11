@@ -178,13 +178,74 @@ fn merge_findings(all: &[Value]) -> Vec<Value> {
     out
 }
 
+/// The SPDX license expression a Solidity source declares: the text after
+/// the first `SPDX-License-Identifier:` up to the end of its line (or a
+/// closing `*/`), as solc reads it. None when the file has no tag.
+pub fn spdx(source: &str) -> Option<String> {
+    const TAG: &str = "SPDX-License-Identifier:";
+    let at = source.find(TAG)? + TAG.len();
+    let line = source[at..].lines().next().unwrap_or("");
+    let line = line.split("*/").next().unwrap_or("");
+    let id = line.trim().trim_end_matches(';').trim();
+    if id.is_empty() { None } else { Some(id.to_string()) }
+}
+
+/// Business licenses: source-available, production use needs the
+/// licensor's grant until the change date (BUSL-1.1, LayerZero's LZBL-1.2).
+pub fn is_business(id: &str) -> bool {
+    id.split(|c: char| c.is_whitespace() || c == '(' || c == ')').any(|t| t.starts_with("BUSL-") || t.starts_with("LZBL-"))
+}
+
+/// SPDX identifiers with a page on spdx.org, linked when the catalog gives no text.
+const SPDX_LISTED: &[&str] = &[
+    "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "Unlicense", "MPL-2.0", "BUSL-1.1", "GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0",
+    "GPL-3.0-only", "GPL-3.0-or-later", "LGPL-2.1-or-later", "LGPL-3.0-only", "LGPL-3.0-or-later", "AGPL-3.0-only", "AGPL-3.0-or-later",
+];
+
+/// The `license` object (SCHEMA.md): the core file's SPDX expression, the
+/// count per expression over every verified source, and the catalog's
+/// `[contract.license]` details. Null without verified sources.
+pub fn license(e: &Entry, v: Option<&crate::sourcify::Verified>) -> Value {
+    let Some(v) = v else { return Value::Null };
+    let mut counts: std::collections::BTreeMap<Option<String>, u64> = std::collections::BTreeMap::new();
+    for src in v.sources.values() {
+        *counts.entry(spdx(src)).or_default() += 1;
+    }
+    let core = v.sources.get(&v.target_path).and_then(|s| spdx(s));
+    let mut files: Vec<(Option<String>, u64)> = counts.into_iter().collect();
+    files.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+    let untagged = files.iter().find(|(id, _)| id.is_none()).map(|(_, n)| *n).unwrap_or(0);
+    let c = e.license.clone().unwrap_or_default();
+    let text = c.text.clone().or_else(|| {
+        let id = core.as_deref().or(c.repository.as_deref())?;
+        SPDX_LISTED.contains(&id).then(|| format!("https://spdx.org/licenses/{id}.html"))
+    });
+    let opt = |o: &Option<String>| o.clone().map(Value::from).unwrap_or(Value::Null);
+    json!({
+        "spdx": core,
+        "file": v.target_path,
+        "files": files.iter().filter(|(id, _)| id.is_some()).map(|(id, n)| json!({ "id": id, "count": n })).collect::<Vec<_>>(),
+        "untagged": untagged,
+        "total": v.sources.len(),
+        "business": core.as_deref().is_some_and(is_business),
+        "text": text,
+        "licensor": opt(&c.licensor),
+        "change_date": opt(&c.change_date),
+        "converts_by": opt(&c.converts_by),
+        "change_license": opt(&c.change_license),
+        "grant": opt(&c.grant),
+        "repository": opt(&c.repository),
+        "note": opt(&c.note),
+    })
+}
+
 /// `null` for an empty catalog text, else the text.
 fn opt_text(t: &str) -> Value {
     if t.is_empty() { Value::Null } else { Value::from(t) }
 }
 
 /// One `index.json` summary.
-pub fn summary(e: &Entry, r: Option<&SyncResult>, net: &NetworkState) -> Value {
+pub fn summary(e: &Entry, r: Option<&SyncResult>, net: &NetworkState, license: &Value) -> Value {
     let d = net.contracts.get(&e.slug);
     let st = status(r, d);
     json!({
@@ -201,11 +262,12 @@ pub fn summary(e: &Entry, r: Option<&SyncResult>, net: &NetworkState) -> Value {
         "tiers": r.map(|r| tiers(&r.verify)).unwrap_or(Value::Null),
         "fits": r.map(|r| r.fits()).unwrap_or(false),
         "gas_headline": gas_headline(e, r),
+        "license": license,
     })
 }
 
 /// One `contracts/<slug>.json`.
-pub fn detail(e: &Entry, r: Option<&SyncResult>, net: &NetworkState) -> Value {
+pub fn detail(e: &Entry, r: Option<&SyncResult>, net: &NetworkState, license: &Value) -> Value {
     let d = net.contracts.get(&e.slug);
     let st = status(r, d);
     let v = r.map(|r| &r.verify).unwrap_or(&Value::Null);
@@ -290,6 +352,7 @@ pub fn detail(e: &Entry, r: Option<&SyncResult>, net: &NetworkState) -> Value {
         "gas": gas,
         "reproduce": reproduce,
         "attestations": attestations,
+        "license": license,
         "build": {
             "solc": v.pointer("/build/solc").cloned().unwrap_or(Value::Null),
             "inputs_hash": v.pointer("/inputs/hash").cloned().unwrap_or(Value::Null),
@@ -300,7 +363,7 @@ pub fn detail(e: &Entry, r: Option<&SyncResult>, net: &NetworkState) -> Value {
 }
 
 /// Write `index.json` and `contracts/<slug>.json` under `out`.
-pub fn write(out: &Path, entries: &[Entry], registry: &Path, net: &NetworkState, generated_at: &str, hyperdrive: Value, sample: bool) -> Result<usize> {
+pub fn write(out: &Path, entries: &[Entry], protocols: &[crate::catalog::Protocol], registry: &Path, net: &NetworkState, generated_at: &str, hyperdrive: Value, sample: bool) -> Result<usize> {
     let dir = out.join("contracts");
     std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
     let mut sums = Vec::new();
@@ -309,8 +372,11 @@ pub fn write(out: &Path, entries: &[Entry], registry: &Path, net: &NetworkState,
     order.sort_by_key(|e| !e.featured);
     for e in order {
         let r = SyncResult::load(registry, &e.slug);
-        sums.push(summary(e, r.as_ref(), net));
-        let d = detail(e, r.as_ref(), net);
+        // The verified sources `hdreg sync` laid out (registry/work/<slug>).
+        let v = crate::sourcify::read_layout(&registry.join("work").join(&e.slug)).ok();
+        let lic = license(e, v.as_ref());
+        sums.push(summary(e, r.as_ref(), net, &lic));
+        let d = detail(e, r.as_ref(), net, &lic);
         std::fs::write(dir.join(format!("{}.json", e.slug)), serde_json::to_string_pretty(&d)? + "\n")?;
     }
     // Contracts no longer in the catalog.
@@ -332,6 +398,7 @@ pub fn write(out: &Path, entries: &[Entry], registry: &Path, net: &NetworkState,
         "registry_address": net.attestations,
         "networks": Value::Object([(net.site_key(), net.site_entry())].into_iter().collect()),
         "contracts": sums,
+        "protocols": protocols.iter().filter(|p| entries.iter().any(|e| e.protocol == p.name)).map(|p| json!({ "name": p.name, "about": p.about })).collect::<Vec<_>>(),
     });
     std::fs::write(out.join("index.json"), serde_json::to_string_pretty(&index)? + "\n")?;
     Ok(entries.len())
@@ -375,41 +442,41 @@ mod tests {
     fn statuses() {
         let e = entry();
         let mut net = NetworkState { network: "sepolia".into(), chain_id: Some("SN_SEPOLIA".into()), ..Default::default() };
-        assert_eq!(summary(&e, None, &net)["status"], "failing");
-        assert_eq!(summary(&e, Some(&result(false)), &net)["failure"], "boom");
-        assert_eq!(summary(&e, Some(&result(true)), &net)["status"], "verified");
+        assert_eq!(summary(&e, None, &net, &Value::Null)["status"], "failing");
+        assert_eq!(summary(&e, Some(&result(false)), &net, &Value::Null)["failure"], "boom");
+        assert_eq!(summary(&e, Some(&result(true)), &net, &Value::Null)["status"], "verified");
         let mut other = result(true);
         other.verify["build"]["solc"] = json!("0.8.38");
-        assert_eq!(summary(&e, Some(&other), &net)["status"], "builds", "another solc never verifies");
+        assert_eq!(summary(&e, Some(&other), &net, &Value::Null)["status"], "builds", "another solc never verifies");
         let mut d = Deployed { address: "0xa".into(), class_hash: "0xc1".into(), ..Default::default() };
         net.contracts.insert("c".into(), d.clone());
-        assert_eq!(summary(&e, Some(&result(true)), &net)["status"], "verified", "deployed but not attested");
+        assert_eq!(summary(&e, Some(&result(true)), &net, &Value::Null)["status"], "verified", "deployed but not attested");
         d.attestations.push(Attested { id: 1, attester: "0xb".into(), time: "t".into(), kind: "rebuild".into(), ..Default::default() });
         net.contracts.insert("c".into(), d.clone());
-        let s = summary(&e, Some(&result(true)), &net);
+        let s = summary(&e, Some(&result(true)), &net, &Value::Null);
         assert_eq!(s["status"], "deployed");
         assert_eq!(s["starknet"]["address"], "0xa");
         assert_eq!(s["gas_headline"], json!({ "call": "f()", "evm_gas": 21000, "l2_gas": 500000 }));
         // A deployment of another class is not this build's.
         d.class_hash = "0xold".into();
         net.contracts.insert("c".into(), d);
-        assert_eq!(summary(&e, Some(&result(true)), &net)["status"], "verified");
-        assert!(summary(&e, Some(&result(true)), &net)["starknet"]["address"].is_null());
+        assert_eq!(summary(&e, Some(&result(true)), &net, &Value::Null)["status"], "verified");
+        assert!(summary(&e, Some(&result(true)), &net, &Value::Null)["starknet"]["address"].is_null());
     }
 
     #[test]
     fn detail_follows_schema() {
         let e = entry();
         let net = NetworkState { network: "sepolia".into(), ..Default::default() };
-        let d = detail(&e, Some(&result(true)), &net);
-        for k in ["slug", "name", "protocol", "kind", "description", "status", "failure", "notes", "undeployable", "not_launched", "integration", "ethereum", "starknet", "check", "assumptions", "tests", "gas", "reproduce", "attestations"] {
+        let d = detail(&e, Some(&result(true)), &net, &Value::Null);
+        for k in ["slug", "name", "protocol", "kind", "description", "status", "failure", "notes", "undeployable", "not_launched", "integration", "ethereum", "starknet", "check", "assumptions", "tests", "gas", "reproduce", "attestations", "license"] {
             assert!(d.get(k).is_some(), "missing {k}");
         }
         assert!(d["integration"].is_null());
         let mut ie = entry();
         ie.integration = "a DON".into();
-        assert_eq!(detail(&ie, Some(&result(true)), &net)["integration"], "a DON");
-        assert_eq!(summary(&ie, Some(&result(true)), &net)["integration"], "a DON");
+        assert_eq!(detail(&ie, Some(&result(true)), &net, &Value::Null)["integration"], "a DON");
+        assert_eq!(summary(&ie, Some(&result(true)), &net, &Value::Null)["integration"], "a DON");
         assert_eq!(d["ethereum"]["sourcify"], "full");
         assert_eq!(d["starknet"]["classes"][0]["casm_felts"], 100);
         assert_eq!(d["tests"]["diff_runs"].as_array().unwrap().len(), 2);
@@ -425,5 +492,82 @@ mod tests {
         assert_eq!(d["starknet"]["contract_aliases"], "starknet");
         assert_eq!(d["starknet"]["ethereum_accounts"], false);
         assert_eq!(d["reproduce"], "hyperdrive verify 0x000000000022D473030F116dDEE9F6B43aC78BA3 --chain 1");
+    }
+
+    #[test]
+    fn spdx_tags() {
+        assert_eq!(spdx("// SPDX-License-Identifier: MIT\npragma solidity ^0.8.0;").as_deref(), Some("MIT"));
+        assert_eq!(spdx("pragma solidity 0.8.26;\n// SPDX-License-Identifier:BUSL-1.1\r\n").as_deref(), Some("BUSL-1.1"));
+        assert_eq!(spdx("/* SPDX-License-Identifier: GPL-2.0-or-later */ pragma solidity 0.8.19;").as_deref(), Some("GPL-2.0-or-later"));
+        assert_eq!(spdx("/**\n * SPDX-License-Identifier: LZBL-1.2\n */").as_deref(), Some("LZBL-1.2"));
+        assert_eq!(spdx("// SPDX-License-Identifier: MIT OR Apache-2.0").as_deref(), Some("MIT OR Apache-2.0"));
+        // The first tag counts (solc rejects a second one).
+        assert_eq!(spdx("// SPDX-License-Identifier: AGPL-3.0-only\n// SPDX-License-Identifier: MIT").as_deref(), Some("AGPL-3.0-only"));
+        assert_eq!(spdx("pragma solidity >=0.8.4;\ncontract ENS {}"), None);
+        assert_eq!(spdx("// SPDX-License-Identifier:   \n"), None);
+        assert!(is_business("BUSL-1.1") && is_business("LZBL-1.2") && is_business("(MIT OR BUSL-1.1)"));
+        assert!(!is_business("MIT") && !is_business("GPL-3.0-or-later"));
+    }
+
+    fn verified(target: &str, sources: &[(&str, &str)]) -> crate::sourcify::Verified {
+        let mut v: crate::sourcify::Verified = serde_json::from_value(json!({
+            "chain_id": 1, "address": "0x0", "match": "full", "creation_match": null, "runtime_match": null, "verified_at": null,
+            "solc": "0.8.26", "solc_long": "0.8.26", "settings": {}, "remappings": [], "target_path": target, "target_name": "C",
+            "code_hash": "0x", "deployer": null, "creation_tx": null, "block": null, "is_proxy": false, "implementations": [], "abi": [], "sources": {},
+        }))
+        .unwrap();
+        v.sources = sources.iter().map(|(k, s)| (k.to_string(), s.to_string())).collect();
+        v
+    }
+
+    #[test]
+    fn license_counts_and_details() {
+        let mut e = entry();
+        assert!(license(&e, None).is_null(), "no verified sources");
+        let v = verified(
+            "src/PoolManager.sol",
+            &[
+                ("src/PoolManager.sol", "// SPDX-License-Identifier: BUSL-1.1\ncontract C {}"),
+                ("src/libraries/A.sol", "// SPDX-License-Identifier: MIT\n"),
+                ("src/libraries/B.sol", "// SPDX-License-Identifier: MIT\n"),
+                ("lib/solmate/C.sol", "// SPDX-License-Identifier: AGPL-3.0-only\n"),
+                ("src/D.sol", "pragma solidity ^0.8.0;"),
+            ],
+        );
+        let l = license(&e, Some(&v));
+        assert_eq!(l["spdx"], "BUSL-1.1");
+        assert_eq!(l["file"], "src/PoolManager.sol");
+        assert_eq!(l["files"], json!([{ "id": "MIT", "count": 2 }, { "id": "AGPL-3.0-only", "count": 1 }, { "id": "BUSL-1.1", "count": 1 }]));
+        assert_eq!(l["untagged"], 1);
+        assert_eq!(l["total"], 5);
+        assert_eq!(l["business"], true);
+        assert_eq!(l["text"], "https://spdx.org/licenses/BUSL-1.1.html");
+        assert!(l["licensor"].is_null());
+        e.license = Some(crate::catalog::License {
+            text: Some("https://example.org/LICENSE".into()),
+            licensor: Some("Universal Navigation Inc.".into()),
+            converts_by: Some("2027-06-15".into()),
+            change_license: Some("MIT".into()),
+            ..Default::default()
+        });
+        let l = license(&e, Some(&v));
+        assert_eq!(l["text"], "https://example.org/LICENSE");
+        assert_eq!(l["licensor"], "Universal Navigation Inc.");
+        assert_eq!(l["converts_by"], "2027-06-15");
+        assert_eq!(l["change_license"], "MIT");
+        // An untagged core file: no SPDX, the repository's license from the catalog.
+        let v = verified("contracts/ENSRegistry.sol", &[("contracts/ENSRegistry.sol", "pragma solidity >=0.8.4;")]);
+        e.license = Some(crate::catalog::License { repository: Some("MIT".into()), ..Default::default() });
+        let l = license(&e, Some(&v));
+        assert!(l["spdx"].is_null());
+        assert_eq!(l["business"], false);
+        assert_eq!(l["files"], json!([]));
+        assert_eq!(l["untagged"], 1);
+        assert_eq!(l["repository"], "MIT");
+        assert_eq!(l["text"], "https://spdx.org/licenses/MIT.html");
+        // The summary and the detail carry it.
+        let net = NetworkState { network: "sepolia".into(), ..Default::default() };
+        assert_eq!(summary(&e, Some(&result(true)), &net, &l)["license"]["repository"], "MIT");
+        assert_eq!(detail(&e, Some(&result(true)), &net, &l)["license"]["untagged"], 1);
     }
 }
