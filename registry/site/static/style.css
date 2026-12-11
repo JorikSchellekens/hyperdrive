@@ -344,7 +344,7 @@ dl.kv dd { overflow-wrap: anywhere; }
 .big404 .actions { justify-content: center; }
 
 /* header search */
-.gsearch { position: relative; flex: 0 1 340px; margin-left: 12px; }
+.gsearch { position: relative; flex: 0 1 340px; }
 .gsearch label { position: relative; display: block; }
 .gsearch svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--text-3); pointer-events: none; }
 .gsearch input { width: 100%; height: 34px; padding: 0 30px 0 34px; border: 1px solid var(--line); background: var(--bg-2); color: var(--text);
@@ -949,7 +949,7 @@ dl.sp-rawdl dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 /* neutral callout (notes that are not warnings) */
 .callout.info { border-left-color: var(--line-2); background: var(--surface); }
 
-/* app header: one row (logo, name, network pill, wallet) */
+/* app header: one row (logo, name, wallet; the site header shows the network) */
 .apphead { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin-top: 24px; }
 .ah-id { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .ah-id h1 { font-size: 26px; letter-spacing: -.025em; }
@@ -1447,21 +1447,51 @@ ol.gsteps li span { color: var(--text-2); }
 @media (max-width: 720px) {
   .ghero .gh-more { display: none; }
 }
-/* the Governance nav item: room for it between 720 and 960 px */
-@media (max-width: 960px) {
+/* header fit, 360 to 1440 px: brand, search, nav, network switch on one row.
+   Wide: everything (GitHub is in the footer). Narrower, in this order: the
+   brand's "registry" and "Trust model" to "Trust" (<= 1180); the search becomes an
+   icon (<= 1040); Developers goes (<= 870); phones (<= 720): the brand mark
+   only, the switch without its testnet tag and chevron; Trust goes (<= 600);
+   the theme toggle goes and Governance reads Gov (<= 520); the switch is its
+   dot (<= 379). Developers and Trust model stay in the footer. */
+@media (max-width: 1180px) {
+  .brand .sub { display: none; }
   nav.main a > .hide-xs { display: none; }
-  nav.main a.icon-btn { display: none; }
 }
-@media (max-width: 640px) {
+@media (max-width: 1040px) {
+  .gopen { display: inline-grid; margin-left: auto; flex: none; }
+  .gopen + nav.main { margin-left: 0; }
+  .gsearch { display: none; position: absolute; left: 12px; right: 12px; top: 12px; margin: 0; z-index: 25; }
+  .gsearch.open { display: block; }
+  .gsearch.open input { height: 36px; background: var(--surface); }
+}
+@media (max-width: 870px) {
   nav.main a.nav-dev { display: none; }
-}
-@media (max-width: 520px) {
-  .brand > span:not(.sub) { display: none; }
 }
 @media (max-width: 800px) {
   header.top .wrap { gap: 12px; }
   nav.main { gap: 0; }
-  nav.main a { padding: 6px 8px; }
+  nav.main a { padding: 6px 7px; }
+}
+@media (max-width: 720px) {
+  .brand > span:not(.sub) { display: none; }
+  header.top .netbtn { padding: 0 9px; gap: 6px; }
+  header.top .netbtn .nt, header.top .netbtn .chev { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (max-width: 600px) {
+  nav.main a.nav-trust { display: none; }
+}
+@media (max-width: 520px) {
+  nav.main #theme { display: none; }
+  nav.main .hide-ph { display: none; }
+}
+@media (max-width: 440px) {
+  header.top .wrap { gap: 8px; }
+}
+@media (max-width: 379px) {
+  header.top .netbtn { width: 44px; justify-content: center; padding: 0; }
+  header.top .netbtn .nn { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  header.top .netbtn .dot { width: 10px; height: 10px; }
 }
 /* /contracts/ at tablet width: the "ready for integration" badge wraps so the table fits */
 @media (min-width: 721px) and (max-width: 900px) {
@@ -1469,3 +1499,53 @@ ol.gsteps li span { color: var(--text-2); }
 }
 /* contract pages: long call arguments (32-byte hex) wrap inside the tests and cost tables */
 .csec td.mono.pri { overflow-wrap: anywhere; }
+/* network switch (build.py net_switch, site.js): top right of the header, the wallet chip's look */
+@media (min-width: 801px) { header.top .netbtn { margin-left: -8px; } }
+.netbtn { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 34px; padding: 0 7px 0 10px; border: 1px solid var(--line-2); border-radius: 999px;
+  background: var(--surface); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 550; cursor: pointer; white-space: nowrap; }
+.netbtn:hover, .netbtn[aria-expanded="true"] { border-color: var(--text-3); }
+.netbtn .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--exact); flex: none; }
+.netbtn.test .dot { background: var(--divergent); }
+.netbtn .nt { font-size: 11px; font-weight: 600; color: var(--divergent); background: var(--divergent-bg); border-radius: 999px; padding: 1px 6px; }
+.netbtn .chev { width: 13px; height: 13px; color: var(--text-3); transition: transform .15s; flex: none; }
+.netbtn[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.netpop { gap: 2px; padding: 8px; width: 340px; }
+.netpop .netk { font-size: 12px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; padding: 4px 10px 6px; }
+.netpop [role="menu"] { display: grid; gap: 2px; }
+.netit { display: grid; gap: 2px; min-height: 44px; align-content: center; padding: 8px 10px; border-radius: 8px; color: var(--text); cursor: pointer; text-decoration: none; }
+.netit:hover, .netit:focus { background: var(--bg-2); outline: none; text-decoration: none; }
+.netit:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }
+.netit.soon { cursor: default; }
+.netit.soon .ni-n { color: var(--text-2); }
+.ni-h { display: flex; align-items: center; gap: 8px; }
+.ni-n { font-weight: 600; font-size: 14px; }
+.ni-t { font-size: 11.5px; font-weight: 600; color: var(--divergent); background: var(--divergent-bg); border-radius: 999px; padding: 1px 7px; }
+.ni-t.soon { color: var(--text-2); background: var(--bg-2); border: 1px solid var(--line); }
+.netit.soon:hover .ni-t.soon, .netit.soon:focus .ni-t.soon { background: var(--surface); }
+.ni-h .ck { width: 16px; height: 16px; margin-left: auto; color: var(--exact); flex: none; }
+.ni-x { font-size: 12.5px; color: var(--text-2); line-height: 1.45; }
+.netlink { display: flex; align-items: center; min-height: 44px; margin-top: -8px; padding: 0 10px; border-radius: 8px; font-size: 13px; }
+.netlink:focus { background: var(--bg-2); outline: none; }
+.netlink:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }
+.netfoot { border-top: 1px solid var(--line); margin-top: 6px; padding: 10px 10px 4px; font-size: 12.5px; color: var(--text-3); line-height: 1.45; }
+@media (min-width: 721px) {
+  .netpop { position: fixed; top: var(--nt, 64px); right: var(--nr, 16px); left: auto; z-index: 40; }
+}
+@media (pointer: coarse), (max-width: 720px) {
+  .netbtn { height: 44px; }
+}
+/* phones: the wallet menu's bottom sheet (.wpop) at full width */
+@media (max-width: 720px) {
+  .netpop { width: auto; padding: 24px 10px calc(12px + env(safe-area-inset-bottom)); }
+  .netit { padding: 10px; }
+  .ni-n { font-size: 15px; }
+  .ni-x { font-size: 13.5px; }
+  .netlink { font-size: 14px; }
+  .netfoot { font-size: 13px; }
+}
+@media (min-width: 961px) {
+  nav.main a { padding: 6px 9px; }
+}
+@media (min-width: 1181px) {
+  header.top .wrap { gap: 16px; }
+}

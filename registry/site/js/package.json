@@ -15,7 +15,8 @@
     "test:seaport": "node test/seaport-e2e.mjs",
     "test:vault2": "node test/vault2-e2e.mjs",
     "test:eas": "node test/eas-e2e.mjs",
-    "test:a11y": "node test/a11y-e2e.mjs"
+    "test:a11y": "node test/a11y-e2e.mjs",
+    "test:net": "node test/net-e2e.mjs"
   },
   "dependencies": {
     "@cartridge/controller": "0.14.2",

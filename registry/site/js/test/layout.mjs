@@ -3,6 +3,8 @@
 //   await desktopLayout(page)   // 1440 x 900: one-row app header, the app's
 //                               // first control above the fold, no overflow
 //   await mobileLayout(page)    // 390 x 844: nothing wider than the screen
+//   await headerLayout(page)    // 360, 390, 430, 768, 1024, 1440: the site
+//                               // header on one row with the network switch
 //
 // Each resizes the page, waits a frame and throws an assertion error that
 // names the offending element.
@@ -34,9 +36,53 @@ async function overflowing(page) {
   });
 }
 
+/// The site header: one row 60 px tall, no item over another, the network
+/// switch inside the screen.
+async function headerChecks(page, label, w) {
+  const out = await page.evaluate(() => {
+    const wrap = document.querySelector("header.top .wrap");
+    if (!wrap) return [];
+    const name = (el) => `${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""}.${String(el.className).trim().replace(/\s+/g, ".")}`;
+    const bad = [];
+    const hr = wrap.getBoundingClientRect();
+    if (hr.height > 61) bad.push(`the header is ${Math.round(hr.height)}px tall`);
+    const els = [...wrap.querySelectorAll(":scope > *, nav.main > *")].filter((el) => el.tagName !== "NAV" && el.getBoundingClientRect().width > 0);
+    for (let i = 1; i < els.length; i++) {
+      const a = els[i - 1].getBoundingClientRect(), b = els[i].getBoundingClientRect();
+      if (b.left < a.right - 0.5) bad.push(`${name(els[i])} overlaps ${name(els[i - 1])}`);
+      if (Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) > 2) bad.push(`${name(els[i])} is off the header row`);
+    }
+    const nb = document.getElementById("netbtn");
+    const r = nb && nb.getBoundingClientRect();
+    if (!r || !r.width) bad.push("no network switch");
+    else if (r.right > document.documentElement.clientWidth) bad.push(`the network switch ends at ${Math.round(r.right)}px`);
+    return bad;
+  });
+  assert.deepEqual(out, [], `${label} ${w}: site header`);
+}
+
+/// The header at 360, 390, 430, 768, 1024 and 1440 px: one row with the
+/// network switch, nothing past the right edge, and on app pages the wallet
+/// control on the title row. Restores the viewport.
+export async function headerLayout(page, label = "", widths = [360, 390, 430, 768, 1024, 1440]) {
+  const vp = page.viewportSize();
+  for (const w of widths) {
+    await page.setViewportSize({ width: w, height: w < 600 ? 844 : w < 1200 ? 1024 : 900 });
+    await settle(page);
+    const o = await overflowing(page);
+    assert.ok(o.doc <= o.w, `${label} ${w}: page is ${o.doc}px wide`);
+    assert.deepEqual(o.out, [], `${label} ${w}: elements past the right edge`);
+    await headerChecks(page, label, w);
+    await compactChecks(page, label, w);
+  }
+  await page.setViewportSize(vp);
+  await settle(page);
+}
+
 export async function desktopLayout(page, label = "") {
   await page.setViewportSize({ width: 1440, height: 900 });
   await settle(page);
+  await headerChecks(page, label, 1440);
   const o = await overflowing(page);
   assert.ok(o.doc <= o.w, `${label} 1440: page is ${o.doc}px wide`);
   assert.deepEqual(o.out, [], `${label} 1440: elements past the right edge`);
@@ -115,6 +161,7 @@ async function smallTargets(page) {
 export async function mobileLayout(page, label = "") {
   await page.setViewportSize({ width: 390, height: 844 });
   await settle(page);
+  await headerChecks(page, label, 390);
   const o = await overflowing(page);
   assert.ok(o.doc <= o.w, `${label} 390: page is ${o.doc}px wide`);
   assert.deepEqual(o.out, [], `${label} 390: elements past the right edge`);
@@ -136,6 +183,7 @@ export async function compactLayouts(page, label = "") {
 export async function tabletLayout(page, label = "") {
   await page.setViewportSize({ width: 768, height: 1024 });
   await settle(page);
+  await headerChecks(page, label, 768);
   const o = await overflowing(page);
   assert.ok(o.doc <= o.w, `${label} 768: page is ${o.doc}px wide`);
   assert.deepEqual(o.out, [], `${label} 768: elements past the right edge`);

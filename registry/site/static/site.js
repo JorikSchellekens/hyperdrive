@@ -133,6 +133,63 @@
     });
   }
 
+  // Network switch (build.py net_switch): a menu button. Enter, Space or
+  // ArrowDown opens it on the checked network, ArrowUp on the last row;
+  // arrows, Home and End move; Escape, Tab, a click outside or picking the
+  // current network close it and focus returns to the button. Disabled rows
+  // ("Coming soon") take focus but do nothing. Wide screens: a popover under
+  // the button; phones: the bottom sheet of the wallet menu (style.css).
+  var netbtn = document.getElementById("netbtn");
+  var netpop = document.getElementById("netpop");
+  if (netbtn && netpop) {
+    var items = function () { return Array.prototype.slice.call(netpop.querySelectorAll("[role^=menuitem]")); };
+    var place = function () {
+      var r = netbtn.getBoundingClientRect();
+      netpop.style.setProperty("--nt", Math.round(r.bottom + 8) + "px");
+      netpop.style.setProperty("--nr", Math.max(8, Math.round(document.documentElement.clientWidth - r.right)) + "px");
+    };
+    var netOpen = function (which) {
+      place();
+      netpop.hidden = false;
+      netbtn.setAttribute("aria-expanded", "true");
+      var its = items();
+      var cur = netpop.querySelector("[aria-checked=true]") || its[0];
+      (which === "last" ? its[its.length - 1] : cur).focus();
+    };
+    var netClose = function (refocus) {
+      if (netpop.hidden) return;
+      netpop.hidden = true;
+      netbtn.setAttribute("aria-expanded", "false");
+      if (refocus) netbtn.focus();
+    };
+    netbtn.addEventListener("click", function () { netpop.hidden ? netOpen() : netClose(true); });
+    netbtn.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); netOpen(e.key === "ArrowUp" ? "last" : null); }
+    });
+    netpop.addEventListener("keydown", function (e) {
+      var its = items();
+      var i = its.indexOf(document.activeElement);
+      var go = function (j) { e.preventDefault(); its[(j + its.length) % its.length].focus(); };
+      if (e.key === "ArrowDown") go(i + 1);
+      else if (e.key === "ArrowUp") go(i - 1);
+      else if (e.key === "Home") go(0);
+      else if (e.key === "End") go(its.length - 1);
+      else if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); netClose(true); }
+      else if ((e.key === "Enter" || e.key === " ") && i >= 0) { e.preventDefault(); its[i].click(); }
+    });
+    netpop.addEventListener("click", function (e) {
+      var it = e.target.closest && e.target.closest("[role^=menuitem]");
+      if (!it || it.tagName === "A") return;
+      if (it.getAttribute("aria-disabled") === "true") return;
+      netClose(true);
+    });
+    document.addEventListener("click", function (e) {
+      if (!netpop.contains(e.target) && !netbtn.contains(e.target)) netClose(false);
+    });
+    window.addEventListener("resize", function () { if (!netpop.hidden) place(); });
+    window.addEventListener("scroll", function () { if (!netpop.hidden) place(); }, { passive: true });
+  }
+
   var cat = document.getElementById("catalog");
   if (!cat) return;
   var rows = Array.prototype.slice.call(cat.querySelectorAll("tbody tr[data-search]"));
