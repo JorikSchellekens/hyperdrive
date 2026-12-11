@@ -1314,6 +1314,82 @@ notes = "Sourcify full match, solc 0.8.15. The constructor creates the SimpleAcc
 args = "$erc4337-entrypoint-v0-6"
 integration = "An ERC-4337 bundler for EntryPoint v0.6 (any Starknet account can submit handleOps itself). Users hold an Ethereum key that owns their SimpleAccount."
 
+# ---------------------------------------------------------------- candidates
+# Protocols measured for the Starknet Sepolia launch (2026-12-11) and not
+# launched yet: `not_launched = "candidate: ..."` keeps `hdreg deploy` from
+# deploying them until the owner removes the field.
+
+[[contract]]
+slug = "morpho-vault-v2-factory"
+name = "VaultV2Factory"
+protocol = "Morpho"
+kind = "vault"
+description = "Creates Morpho Vault V2 vaults: ERC-4626 vaults whose curator caps and allocators route deposits to Morpho markets through adapters."
+chain = 1
+address = "0xA1D94F746dEfa1928926b84fB2596c06926C0405"
+featured = false
+notes = "Sourcify match, solc 0.8.28 (morpho-org/vault-v2). No constructor arguments. createVaultV2(owner, asset, salt) creates VaultV2 with `new VaultV2{salt}` (HD0166, a compiled-in child): `hyperdrive deploy` declares VaultV2 with the factory. VaultV2 builds in 3 classes (78,125 / 77,195 / 68,930 CASM felts, the largest 95% of the 81,920 limit) and has one divergence, HD0151 (timelocks and interest accrual in Unix seconds). Wiring for the demo, after launch: createVaultV2($deployer, $test-usd, 0), then on the vault setCurator, setIsAllocator, and an adapter from morpho-market-v1-adapter-v2-factory for the tUSD / STRK market (adapter, caps and allocation go through the vault's timelocked submit/execute). EIP-2612 permit on the vault needs an Ethereum signature, which a Starknet account cannot make; approve + deposit works. On a local starknet-devnet (2026-12-11): the factory deployed with VaultV2's classes declared, createVaultV2($deployer, $test-usd, 0) created the vault (its 3 classes), deposit 1,000 tUSD, withdraw 400, setCurator, and createMorphoMarketV1AdapterV2(vault) all succeeded; allocating to a Morpho market was not run. Scenario: lookups and a creation that reverts, identical to revm."
+not_launched = "candidate: Morpho Vault V2, measured 2026-12-11; needs the owner's decision and the post-launch wiring in the notes"
+[contract.acknowledge]
+HD0151 = "VaultV2 (created by the factory) accrues interest over elapsed Unix seconds and runs timelocks in Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+
+[[contract]]
+slug = "morpho-market-v1-adapter-v2-factory"
+name = "MorphoMarketV1AdapterV2Factory"
+protocol = "Morpho"
+kind = "vault"
+description = "Creates the adapter through which a Morpho Vault V2 supplies to Morpho Blue markets that use the AdaptiveCurveIrm."
+chain = 1
+address = "0x32BB1c0D48D8b1B3363e86eeB9A0300BAd61ccc1"
+featured = false
+notes = "Sourcify match, solc 0.8.28 (morpho-org/vault-v2). Constructor: the registry's Morpho Blue and AdaptiveCurveIrm. createMorphoMarketV1AdapterV2(vault) creates the adapter with `new MorphoMarketV1AdapterV2{salt: 0}` (HD0166); the adapter is one class of 80,941 CASM felts (99% of the limit) and its constructor reads the vault's asset and approves Morpho and the vault for it. On a local starknet-devnet (2026-12-11) it created the adapter for a VaultV2 over tUSD."
+args = "$morpho-blue, $morpho-adaptive-curve-irm"
+not_launched = "candidate: Morpho Vault V2's market adapter, measured 2026-12-11; launches with morpho-vault-v2-factory"
+[contract.acknowledge]
+HD0151 = "the adapter (created by the factory) runs its timelocks in Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+
+[[contract]]
+slug = "eas-schema-registry"
+name = "SchemaRegistry"
+protocol = "Ethereum Attestation Service"
+kind = "infra"
+description = "Registers attestation schemas (a field layout, an optional resolver contract and whether attestations can be revoked) for EAS."
+chain = 1
+address = "0xA7b39296258348C78294F95B872b282326A97BDF"
+featured = false
+notes = "Sourcify match, solc 0.8.18 (ethereum-attestation-service/eas-contracts v0.26). No constructor arguments; one class of 30,425 CASM felts; no divergences. On a local starknet-devnet (2026-12-11) register and getSchema succeeded; the scenario is identical to revm."
+not_launched = "candidate: EAS, measured 2026-12-11; launches with eas"
+
+[[contract]]
+slug = "eas"
+name = "EAS"
+protocol = "Ethereum Attestation Service"
+kind = "infra"
+description = "Records attestations (signed statements about an address or a piece of data) under a registered schema, and their revocations."
+chain = 1
+address = "0xA1207F3BBa224E2c9c3c6D5aF63D0eb1582Ce587"
+featured = false
+notes = "Sourcify match, solc 0.8.18 (ethereum-attestation-service/eas-contracts v0.26). Constructor: the registry's SchemaRegistry. Builds in 3 classes, the largest 77,324 CASM felts (94% of the limit). attest, multiAttest, revoke and timestamp work from a Starknet account; attestByDelegation and revokeByDelegation (EIP712Verifier.sol) need the attester's EIP-712 signature, which a Starknet account cannot make, so delegated attestations come only from holders of Ethereum keys. On a local starknet-devnet (2026-12-11) attest under a registered schema succeeded and emitted Attested; the scenario (timestamps, off-chain revocations, reverts) is identical to revm."
+args = "$eas-schema-registry"
+not_launched = "candidate: EAS, measured 2026-12-11; needs the owner's decision"
+[contract.acknowledge]
+HD0151 = "attestation times, expirations and delegation deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+
+[[contract]]
+slug = "sablier-lockup-v2"
+name = "SablierLockup v2.0"
+protocol = "Sablier"
+kind = "payments"
+description = "Locks ERC-20 tokens in streams that vest to a recipient over time (linear, in tranches or along a curve); each stream is an ERC-721."
+chain = 1
+address = "0x7C01AA3783577E15fD7e272443D44B92d5b21056"
+featured = false
+notes = "Sourcify match, solc 0.8.26 (sablier-labs/lockup v2.0). Lockup v2.0, not the current v4.0 (0x93b37Bd5B6b278373217333Ac30D7E74c85fBDCB, which also builds): v3.0 and later call a SablierComptroller on every withdraw (calculateMinFeeWeiFor), and Ethereum's comptroller is an ERC1967 proxy whose implementation is not on Sourcify. v2.0 is self-contained: constructor (admin, NFT descriptor, MAX_COUNT 1020 as on Ethereum); fees are optional msg.value that collectFees pays to the admin. Links two libraries (Helpers, VestingMath), built as their own classes; 6 classes in all, the largest 79,977 CASM felts (98% of the limit). The NFT descriptor is 0: tokenURI reverts until the admin sets one, because LockupNFTDescriptor's SVG code is 106,153 CASM felts and has no selector dispatcher to split by. On a local starknet-devnet (2026-12-11) createWithDurationsLL streamed 1,000 tUSD over an hour to a recipient (stream NFT minted, streamedAmountOf grew); the scenario (admin, fees, lookups) is identical to revm."
+args = "$deployer, 0x0000000000000000000000000000000000000000, 1020"
+not_launched = "candidate: Sablier Lockup, measured 2026-12-11; needs the owner's decision"
+[contract.acknowledge]
+HD0151 = "streams vest over Unix seconds (start, cliff, end); Starknet block timestamps are Unix seconds too, only the block cadence differs"
+
 # ---------------------------------------------------------------- local
 # hyperdrive's own contracts: sources in this repository, no Ethereum
 # deployment. `hdreg deploy <slug>` deploys them with `hyperdrive deploy`

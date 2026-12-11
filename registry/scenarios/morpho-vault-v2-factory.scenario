@@ -1,0 +1,10 @@
+# VaultV2Factory: lookups and a creation whose asset has no decimals()
+# (an account), which reverts in VaultV2's constructor as on Ethereum,
+# Cairo and revm compared call by call. A vault over a real token is
+# created on a devnet (see the catalog notes).
+deploy
+
+isVaultV2(alice)
+vaultV2(alice, bob, 0x0000000000000000000000000000000000000000000000000000000000000000)
+createVaultV2(alice, bob, 0x0000000000000000000000000000000000000000000000000000000000000000)
+isVaultV2(alice)

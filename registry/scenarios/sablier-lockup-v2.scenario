@@ -1,0 +1,21 @@
+# Sablier Lockup v2.0: admin, fee and stream-lookup paths through the main
+# class, its parts and its two linked libraries, Cairo and revm compared
+# call by call. No ERC-20 in Sablier's sources, so no stream is created here.
+deploy alice, 0x0000000000000000000000000000000000000000, 1020
+
+MAX_COUNT()
+admin()
+nextStreamId()
+name()
+symbol()
+nftDescriptor()
+isStream(1)
+getRecipient(1)
+supportsInterface(0x80ac58cd)
+bob: setNFTDescriptor(carol)
+setNFTDescriptor(carol)
+nftDescriptor()
+collectFees()
+bob: transferAdmin(bob)
+transferAdmin(bob)
+admin()
