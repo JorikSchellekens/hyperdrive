@@ -173,6 +173,9 @@ struct Cx {
     function: Option<String>,
     /// Yul functions of the current object whose every path reverts.
     reverting: HashSet<String>,
+    /// Per function (None: outside any), the variables that are always 0:
+    /// every declaration is `let x := 0` and none is assigned.
+    zero_vars: HashMap<Option<String>, HashSet<String>>,
     /// The contract reads msg.sender or tx.origin.
     reads_sender: bool,
     /// ecrecover calls (precompile 0x01).
@@ -184,6 +187,9 @@ struct Cx {
     /// `mstore(offset, value)` with literal operands seen so far in the
     /// current function: where raw init code for `create` comes from.
     mem_lits: Vec<(U256, U256)>,
+    /// The current object has a literal holding the bytes of an EIP-1167
+    /// proxy runtime (`CLONE_TAILS`): its raw creates may be clones.
+    clone_lits: bool,
 }
 
 impl Cx {
@@ -200,6 +206,8 @@ impl Cx {
         self.reverting = reverting_functions(&fns);
         self.function = None;
         self.mem_lits.clear();
+        self.clone_lits = block_has_clone_lit(&o.code);
+        self.zero_vars = zero_vars(&o.code);
         self.block(&o.code);
     }
 
@@ -316,8 +324,31 @@ impl Cx {
         if predicts {
             self.predictions.push((loc, self.phase.unwrap(), self.function.clone()));
         }
+        // A call's memory regions (offset, size): an offset whose size is
+        // 0 (the literal, or a variable that is always 0, as the optimizer
+        // leaves it) is never read or written, whatever its value (Solady
+        // passes `codesize()` there).
+        let regions: &[(usize, usize)] = match n {
+            "call" | "callcode" => &[(3, 4), (5, 6)],
+            "staticcall" | "delegatecall" => &[(2, 3), (4, 5)],
+            _ => &[],
+        };
+        let zeros = self.zero_vars.get(&self.function);
+        let is_zero = |e: Option<&Expr>| match e {
+            Some(Expr::Lit(l)) => l.value == U256::ZERO,
+            Some(Expr::Ident(id)) => zeros.is_some_and(|z| z.contains(&id.name)),
+            _ => false,
+        };
+        let zero_len: Vec<bool> =
+            (0..args.len()).map(|i| regions.iter().any(|&(o, z)| o == i && is_zero(args.get(z)))).collect();
+        let zero_len = |i: usize| zero_len[i];
         for (i, a) in args.iter().enumerate() {
-            let sub = Ctx { gas_arg: i == 0 && matches!(n, "call" | "staticcall" | "delegatecall" | "callcode"), mask_arg: n == "and", ..Ctx::default() };
+            let sub = Ctx {
+                gas_arg: i == 0 && matches!(n, "call" | "staticcall" | "delegatecall" | "callcode"),
+                mask_arg: n == "and",
+                zero_len_offset: zero_len(i),
+                ..Ctx::default()
+            };
             self.expr(a, sub);
         }
 
@@ -386,6 +417,8 @@ impl Cx {
             "create" | "create2" if !self.has_children => {
                 if self.known_init(args.get(1), args.get(2)) {
                     self.report(KNOWN_INIT_CODE, loc)
+                } else if self.clone_lits {
+                    self.report(CLONE_CREATE, loc)
                 } else {
                     self.report(RAW_CREATE, loc)
                 }
@@ -407,6 +440,7 @@ impl Cx {
             // beside `new Child`, that is a child creation the lowering
             // cannot resolve (HD0165).
             "datacopy" if !runtime || self.has_children => self.report(CREATE_UNRESOLVED, loc),
+            "codesize" if ctx.zero_len_offset => self.op_exact(),
             "codesize" | "codecopy" | "datasize" | "dataoffset" | "datacopy" if runtime => self.report(CODE_INTROSPECTION, loc),
             _ if n.starts_with("verbatim") => self.report(VERBATIM, loc),
             _ => self.op_exact(),
@@ -465,6 +499,59 @@ impl Cx {
 /// the runtime code 0x3d5c (RETURNDATASIZE TLOAD STOP).
 pub const KNOWN_INIT_CODES: &[&[u8]] = &[&[0x60, 0x02, 0x60, 0x1e, 0x61, 0x3d, 0x5c, 0x3d, 0x52, 0xf3]];
 
+/// The last bytes of the proxy runtimes that rt::create::clone_of accepts
+/// (DELEGATECALL, then return or revert with the return data): OpenZeppelin
+/// Clones, ERC-6551 and Solady's clones with args, Solady `clone`, Solady
+/// `clone_PUSH0`, 0xSplits v2, wighawag ClonesWithImmutableArgs, EIP-3448,
+/// Solady ERC-1967. A contract that creates them writes one to memory from
+/// a literal.
+pub const CLONE_TAILS: &[&[u8]] = &[
+    &[0x5a, 0xf4, 0x3d, 0x82, 0x80, 0x3e, 0x90, 0x3d, 0x91, 0x60, 0x2b, 0x57, 0xfd, 0x5b, 0xf3],
+    &[0x5a, 0xf4, 0x3d, 0x3d, 0x93, 0x80, 0x3e, 0x60, 0x2a, 0x57, 0xfd, 0x5b, 0xf3],
+    &[0x5a, 0xf4, 0x3d, 0x5f, 0x5f, 0x3e, 0x60, 0x29, 0x57, 0x3d, 0x5f, 0xfd, 0x5b, 0x3d, 0x5f, 0xf3],
+    // 0xSplits v2, wighawag ClonesWithImmutableArgs, EIP-3448 meta proxy.
+    &[0x5a, 0xf4, 0x3d, 0x3d, 0x93, 0x80, 0x3e, 0x60, 0x57, 0x57, 0xfd, 0x5b, 0xf3],
+    &[0x5a, 0xf4, 0x3d, 0x3d, 0x93, 0x80, 0x3e, 0x60, 0x35, 0x57, 0xfd, 0x5b, 0xf3],
+    &[0x5a, 0xf4, 0x3d, 0x3d, 0x93, 0x80, 0x3e, 0x60, 0x34, 0x57, 0xfd, 0x5b, 0xf3],
+    // Solady ERC-1967 proxy.
+    &[0x5a, 0xf4, 0x3d, 0x60, 0x00, 0x80, 0x3e, 0x60, 0x38, 0x57, 0x3d, 0x60, 0x00, 0xfd, 0x5b, 0x3d, 0x60, 0x00, 0xf3],
+];
+
+/// A literal whose 32 big-endian bytes contain a proxy runtime's tail.
+fn is_clone_lit(v: U256) -> bool {
+    let w = v.to_be_bytes::<32>();
+    CLONE_TAILS.iter().any(|t| w.windows(t.len()).any(|x| x == *t))
+}
+
+fn block_has_clone_lit(b: &Block) -> bool {
+    b.stmts.iter().any(stmt_has_clone_lit)
+}
+
+fn stmt_has_clone_lit(s: &Stmt) -> bool {
+    match s {
+        Stmt::Block(b) => block_has_clone_lit(b),
+        Stmt::Function(f) => block_has_clone_lit(&f.body),
+        Stmt::Let { value, .. } => value.as_ref().is_some_and(expr_has_clone_lit),
+        Stmt::Assign { value, .. } | Stmt::Expr(value) => expr_has_clone_lit(value),
+        Stmt::If { cond, body, .. } => expr_has_clone_lit(cond) || block_has_clone_lit(body),
+        Stmt::Switch { expr, cases, default, .. } => {
+            expr_has_clone_lit(expr) || cases.iter().any(|c| block_has_clone_lit(&c.body)) || default.as_ref().is_some_and(block_has_clone_lit)
+        }
+        Stmt::For { init, cond, post, body, .. } => {
+            block_has_clone_lit(init) || expr_has_clone_lit(cond) || block_has_clone_lit(post) || block_has_clone_lit(body)
+        }
+        Stmt::Break(_) | Stmt::Continue(_) | Stmt::Leave(_) => false,
+    }
+}
+
+fn expr_has_clone_lit(e: &Expr) -> bool {
+    match e {
+        Expr::Lit(l) => is_clone_lit(l.value),
+        Expr::Ident(_) => false,
+        Expr::Call { args, .. } => args.iter().any(expr_has_clone_lit),
+    }
+}
+
 #[derive(Default, Clone, Copy)]
 struct Ctx {
     /// This call's success flag only guards a revert.
@@ -473,6 +560,8 @@ struct Ctx {
     nonpayable_guard: bool,
     /// First argument of a call: the gas stipend.
     gas_arg: bool,
+    /// The offset of a call's memory region whose size is the literal 0.
+    zero_len_offset: bool,
     /// An operand of `and`: a cleanup mask such as `shl(248, 255)` for
     /// bytes1, not an address preimage byte.
     mask_arg: bool,
@@ -531,6 +620,53 @@ fn mentions_user_address(e: &Expr) -> bool {
         Expr::Call { name, args, .. } => matches!(name.name.as_str(), "caller" | "origin") || args.iter().any(mentions_user_address),
         _ => false,
     }
+}
+
+/// The variables that are always 0, per function: declared only as
+/// `let x := 0` in that function's body (outside nested functions) and
+/// never assigned there.
+fn zero_vars(b: &Block) -> HashMap<Option<String>, HashSet<String>> {
+    fn scan(b: &Block, f: &Option<String>, zero: &mut HashMap<Option<String>, HashSet<String>>, bad: &mut HashMap<Option<String>, HashSet<String>>) {
+        for s in &b.stmts {
+            match s {
+                Stmt::Let { vars, value: Some(Expr::Lit(l)), .. } if vars.len() == 1 && l.value == U256::ZERO => {
+                    zero.entry(f.clone()).or_default().insert(vars[0].name.clone());
+                }
+                Stmt::Let { vars, .. } | Stmt::Assign { vars, .. } => {
+                    bad.entry(f.clone()).or_default().extend(vars.iter().map(|v| v.name.clone()));
+                }
+                Stmt::Function(g) => {
+                    let inner = Some(g.name.name.clone());
+                    bad.entry(inner.clone()).or_default().extend(g.params.iter().chain(&g.returns).map(|v| v.name.clone()));
+                    scan(&g.body, &inner, zero, bad);
+                }
+                Stmt::Block(b) => scan(b, f, zero, bad),
+                Stmt::If { body, .. } => scan(body, f, zero, bad),
+                Stmt::Switch { cases, default, .. } => {
+                    for c in cases {
+                        scan(&c.body, f, zero, bad);
+                    }
+                    if let Some(d) = default {
+                        scan(d, f, zero, bad);
+                    }
+                }
+                Stmt::For { init, post, body, .. } => {
+                    scan(init, f, zero, bad);
+                    scan(post, f, zero, bad);
+                    scan(body, f, zero, bad);
+                }
+                Stmt::Break(_) | Stmt::Continue(_) | Stmt::Leave(_) | Stmt::Expr(_) => {}
+            }
+        }
+    }
+    let (mut zero, mut bad) = (HashMap::new(), HashMap::new());
+    scan(b, &None, &mut zero, &mut bad);
+    for (f, z) in zero.iter_mut() {
+        if let Some(b) = bad.get(f) {
+            z.retain(|v| !b.contains(v));
+        }
+    }
+    zero
 }
 
 fn collect_functions<'a>(b: &'a Block, out: &mut HashMap<String, &'a FunctionDef>) {

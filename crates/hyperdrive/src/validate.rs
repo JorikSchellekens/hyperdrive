@@ -118,10 +118,15 @@ pub fn check(built: &Built, abis: &[JsonAbi], steps: &[(Option<usize>, String, S
                     None => instances.last().map(|(_, i)| *i).ok_or_else(|| fail(anyhow!("nothing deployed yet: add a `deploy` step first")))?,
                 };
                 let (plain, _) = abi::split_value(call).map_err(fail)?;
-                encode_for(abis, idx, &plain, &names).map_err(|e| {
+                if let Err(e) = encode_for(abis, idx, &plain, &names) {
+                    // An argument naming an instance a contract creates
+                    // (`f.use(child)`): it exists only at run time.
+                    if created_name(&plain, &names) {
+                        continue;
+                    }
                     let cname = &built.contracts[idx].contract.name;
-                    fail(e.context(format!("calling {cname}")))
-                })?;
+                    return Err(fail(e.context(format!("calling {cname}"))).into());
+                }
             }
             Step::Permit { signer, args, .. } => {
                 if !abi::ETH_ACCOUNTS.iter().any(|(n, _)| n == signer) {
@@ -135,6 +140,18 @@ pub fn check(built: &Built, abis: &[JsonAbi], steps: &[(Option<usize>, String, S
         }
     }
     Ok(())
+}
+
+/// The call's arguments name something that is neither an account, an
+/// instance nor a literal: possibly an instance created at run time.
+fn created_name(call: &str, names: &Names) -> bool {
+    let Ok((_, args)) = abi::split_call(call) else { return false };
+    args.iter().any(|a| {
+        let a = a.trim();
+        a.chars().next().is_some_and(|c| c.is_ascii_lowercase()) && a.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+            && !matches!(a, "true" | "false")
+            && !names.contains(a)
+    })
 }
 
 fn contract_index(built: &Built, c: &str) -> Result<usize> {

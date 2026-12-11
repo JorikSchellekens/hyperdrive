@@ -262,3 +262,86 @@ fn raw_create_is_blocked() {
     assert!(codes(&check(&o, &Config::default())).contains(&"HD0174"));
     assert!(!codes(&check(&o, &Config::default())).contains(&"HD0173"));
 }
+
+/// HD0175: a raw create in a contract holding one of the EIP-1167 runtime
+/// tails as a literal (OpenZeppelin Clones' two mstores, Solady's `clone`
+/// and `clone_PUSH0` constants) is a clone (mapped, not blocked); the same
+/// create without such a literal is still HD0173.
+#[test]
+fn clone_create_is_mapped() {
+    for (what, body) in [
+        (
+            "oz",
+            "let i := calldataload(0) mstore(0, or(shr(0xe8, shl(0x60, i)), 0x3d602d80600a3d3981f3363d3d373d3d3d363d73000000)) mstore(0x20, or(shl(0x78, i), 0x5af43d82803e903d91602b57fd5bf3)) sstore(0, create(0, 0x09, 0x37))",
+        ),
+        ("solady", "mstore(0x21, 0x5af43d3d93803e602a57fd5bf3) mstore(0x14, calldataload(0)) mstore(0, 0x602c3d8160093d39f33d3d3d3d363d3d37363d73) sstore(0, create2(0, 0x0c, 0x35, 1))"),
+        ("push0", "mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3) mstore(0x14, calldataload(0)) mstore(0, 0x602d5f8160095f39f35f5f365f5f37365f73) sstore(0, create(0, 0x0e, 0x36))"),
+    ] {
+        let o = hd_yul::parse_object(&format!("object \"A\" {{ code {{ {body} }} object \"A_deployed\" {{ code {{ }} }} }}")).unwrap();
+        let r = check(&o, &Config::default());
+        assert!(codes(&r).contains(&"HD0175"), "{what}: {:?}", codes(&r));
+        assert!(!codes(&r).contains(&"HD0173"), "{what}: {:?}", codes(&r));
+    }
+    let o = hd_yul::parse_object(
+        "object \"A\" { code { mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff4) sstore(0, create(0, 0x0e, 0x36)) } object \"A_deployed\" { code { } } }",
+    )
+    .unwrap();
+    let r = check(&o, &Config::default());
+    assert!(codes(&r).contains(&"HD0173"), "{:?}", codes(&r));
+    assert!(!codes(&r).contains(&"HD0175"), "{:?}", codes(&r));
+}
+
+/// The tails of the other proxy runtimes (0xSplits v2, ClonesWithImmutableArgs,
+/// EIP-3448, Solady ERC-1967) mark a raw create as a clone too.
+#[test]
+fn proxy_tails_are_mapped() {
+    for (what, tail) in [
+        ("splits", "0x5af43d3d93803e605757fd5bf3"),
+        ("cwia", "0x5af43d3d93803e603557fd5bf3"),
+        ("meta", "0x5af43d3d93803e603457fd5bf3"),
+        ("erc1967", "0x5af43d6000803e6038573d6000fd5b3d6000f3"),
+    ] {
+        let o = hd_yul::parse_object(&format!(
+            "object \"A\" {{ code {{ mstore(0x40, {tail}) sstore(0, create(0, 0, 0x60)) }} object \"A_deployed\" {{ code {{ }} }} }}"
+        ))
+        .unwrap();
+        let r = check(&o, &Config::default());
+        assert!(codes(&r).contains(&"HD0175"), "{what}: {:?}", codes(&r));
+        assert!(!codes(&r).contains(&"HD0173"), "{what}: {:?}", codes(&r));
+    }
+}
+
+/// `codesize()` as the offset of a zero-length call region (Solady's
+/// `call(gas(), instance, value, codesize(), 0x00, codesize(), 0x00)`) reads
+/// no code; every other use is still blocked.
+#[test]
+fn codesize_as_empty_region_offset_is_exact() {
+    let runtime = |body: &str| {
+        let o = hd_yul::parse_object(&format!(
+            "object \"A\" {{ code {{ }} object \"A_deployed\" {{ code {{ {body} }} }} }}"
+        ))
+        .unwrap();
+        codes(&check(&o, &Config::default())).into_iter().map(str::to_string).collect::<Vec<_>>()
+    };
+    for ok in [
+        "pop(call(gas(), calldataload(0), callvalue(), codesize(), 0x00, codesize(), 0x00))",
+        "pop(staticcall(gas(), calldataload(0), codesize(), 0, codesize(), 0))",
+        // Optimized Yul (Coinbase Smart Wallet's Solady): the size is a variable that is always 0.
+        "let z := 0 pop(call(gas(), calldataload(0), callvalue(), z, z, codesize(), z))",
+    ] {
+        let c = runtime(ok);
+        assert!(!c.iter().any(|c| c == "HD0180"), "{ok}: {c:?}");
+    }
+    for bad in [
+        "mstore(0, codesize())",
+        "pop(call(gas(), calldataload(0), 0, codesize(), 1, 0, 0))",
+        "pop(call(gas(), calldataload(0), 0, 0, codesize(), 0, 0))",
+        // Not always 0: assigned, declared otherwise too, or a parameter.
+        "let z := 0 z := calldataload(0) pop(call(gas(), calldataload(0), 0, codesize(), z, 0, 0))",
+        "{ let z := 0 } { let z := 1 pop(call(gas(), calldataload(0), 0, codesize(), z, 0, 0)) }",
+        "function f(z) { pop(call(gas(), calldataload(0), 0, codesize(), z, 0, 0)) } f(0)",
+    ] {
+        let c = runtime(bad);
+        assert!(c.iter().any(|c| c == "HD0180"), "{bad}: {c:?}");
+    }
+}

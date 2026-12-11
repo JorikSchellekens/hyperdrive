@@ -73,12 +73,14 @@ mod tests {
 /// address) are split so that every class fits Starknet's class size
 /// limit; HdAbi is the typed-ABI codec (rt::abi); HdTloadProbe is what
 /// `create` deploys for Seaport's raw TLOAD-probe init code
-/// (rt::create::known_init).
+/// (rt::create::known_init); HdClone is what it deploys for EIP-1167
+/// minimal proxy init code (rt::create::clone_of).
 pub const PRECOMPILE_CLASSES: &[(&str, &str, &str)] = &[
     ("HdPrecompiles", "hd.precompiles", "0x01..0x09, 0x100"),
     ("HdPrecompilesBls", "hd.precompiles.bls", "0x0a..0x11"),
     ("HdAbi", "hd.abi", "typed ABI codec"),
     ("HdTloadProbe", "hd.probe.tload", "Seaport's TLOAD probe, raw init code 0x6002601e613d5c3d52f3"),
+    ("HdClone", "hd.clone", "EIP-1167 minimal proxy clones (OpenZeppelin Clones, Solady LibClone)"),
 ];
 
 /// Foundry cheatcodes for test contracts (`hyperdrive test` on `*.t.sol`):

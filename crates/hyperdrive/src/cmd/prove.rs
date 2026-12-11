@@ -35,6 +35,7 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Registry.lean", include_str!("../../../../proofs/Hyperdrive/Registry.lean")),
     ("Hyperdrive/Create.lean", include_str!("../../../../proofs/Hyperdrive/Create.lean")),
     ("Hyperdrive/TloadProbe.lean", include_str!("../../../../proofs/Hyperdrive/TloadProbe.lean")),
+    ("Hyperdrive/Clones.lean", include_str!("../../../../proofs/Hyperdrive/Clones.lean")),
     ("Hyperdrive/Frames.lean", include_str!("../../../../proofs/Hyperdrive/Frames.lean")),
     ("Hyperdrive/Passes.lean", include_str!("../../../../proofs/Hyperdrive/Passes.lean")),
     ("Hyperdrive/Slots.lean", include_str!("../../../../proofs/Hyperdrive/Slots.lean")),
@@ -372,6 +373,78 @@ pub const THEOREMS: &[(&str, &str)] = &[
     (
         "TloadProbeProof.known_init_exact",
         "rt::create::known_init accepts exactly the probe's 10 bytes; any other raw init code still reverts",
+    ),
+    (
+        "ClonesProof.init_returns_oz_form",
+        "OpenZeppelin Clones' EIP-1167 init code (3d60 L 80600a3d3981f3) returns the L bytes after it, zero padded as CODECOPY does, whatever follows",
+    ),
+    (
+        "ClonesProof.init_returns_solady_form",
+        "Solady LibClone's init code (60 L 3d8160093d39f3, also 0xSplits v2's) returns the L bytes after it",
+    ),
+    (
+        "ClonesProof.init_returns_push0_form",
+        "Solady LibClone `clone_PUSH0`'s init code (60 L 5f8160095f39f3) returns the L bytes after it",
+    ),
+    (
+        "ClonesProof.init_returns_args_form",
+        "the PUSH2 init code (61 LLLL 3d81600a3d39f3: OpenZeppelin `cloneWithImmutableArgs`, Solady `clone(impl, args)`, wighawag ClonesWithImmutableArgs) returns the LLLL bytes after it",
+    ),
+    (
+        "ClonesProof.init_returns_meta",
+        "the EIP-3448 MetaProxy init code (600b380380600b3d393df3) returns everything after it",
+    ),
+    (
+        "ClonesProof.init_1967",
+        "Solady's ERC-1967 proxy init code stores the implementation in the ERC-1967 slot and returns the 61-byte runtime",
+    ),
+    (
+        "ClonesProof.runtime_forwards_oz",
+        "the EIP-1167 runtime makes exactly one call, a DELEGATECALL of the implementation with the whole calldata, then returns its return data or reverts with it: what the shared class HdClone does (a shim outside the lowering)",
+    ),
+    (
+        "ClonesProof.runtime_forwards_solady",
+        "Solady's 44-byte clone runtime forwards in the same way",
+    ),
+    (
+        "ClonesProof.runtime_forwards_push0",
+        "Solady's PUSH0 clone runtime forwards in the same way",
+    ),
+    (
+        "ClonesProof.runtime_forwards_splits",
+        "0xSplits v2's clone runtime forwards nonempty calldata in the same way",
+    ),
+    (
+        "ClonesProof.runtime_receive_splits",
+        "with empty calldata 0xSplits v2's clone runtime makes no call and emits one LOG1 with its topic and the call value",
+    ),
+    (
+        "ClonesProof.runtime_forwards_cwia",
+        "wighawag ClonesWithImmutableArgs' runtime forwards the calldata followed by its E immutable bytes and the 2-byte length",
+    ),
+    (
+        "ClonesProof.runtime_forwards_meta",
+        "the EIP-3448 runtime forwards the calldata followed by all the metadata after it",
+    ),
+    (
+        "ClonesProof.runtime_forwards_1967",
+        "Solady's ERC-1967 proxy runtime forwards to the address in the ERC-1967 slot of the executing storage",
+    ),
+    (
+        "ClonesProof.initForm_sound",
+        "every init form rt::create::clone_of reads returns the runtime code at the offset and length it reads",
+    ),
+    (
+        "ClonesProof.runtimeForm_sound",
+        "every runtime form rt::create::runtime_form reads behaves as HdClone runs the record: forward the calldata and suffix, or emit the receive event",
+    ),
+    (
+        "ClonesProof.clone_of_sound",
+        "every init code rt::create::clone_of accepts returns the runtime code it records (and an ERC-1967 proxy's stores the implementation), and that runtime behaves as HdClone runs it",
+    ),
+    (
+        "ClonesProof.clone_of_complete",
+        "rt::create::clone_of accepts the init code of OpenZeppelin, Solady, 0xSplits v2 (with its 15 trailing bytes), ClonesWithImmutableArgs, EIP-3448, ERC-6551 and Solady ERC-1967 clones, for every implementation address, topic and args",
     ),
     (
         "FramesProof.call_outcome",

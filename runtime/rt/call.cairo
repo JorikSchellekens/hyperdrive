@@ -234,3 +234,49 @@ pub fn delegate_entry() -> (u256, bool, felt252) {
     let owner = read_slot(NS_DELEGATE, 3);
     (read_slot(NS_DELEGATE, 1), read_slot(NS_DELEGATE, 2) == 1, owner.try_into().unwrap())
 }
+
+// ---- EIP-1167 clones (HdClone, runtime/precompiles.cairo) ---------------
+
+/// What an EIP-1167 minimal proxy's runtime code does, for the shared class
+/// HdClone: DELEGATECALL its implementation (alias `target`, resolved in
+/// address mode `mode`) with the whole calldata (`[len, chunks...]`), in
+/// the current frame's storage with value `value` and static flag
+/// `is_static`, then RETURN its return data (`[len, chunks...]`) or REVERT
+/// with its revert data (a panic with the callee's panic data).
+///
+/// Spec (proofs/Hyperdrive/Clones.lean `runtime_forwards`): as
+/// `delegatecall`: a precompile runs on the calldata (failure: revert with
+/// no data); an address without code succeeds with no data; a contract's
+/// class runs by library call of `__evm_delegatecall`, armed as
+/// `run_delegate` does, with the contract itself as the code owner (its
+/// immutables are the ones the code reads). The library call keeps the
+/// caller, so the implementation sees the proxy's msg.sender, and
+/// address(this) is the proxy's alias (this storage's).
+#[inline(never)]
+pub fn forward(target: u256, mode: u8, calldata: Span<felt252>, value: u256, is_static: bool) -> Span<felt252> {
+    let t = target & 0xffffffffffffffffffffffffffffffffffffffff;
+    if super::precompile::is_precompile(t) {
+        return match super::precompile::call(t, @bytes::from_felts(calldata)) {
+            Some(out) => bytes::to_felts(@out).span(),
+            None => core::panics::panic(array!['hd_revert', 0]),
+        };
+    }
+    let (addr, is_contract) = super::alias::resolve_mode(t, mode);
+    if !is_contract {
+        return bytes::to_felts(@bytes::empty()).span();
+    }
+    let class = get_class_hash_at_syscall(addr.try_into().unwrap()).unwrap_syscall();
+    write_slot(NS_DELEGATE, 0, 1);
+    write_slot(NS_DELEGATE, 1, value);
+    write_slot(NS_DELEGATE, 2, if is_static { 1 } else { 0 });
+    write_slot(NS_DELEGATE, 3, addr.into());
+    let mut args = array![calldata.len().into()];
+    args.append_span(calldata);
+    let r = library_call_syscall(class, selector!("__evm_delegatecall"), args.span());
+    write_slot(NS_DELEGATE, 0, 0);
+    match r {
+        // Return value of type Span<felt252>: [n, len, chunks...].
+        Ok(ret) => ret.slice(1, ret.len() - 1),
+        Err(panic) => core::panics::panic(panic),
+    }
+}

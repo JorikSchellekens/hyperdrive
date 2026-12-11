@@ -1,0 +1,61 @@
+# Proxies beyond plain EIP-1167, from the released libraries: 0xSplits v2
+# (a receive event for empty calldata), wighawag ClonesWithImmutableArgs
+# (args appended to the calldata), Euler's EIP-3448 meta proxy (metadata
+# appended), the ERC-6551 registry (a footer in the code) and Solady's
+# ERC-1967 proxy (the implementation in a storage slot). Each is the
+# shared class HdClone at the EVM's address; created proxies become
+# `implclone<n>`.
+deploy Impl() as impl
+deploy Impl2() as impl2
+deploy Factory(impl) as f
+deploy ERC6551Registry() as reg
+
+# 0xSplits v2
+f.splitsPredict(0x0000000000000000000000000000000000000000000000000000000000000001)
+f.splits(0x0000000000000000000000000000000000000000000000000000000000000001)
+implclone.bump()
+implclone.who{value: 5}()
+f.pay{value: 7}()                           # empty calldata: ReceiveETH(7), no delegatecall
+implclone.count()
+f.staticEmpty()                             # LOG1 in a static frame fails
+f.delegateLast(0x)                          # empty calldata, delegated: ReceiveETH(0) from f
+f.code()
+f.delegateLast(0x68110b2f)                  # bump() on f's storage (its slot 0, `last`, + 1)
+f.splits(0x0000000000000000000000000000000000000000000000000000000000000001)                              # CREATE2 collision: DeploymentFailed()
+
+# wighawag ClonesWithImmutableArgs
+f.cwia(0x00000000000000000000000000000000000000aa, 77, 9)
+implclone2.cwia()
+implclone2.size()                           # 4 + 60 args + 2 length bytes
+implclone2.bump()
+f.delegateLast(0xbbaa4b7c)                  # cwia() through f: the args come along
+f.code()
+
+# EIP-3448 meta proxy (Euler)
+f.meta(0x0102030405060708091011121314151617181920212223242526272829303132333435363738394041)
+implclone3.meta()
+implclone3.size()
+implclone3.bump()
+f.code()
+
+# ERC-6551 registry
+reg.account(impl, 0x0000000000000000000000000000000000000000000000000000000000000007, 1, 0x00000000000000000000000000000000000000bb, 42)
+reg.createAccount(impl, 0x0000000000000000000000000000000000000000000000000000000000000007, 1, 0x00000000000000000000000000000000000000bb, 42)
+implclone4.token()
+implclone4.bump()
+reg.createAccount(impl, 0x0000000000000000000000000000000000000000000000000000000000000007, 1, 0x00000000000000000000000000000000000000bb, 42)   # exists: same address, no event
+
+# Solady ERC-1967
+f.erc1967{value: 3}()
+implclone5.implementation()
+implclone5.who()
+implclone5.bump()
+implclone5.upgradeTo(impl2)
+implclone5.bump()                           # Impl2's code on the proxy's storage: 1 + 10
+f.erc1967Predict(0x0000000000000000000000000000000000000000000000000000000000000002)
+f.erc1967Det(0x0000000000000000000000000000000000000000000000000000000000000002)
+implclone6.implementation()
+f.erc1967DetPay{value: 5}(0x0000000000000000000000000000000000000000000000000000000000000002)   # exists: sends 5 to it
+implclone6.who()
+f.erc1967Det(0x0000000000000000000000000000000000000000000000000000000000000002)                          # exists: same address
+f.code()

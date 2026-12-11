@@ -1,7 +1,7 @@
 # Proofs
 
 `hyperdrive prove` builds the Lean 4 proof in `proofs/` and checks that each
-of its 468 listed theorems uses no `sorry` and only Lean's standard axioms
+of its 486 listed theorems uses no `sorry` and only Lean's standard axioms
 (`propext`, `Quot.sound`, `Classical.choice`). It prints each theorem with
 a one-line reading. With a contract, `hyperdrive prove <file.sol>` writes
 `out/<Name>/CERTIFICATE.md`: the theorems, the hypotheses on the
@@ -35,6 +35,18 @@ The summary is in the guide:
   TLOAD halts exceptionally), and `create` recognises exactly those 10
   bytes. That the shared class HdTloadProbe does what the runtime code does
   is tested against revm (tests/rt/tload), not proved.
+- Minimal proxies (a shim outside the lowering): the init codes of
+  OpenZeppelin Clones, Solady LibClone (plain, PUSH0, with immutable args,
+  ERC-1967), 0xSplits v2, wighawag ClonesWithImmutableArgs, EIP-3448 and
+  the ERC-6551 registry return their runtime code (the ERC-1967 one also
+  stores the implementation in the slot), and each runtime makes exactly
+  one call, a DELEGATECALL of the implementation with the calldata
+  followed by its suffix, then returns or reverts with its return data;
+  0xSplits' runtime emits its receive event on empty calldata. `create`
+  accepts exactly those init codes and HdClone's record matches what the
+  runtime does (`clone_of_sound`, `clone_of_complete`). That the shared
+  class HdClone does what the runtime code does is tested against revm
+  (tests/rt/clones), not proved.
 - Splitting a contract into classes and outlining functions keep
   behaviour: each call reaches the class that serves its selector and has
   the unsplit contract's outcome (including that every dispatcher switch

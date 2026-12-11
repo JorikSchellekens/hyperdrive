@@ -1483,3 +1483,58 @@ name = "TokenStreams"
 description = "Cancellable token streams paid by the timelock."
 source = "governance/src/TokenStreams.sol"
 contract = "TokenStreams"
+
+[[contract]]
+slug = "splits-warehouse"
+name = "SplitsWarehouse (0xSplits v2)"
+protocol = "0xSplits"
+kind = "infra"
+description = "ERC-6909 balances that 0xSplits v2 pull splits distribute into and recipients withdraw from."
+chain = 1
+address = "0x8fb66F38cF86A3d5e8768f8F1754A24A6c661Fb8"
+featured = false
+args = '"Starknet Token", "STRK"'
+notes = "Candidate (2026-12-11). The native token is the network's value token (STRK). Deployed unchanged on a local starknet-devnet with PullSplitFactory: a split's distribute of 1000 wei credited 599 and 399 to the recipients, as revm does."
+not_launched = "candidate: deployed and exercised on a local starknet-devnet only"
+[contract.acknowledge]
+HD0151 = "permit deadlines and withdraw-config timestamps are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+
+[[contract]]
+slug = "splits-pull-factory"
+name = "PullSplitFactory (0xSplits v2)"
+protocol = "0xSplits"
+kind = "infra"
+description = "Creates 0xSplits v2 pull splits: each split is a clone of the PullSplit implementation it deploys in its constructor."
+chain = 1
+address = "0x80f1B766817D04870f115fEBbcCADF8DBF75E017"
+featured = false
+args = "$splits-warehouse"
+notes = "Candidate (2026-12-11). createSplit and createSplitDeterministic clone PullSplit with 0xSplits' own Clone.sol (HD0175: the shared class HdClone at the EVM's CREATE2 address; predictDeterministicAddress and cast create2 agree). A plain transfer to a split (empty calldata) emits ReceiveETH without calling the implementation, as on the EVM."
+not_launched = "candidate: deployed and exercised on a local starknet-devnet only (createSplitDeterministic, a plain STRK transfer, distribute)"
+
+[[contract]]
+slug = "aerodrome-pool"
+name = "Pool (Aerodrome)"
+protocol = "Aerodrome"
+kind = "dex"
+description = "The Aerodrome AMM pool implementation (constant-product and stable curves) that PoolFactory clones for every pair."
+chain = 8453
+address = "0xA4e46b4f701c62e14DF11B48dCe76A7d793CD6d7"
+featured = false
+notes = "Candidate (2026-12-11). Users never call this contract: PoolFactory.createPool clones it with OpenZeppelin Clones.cloneDeterministic, which deploys the shared class HdClone (HD0175) at the EVM's CREATE2 address; every pool is a clone running this class on its own storage. Local revm differential run of createPool, mint, swap and burn on a clone matches."
+not_launched = "candidate: needs a deployment of its PoolFactory on Sepolia and pairs worth listing; Aerodrome's Voter, gauges and AERO emissions are not in the catalog"
+[contract.acknowledge]
+HD0151 = "permit deadlines and the TWAP observations are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+
+[[contract]]
+slug = "aerodrome-pool-factory"
+name = "PoolFactory (Aerodrome)"
+protocol = "Aerodrome"
+kind = "dex"
+description = "Creates an Aerodrome pool for a token pair as an EIP-1167 clone of the pool implementation."
+chain = 8453
+address = "0x420DD381b31aEf6683db6B902084cB0FFECe40Da"
+featured = false
+args = "$aerodrome-pool"
+notes = "Candidate (2026-12-11). createPool clones the Pool implementation with OpenZeppelin Clones.cloneDeterministic (HD0175: the shared class HdClone at the EVM's CREATE2 address, so the address Aerodrome's router computes with predictDeterministicAddress is the pool's). The deployer is the voter, pauser and fee manager."
+not_launched = "candidate: deployed and exercised on a local starknet-devnet only; Aerodrome's Voter, Router and gauges are not in the catalog"

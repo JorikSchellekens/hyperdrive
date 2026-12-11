@@ -4,8 +4,9 @@
 #   0  HdRegistry (value token STRK; created by the first `hyperdrive deploy`)
 #      and the shared classes every `hyperdrive deploy` declares and registers
 #      when the registry lacks them (hd-lower runtime::PRECOMPILE_CLASSES:
-#      HdPrecompiles, HdPrecompilesBls, HdAbi, and HdTloadProbe, which
-#      Seaport's constructor creates), and NativeTokens (links native STRK,
+#      HdPrecompiles, HdPrecompilesBls, HdAbi, HdTloadProbe, which
+#      Seaport's constructor creates, and HdClone, the EIP-1167 clones
+#      factories create), and NativeTokens (links native STRK,
 #      ETH and USDC)
 #   1  hyperdrive Test USD (tUSD) and its faucet, funded with 1,000,000 tUSD
 #   2  Pragma STRK/USD: PragmaOracle (Morpho) and PragmaAggregatorV3 (ENS)

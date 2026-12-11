@@ -224,13 +224,19 @@ pub fn codecopy(ref ctx: Ctx, t: u256, f: u256, s: u256) {
 /// code (extcodesize gives 0, HD0140) and bytes past the end of code read
 /// as zero. A hyperdrive contract has a Starknet class, not EVM bytecode:
 /// its code reads as zeros too (where the EVM copies its bytecode).
+/// An EIP-1167 proxy (HdClone) has EVM code: memory[t..t+s] := its code
+/// from offset f, zero past the end, as on the EVM.
 #[inline(never)]
 pub fn extcodecopy(ref ctx: Ctx, a: u256, t: u256, f: u256, s: u256) {
-    let _ = a;
-    let _ = f;
     let len = off32(s);
     if len == 0 { return; }
-    memory::copy_from_bytes(ref ctx.mem, off32(t), @bytes::empty(), 0, len)
+    match super::env::clone_code(a) {
+        Some(code) => {
+            let src_off = clamp(f, code.len);
+            memory::copy_from_bytes(ref ctx.mem, off32(t), @code, src_off, len)
+        },
+        None => memory::copy_from_bytes(ref ctx.mem, off32(t), @bytes::empty(), 0, len),
+    }
 }
 
 /// datasize / dataoffset of any object: 0 (see `Ctx::code`).
@@ -353,7 +359,7 @@ fn keccak_key(b: @Bytes) -> felt252 {
 }
 
 /// keccak256 of the bytes of `b`, as a big-endian word.
-fn keccak_bytes(data: @Bytes) -> u256 {
+pub(crate) fn keccak_bytes(data: @Bytes) -> u256 {
     let (mut words, last, rem) = keccak_input(data);
     let h = cairo_keccak(ref words, last, rem);
     // cairo_keccak returns the digest as a little-endian u256.

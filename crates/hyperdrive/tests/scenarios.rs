@@ -214,6 +214,48 @@ fn seaport_tload_probe() {
     assert_eq!(stdout.matches("pass ").count(), 2, "optimized and unoptimized Yul: {stdout}");
 }
 
+/// EIP-1167 clones (tests/rt/clones): the released OpenZeppelin 5.3.0 and
+/// 4.4.0 Clones and Solady v0.1.27 LibClone create clones (plain, PUSH0,
+/// deterministic, with immutable args, a clone of a clone, a clone of an
+/// address without code); calls, value, reverts, staticcall, delegatecall,
+/// extcodesize/extcodehash/extcodecopy and the args readers match revm.
+/// Before rt::create::clone_of every clone creation reverted with
+/// 'hd: create of unknown object'.
+#[test]
+fn eip1167_clones() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+    let out = Command::new(env!("CARGO_BIN_EXE_hyperdrive"))
+        .args(["test", "tests/rt/clones/Clones.scenario"])
+        .current_dir(root)
+        .output()
+        .expect("running hyperdrive");
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{stdout}\n{stderr}");
+    assert_eq!(stdout.matches("pass ").count(), 2, "optimized and unoptimized Yul: {stdout}");
+}
+
+/// The other minimal proxies, created by the libraries' own unchanged
+/// sources (tests/rt/clones/vendor): 0xSplits v2's clone (receive event on
+/// empty calldata, also static and delegated), wighawag
+/// ClonesWithImmutableArgs, EIP-3448 MetaProxyDeployer, the ERC-6551
+/// registry's account proxy and Solady's ERC-1967 proxy (upgrade through
+/// the slot, deterministic, predicted, colliding, with value). Calls,
+/// events, reverts and storage match revm.
+#[test]
+fn minimal_proxies() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+    let out = Command::new(env!("CARGO_BIN_EXE_hyperdrive"))
+        .args(["test", "tests/rt/clones/Proxies.scenario"])
+        .current_dir(root)
+        .output()
+        .expect("running hyperdrive");
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{stdout}\n{stderr}");
+    assert_eq!(stdout.matches("pass ").count(), 2, "optimized and unoptimized Yul: {stdout}");
+}
+
 /// `diff` renames a keccak256 slot to its Poseidon slot only in the
 /// contract that computed the Poseidon slot: a contract built with keccak256
 /// slots (HD0124) holding an entry at the same EVM slot is compared at that

@@ -635,12 +635,14 @@ theorem classOf_ne_zero (libs : List (Nat × Nat)) (hc : checkTable libs = true)
     exact (checkTable_mem hc _ hl).2.2
 
 /-- rt::env::extcodesize: a library alias counts as code, else the registry
-says (`isContract`). -/
-def extcodesize (libs : List (Nat × Nat)) (isContract : Nat → Bool) (a : Nat) : Nat :=
-  if classOf libs a ≠ 0 then 1 else if isContract a then 1 else 0
+says (`isContract`); a contract that is an EIP-1167 clone (HdClone,
+`cloneLen` its EVM runtime code's length, ClonesProof) has that length. -/
+def extcodesize (libs : List (Nat × Nat)) (isContract : Nat → Bool) (cloneLen : Nat → Option Nat) (a : Nat) : Nat :=
+  if classOf libs a ≠ 0 then 1 else if isContract a then (cloneLen a).getD 1 else 0
 
 theorem extcodesize_lib (libs : List (Nat × Nat)) (hc : checkTable libs = true) (isContract : Nat → Bool)
-    (al : Nat) (hm : al ∈ libs.map Prod.fst) : extcodesize libs isContract al = 1 := by
+    (cloneLen : Nat → Option Nat)
+    (al : Nat) (hm : al ∈ libs.map Prod.fst) : extcodesize libs isContract cloneLen al = 1 := by
   simp [extcodesize, (classOf_ne_zero libs hc al).2 hm]
 
 /-! ## (b) delegatecall to a linked library -/
