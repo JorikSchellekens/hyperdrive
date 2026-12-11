@@ -40,7 +40,7 @@ compiler brings them to Starknet.
   less than native OpenZeppelin Cairo and an ERC20 transfer is 1.3x native
   ([Performance](#performance)).
 - **Verification:** every EVM difference is reported at its Solidity line,
-  every call can be diffed against revm, and 468 Lean 4 theorems cover the
+  every call can be diffed against revm, and 477 Lean 4 theorems cover the
   lowering, the Cairo printer, class splitting, library linking, the
   runtime and the precompiles ([docs/proofs.md](docs/proofs.md)).
 

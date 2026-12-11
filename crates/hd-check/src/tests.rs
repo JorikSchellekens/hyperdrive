@@ -262,3 +262,31 @@ fn raw_create_is_blocked() {
     assert!(codes(&check(&o, &Config::default())).contains(&"HD0174"));
     assert!(!codes(&check(&o, &Config::default())).contains(&"HD0173"));
 }
+
+/// HD0175: a raw create in a contract holding one of the EIP-1167 runtime
+/// tails as a literal (OpenZeppelin Clones' two mstores, Solady's `clone`
+/// and `clone_PUSH0` constants) is a clone (mapped, not blocked); the same
+/// create without such a literal is still HD0173.
+#[test]
+fn clone_create_is_mapped() {
+    for (what, body) in [
+        (
+            "oz",
+            "let i := calldataload(0) mstore(0, or(shr(0xe8, shl(0x60, i)), 0x3d602d80600a3d3981f3363d3d373d3d3d363d73000000)) mstore(0x20, or(shl(0x78, i), 0x5af43d82803e903d91602b57fd5bf3)) sstore(0, create(0, 0x09, 0x37))",
+        ),
+        ("solady", "mstore(0x21, 0x5af43d3d93803e602a57fd5bf3) mstore(0x14, calldataload(0)) mstore(0, 0x602c3d8160093d39f33d3d3d3d363d3d37363d73) sstore(0, create2(0, 0x0c, 0x35, 1))"),
+        ("push0", "mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3) mstore(0x14, calldataload(0)) mstore(0, 0x602d5f8160095f39f35f5f365f5f37365f73) sstore(0, create(0, 0x0e, 0x36))"),
+    ] {
+        let o = hd_yul::parse_object(&format!("object \"A\" {{ code {{ {body} }} object \"A_deployed\" {{ code {{ }} }} }}")).unwrap();
+        let r = check(&o, &Config::default());
+        assert!(codes(&r).contains(&"HD0175"), "{what}: {:?}", codes(&r));
+        assert!(!codes(&r).contains(&"HD0173"), "{what}: {:?}", codes(&r));
+    }
+    let o = hd_yul::parse_object(
+        "object \"A\" { code { mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff4) sstore(0, create(0, 0x0e, 0x36)) } object \"A_deployed\" { code { } } }",
+    )
+    .unwrap();
+    let r = check(&o, &Config::default());
+    assert!(codes(&r).contains(&"HD0173"), "{:?}", codes(&r));
+    assert!(!codes(&r).contains(&"HD0175"), "{:?}", codes(&r));
+}

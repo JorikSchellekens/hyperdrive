@@ -300,6 +300,31 @@ pub fn resolve_adapter(alias: u256) -> (felt252, bool, felt252) {
     (tx_account_or(a), false, 0)
 }
 
+/// `resolve` for a contract of address mode `mode` (the same spec, with
+/// `mode` in place of this build's): for the shared class HdClone, which
+/// resolves its implementation in the mode of the contract that created it.
+/// Only whether the alias is a contract matters there, so a non-contract's
+/// address is the alias's own number.
+#[inline(never)]
+pub fn resolve_mode(alias: u256, mode: u8) -> (felt252, bool) {
+    let a = alias & LOW160;
+    if a == self_alias() {
+        return (get_contract_address().into(), true);
+    }
+    let reg = registry();
+    if reg != 0 {
+        let ret = call_contract_syscall(
+            reg.try_into().unwrap(), selector!("resolve_with"), array![a.low.into(), a.high.into(), mode.into()].span(),
+        )
+            .unwrap_syscall();
+        let r = *ret[0];
+        if r != 0 {
+            return (r, *ret[1] != 0);
+        }
+    }
+    (a.try_into().unwrap(), false)
+}
+
 /// The transaction's account if `a` is its low 160 bits, else `a` itself.
 /// For an alias the registry does not know (Registry.lean `resolveTx`).
 #[inline(never)]

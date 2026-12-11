@@ -32,8 +32,9 @@
 //! class registered for it, whose entry points behave as the runtime code
 //! that init code returns; it is created, aliased and registered as any
 //! child. Every other raw init code reverts with 'hd: create of unknown
-//! object', as before. The table has one entry: Seaport 1.6's TLOAD probe
-//! (HdTloadProbe in runtime/precompiles.cairo).
+//! object', as before. The table has Seaport 1.6's TLOAD probe
+//! (HdTloadProbe in runtime/precompiles.cairo) and the EIP-1167 minimal
+//! proxy clones (`clone_of`, HdClone in runtime/precompiles.cairo).
 
 use starknet::syscalls::{call_contract_syscall, deploy_syscall};
 use starknet::SyscallResultTrait;
@@ -90,6 +91,105 @@ pub fn known_init(ref ctx: Ctx, p: u256, n: u256) -> felt252 {
     }
 }
 
+/// Registry name of HdClone (runtime/precompiles.cairo), the class `create`
+/// deploys for EIP-1167 minimal proxy init code (`clone_of`).
+pub const CLONE: felt252 = 'hd.clone';
+
+/// The `len` bytes of `code` at `off`, big-endian (1 <= len <= 32; zero
+/// past the end of `code`).
+fn bytes_at(code: @Bytes, off: u32, len: u32) -> u256 {
+    super::word::shr((8 * (32 - len)).into(), bytes::load_word(code, off))
+}
+
+/// `code[off..]` is `head ++ impl ++ tail` (head `h` bytes, tail `t`
+/// bytes, impl 20 bytes, ending at the end of `code`): impl.
+fn forwarder(code: @Bytes, off: u32, head: u256, h: u32, tail: u256, t: u32) -> Option<u256> {
+    if code.len != off + h + 20 + t {
+        return None;
+    }
+    if bytes_at(code, off, h) != head || bytes_at(code, off + h + 20, t) != tail {
+        return None;
+    }
+    Some(bytes_at(code, off + h, 20))
+}
+
+pub const CANONICAL_HEAD: u256 = 0x363d3d373d3d3d363d73;
+pub const CANONICAL_TAIL: u256 = 0x5af43d82803e903d91602b57fd5bf3;
+pub const SOLADY_HEAD: u256 = 0x3d3d3d3d363d3d37363d73;
+pub const SOLADY_TAIL: u256 = 0x5af43d3d93803e602a57fd5bf3;
+pub const PUSH0_HEAD: u256 = 0x5f5f365f5f37365f73;
+pub const PUSH0_TAIL: u256 = 0x5af43d5f5f3e6029573d5ffd5b3d5ff3;
+/// RETURNDATASIZE PUSH1 45 DUP1 PUSH1 10 RETURNDATASIZE CODECOPY DUP2
+/// RETURN: returns init[10..55] (EIP-1167, OpenZeppelin Clones).
+pub const CANONICAL_INIT: u256 = 0x3d602d80600a3d3981f3;
+/// PUSH1 44 RETURNDATASIZE DUP2 PUSH1 9 RETURNDATASIZE CODECOPY RETURN:
+/// returns init[9..53] (Solady `clone`).
+pub const SOLADY_INIT: u256 = 0x602c3d8160093d39f3;
+/// PUSH1 45 PUSH0 DUP2 PUSH1 9 PUSH0 CODECOPY RETURN: returns init[9..54]
+/// (Solady `clone_PUSH0`).
+pub const PUSH0_INIT: u256 = 0x602d5f8160095f39f3;
+/// After `61 L` (PUSH2 L): RETURNDATASIZE DUP2 PUSH1 10 RETURNDATASIZE
+/// CODECOPY RETURN: returns init[10..10+L] (OpenZeppelin
+/// `cloneWithImmutableArgs`, Solady `clone(implementation, args)`).
+pub const ARGS_INIT_REST: u256 = 0x3d81600a3d39f3;
+
+/// Raw init code memory[p..p+n] that is an EIP-1167 minimal proxy's: the
+/// implementation's 160-bit address, and the runtime code the init code
+/// returns (the 44 or 45 forwarding bytes, then any immutable args), or
+/// None.
+///
+/// Spec. Exactly these init codes (n bytes, `impl` any 20 bytes, `args`
+/// any bytes; checked against OpenZeppelin Clones 3.4 to 5.4 and Solady
+/// LibClone v0.0.150 to main):
+///   n = 55:     3d602d80600a3d3981f3 R(impl)          (OZ clone, cloneDeterministic)
+///   n = 53:     602c3d8160093d39f3 S(impl)            (Solady clone, cloneDeterministic)
+///   n = 54:     602d5f8160095f39f3 Z(impl)            (Solady clone_PUSH0)
+///   n = 10 + L: 61 L 3d81600a3d39f3 R(impl) args, L = 45 + |args| (2 bytes)
+///                                                    (OZ cloneWithImmutableArgs,
+///                                                     Solady clone with args)
+/// with R(impl) = 363d3d373d3d3d363d73 impl 5af43d82803e903d91602b57fd5bf3,
+/// S(impl) = 3d3d3d3d363d3d37363d73 impl 5af43d3d93803e602a57fd5bf3 and
+/// Z(impl) = 5f5f365f5f37365f73 impl 5af43d5f5f3e6029573d5ffd5b3d5ff3. Each init code returns the
+/// bytes after its prefix (proofs/Hyperdrive/Clones.lean `init_returns`),
+/// and each runtime delegatecalls `impl` with the whole calldata, then
+/// returns or reverts with its return data (`runtime_forwards`). Any other
+/// init code is not a clone (it still reverts as unknown).
+#[inline(never)]
+pub fn clone_of(ref ctx: Ctx, p: u256, n: u256) -> Option<(u256, Bytes)> {
+    // The prefix-only forms are 53 to 55 bytes; args make the last form
+    // longer, and its 2-byte L bounds it.
+    if n < 53 || n > 10 + 0xffff {
+        return None;
+    }
+    let code = ctx::read(ref ctx, p, n);
+    let c = @code;
+    let n32 = code.len;
+    // (runtime offset, implementation)
+    let found = if n32 == 55 && bytes_at(c, 0, 10) == CANONICAL_INIT {
+        Some((10, forwarder(c, 10, CANONICAL_HEAD, 10, CANONICAL_TAIL, 15)))
+    } else if n32 == 53 && bytes_at(c, 0, 9) == SOLADY_INIT {
+        Some((9, forwarder(c, 9, SOLADY_HEAD, 11, SOLADY_TAIL, 13)))
+    } else if n32 == 54 && bytes_at(c, 0, 9) == PUSH0_INIT {
+        Some((9, forwarder(c, 9, PUSH0_HEAD, 9, PUSH0_TAIL, 16)))
+    } else if bytes::byte_at(c, 0) == 0x61 && bytes_at(c, 3, 7) == ARGS_INIT_REST
+        && bytes_at(c, 1, 2) + 10 == n {
+        // The 45 forwarding bytes, then the args: check the forwarder on
+        // the first 55 bytes (n >= 55 here, as L >= 45 is required below).
+        if n < 55 {
+            None
+        } else {
+            let fwd = ctx::read(ref ctx, p, 55);
+            Some((10, forwarder(@fwd, 10, CANONICAL_HEAD, 10, CANONICAL_TAIL, 15)))
+        }
+    } else {
+        None
+    };
+    match found {
+        Some((off, Some(imp))) => Some((imp, ctx::read(ref ctx, p + off.into(), n - off.into()))),
+        _ => None,
+    }
+}
+
 /// create(v, p, n) -> address of the new contract, or 0 if it failed
 #[inline(never)]
 pub fn create(ref ctx: Ctx, v: u256, p: u256, n: u256) -> u256 {
@@ -113,13 +213,20 @@ fn deploy(ref ctx: Ctx, v: u256, p: u256, n: u256, salt: Option<u256>) -> u256 {
     let child_len: u256 = ctx.f.child_len.into();
     ctx::set_child(ref ctx, 0, 0);
     // A child object (`prepare` ran), or raw init code from the table
-    // (`known_init`): the whole init code then is the code, no arguments.
+    // (`known_init`, `clone_of`): the whole init code then is the code, no
+    // arguments.
+    let mut clone: Option<(u256, Bytes)> = None;
     let (name, code_len, shim) = if child != 0 {
         (child, child_len, false)
     } else {
         let k = known_init(ref ctx, p, n);
-        assert(k != 0, 'hd: create of unknown object');
-        (k, n, true)
+        if k != 0 {
+            (k, n, true)
+        } else {
+            clone = clone_of(ref ctx, p, n);
+            assert(clone.is_some(), 'hd: create of unknown object');
+            (CLONE, n, true)
+        }
     };
     assert(n >= code_len, 'hd: init code too short');
     if v != 0 {
@@ -161,7 +268,8 @@ fn deploy(ref ctx: Ctx, v: u256, p: u256, n: u256, salt: Option<u256>) -> u256 {
     let enc = bytes::to_felts(@args);
     // `[-2, registry]`: a deferred deployment (rt::abi::ctor_data). A
     // shim class takes `[registry]`, and its `__hd_init` the address mode
-    // to register in: this contract's.
+    // to register in: this contract's (HdClone also the implementation and
+    // its EVM runtime code).
     let calldata = if shim {
         array![super::alias::registry()]
     } else {
@@ -175,6 +283,14 @@ fn deploy(ref ctx: Ctx, v: u256, p: u256, n: u256, salt: Option<u256>) -> u256 {
             let mut init = array![];
             if shim {
                 init.append(crate::addr_mode::MODE.into());
+                // HdClone: the implementation and the runtime code.
+                if let Some((imp, code)) = clone {
+                    init.append(imp.low.into());
+                    init.append(imp.high.into());
+                    let c = bytes::to_felts(@code);
+                    init.append(c.len().into());
+                    init.append_span(c.span());
+                }
             } else {
                 init.append(enc.len().into());
                 init.append_span(enc.span());

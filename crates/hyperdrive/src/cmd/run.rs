@@ -381,6 +381,9 @@ struct Instance {
     evm: Option<Address>,
     /// Created by a contract (`new`), not by a `deploy` step.
     adopted: bool,
+    /// An EIP-1167 clone (HdClone) of `contract`: it has only the
+    /// `__evm_*` entry points, no typed ones.
+    clone: bool,
 }
 
 struct Engine<'a> {
@@ -591,7 +594,7 @@ impl Engine<'_> {
             b.push(self.fmt_event(e, alias));
         }
         b.print(self.quiet);
-        self.instances.push(Instance { name, contract: idx, sn, alias, evm: evm_dep.map(|(a, _)| a), adopted: false });
+        self.instances.push(Instance { name, contract: idx, sn, alias, evm: evm_dep.map(|(a, _)| a), adopted: false, clone: false });
         self.adopt_created()?;
         Ok(())
     }
@@ -617,11 +620,29 @@ impl Engine<'_> {
             if self.instances.iter().any(|i| i.sn == sn) {
                 continue;
             }
-            let Some(idx) = self.built.contracts.iter().position(|u| hd_cairo::selector(&u.contract.name) == name_sel) else {
-                continue;
+            // An EIP-1167 clone (HdClone, `__hd_name` 'hd.clone') runs its
+            // implementation's code on its own storage: an instance of the
+            // implementation's contract, named `<contract>clone`.
+            let clone = name_sel == Felt::from_bytes_be_slice(b"hd.clone");
+            let (idx, cname, base) = if clone {
+                let r = self.chain.invoke(Felt::ZERO, sn, "__hd_clone", &[])?;
+                let (Some(lo), Some(hi)) = (r.first(), r.get(1)) else { continue };
+                let mut w = [0u8; 32];
+                w[..16].copy_from_slice(&u128::try_from(hi.to_biguint())?.to_be_bytes());
+                w[16..].copy_from_slice(&u128::try_from(lo.to_biguint())?.to_be_bytes());
+                let imp = Address::from_slice(&w[12..]);
+                let Some(i) = self.instances.iter().find(|i| i.alias == imp) else { continue };
+                let idx = i.contract;
+                let cname = self.built.contracts[idx].contract.name.clone();
+                (idx, cname.clone(), format!("{cname}clone"))
+            } else {
+                let Some(idx) = self.built.contracts.iter().position(|u| hd_cairo::selector(&u.contract.name) == name_sel) else {
+                    continue;
+                };
+                let cname = self.built.contracts[idx].contract.name.clone();
+                (idx, cname.clone(), cname)
             };
-            let cname = self.built.contracts[idx].contract.name.clone();
-            let name = self.fresh_name(&cname);
+            let name = self.fresh_name(&base);
             let alias = Address::from(alias);
             self.names.add(&name, alias);
             lines.push(format!(
@@ -629,7 +650,7 @@ impl Engine<'_> {
                 format!("{alias} / starknet {sn:#x}").if_supports_color(Stdout, |t| t.dimmed())
             ));
             let evm = self.evm.is_some().then_some(alias);
-            self.instances.push(Instance { name, contract: idx, sn, alias, evm, adopted: true });
+            self.instances.push(Instance { name, contract: idx, sn, alias, evm, adopted: true, clone });
         }
         Ok(lines)
     }
@@ -669,7 +690,8 @@ impl Engine<'_> {
         } else {
             Vec::new()
         };
-        let typed = self.typed_call(idx, who, sn_addr, alias, &call, value)?;
+        // A clone has no typed entry points (HdClone is one shared class).
+        let typed = if self.instances[inst].clone { None } else { self.typed_call(idx, who, sn_addr, alias, &call, value)? };
         let r = self.chain.call(who, sn_addr, &call.calldata, value.to_be_bytes())?;
         self.stats.cairo_steps += r.steps;
         self.stats.mod_ops += r.mod_ops;

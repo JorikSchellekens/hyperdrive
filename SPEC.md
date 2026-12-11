@@ -775,6 +775,59 @@ comparison accepts exactly those 10 bytes). That HdTloadProbe's Cairo
 entry points do what `probe_runtime` says is checked by test
 (tests/rt/tload, against revm), not proved.
 
+EIP-1167 clones (implemented 2026-12-11, a shim outside the lowering): the
+table also holds the minimal proxy init codes (rt::create::clone_of, exact
+length and bytes, checked against the released sources of OpenZeppelin
+Contracts 3.4 to 5.4 proxy/Clones.sol and Solady v0.0.150 to v0.1.27
+utils/LibClone.sol):
+
+| init code | n | library functions |
+|---|---|---|
+| `3d602d80600a3d3981f3` R(impl) | 55 | OZ `clone`, `cloneDeterministic` |
+| `602c3d8160093d39f3` S(impl) | 53 | Solady `clone`, `cloneDeterministic` |
+| `602d5f8160095f39f3` Z(impl) | 54 | Solady `clone_PUSH0`, `cloneDeterministic_PUSH0` |
+| `61 L 3d81600a3d39f3` R(impl) args | 10 + L, L = 45 + len(args) | OZ `cloneWithImmutableArgs` (5.2 on), Solady `clone(impl, args)` |
+
+R = `363d3d373d3d3d363d73 impl 5af43d82803e903d91602b57fd5bf3` (the EIP's
+45 bytes), S = `3d3d3d3d363d3d37363d73 impl 5af43d3d93803e602a57fd5bf3`,
+Z = `5f5f365f5f37365f73 impl 5af43d5f5f3e6029573d5ffd5b3d5ff3`. Each runtime
+DELEGATECALLs impl with the whole calldata and returns or reverts with its
+return data. A match deploys HdClone (runtime/precompiles.cairo, registry
+name `'hd.clone'`, a PRECOMPILE_CLASSES entry declared once per network),
+in the same two phases as any child: constructor `[registry]`, then
+`__hd_init(mode, impl, runtime code)`. So the clone gets the EVM's CREATE or
+CREATE2 address (`predictDeterministicAddress` agrees), takes value sent
+along and emits `Registered`. Its `__evm_call`, `__evm_staticcall`,
+`__evm_call_value` (which takes the value) and `__evm_delegatecall` run
+rt::call::forward: resolve impl in the creator's address mode, arm the
+delegatecall slots in the executing storage with impl as the code owner,
+library-call impl's class `__evm_delegatecall`, and return its return data
+or re-raise its revert data. So the implementation's code runs on the
+clone's storage, sees the clone's caller and value as msg.sender and
+msg.value, address(this) is the clone's alias, and its immutables are the
+implementation's (as on the EVM, where they live in its code). A delegatecall
+into a clone reads impl from the clone (`__hd_clone`) and forwards in the
+delegating storage. A precompile as impl runs the precompile; an address
+without code succeeds with no data. EXTCODESIZE, EXTCODEHASH and
+EXTCODECOPY of a clone (HD0140/HD0141/HD0142) read its EVM runtime code
+(`__hd_code`, `__hd_code_hash`), so OZ `fetchCloneArgs` and Solady
+`argsOnClone` read immutable args as on the EVM; telling a clone apart costs
+a `get_class_hash_at` and a registry `class_of` on every extcode* of a
+contract. A clone has no typed entry points (one shared class serves every
+implementation): it is called through `__evm_call`. Not covered: Solady's
+ERC-1967 proxies (`deployERC1967`, implementation in a storage slot),
+pre-0.1 Solady and wighawag clones with immutable args (other layouts):
+still 'hd: create of unknown object'. hd-check reports a raw create in an
+object holding a literal with one of the three runtime tails as HD0175
+(mapped). Proved (Clones.lean, a model of the 25 instructions involved):
+the four init codes return their runtime (`init_returns_*`), the three
+runtimes forward (`runtime_forwards_*`: exactly one DELEGATECALL of impl
+with the calldata, then return or revert with its data), and clone_of's
+transcription is sound and complete for these codes (`clone_of_sound`,
+`clone_of_complete`). That HdClone does what `runtime_forwards` says is
+checked by test (tests/rt/clones, the released libraries, against revm),
+not proved.
+
 ### Links (implemented)
 An address literal used as a call target (HD0170) must be named in
 `hyperdrive.toml`, otherwise the build stops (HD0172):
@@ -1118,7 +1171,7 @@ their Serde felts, for every supported type.
 1. Once per network, idempotent, recorded in `~/.hyperdrive/networks.toml`:
    declare and deploy `HdRegistry` (UDC), set its value token (STRK by
    default, `--value-token`), declare the shared classes (precompiles and
-   the typed-ABI codec HdAbi and HdTloadProbe, hd-lower
+   the typed-ABI codec HdAbi, HdTloadProbe and HdClone, hd-lower
    `runtime::PRECOMPILE_CLASSES`) and register them with `registry.declare`. Each step is skipped when the chain
    already has it.
 2. Declare the split part classes, then the main class (Blake2s compiled
@@ -2035,3 +2088,19 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       sepolia.sh (dry run by default) estimates 388.86 STRK on Sepolia for
       the steps it can simulate, 99.7% of it class declarations; not run
       with --send.
+- [x] M14 EIP-1167 clones (2026-12-11): `create`/`create2` of OpenZeppelin
+      Clones' and Solady LibClone's minimal proxy init code (plain, PUSH0,
+      with immutable args; see Calls) deploys the shared class HdClone at
+      the EVM's address, and calls to it run the implementation's code on
+      the clone's storage. tests/rt/clones/Clones.scenario (the released
+      OZ 5.3.0 and 4.4.0 Clones and Solady v0.1.27 LibClone, unchanged):
+      58 calls, identical to revm, optimized and unoptimized. Aerodrome's
+      Pool and PoolFactory (Base, Sourcify sources, unchanged; catalog
+      candidates): createPool, mint, swap and burn on the clone identical
+      to revm (19 calls, 61 slots), and on a local starknet-devnet:
+      createPool's pool runs class HdClone at the address cast computes
+      with the EVM's CREATE2 formula, then a mint and a swap give the
+      revm results. extcode* of a non-clone contract costs about 20 more
+      Cairo steps (`hyperdrive diff`, 10 reads: extcodesize 2794 to 3019,
+      extcodehash 2587 to 2781) plus a get_class_hash_at and a registry
+      call. Clones.lean: 9 theorems (see Calls).

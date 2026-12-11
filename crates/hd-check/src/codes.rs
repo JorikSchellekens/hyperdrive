@@ -202,7 +202,9 @@ codes! {
          contract has a Starknet class, not EVM bytecode: extcodesize gives 1 and its code reads \
          as one zero byte, where the EVM copies its bytecode. Serving solc's deployed bytecode \
          instead would put the EVM code into every class (measured in SPEC.md) and still differ \
-         for immutables.";
+         for immutables. An EIP-1167 clone (HD0175) does have EVM code: extcodesize, \
+         extcodehash and extcodecopy of a clone read its proxy bytes and immutable args as on \
+         the EVM.";
     GAS = "HD0150", Divergent,
         "gasleft() returns a fixed value (2^64 - 1), not remaining gas",
         "acknowledge, or remove logic that depends on exact gas amounts",
@@ -323,6 +325,22 @@ codes! {
          whose entry points do the same (tload, no data); the probe gets the EVM's CREATE \
          address and is registered like any created contract. Transient storage itself is \
          HD0121. Any other raw init code is HD0173.";
+    CLONE_CREATE = "HD0175", Mapped,
+        "creates an EIP-1167 minimal proxy clone: deployed as the shared class HdClone",
+        "no action needed; `hyperdrive deploy` declares HdClone once per network ('hd.clone')",
+        "OpenZeppelin Clones (`clone`, `cloneDeterministic`, `cloneWithImmutableArgs`) and \
+         Solady LibClone (`clone`, `clone_PUSH0`, clones with immutable args) create a contract \
+         from raw init code whose runtime code delegatecalls a fixed implementation with the \
+         whole calldata and returns or reverts with its return data. hyperdrive's `create` \
+         recognises exactly these init codes (rt::create::clone_of, proved in Clones.lean) and \
+         deploys the shared class HdClone at the EVM's CREATE or CREATE2 address: each call \
+         runs the implementation's class by library call on the clone's storage, with the \
+         caller, value and static flag of the call. extcodesize, extcodehash and extcodecopy of \
+         the clone read its EVM runtime code, so `fetchCloneArgs`/`argsOnClone` work. Other \
+         proxy init codes (Solady's ERC-1967 proxies, the older Solady and wighawag clones with \
+         immutable args) still revert as unknown (HD0173). Reported at a create in a contract \
+         that carries the proxy bytes; whether the init code at run time is a clone is decided \
+         when it runs.";
     CREATE_PREDICTION = "HD0169", Divergent,
         "computes an EVM CREATE or CREATE2 address, but contracts are the low 160 bits of their Starknet address here",
         "set `[addresses] contract_aliases = \"create\"` (the default), or acknowledge HD0169 if the computed address is never compared with a real one",

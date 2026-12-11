@@ -194,9 +194,10 @@ pass. The rest:
   `ERC721ForbiddenBatchMint()`.
 - Base64 (2) and P256 (2): `vm.toBase64` and `vm.signP256` are not
   supported yet; the tests fail and name them.
-- Clones: its test reads a clone's bytecode with `extcodecopy` (HD0142,
-  divergent): a hyperdrive contract's code reads as zero bytes, so those
-  checks cannot match the EVM. The ERC4626 property tests compile but take too long on the
+- Clones: its test reads a clone's bytecode with `extcodecopy`. This
+  result was recorded before clones were supported: since 2026-12-11 a
+  clone is an HdClone whose code reads as its EVM runtime code (HD0175), so
+  this test needs a rerun. The ERC4626 property tests compile but take too long on the
   debug build to finish here.
 
 ## Scenarios

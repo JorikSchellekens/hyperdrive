@@ -35,6 +35,7 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Registry.lean", include_str!("../../../../proofs/Hyperdrive/Registry.lean")),
     ("Hyperdrive/Create.lean", include_str!("../../../../proofs/Hyperdrive/Create.lean")),
     ("Hyperdrive/TloadProbe.lean", include_str!("../../../../proofs/Hyperdrive/TloadProbe.lean")),
+    ("Hyperdrive/Clones.lean", include_str!("../../../../proofs/Hyperdrive/Clones.lean")),
     ("Hyperdrive/Frames.lean", include_str!("../../../../proofs/Hyperdrive/Frames.lean")),
     ("Hyperdrive/Passes.lean", include_str!("../../../../proofs/Hyperdrive/Passes.lean")),
     ("Hyperdrive/Slots.lean", include_str!("../../../../proofs/Hyperdrive/Slots.lean")),
@@ -372,6 +373,42 @@ pub const THEOREMS: &[(&str, &str)] = &[
     (
         "TloadProbeProof.known_init_exact",
         "rt::create::known_init accepts exactly the probe's 10 bytes; any other raw init code still reverts",
+    ),
+    (
+        "ClonesProof.init_returns_oz",
+        "OpenZeppelin Clones' EIP-1167 init code (3d602d80600a3d3981f3, then 45 bytes) returns its last 45 bytes, the proxy's runtime code",
+    ),
+    (
+        "ClonesProof.init_returns_solady",
+        "Solady LibClone `clone`'s init code (602c3d8160093d39f3, then 44 bytes) returns its last 44 bytes",
+    ),
+    (
+        "ClonesProof.init_returns_push0",
+        "Solady LibClone `clone_PUSH0`'s init code (602d5f8160095f39f3, then 45 bytes) returns its last 45 bytes",
+    ),
+    (
+        "ClonesProof.init_returns_args",
+        "the immutable-args init code (61 L 3d81600a3d39f3, OpenZeppelin `cloneWithImmutableArgs`, Solady `clone(impl, args)`) returns the 45 proxy bytes followed by the args",
+    ),
+    (
+        "ClonesProof.runtime_forwards_oz",
+        "the EIP-1167 runtime makes exactly one call, a DELEGATECALL of the implementation with the whole calldata, then returns its return data or reverts with it: what the shared class HdClone does (a shim outside the lowering)",
+    ),
+    (
+        "ClonesProof.runtime_forwards_solady",
+        "Solady's 44-byte clone runtime forwards in the same way",
+    ),
+    (
+        "ClonesProof.runtime_forwards_push0",
+        "Solady's PUSH0 clone runtime forwards in the same way",
+    ),
+    (
+        "ClonesProof.clone_of_sound",
+        "every init code rt::create::clone_of accepts returns the runtime code it records, and that runtime forwards every call to the implementation it records",
+    ),
+    (
+        "ClonesProof.clone_of_complete",
+        "rt::create::clone_of accepts the init code of each of those library functions, for every implementation address and args",
     ),
     (
         "FramesProof.call_outcome",

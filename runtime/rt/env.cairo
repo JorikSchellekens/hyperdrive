@@ -316,13 +316,52 @@ pub fn selfbalance() -> u256 {
 /// else 0 (HD0140). Callers only ever compare it with 0.
 /// A linked library's alias (crate::libs) counts as a contract: solc checks
 /// a library's code size before calling it.
+/// An EIP-1167 proxy (HdClone, rt::create::clone_of) has EVM code: its
+/// length, as on the EVM (OpenZeppelin `fetchCloneArgs` and Solady
+/// `argsOnClone` subtract 45 from it to find the immutable args).
 #[inline(never)]
 pub fn extcodesize(a: u256) -> u256 {
     if crate::libs::class_of(a) != 0 {
         return 1;
     }
-    let (_, is_contract) = super::alias::resolve(a);
-    if is_contract { 1 } else { 0 }
+    let (addr, is_contract) = super::alias::resolve(a);
+    if !is_contract {
+        return 0;
+    }
+    if is_clone(addr) {
+        let ret = clone_entry(addr, selector!("__hd_code"));
+        // [n, len, chunks...]
+        return (*ret[1]).into();
+    }
+    1
+}
+
+/// Whether the contract at Starknet address `addr` is an EIP-1167 proxy:
+/// its class is the registry's HdClone ('hd.clone').
+#[inline(never)]
+pub fn is_clone(addr: felt252) -> bool {
+    let class: felt252 = starknet::syscalls::get_class_hash_at_syscall(addr.try_into().unwrap()).unwrap_syscall().into();
+    class == super::alias::class_of(super::create::CLONE)
+}
+
+fn clone_entry(addr: felt252, sel: felt252) -> Span<felt252> {
+    starknet::syscalls::call_contract_syscall(addr.try_into().unwrap(), sel, array![].span()).unwrap_syscall()
+}
+
+/// The EVM runtime code of `a` if it is an EIP-1167 proxy (HdClone), else
+/// None (rt::ctx::extcodecopy).
+#[inline(never)]
+pub fn clone_code(a: u256) -> Option<super::bytes::Bytes> {
+    let target = a & 0xffffffffffffffffffffffffffffffffffffffff;
+    if crate::libs::class_of(target) != 0 {
+        return None;
+    }
+    let (addr, is_contract) = super::alias::resolve(target);
+    if !is_contract || !is_clone(addr) {
+        return None;
+    }
+    let ret = clone_entry(addr, selector!("__hd_code"));
+    Some(super::bytes::from_felts(ret.slice(1, ret.len() - 1)))
 }
 
 /// keccak256 of the empty byte string: the EVM's EXTCODEHASH of an
@@ -336,6 +375,7 @@ pub const KECCAK_EMPTY: u256 = 0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273
 /// code), which Starknet cannot tell apart. A hyperdrive contract (or a
 /// linked library's alias, crate::libs) has a Starknet class, not EVM
 /// bytecode: its hash is its class hash, never equal to an EVM code hash.
+/// An EIP-1167 proxy (HdClone) has EVM code: keccak256 of it, as on the EVM.
 #[inline(never)]
 pub fn extcodehash(a: u256) -> u256 {
     let target = a & 0xffffffffffffffffffffffffffffffffffffffff;
@@ -349,6 +389,10 @@ pub fn extcodehash(a: u256) -> u256 {
     }
     let class = starknet::syscalls::get_class_hash_at_syscall(addr.try_into().unwrap()).unwrap_syscall();
     let h: felt252 = class.into();
+    if h == super::alias::class_of(super::create::CLONE) {
+        let r = clone_entry(addr, selector!("__hd_code_hash"));
+        return u256 { low: (*r[0]).try_into().unwrap(), high: (*r[1]).try_into().unwrap() };
+    }
     h.into()
 }
 

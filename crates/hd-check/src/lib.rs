@@ -184,6 +184,9 @@ struct Cx {
     /// `mstore(offset, value)` with literal operands seen so far in the
     /// current function: where raw init code for `create` comes from.
     mem_lits: Vec<(U256, U256)>,
+    /// The current object has a literal holding the bytes of an EIP-1167
+    /// proxy runtime (`CLONE_TAILS`): its raw creates may be clones.
+    clone_lits: bool,
 }
 
 impl Cx {
@@ -200,6 +203,7 @@ impl Cx {
         self.reverting = reverting_functions(&fns);
         self.function = None;
         self.mem_lits.clear();
+        self.clone_lits = block_has_clone_lit(&o.code);
         self.block(&o.code);
     }
 
@@ -386,6 +390,8 @@ impl Cx {
             "create" | "create2" if !self.has_children => {
                 if self.known_init(args.get(1), args.get(2)) {
                     self.report(KNOWN_INIT_CODE, loc)
+                } else if self.clone_lits {
+                    self.report(CLONE_CREATE, loc)
                 } else {
                     self.report(RAW_CREATE, loc)
                 }
@@ -464,6 +470,52 @@ impl Cx {
 /// PUSH1 2 PUSH1 30 PUSH2 0x3d5c RETURNDATASIZE MSTORE RETURN, which returns
 /// the runtime code 0x3d5c (RETURNDATASIZE TLOAD STOP).
 pub const KNOWN_INIT_CODES: &[&[u8]] = &[&[0x60, 0x02, 0x60, 0x1e, 0x61, 0x3d, 0x5c, 0x3d, 0x52, 0xf3]];
+
+/// The last bytes of the EIP-1167 proxy runtimes that rt::create::clone_of
+/// accepts (DELEGATECALL, then return or revert with the return data):
+/// OpenZeppelin Clones and Solady's clones with args, Solady `clone`,
+/// Solady `clone_PUSH0`. A contract that creates clones writes one of them
+/// to memory from a literal.
+pub const CLONE_TAILS: &[&[u8]] = &[
+    &[0x5a, 0xf4, 0x3d, 0x82, 0x80, 0x3e, 0x90, 0x3d, 0x91, 0x60, 0x2b, 0x57, 0xfd, 0x5b, 0xf3],
+    &[0x5a, 0xf4, 0x3d, 0x3d, 0x93, 0x80, 0x3e, 0x60, 0x2a, 0x57, 0xfd, 0x5b, 0xf3],
+    &[0x5a, 0xf4, 0x3d, 0x5f, 0x5f, 0x3e, 0x60, 0x29, 0x57, 0x3d, 0x5f, 0xfd, 0x5b, 0x3d, 0x5f, 0xf3],
+];
+
+/// A literal whose 32 big-endian bytes contain a proxy runtime's tail.
+fn is_clone_lit(v: U256) -> bool {
+    let w = v.to_be_bytes::<32>();
+    CLONE_TAILS.iter().any(|t| w.windows(t.len()).any(|x| x == *t))
+}
+
+fn block_has_clone_lit(b: &Block) -> bool {
+    b.stmts.iter().any(stmt_has_clone_lit)
+}
+
+fn stmt_has_clone_lit(s: &Stmt) -> bool {
+    match s {
+        Stmt::Block(b) => block_has_clone_lit(b),
+        Stmt::Function(f) => block_has_clone_lit(&f.body),
+        Stmt::Let { value, .. } => value.as_ref().is_some_and(expr_has_clone_lit),
+        Stmt::Assign { value, .. } | Stmt::Expr(value) => expr_has_clone_lit(value),
+        Stmt::If { cond, body, .. } => expr_has_clone_lit(cond) || block_has_clone_lit(body),
+        Stmt::Switch { expr, cases, default, .. } => {
+            expr_has_clone_lit(expr) || cases.iter().any(|c| block_has_clone_lit(&c.body)) || default.as_ref().is_some_and(block_has_clone_lit)
+        }
+        Stmt::For { init, cond, post, body, .. } => {
+            block_has_clone_lit(init) || expr_has_clone_lit(cond) || block_has_clone_lit(post) || block_has_clone_lit(body)
+        }
+        Stmt::Break(_) | Stmt::Continue(_) | Stmt::Leave(_) => false,
+    }
+}
+
+fn expr_has_clone_lit(e: &Expr) -> bool {
+    match e {
+        Expr::Lit(l) => is_clone_lit(l.value),
+        Expr::Ident(_) => false,
+        Expr::Call { args, .. } => args.iter().any(expr_has_clone_lit),
+    }
+}
 
 #[derive(Default, Clone, Copy)]
 struct Ctx {

@@ -1,0 +1,65 @@
+# EIP-1167 minimal proxy clones from the released OpenZeppelin (5.3.0,
+# 4.4.0) and Solady (v0.1.27) libraries. hyperdrive deploys the shared
+# class HdClone for their raw init code (rt::create::clone_of) at the EVM's
+# CREATE/CREATE2 address; every call runs Wallet's code on the clone's
+# storage. Each created clone becomes `walletclone<n>`.
+deploy Wallet(7) as w
+deploy Factory(w) as f
+f.oz5()
+walletclone.init(alice)
+walletclone.bump()
+bob: walletclone.bump()                     # reverts: NotOwner(bob)
+walletclone.look()
+w.look()                                    # the implementation's own storage is untouched
+walletclone.tag()                           # the implementation's immutable
+walletclone.who{value: 2 ether}()
+walletclone.balance()
+f.bumpLast()                                # (false, NotOwner(f))
+f.whoLast{value: 1 ether}(1 ether)
+f.staticLast()                              # view ok; poke fails in the static frame
+f.delegateLast{value: 3}()                  # runs on f's storage: sender alice, this f, value 3
+f.payLast(5)                                # empty calldata: receive()
+walletclone.balance()
+f.codeLast()
+f.oz5Value{value: 1 ether}(1 ether)
+walletclone2.balance()
+f.oz5Value(1000 ether)                      # reverts: InsufficientBalance
+f.oz5Predict(0x0000000000000000000000000000000000000000000000000000000000000001)
+f.oz5Det(0x0000000000000000000000000000000000000000000000000000000000000001)
+f.oz5Det(0x0000000000000000000000000000000000000000000000000000000000000001)   # taken: FailedDeployment
+f.oz5Args(0x0102030405)
+walletclone4.ozArgs()
+walletclone4.soladyArgs()
+f.argsLast()
+f.codeLast()
+f.oz5ArgsPredict(0xaabb, 0x0000000000000000000000000000000000000000000000000000000000000002)
+f.oz5ArgsDet(0xaabb, 0x0000000000000000000000000000000000000000000000000000000000000002)
+walletclone5.ozArgs()
+f.oz4()
+walletclone6.init(carol)
+carol: walletclone6.bump()
+f.oz4Det(0x0000000000000000000000000000000000000000000000000000000000000003)
+walletclone7.look()
+f.soladyPredict(0x0000000000000000000000000000000000000000000000000000000000000004)
+f.soladyDet(0x0000000000000000000000000000000000000000000000000000000000000004)
+f.solady()
+walletclone9.init(bob)
+bob: walletclone9.bump()
+bob: walletclone9.bump()
+f.codeLast()
+f.push0()
+walletclone10.init(carol)
+carol: walletclone10.bump()
+f.codeLast()
+f.soladyArgs(0x00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff0011)
+walletclone11.soladyArgs()
+walletclone11.ozArgs()
+f.argsLast()
+f.soladyDet(0x0000000000000000000000000000000000000000000000000000000000000005)
+f.cloneLast()                               # a clone of a clone: two hops to Wallet
+walletclone13.look()
+walletclone13.init(dave)
+dave: walletclone13.bump()
+walletclone12.look()                         # the inner clone's storage is untouched
+f.cloneOf(0x000000000000000000000000000000000000dEaD)   # no code there
+f.bumpLast()                                # (true, 0x): a delegatecall to no code succeeds

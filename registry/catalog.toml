@@ -1407,3 +1407,30 @@ name = "TokenStreams"
 description = "Cancellable token streams paid by the timelock."
 source = "governance/src/TokenStreams.sol"
 contract = "TokenStreams"
+
+[[contract]]
+slug = "aerodrome-pool"
+name = "Pool (Aerodrome)"
+protocol = "Aerodrome"
+kind = "dex"
+description = "The Aerodrome AMM pool implementation (constant-product and stable curves) that PoolFactory clones for every pair."
+chain = 8453
+address = "0xA4e46b4f701c62e14DF11B48dCe76A7d793CD6d7"
+featured = false
+notes = "Candidate (2026-12-11). Users never call this contract: PoolFactory.createPool clones it with OpenZeppelin Clones.cloneDeterministic, which deploys the shared class HdClone (HD0175) at the EVM's CREATE2 address; every pool is a clone running this class on its own storage. Local revm differential run of createPool, mint, swap and burn on a clone matches."
+not_launched = "candidate: needs a deployment of its PoolFactory on Sepolia and pairs worth listing; Aerodrome's Voter, gauges and AERO emissions are not in the catalog"
+[contract.acknowledge]
+HD0151 = "permit deadlines and the TWAP observations are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+
+[[contract]]
+slug = "aerodrome-pool-factory"
+name = "PoolFactory (Aerodrome)"
+protocol = "Aerodrome"
+kind = "dex"
+description = "Creates an Aerodrome pool for a token pair as an EIP-1167 clone of the pool implementation."
+chain = 8453
+address = "0x420DD381b31aEf6683db6B902084cB0FFECe40Da"
+featured = false
+args = "$aerodrome-pool"
+notes = "Candidate (2026-12-11). createPool clones the Pool implementation with OpenZeppelin Clones.cloneDeterministic (HD0175: the shared class HdClone at the EVM's CREATE2 address, so the address Aerodrome's router computes with predictDeterministicAddress is the pool's). The deployer is the voter, pauser and fee manager."
+not_launched = "candidate: deployed and exercised on a local starknet-devnet only; Aerodrome's Voter, Router and gauges are not in the catalog"
