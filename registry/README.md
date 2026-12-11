@@ -199,7 +199,7 @@ registry/launch/seed-sepolia.sh --account test --voter v1 --voter v2 --buyer b1 
 registry/launch/seed-sepolia.sh --account test --only uniswap,morpho --send
 ```
 
-Sections (`--only ens,seaport,uniswap,vault,morpho,gov`, all by default):
+Sections (`--only ens,seaport,uniswap,vault,morpho,gov,vault2,eas`, all by default):
 
 - ens: four .eth names, commit then register with the PublicResolver
   (addr, url, description), one primary name.
@@ -215,6 +215,18 @@ Sections (`--only ens,seaport,uniswap,vault,morpho,gov`, all by default):
 - gov: a treasury top-up, vSTRK locks for the deployer and each `--voter`,
   proposal 1 (enableLltv 91.5% and a 7-day STRK stream) voted For /
   Against / Abstain and executed, proposal 2 (enableLltv 86%) left Active.
+- vault2: a Morpho Vault V2 over tUSD from VaultV2Factory (fixed salt),
+  named "hyperdrive tUSD Vault V2" (hdtUSDv2), the deployer as owner,
+  curator and allocator, a MorphoMarketV1AdapterV2 with caps on the
+  adapter, STRK collateral and the tUSD / STRK market (submit and the call
+  in one vault `multicall`, timelocks being 0), a 10,000 tUSD deposit and
+  6,000 allocated to the market, which is also the liquidity market.
+- eas: the naming schema (`bytes32 schemaId,string name`, UID
+  0x44d562ac...87fc as on Ethereum) and three schemas, each named; a build
+  attestation of every contract in the deployment record (slug, repo,
+  hyperdrive commit, class hash; recipient the contract) by `multiAttest`;
+  8 attestations by the deployer and the voters, one revoked, one expiring
+  after a day, one with a `refUID`; a timestamp of keccak256("hyperdrive").
 
 `--voter` and `--buyer` are sncast accounts you create and fund; the
 script passes their names to `hyperdrive --account` and reads no keys.

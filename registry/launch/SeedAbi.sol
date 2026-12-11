@@ -2,7 +2,7 @@
 pragma solidity ^0.8.24;
 
 /// The entry points registry/launch/seed-sepolia.sh calls on the deployed
-/// ENS, Seaport, Governor, Morpho Blue and tUSD contracts, with their ABI,
+/// ENS, Seaport, Governor, Morpho Blue, Vault V2, EAS and tUSD contracts, with their ABI,
 /// for `hyperdrive call` / `invoke` (`-c <stub> --at <deployment>`). Only
 /// the ABI is used: these stubs are never deployed (as governance/src/IOwners.sol).
 
@@ -182,6 +182,7 @@ struct MarketState {
 /// Morpho Blue, AdaptiveCurveIrm and the market's oracle.
 contract MorphoStub {
     function isLltvEnabled(uint256) external view returns (bool) {}
+    function idToMarketParams(bytes32) external view returns (MarketParams memory) {}
     function market(bytes32) external view returns (MarketState memory) {}
     function position(bytes32, address) external view returns (uint256, uint128, uint128) {}
     function supplyCollateral(MarketParams calldata, uint256, address, bytes calldata) external {}
@@ -207,6 +208,93 @@ contract MetaMorphoStub {
     function deposit(uint256, address) external returns (uint256) {}
     function balanceOf(address) external view returns (uint256) {}
     function totalAssets() external view returns (uint256) {}
+}
+
+/// Morpho Vault V2 (morpho-org/vault-v2): the factory, the vault, the
+/// MorphoMarketV1AdapterV2 factory. Curator setters go through submit(data)
+/// then the call with the same data; multicall batches calls to the vault.
+contract VaultV2FactoryStub {
+    function vaultV2(address, address, bytes32) external view returns (address) {}
+    function createVaultV2(address, address, bytes32) external returns (address) {}
+}
+
+contract VaultV2Stub {
+    function name() external view returns (string memory) {}
+    function symbol() external view returns (string memory) {}
+    function owner() external view returns (address) {}
+    function curator() external view returns (address) {}
+    function isAllocator(address) external view returns (bool) {}
+    function isAdapter(address) external view returns (bool) {}
+    function timelock(bytes4) external view returns (uint256) {}
+    function absoluteCap(bytes32) external view returns (uint256) {}
+    function relativeCap(bytes32) external view returns (uint256) {}
+    function allocation(bytes32) external view returns (uint256) {}
+    function maxRate() external view returns (uint64) {}
+    function liquidityAdapter() external view returns (address) {}
+    function totalAssets() external view returns (uint256) {}
+    function balanceOf(address) external view returns (uint256) {}
+    function multicall(bytes[] calldata) external {}
+    function deposit(uint256, address) external returns (uint256) {}
+}
+
+contract AdapterFactoryStub {
+    function adaptiveCurveIrm() external view returns (address) {}
+    function morphoMarketV1AdapterV2(address) external view returns (address) {}
+    function createMorphoMarketV1AdapterV2(address) external returns (address) {}
+}
+
+contract AdapterStub {
+    function realAssets() external view returns (uint256) {}
+}
+
+/// EAS and SchemaRegistry v0.26.
+struct SchemaRecord {
+    bytes32 uid;
+    address resolver;
+    bool revocable;
+    string schema;
+}
+
+contract SchemaRegistryStub {
+    function register(string calldata, address, bool) external returns (bytes32) {}
+    function getSchema(bytes32) external view returns (SchemaRecord memory) {}
+}
+
+struct AttestationRequestData {
+    address recipient;
+    uint64 expirationTime;
+    bool revocable;
+    bytes32 refUID;
+    bytes data;
+    uint256 value;
+}
+
+struct AttestationRequest {
+    bytes32 schema;
+    AttestationRequestData data;
+}
+
+struct MultiAttestationRequest {
+    bytes32 schema;
+    AttestationRequestData[] data;
+}
+
+struct RevocationRequestData {
+    bytes32 uid;
+    uint256 value;
+}
+
+struct RevocationRequest {
+    bytes32 schema;
+    RevocationRequestData data;
+}
+
+contract EasStub {
+    function attest(AttestationRequest calldata) external payable returns (bytes32) {}
+    function multiAttest(MultiAttestationRequest[] calldata) external payable returns (bytes32[] memory) {}
+    function revoke(RevocationRequest calldata) external payable {}
+    function timestamp(bytes32) external returns (uint64) {}
+    function getTimestamp(bytes32) external view returns (uint64) {}
 }
 
 /// Uniswap v4: Permit2, StateView, UniversalRouter, PositionManager.
