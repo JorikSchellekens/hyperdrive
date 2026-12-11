@@ -159,6 +159,14 @@ GOVERNED = {
         ("transferOwnership", "hand the contract to a new owner"),
     ],
 }
+# Fee recipient setters a proposal can call ("Set fee recipient", the proposal builder):
+# slug -> (Solidity signature, what the address becomes).
+FEE_RECIPIENT = {
+    "morpho-blue": ("setFeeRecipient(address)", "receives Morpho Blue's market fees, as supply shares"),
+    "metamorpho-steakhouse-usdc": ("setFeeRecipient(address)", "receives the vault's performance fee, as vault shares"),
+    "uniswap-v4-pool-manager": ("setProtocolFeeController(address)", "becomes the protocol fee controller: it sets pool protocol fees and collects them to any address"),
+}
+LICENSE_NAMES = {"BUSL-1.1": "Business Source License 1.1", "LZBL-1.2": "LayerZero Business License 1.2"}
 GOVERNED_NAMES = {"morpho-blue": "Morpho Blue", "uniswap-v4-pool-manager": "Uniswap v4 PoolManager"}
 # The live numbers of the governance page and the home band: data-k -> label
 # (apps/govstats.js reads them; a number shows once it is above 0).
@@ -459,7 +467,8 @@ class Site:
         # Labels shorten on narrow screens (style.css "header fit"): "Trust model"
         # to "Trust", "Governance" to "Gov"; nav-trust and nav-dev hide on phones.
         gov = [(GOV_PATH, 'Gov<span class="hide-ph">ernance</span>', "")] if self.gov_ready() else []
-        items = [("/apps/", "Apps", ""), *gov, ("/contracts/", "Contracts", ""),
+        protos = [("/protocols/", "Protocols", "nav-proto")] if self.protocol_list() else []
+        items = [("/apps/", "Apps", ""), *gov, *protos, ("/contracts/", "Contracts", ""),
                  ("/how-it-works/", 'Trust<span class="hide-xs"> model</span>', "nav-trust"),
                  ("/developers/", "Developers", "nav-dev")]
         links = "".join(
@@ -570,7 +579,7 @@ class Site:
 <footer class="site"><div class="wrap">
 <div>hyperdrive. Open source (MIT or Apache-2.0). No cookies, no tracking.<br>Data generated {e(gen)} by {ver_html}.
 <p class="tm">hyperdrive is not affiliated with or endorsed by the listed protocols. Names and logos are trademarks of their owners and identify the original Ethereum contracts. <a href="/how-it-works/#trademarks">Logo sources</a>.</p></div>
-<nav aria-label="Footer"><a href="/start/">New here</a><a href="/glossary/">Glossary</a><a href="/apps/">Apps</a>{f'<a href="{GOV_PATH}">Governance</a>' if self.gov_ready() else ""}<a href="/contracts/">Contracts</a><a href="/how-it-works/">Trust model</a><a href="/developers/">Developers</a><a href="{GITHUB}">GitHub</a><a href="{DOCS}/guide.md">Guide</a></nav>
+<nav aria-label="Footer"><a href="/start/">New here</a><a href="/glossary/">Glossary</a><a href="/apps/">Apps</a>{f'<a href="{GOV_PATH}">Governance</a>' if self.gov_ready() else ""}{'<a href="/protocols/">Protocols</a><a href="/teams/">For teams</a>' if self.protocol_list() else ""}<a href="/contracts/">Contracts</a><a href="/how-it-works/">Trust model</a><a href="/developers/">Developers</a><a href="{GITHUB}">GitHub</a><a href="{DOCS}/guide.md">Guide</a></nav>
 </div></footer>
 </body>
 </html>
@@ -701,8 +710,10 @@ class Site:
                  (f"{attested:,}", attested, f"rebuilt and attested on-chain ({n_att})")]
         stats_html = "".join(f"<div><b>{t}</b><span>{e(label)}</span></div>" for t, n, label in stats if n > 0)
         has_apps = bool(self.app_network()) and any(self.app_kinds(s) for s in self.contracts)
+        protos = self.protocol_list()
         actions = (('<a class="btn primary" href="/apps/">Try live apps</a>' if has_apps else "")
-                   + f'<a class="btn{"" if has_apps else " primary"}" href="/contracts/">Browse {len(cs)} contracts</a>'
+                   + (f'<a class="btn{"" if has_apps else " primary"}" href="/protocols/">{len(protos)} protocols</a>' if protos else "")
+                   + f'<a class="btn{"" if has_apps or protos else " primary"}" href="/contracts/">Browse {len(cs)} contracts</a>'
                    + f'<a class="btn" href="{GITHUB}">{ICON["github"]}GitHub</a>')
         trs = []
         for protocol, contract, page, app, label, att in self.live_rows():
@@ -727,8 +738,8 @@ class Site:
         eyebrow = (f"{net} testnet · test tokens, no value · MIT or Apache-2.0" if testnet
                    else "Solidity to Starknet compiler, MIT or Apache-2.0")
         gov = self.deployment(GOVERNANCE["governor"])
-        timelock = (f'<a href="{GOV_PATH}">a timelock they vote through</a>' if self.gov_ready()
-                    else "a timelock they vote through")
+        timelock = (f'<a href="{GOV_PATH}">STRK holders\' timelock</a>' if self.gov_ready()
+                    else "STRK holders' timelock")
         ob = self.onboarding()
         start = (f'<section class="block start"><div class="wrap"><div class="section-head"><div><p class="kicker">Start</p>'
                  f'<h2>First transaction on {e(net)}</h2><p>Three steps from no wallet to a swap. The tokens are test tokens with no value.</p></div></div>{ob}</div></section>') if ob and has_apps else ""
@@ -749,10 +760,10 @@ class Site:
         body = f"""
 <section class="hero"><div class="wrap">
 <div class="eyebrow"><span class="dot"></span>{e(eyebrow)}</div>
-<h1>Ethereum's ecosystem, live on Starknet.</h1>
-<p class="lead">hyperdrive compiles unmodified Ethereum Solidity to Starknet, diffs every call against revm and proves the translation in Lean 4. As Ethereum ships new protocols, Starknet gets them too. STRK holders govern the deployments: {timelock} owns Morpho Blue and the Uniswap v4 PoolManager.</p>
+<h1>Ethereum protocols on Starknet, owned by STRK holders.</h1>
+<p class="lead">Verified Ethereum contracts, compiled to Starknet by hyperdrive. Each deployment belongs to the {timelock} from day one and its fees go to the treasury. Anyone can propose how a protocol is run, grown or monetized; vSTRK holders vote.</p>
 <div class="actions">{actions}</div>
-<div class="stats" aria-label="Registry status">{stats_html}</div>
+{self.home_flow(live, attested, fits, len(cs), net) or f'<div class="stats" aria-label="Registry status">{stats_html}</div>'}
 </div></section>
 {self.gov_band()}
 {start}
@@ -787,23 +798,42 @@ class Site:
 </div>
 </div></section>
 """
-        self.page("/", "hyperdrive: Ethereum's ecosystem, live on Starknet",
-                  "hyperdrive compiles unmodified Ethereum Solidity to Starknet, diffs every call against revm and proves the translation in Lean 4. Live apps and a registry of Starknet builds of Ethereum contracts.",
+        self.page("/", "hyperdrive: Ethereum protocols on Starknet, owned by STRK holders",
+                  "hyperdrive compiles verified Ethereum contracts to Starknet and checks them against revm. The deployments belong to the STRK holders' timelock; anyone can propose a plan to run a protocol, and vSTRK holders vote.",
                   body, "/", f'<script type="module" src="/x/apps.js?v={self.v}"></script>\n' if self.gov_ready() else "")
+
+    def home_flow(self, live, attested, fits, total, net):
+        """The home page's three steps: Ported, Owned by STRK, Open for proposals. Step 1 counts from
+        the data; steps 2 and 3 read the timelock's contracts and the proposals live (apps.js), each
+        number hidden until it is above 0. Empty without the Governor."""
+        if not self.gov_ready():
+            return ""
+        n_live = len(live)
+        ported = (f'<p class="pf-v"><b>{attested:,}</b> contract{"" if attested == 1 else "s"} live and attested on {e(net)}</p>') if attested else (
+                  f'<p class="pf-v"><b>{n_live:,}</b> live on {e(net)}</p>' if n_live else "")
+        steps = [
+            ("Ported", "AI ports verified Ethereum contracts to Starknet with hyperdrive, checks each call against revm and attests the build on-chain.",
+             ported, '<a href="/contracts/">Contracts</a> · <a href="/how-it-works/">Trust model</a>'),
+            ("Owned by STRK", "Deployments are assigned to the governance timelock from day one, and their fees go to the treasury. Changing an owner or a fee takes a passed proposal.",
+             '<p class="pf-v" data-flow="governed" hidden><b></b> <span></span></p>', f'<a href="{GOV_PATH}#/controls">What governance controls</a>'),
+            ("Open for proposals", "Anyone, the original team or an independent builder, can propose to run, grow or monetize a protocol on their own terms. STRK holders vote on which pass.",
+             '<p class="pf-v" data-flow="proposals" hidden><b></b> <span></span></p>', '<a href="/protocols/">Protocols</a> · <a href="/teams/">For teams and builders</a>'),
+        ]
+        lis = "".join(f'<li><h3><span class="pf-n" aria-hidden="true">{i}</span>{e(t)}</h3><p>{d}</p>{v}<p class="pf-l">{l}</p></li>'
+                      for i, (t, d, v, l) in enumerate(steps, 1))
+        return f'<ol class="pflow" aria-label="How a protocol gets here">{lis}</ol>'
 
     def gov_band(self):
         """The home page's governance band (after the hero): what it is, live numbers (apps.js), Vote and Delegate."""
         if not self.gov_ready():
             return ""
         net = self.app_network()
-        owned = self.governed_names()
-        owns = f"owns {' and '.join(owned)}, " if owned else ""
         stats = "".join(f'<div data-k="{k}" hidden><b></b><span>{e(t)}</span></div>' for k, t in GOV_NUMBERS if k != "treasury")
         cfg = {"network": {k: net.get(k) for k in ["key", "name", "chain_id", "rpc", "explorer", "registry", "value_token", "dev"]}, **self.gov_cfg()}
         cfg_json = json.dumps(cfg, separators=(",", ":")).replace("</", "<\\/")
         return f"""<section class="block govband" aria-labelledby="govband-h"><div class="wrap"><div class="gband">
 <div class="gb-text"><p class="kicker">Governance</p><h2 id="govband-h">Governed by STRK holders</h2>
-<p>Lock STRK into vSTRK, Starknet's voting token, delegate it and vote. A passed proposal runs through a timelock that {owns}holds the treasury and pays token streams.</p>
+<p>Lock STRK into vSTRK, Starknet's voting token, delegate it and vote. A passed proposal runs through the timelock, which owns the deployments that have an owner, receives their fees, holds the treasury and pays token streams. Plans to run a protocol come in as proposals: see the <a href="/protocols/">protocol directory</a>.</p>
 <div class="actions"><a class="btn primary" href="{GOV_PATH}#/proposals">Vote</a><a class="btn" href="{GOV_PATH}#/delegate">Delegate STRK</a><a class="btn" href="{GOV_PATH}">How governance works</a></div></div>
 <div class="stats gstats" id="gov-numbers" aria-live="polite">{stats}</div>
 </div></div>
@@ -931,6 +961,7 @@ class Site:
 {f'<p class="cdesc">{inline(cap(d["description"]))}</p>' if d.get("description") else ""}
 {self.built_from(slug, d)}
 {self.summary_bar(slug, d)}
+{self.lic_row(slug, d)}
 {self.gov_callout(slug)}
 {fail}
 <div class="chains">
@@ -1353,6 +1384,7 @@ class Site:
 <a class="btn" href="{DOCS}/diagnostics.md">On GitHub</a></div>
 {diag}
 </section>
+{self.licenses_section()}
 {self.trademarks()}
 </div>"""
         self.page("/how-it-works/", "Trust model",
@@ -1699,7 +1731,9 @@ class Site:
         cfg = {"app": "governance", **self.gov_cfg(),
                # Contracts the timelock owns or is expected to own, and the tokens its treasury holds besides the value token.
                "owned": {"morpho": part(morpho), "poolManager": part(pool_manager)},
-               "tokens": [part(tusd)] if tusd and tusd["evm"] else []}
+               "tokens": [part(tusd)] if tusd and tusd["evm"] else [],
+               # The protocol directory's protocols (the "Accept protocol" and "Set fee recipient" actions) and 0xSplits, if deployed.
+               "protocols": self.protocol_cfg(), "splits": self.splits_cfg()}
         explorer = self.app_network().get("explorer")
         link = (f'<a href="{e(explorer)}/contract/{e(gov["governor"]["sn"])}">View the Governor on Voyager</a>' if explorer else None)
         owned = self.governed_names()
@@ -1713,7 +1747,8 @@ class Site:
 """
         self.app_page(GOV_PATH, "Governance", "Governance", "governance", GOVERNANCE["governor"],
                       "Anyone with vSTRK (STRK locked in Starknet's voting token and delegated) votes. "
-                      f"A passed proposal runs through the timelock after its delay.{owns}", cfg,
+                      f"A passed proposal runs through the timelock after its delay.{owns}"
+                      + (' Plans for a protocol: <a href="/protocols/">protocols</a>, <a href="/teams/">for teams</a>.' if self.protocol_list() else ""), cfg,
                       logo_slug="hyperdrive", contract_link=link, active=GOV_PATH, hero=hero,
                       page_title="Governance: STRK holders govern the deployed protocols")
         self.redirect("/apps/governance/", GOV_PATH)
@@ -1860,6 +1895,316 @@ class Site:
 </div>"""
         scripts = f'<script type="module" src="/x/apps.js?v={self.v}"></script>\n'
         self.page("/apps/", "Apps", f"Uniswap v4, Morpho, ENS, Seaport, EAS and governance on {net['name']}: the unmodified Ethereum contracts with their apps.", body, "/apps/", scripts)
+
+    # ------------------------------------------------------------ licenses, protocols, teams
+
+    def lic(self, slug):
+        """The `license` object of a contract (SCHEMA.md), from its detail, else its summary."""
+        d = self.contracts.get(slug) or {}
+        if d.get("license"):
+            return d["license"]
+        return next((s.get("license") for s in self.index["contracts"] if s["slug"] == slug), None)
+
+    def lic_label(self, l):
+        if not l:
+            return "not recorded"
+        if l.get("spdx"):
+            return l["spdx"]
+        if l.get("repository"):
+            return f'{l["repository"]} (repository)'
+        return "no SPDX tag"
+
+    def lic_converted(self, l):
+        """Has a business license passed its change date (converts_by against the data's date)?"""
+        cb, today = (l or {}).get("converts_by"), (self.index.get("generated_at") or "")[:10]
+        return bool(cb and today and cb <= today)
+
+    def lic_restricted(self, l):
+        """A business license still before its change date: production use needs the licensor's grant."""
+        return bool(l and l.get("business") and not self.lic_converted(l))
+
+    def lic_badge(self, l):
+        cls = " biz" if self.lic_restricted(l) else ""
+        title = LICENSE_NAMES.get((l or {}).get("spdx") or "", "")
+        attr = f' title="{e(title)}"' if title else ""
+        return f'<span class="lic{cls}"{attr}>{e(self.lic_label(l))}</span>'
+
+    def lic_note(self, l):
+        """The one-line note of a business license (empty for other licenses)."""
+        if not (l and l.get("business")):
+            return ""
+        name = LICENSE_NAMES.get(l["spdx"], l["spdx"])
+        if self.lic_converted(l):
+            to = l.get("change_license") or "its change license"
+            return f"{name}: the change date ({l['converts_by']}) has passed; the code is now under {to}."
+        key = self.index.get("network")
+        where = f" ({self.network(key)['name'].replace('Starknet ', '')} is a testnet)" if key != "SN_MAIN" else ""
+        until = f"waits until {l['converts_by']}" if l.get("converts_by") else "waits until its change date"
+        return f"{name}: non-production use{where}. Production use needs the licensor's grant or {until}."
+
+    def lic_files(self, l):
+        """"147 MIT, 28 BUSL-1.1 and 4 AGPL-3.0-only of 179 source files"."""
+        if not l:
+            return ""
+        parts = [f'{f["count"]:,} {f["id"]}' for f in l.get("files") or []]
+        if l.get("untagged"):
+            parts.append(f'{l["untagged"]:,} untagged')
+        if not parts:
+            return ""
+        text = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
+        return f'{text} of {l.get("total", 0):,} source file{"" if l.get("total") == 1 else "s"}'
+
+    def lic_row(self, slug, d):
+        """Contract pages: the license row near the top, with the license text and, for a
+        business license, the one-line note and its parameters."""
+        l = d.get("license") or self.lic(slug)
+        if not l:
+            return ""
+        text = l.get("text")
+        src = (d.get("ethereum") or {}).get("source_url")
+        link = (f'<a href="{e(text)}">License text</a>' if text else
+                f'<a href="{e(src)}">Source on Sourcify</a>' if src else "")
+        core = f'<span class="faint sm">in <code>{e(l.get("file") or "")}</code></span>' if l.get("file") else ""
+        note = self.lic_note(l)
+        kv = [(k, l.get(f)) for k, f in [("Licensor", "licensor"), ("Change date", "change_date"), ("Change license", "change_license"),
+                                         ("Production use before then", "grant"), ("Repository license", "repository")] if l.get(f)]
+        dl = ("<dl class=\"lickv\">" + "".join(f"<div><dt>{e(k)}</dt><dd>{inline(v)}</dd></div>" for k, v in kv) + "</dl>") if kv else ""
+        files = self.lic_files(l)
+        foot = " ".join(x for x in [f"Source files: {e(files)}." if files else "", inline(l["note"]) if l.get("note") else "",
+                                     "Nothing about the license is enforced on-chain."] if x)
+        return (f'<div class="licrow{" biz" if self.lic_restricted(l) else ""}" id="license"><div class="lr-h"><span class="lr-k">License</span>{self.lic_badge(l)}{core}'
+                f'<span class="lr-l">{link}</span></div>'
+                + (f'<p class="lr-note">{e(note)}</p>' if note else "") + dl + f'<p class="faint sm lr-f">{foot}</p></div>')
+
+    def license_table(self, slugs, caption):
+        """Business-licensed contracts among `slugs`: contract, license, licensor, change date, production use, text."""
+        rows = []
+        for slug in slugs:
+            l = self.lic(slug)
+            if not (l and l.get("business")):
+                continue
+            d = self.contracts.get(slug) or {}
+            name = METAMORPHO.get(slug) or d.get("name") or slug
+            src = f'<a href="{e(l["text"])}">LICENSE</a>' if l.get("text") else "none"
+            status = (f'converted to {e(l.get("change_license") or "its change license")}' if self.lic_converted(l)
+                      else "licensor's grant" + (f', or from {e(l["converts_by"])}' if l.get("converts_by") else ""))
+            rows.append(f'<tr><td class="cname"><div class="cn">{self.logo(slug, d.get("protocol") or name)}<div><a href="/contracts/{e(slug)}/#license">{e(name)}</a>'
+                        f'<span class="proto">{e(d.get("protocol") or "")}</span></div></div></td>'
+                        f'<td data-label="License">{self.lic_badge(l)}</td><td data-label="Licensor">{e(l.get("licensor") or "not given")}</td>'
+                        f'<td data-label="Change date" class="wide lo-md">{inline(l.get("change_date") or "not given")}</td>'
+                        f'<td data-label="Change license" class="lo-md">{e(l.get("change_license") or "not named")}</td>'
+                        f'<td data-label="Production use">{status}</td>'
+                        f'<td data-label="Source">{src}</td></tr>')
+        if not rows:
+            return ""
+        return (f'<div class="table rtable lictable"><table><caption class="sr">{e(caption)}</caption><thead><tr><th scope="col">Contract</th><th scope="col">License</th>'
+                '<th scope="col">Licensor</th><th scope="col" class="lo-md">Change date</th><th scope="col" class="lo-md">Change license</th><th scope="col">Production use</th>'
+                f'<th scope="col">Source</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>')
+
+    def noop_fn(self, slug):
+        """The read an "Accept protocol" action calls: owner() when the ABI has it, else the first
+        view function without inputs (Solidity signature), else None."""
+        abi = (self.contracts.get(slug) or {}).get("abi") or []
+        views = [i for i in abi if i.get("type") == "function" and not i.get("inputs") and i.get("stateMutability") in ("view", "pure")]
+        own = next((i for i in views if i.get("name") == "owner"), None)
+        pick = own or (sorted(views, key=lambda i: i["name"])[0] if views else None)
+        return f'{pick["name"]}()' if pick else None
+
+    def has_owner(self, slug):
+        return self.noop_fn(slug) == "owner()"
+
+    def protocol_list(self):
+        """Live, attested protocols: contracts with status deployed and a deployment on the site's
+        network, grouped by catalog protocol. [{key, name, about, slugs}], governed ones first."""
+        if getattr(self, "_plist", None) is not None:
+            return self._plist
+        groups = {}
+        for s in self.index["contracts"]:
+            if s.get("status") != "deployed" or not self.deployment(s["slug"]):
+                continue
+            groups.setdefault(s.get("protocol") or s.get("name"), []).append(s["slug"])
+        about = {p["name"]: p.get("about") for p in self.index.get("protocols") or []}
+        out = [{"key": re.sub(r"[^a-z0-9]+", "-", n.lower()).strip("-"), "name": n, "about": about.get(n), "slugs": ss} for n, ss in groups.items()]
+        self._plist = sorted(out, key=lambda p: (not any(s in GOVERNED for s in p["slugs"]), -len(p["slugs"]), p["name"].lower()))
+        return self._plist
+
+    def protocol_cfg(self):
+        """What the proposal builder and the directory read per protocol."""
+        out = []
+        for p in self.protocol_list():
+            cs = []
+            for slug in p["slugs"]:
+                dep = self.deployment(slug)
+                if not (dep and dep["evm"]):
+                    continue
+                cs.append({"slug": slug, "name": self.display_name(slug), "evm": dep["evm"], "noop": self.noop_fn(slug), "owner": self.has_owner(slug)})
+            biz = [(slug, self.lic(slug)) for slug in p["slugs"] if self.lic_restricted(self.lic(slug))]
+            lic = None
+            if biz:
+                slug, l = biz[0]
+                lic = {"slug": slug, "name": self.display_name(slug), "spdx": l.get("spdx"), "licensor": l.get("licensor"),
+                       "converts_by": l.get("converts_by"), "note": self.lic_note(l)}
+            fees = [{"slug": s, "name": self.display_name(s), "evm": c["evm"], "fn": FEE_RECIPIENT[s][0], "what": FEE_RECIPIENT[s][1]}
+                    for s in p["slugs"] if s in FEE_RECIPIENT for c in cs if c["slug"] == s]
+            out.append({"key": p["key"], "name": p["name"], "contracts": cs, "license": lic, "fees": fees})
+        return out
+
+    def splits_cfg(self):
+        """0xSplits v2 on the site's network (registry state), or None: a fee recipient can be a split only once it is deployed."""
+        f = self.deployment("splits-pull-factory")
+        return {"factory": f["evm"]} if f and f["evm"] else None
+
+    def protocols_page(self):
+        """/protocols/: the live, attested protocols, with verification, contracts, license, owner (read
+        live) and the governance proposals that target their contracts (ProposalCreated logs, live)."""
+        plist = self.protocol_list()
+        if not plist:
+            return
+        net = self.network(self.index.get("network"))["name"]
+        gov = self.gov_ready()
+        cards = []
+        n_contracts = sum(len(p["slugs"]) for p in plist)
+        for p in plist:
+            rows, att, runs_ok, runs, full = [], 0, 0, 0, 0
+            for slug in p["slugs"]:
+                d = self.contracts.get(slug) or {}
+                att += len(d.get("attestations") or [])
+                rs = (d.get("tests") or {}).get("diff_runs") or []
+                runs += len(rs)
+                runs_ok += sum(1 for r in rs if r.get("match") is True)
+                full += 1 if (d.get("ethereum") or {}).get("sourcify") == "full" else 0
+                dep = self.deployment(slug)
+                integ = ' <span class="badge integration sm" title="' + e(INTEGRATION_TEXT) + '">integration</span>' if d.get("integration") else ""
+                owner = (f'<span data-owner="{e(slug)}" class="faint">reading owner()</span>' if self.has_owner(slug) and gov
+                         else '<span class="faint">owner() not read</span>' if self.has_owner(slug) else '<span class="faint">no owner</span>')
+                rows.append(f'<tr><td class="cname"><div class="cn">{self.logo(slug, p["name"])}<div><a href="/contracts/{e(slug)}/">{e(self.display_name(slug))}</a>{integ}'
+                            f'<span class="proto">{inline(cap(d.get("description") or ""))}</span></div></div></td>'
+                            f'<td data-label="License">{self.lic_badge(self.lic(slug))}</td>'
+                            f'<td data-label="Owner">{owner}</td>'
+                            f'<td data-label="Starknet">{addr(dep["sn"] if dep else None, "Starknet address")}</td></tr>')
+            k = len(p["slugs"])
+            ver = [f'{k} contract{"" if k == 1 else "s"} rebuilt from Sourcify and attested on-chain ({att} attestation{"" if att == 1 else "s"})']
+            if full:
+                ver.append(f'Sourcify full match: {full} of {k}')
+            if runs:
+                ver.append(f'revm: {runs_ok} of {runs} calls match')
+            lics = [(s, self.lic(s)) for s in p["slugs"]]
+            biz = [(s, l) for s, l in lics if l and l.get("business")]
+            labels = sorted({self.lic_label(l) for _, l in lics})
+            lic_dd = " ".join(self.lic_badge(l) for l in ({self.lic_label(l): l for _, l in lics}).values())
+            for s, l in biz:
+                lic_dd += (f'<p class="lr-note sm"><a href="/contracts/{e(s)}/#license">{e(self.display_name(s))}</a>: {e(self.lic_note(l))}'
+                           + (f' Licensor: {e(l["licensor"].rstrip("."))}.' if l.get("licensor") else "") + '</p>')
+            plan = f'{GOV_PATH}#/new?protocol={e(p["key"])}'
+            about = f'<p class="pabout"><span class="pk">On Ethereum</span>{inline(p["about"])}</p>' if p.get("about") else ""
+            props = (f'<div class="pprops" data-proposals="{e(p["key"])}"><p class="faint sm">Reading proposals from the Governor\'s ProposalCreated logs.</p></div>' if gov
+                     else '<p class="faint sm">Governance is not deployed on this network.</p>')
+            cards.append(f"""<section class="pcard" id="p-{e(p["key"])}" aria-labelledby="p-{e(p["key"])}-h">
+<div class="ph">{self.logo(p["slugs"][0], p["name"], "lg")}<h2 id="p-{e(p["key"])}-h">{e(p["name"])}</h2>
+{f'<a class="btn primary sm" href="{plan}">Propose a plan</a>' if gov else ""}</div>
+{about}
+<dl class="pfacts">
+<div><dt>Verification</dt><dd>{e("; ".join(ver))}.</dd></div>
+<div><dt>License</dt><dd>{lic_dd}</dd></div>
+<div><dt>Owner</dt><dd>{f'<span data-owner-sum="{e(p["key"])}">' + ("reading owner()" if gov else "") + '</span>' if any(self.has_owner(s) for s in p["slugs"]) else "No contract here has an owner."}</dd></div>
+<div><dt>Proposals</dt><dd>{props}</dd></div>
+</dl>
+<div class="table rtable ptable"><table><caption class="sr">{e(p["name"])} contracts</caption><thead><tr><th scope="col">Contract</th><th scope="col">License</th><th scope="col">Owner</th><th scope="col">Starknet</th></tr></thead>
+<tbody>{"".join(rows)}</tbody></table></div>
+</section>""")
+        cfg = None
+        if gov:
+            netc = self.app_network()
+            g = self.gov_cfg()["gov"]
+            cfg = {"network": {k: netc.get(k) for k in ["key", "name", "chain_id", "rpc", "explorer", "registry", "value_token", "dev"]},
+                   "gov": {"governor": g["governor"], "timelock": g["timelock"]},
+                   "protocols": [{"key": p["key"], "contracts": [{"slug": c["slug"], "evm": c["evm"], "owner": c["owner"]} for c in p["contracts"]]} for p in self.protocol_cfg()]}
+        cfg_json = json.dumps(cfg, separators=(",", ":")).replace("</", "<\\/") if cfg else ""
+        toc = "".join(f'<a href="#p-{e(p["key"])}">{e(p["name"])}</a>' for p in plist)
+        body = f"""
+<div class="wrap">
+<section class="block narrow" style="padding-top:56px;padding-bottom:16px">
+<p class="kicker">Protocol directory</p>
+<h1>Protocols on {e(net)}</h1>
+<p class="lead">{len(plist)} Ethereum protocols, {n_contracts} contracts, each rebuilt from its verified Sourcify source and attested on-chain. Contracts with an owner are assigned to the STRK holders' timelock; the owner column is read live. Anyone, the original team or an independent builder, can propose a plan to run, grow or monetize a protocol; vSTRK holders vote.</p>
+<div class="actions"><a class="btn primary" href="/teams/">For teams and builders</a>{f'<a class="btn" href="{GOV_PATH}#/proposals">Proposals</a>' if gov else ""}<a class="btn" href="/contracts/">All contracts</a></div>
+<nav class="ptoc" aria-label="Protocols">{toc}</nav>
+</section>
+<div class="plist">{"".join(cards)}</div>
+{f'<script type="application/json" id="hd-protocols">{cfg_json}</script>' if cfg else ""}
+</div>"""
+        self.page("/protocols/", "Protocols", f"The Ethereum protocols live and attested on {net}: verification, contracts, owner, license and governance proposals for each.",
+                  body, "/protocols/", f'<script type="module" src="/x/apps.js?v={self.v}"></script>\n' if cfg else "")
+
+    def teams(self):
+        """/teams/: for the original teams and independent builders: how to propose a plan for a protocol."""
+        plist = self.protocol_list()
+        if not plist:
+            return
+        net = self.network(self.index.get("network"))["name"]
+        gov = self.gov_ready()
+        slugs = [s for p in plist for s in p["slugs"]]
+        new = f"{GOV_PATH}#/new"
+        from urllib.parse import quote
+        issue = f"{GITHUB}/issues/new?title=" + quote("Plan: <protocol>")
+        splits = self.splits_cfg()
+        actions = [
+            ("Accept protocol", "The timelock calls a read function (<code>owner()</code>, else another view without arguments) on one of the protocol's contracts. It changes nothing and records the contract in the proposal's targets, which links the proposal to the protocol here and on /protocols/. The terms go in the description."),
+            ("Set fee recipient", "<code>setFeeRecipient</code> (Morpho Blue, MetaMorpho) or <code>setProtocolFeeController</code> (Uniswap v4 PoolManager) to a plain address. "
+             + ("A 0xSplits v2 split can be the recipient: create it at PullSplitFactory first." if splits else
+                f"A revenue share through a 0xSplits v2 split needs 0xSplits deployed on {e(net)}; it is a catalog candidate and is not deployed yet.")),
+            ("Create a TokenStream", "Pays a recipient from the treasury per second: the token's <code>approve</code>, then <code>TokenStreams.create</code>. A later proposal can cancel it."),
+            ("Transfer, custom call", "A one-off payment from the treasury, or any call the timelock can make."),
+        ]
+        act_rows = "".join(f'<tr><td class="pri">{e(t)}</td><td class="wide" data-label="On-chain">{d}</td></tr>' for t, d in actions)
+        lic_tab = self.license_table(slugs, "Business-licensed contracts")
+        body = f"""
+<div class="wrap guide">
+<section class="block narrow" style="padding-top:56px;padding-bottom:8px">
+<p class="kicker">For teams and builders</p>
+<h1>Run a protocol on Starknet</h1>
+<p class="lead">{len(slugs)} contracts of {len(plist)} Ethereum protocols are live on {e(net)}, rebuilt from their verified sources and attested. The original team or an independent builder can put up a governance proposal with their terms to launch and grow one; vSTRK holders vote.</p>
+<div class="actions"><a class="btn primary" href="/protocols/">Browse protocols</a>{f'<a class="btn" href="{new}">Write a proposal</a>' if gov else ""}<a class="btn" href="{GITHUB}/issues">GitHub issues</a></div>
+</section>
+<section class="block narrow prose" style="padding-top:8px">
+<h2 id="status">Status of the ports</h2>
+<ul>
+<li><strong>Compiled and checked.</strong> Each contract is its Ethereum source from Sourcify, compiled by hyperdrive, diff-tested against revm and attested on-chain. See the <a href="/how-it-works/">trust model</a>.</li>
+<li><strong>Owned by STRK holders.</strong> Contracts with an owner are assigned to GovTimelock, and the fees they can charge go to the treasury. Changing either takes a passed proposal.{f' <a href="{GOV_PATH}#/controls">What governance controls</a>.' if gov else ""}</li>
+<li><strong>Empty state.</strong> Each deployment starts with empty storage: no balances, positions or settings come from Ethereum.</li>
+</ul>
+<h2 id="steps">Steps</h2>
+<ol>
+<li><strong>Pick a protocol.</strong> The <a href="/protocols/">protocol directory</a> lists each one's contracts, owner, license and the proposals that already target it.</li>
+<li><strong>Get voting power.</strong> Proposing needs the Governor's proposal threshold in delegated vSTRK.{f' <a href="{GOV_PATH}#/delegate">Lock STRK and delegate</a>.' if gov else ""}</li>
+<li><strong>Write the proposal.</strong> "Propose a plan" on a protocol opens the builder with its contracts and an outline for the terms. Bundle the actions you need in one proposal.</li>
+<li><strong>Discuss it.</strong> Open a <a href="{issue}">GitHub issue</a> titled with the protocol, link the proposal, answer questions.</li>
+<li><strong>Vote and execute.</strong> Voting opens after the voting delay and lasts the voting period; a passed proposal is queued and runs through the timelock after its delay.{f' The <a href="{GOV_PATH}">governance page</a> shows the current values.' if gov else ""}</li>
+</ol>
+<h2 id="actions">Actions in a proposal</h2>
+<div class="table rtable"><table><caption class="sr">Proposal actions</caption><thead><tr><th scope="col">Action</th><th scope="col">On-chain</th></tr></thead><tbody>{act_rows}</tbody></table></div>
+<p>The description is free text: who you are, what you will run or build, the revenue share, the streams you ask for, the timeline. Several teams may propose for the same protocol, competing or complementary; each proposal is voted on its own.</p>
+<h2 id="licenses">Licenses</h2>
+<p>Each port keeps the license of its source; every contract page shows it with a link to the text. Nothing is enforced on-chain. A business license (BUSL-1.1, LZBL-1.2) allows non-production use: {e(net)} is a testnet. A team proposing to run a business-licensed protocol on mainnet needs the licensor's permission until the change date. For the original team that is its own license: it is the licensor.</p>
+</section>
+<section class="block">{lic_tab}</section>
+</div>"""
+        self.page("/teams/", "For teams and builders",
+                  f"The Ethereum protocols on {net} are compiled, verified and owned by STRK holders. The original team or a new builder can propose a plan with their terms; vSTRK holders vote.",
+                  body)
+
+    def licenses_section(self):
+        """/how-it-works/#licenses: how the site reads licenses, and the business-licensed contracts."""
+        slugs = [s["slug"] for s in self.index["contracts"]]
+        tab = self.license_table(slugs, "Business-licensed contracts in the registry")
+        return f"""<section class="block" id="licenses">
+<h2>Licenses</h2>
+<div class="prose" style="max-width:720px">
+<p>Each contract page shows the license of the file that defines the deployed contract, read from its SPDX tag in the verified Sourcify source, and the count per license over all its source files (<code>hdreg site</code>). For a business license the page adds the licensor, change date and change license from the project's LICENSE file. Nothing about a license is enforced on-chain.</p>
+<p>A business license (Business Source License 1.1, LayerZero Business License 1.2) allows copying, changes and non-production use; Sepolia is a testnet. Production use needs the licensor's grant until the change date, when the code converts to the change license.</p>
+</div>
+{tab}
+</section>"""
 
     def start(self):
         """/start/: the guide for someone new to Starknet, testnets and these apps."""
@@ -2018,6 +2363,8 @@ def main():
     site.apps()
     site.trust()
     site.developers()
+    site.protocols_page()
+    site.teams()
     site.start()
     site.glossary_page()
     site.not_found()
