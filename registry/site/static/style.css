@@ -1549,3 +1549,6 @@ ol.gsteps li span { color: var(--text-2); }
 @media (min-width: 1181px) {
   header.top .wrap { gap: 16px; }
 }
+
+/* Address links in tables (a curator, an owner): 24 px tall targets (WCAG 2.5.8). */
+.xaddr > a { display: inline-block; min-height: 24px; line-height: 24px; }
