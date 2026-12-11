@@ -1,8 +1,10 @@
 // Morpho app, laid out like Morpho's own: Earn (MetaMorpho vaults), Borrow
 // (Morpho Blue markets), a market page (supply, withdraw, collateral,
 // borrow, repay with previews of the position after the action), a vault
-// page (deposit, withdraw) and a positions dashboard. Routes are the URL
-// hash: #earn, #borrow, #dashboard, #market/<id>, #vault/<address>. Each
+// page (deposit, withdraw) and a positions dashboard; Morpho Vault V2 vaults
+// in Earn with their own page (morpho-vault2.js) and Curate, which creates and
+// sets one up (morpho-curate.js). Routes are the URL hash: #earn, #borrow,
+// #dashboard, #curate, #curate/<vault>, #market/<id>, #vault/<address>. Each
 // action is one wallet transaction (approvals batched in front through
 // wallet_sendCalls). Rates come from the markets' IRMs and state
 // (morpho-math.js); balances, prices and positions from chain reads,
@@ -16,6 +18,9 @@ import { addIconCss } from "./uniswap-icons.js";
 import { health, liquidationPrice } from "./morpho-math.js";
 import { marketView } from "./morpho-market.js";
 import { vaultView } from "./morpho-vault.js";
+import { V2Store, v2Name } from "./morpho-v2.js";
+import { vault2View, v2Rows } from "./morpho-vault2.js";
+import { curateView } from "./morpho-curate.js";
 
 export { MORPHO_ABI, marketId } from "./morpho-data.js";
 
@@ -24,18 +29,22 @@ export async function mount(box, env) {
   const store = new Store(env);
   const vaults = (env.cfg.vaults || []).filter((v) => v.evm);
   const out = h("div", { class: "txlist" });
-  const ctx = { env, store, vaults, out, faucet: null, render: null };
+  // Vault V2: the factory may not be deployed on this network (Earn then
+  // lists MetaMorpho vaults only, and #curate says so).
+  const v2 = new V2Store(store, env.cfg.v2);
+  const ctx = { env, store, vaults, v2, out, faucet: null, render: null };
   ctx.faucet = faucetPanel(env, out, () => ctx.render(true));
-  const tabs = [["earn", "Earn"], ["borrow", "Borrow"], ["dashboard", "Dashboard"]];
+  const tabs = [["earn", "Earn"], ["borrow", "Borrow"], ["dashboard", "Dashboard"], ...(v2.factory ? [["curate", "Curate"]] : [])];
   const nav = h("nav", { class: "xtabs mnav", "aria-label": "Morpho", role: "tablist" }, tabs.map(([k, t]) => h("a", { href: `#${k}`, role: "tab", "data-tab": k }, t)));
   const view = h("div", { class: "mview" });
-  const start = env.cfg.start || (vaults.length ? "earn" : "borrow");
+  const start = env.cfg.start || (vaults.length || v2.factory ? "earn" : "borrow");
   let shown = null;
 
   ctx.render = (fresh) => {
     const route = (location.hash.slice(1) || start).toLowerCase();
     const [name, arg] = route.split("/");
     const tab = name === "market" ? "borrow" : name === "vault" ? "earn" : name;
+    const isV1 = (a) => vaults.some((c) => c.evm.toLowerCase() === a);
     for (const a of nav.children) a.setAttribute("aria-selected", String(a.dataset.tab === tab));
     const page = h("div", { class: "mpage" });
     const el = h("div");
@@ -43,15 +52,16 @@ export async function mount(box, env) {
     // List views get the faucet and the activity list under them; the market
     // and vault pages put them under their action card. The activity panel
     // shows once there is a transaction (CSS :has on an empty .txlist).
-    if (name !== "market" && name !== "vault") page.append(h("div", { class: "grid2 mfoot" }, h("div", null, ctx.faucet), panel("Activity", ctx.out)));
+    if (name !== "market" && name !== "vault" && name !== "curate") page.append(h("div", { class: "grid2 mfoot" }, h("div", null, ctx.faucet), panel("Activity", ctx.out)));
     view.replaceChildren(page);
     if (shown !== route) window.scrollTo?.(0, 0);
     shown = route;
     const run = name === "earn" ? earnView(ctx, el, fresh)
       : name === "dashboard" ? dashboardView(ctx, el, fresh)
-        : name === "market" && /^0x[0-9a-f]{64}$/.test(arg || "") ? marketView(ctx, el, arg, fresh)
-          : name === "vault" && /^0x[0-9a-f]{40}$/.test(arg || "") ? vaultView(ctx, el, arg, fresh)
-            : borrowView(ctx, el, fresh);
+        : name === "curate" ? curateView(ctx, el, arg, fresh)
+          : name === "market" && /^0x[0-9a-f]{64}$/.test(arg || "") ? marketView(ctx, el, arg, fresh)
+            : name === "vault" && /^0x[0-9a-f]{40}$/.test(arg || "") ? (isV1(arg) || !v2.factory ? vaultView(ctx, el, arg, fresh) : vault2View(ctx, el, arg, fresh))
+              : borrowView(ctx, el, fresh);
     run.catch((e) => el.replaceChildren(h("div", { class: "note err mload" }, `Could not read the chain: ${errText(e, MORPHO_ABI)}`,
       " ", h("button", { type: "button", class: "btn sm", onclick: () => ctx.render(true) }, "Retry"))));
   };
@@ -67,7 +77,7 @@ export function side(ctx, ...top) {
 }
 
 /// A view's title row: heading, one line of explanation, optional actions.
-function title(name, text, ...actions) {
+export function title(name, text, ...actions) {
   return h("div", { class: "mtitle" }, h("div", { class: "mhrow" }, h("h2", null, name), actions.length ? h("span", { class: "grow" }) : null, ...actions),
     text ? h("p", { class: "muted sm" }, text) : null);
 }
@@ -78,15 +88,18 @@ const marks = (toks) => h("span", { class: "mmarks" }, toks.map((t) => h("span",
 // ---------------------------------------------------------------- Earn
 
 async function earnView(ctx, el, fresh) {
-  const { env, store, vaults } = ctx;
-  el.append(title("Earn", "Deposit into a MetaMorpho vault. The vault lends deposits to the Morpho Blue markets its curator enables, up to each market's cap. APY: the supply APY of those markets weighted by the vault's assets in each, less the vault's performance fee."));
-  if (!vaults.length) {
-    el.append(empty("No MetaMorpho vault is deployed on this network yet. Markets are on the Borrow tab.", h("a", { class: "btn sm", href: "#borrow" }, "Open Borrow")));
+  const { env, store, vaults, v2 } = ctx;
+  el.append(title("Earn", "Deposit into a Morpho vault. A MetaMorpho vault lends deposits to the Morpho Blue markets its curator enables, up to each market's cap; a Vault V2 (marked V2) does the same through adapters, within caps its curator sets, and its allocators move the assets. APY: the supply APY of those markets weighted by the vault's assets in each, less the vault's fees."));
+  // Vault V2 is optional: say so when the network has no VaultV2Factory.
+  const noV2 = env.cfg.v2 && !v2.factory ? h("p", { class: "faint sm mgap" }, "Vault V2: VaultV2Factory is not deployed on this network, so only MetaMorpho vaults are listed.") : null;
+  if (!vaults.length && !v2.factory) {
+    el.append(empty("No Morpho vault is deployed on this network yet. Markets are on the Borrow tab.", h("a", { class: "btn sm", href: "#borrow" }, "Open Borrow")), noV2 || "");
     return;
   }
-  const body = h("div", null, skel(Math.min(vaults.length, 3), "Reading the vaults"));
+  const body = h("div", null, skel(Math.max(1, Math.min(vaults.length, 3)), "Reading the vaults"));
   el.append(body);
   const me = account(env);
+  const v2P = v2Rows(ctx, me, fresh);
   const vs = await Promise.all(vaults.map(async (c) => {
     try {
       const [v, shares] = await Promise.all([store.vault(c.evm, fresh), me ? store.vault(c.evm).then((x) => x.contract.balanceOf(me)).catch(() => null) : null]);
@@ -96,7 +109,12 @@ async function earnView(ctx, el, fresh) {
       return { c, err: e };
     }
   }));
-  const ok = vs.filter((x) => x.v);
+  const v2s = await v2P;
+  const ok = [...vs.filter((x) => x.v), ...v2s.filter((x) => x.v)];
+  if (!vs.length && !v2s.length) {
+    body.replaceChildren(empty("No vault yet. Create a Vault V2 in Curate, or open a market on the Borrow tab.", h("a", { class: "btn primary sm", href: "#curate" }, "Create a vault"), h("a", { class: "btn sm", href: "#borrow" }, "Open Borrow")));
+    return;
+  }
   const byAsset = new Map();
   for (const { v } of ok) byAsset.set(v.asset.symbol, { tok: v.asset, sum: (byAsset.get(v.asset.symbol)?.sum || 0n) + v.totalAssets, liq: (byAsset.get(v.asset.symbol)?.liq || 0n) + v.liquidity });
   const rows = vs.map(({ c, v, mine, err }) => {
@@ -114,7 +132,8 @@ async function earnView(ctx, el, fresh) {
   });
   body.replaceChildren(
     stats([...[...byAsset.values()].flatMap(({ tok, sum, liq }) => [["Total deposits", amt(sum, tok)], ["Liquidity", amt(liq, tok)]]), ["Vaults", String(ok.length)]]),
-    table(["Vault", "Total deposits", "Liquidity", "Curator", "Collateral", "APY", "Your deposit"], rows, [1, 2, 5, 6], { 3: "lo-md", 4: "lo-md" }),
+    table(["Vault", "Total deposits", "Liquidity", "Curator", "Collateral", "APY", "Your deposit"], [...rows, ...v2s.map((x) => x.row)], [1, 2, 5, 6], { 3: "lo-md", 4: "lo-md" }),
+    noV2 || "",
   );
 }
 
@@ -179,7 +198,7 @@ async function borrowView(ctx, el, fresh) {
 // ---------------------------------------------------------------- Dashboard
 
 async function dashboardView(ctx, el, fresh) {
-  const { env, store, vaults } = ctx;
+  const { env, store, vaults, v2 } = ctx;
   el.append(title("Dashboard", "Your vault deposits and market positions, with interest accrued to the latest block."));
   const me = account(env);
   if (!me) {
@@ -188,7 +207,7 @@ async function dashboardView(ctx, el, fresh) {
   }
   const body = h("div", null, skel(2, "Reading your positions"));
   el.append(body);
-  const [vs, ms] = await Promise.all([
+  const [vs, ms, v2s] = await Promise.all([
     Promise.all(vaults.map(async (c) => {
       try {
         const [v, shares] = await Promise.all([store.vault(c.evm, fresh), store.vault(c.evm).then((x) => x.contract.balanceOf(me))]);
@@ -198,8 +217,17 @@ async function dashboardView(ctx, el, fresh) {
       }
     })),
     store.allMarkets(fresh).catch(() => []),
+    v2.list(fresh).catch(() => []).then((list) => Promise.all(list.map(async (c) => {
+      try {
+        const v = await v2.vault(c.address, fresh);
+        const shares = await v.contract.balanceOf(me);
+        return shares > 0n ? { v: { ...v, name: v2Name(v), symbol: v.symbol || "shares" }, shares, assets: await v.contract.convertToAssets(shares) } : null;
+      } catch (e) {
+        return null;
+      }
+    }))),
   ]);
-  const deposits = vs.filter(Boolean);
+  const deposits = [...vs, ...v2s].filter(Boolean);
   const pos = (await Promise.all(ms.filter((m) => !m.idle).map((mk) => store.position(mk, me).then((p) => ({ mk, p })).catch(() => null)))).filter(Boolean);
   const lends = pos.filter(({ p }) => p.supplied > 0n);
   const borrows = pos.filter(({ p }) => p.borrowed > 0n || p.collateral > 0n);

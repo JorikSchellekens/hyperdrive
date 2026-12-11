@@ -20,6 +20,7 @@ const APPS = {
   governance: () => import("./apps/governance.js"),
   ens: () => import("./apps/ens.js"),
   seaport: () => import("./apps/seaport.js"),
+  eas: () => import("./apps/eas.js"),
 };
 
 async function main() {

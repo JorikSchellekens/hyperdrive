@@ -384,6 +384,199 @@
     "Timelock"
    ],
    "short": "The contract that owns the governed protocols and the treasury. A passed proposal is queued in it and can run only after the timelock delay, which gives users time to react."
+  },
+  "vault-v2": {
+   "group": "Morpho",
+   "term": "Vault V2",
+   "short": "Morpho's second vault design: an ERC-4626 vault whose curator sets caps and whose allocators move deposits into markets through adapters. Changes that add risk wait out a timelock first.",
+   "long": "The owner names the curator; the curator adds adapters, caps and allocators with submit and execute; allocators allocate within the caps. Anyone can deposit and withdraw."
+  },
+  "curator": {
+   "group": "Morpho",
+   "term": "Curator",
+   "labels": [
+    "Curator"
+   ],
+   "short": "The account that decides where a vault may lend: which markets, and how much in each (caps). In a Vault V2 the curator's changes wait out a timelock."
+  },
+  "allocator": {
+   "group": "Morpho",
+   "term": "Allocator",
+   "labels": [
+    "Allocators",
+    "Allocator"
+   ],
+   "short": "An account a Vault V2 lets move its assets: it allocates idle deposits to markets and deallocates them, always within the curator's caps."
+  },
+  "adapter": {
+   "group": "Morpho",
+   "term": "Adapter",
+   "labels": [
+    "Adapters",
+    "Adapter"
+   ],
+   "short": "The contract through which a Vault V2 lends to a protocol. The Morpho Market V1 adapter supplies to Morpho Blue markets that use the AdaptiveCurveIrm."
+  },
+  "absolute-cap": {
+   "group": "Morpho",
+   "term": "Absolute cap",
+   "labels": [
+    "Absolute cap"
+   ],
+   "short": "The most a Vault V2 may have in one place, as an amount of its asset. Caps apply to the adapter, the collateral token and each market; an allocation has to fit all three."
+  },
+  "relative-cap": {
+   "group": "Morpho",
+   "term": "Relative cap",
+   "labels": [
+    "Relative cap",
+    "Relative cap (%)"
+   ],
+   "short": "The most a Vault V2 may have in one place as a share of all its assets. 100% means no limit beyond the absolute cap."
+  },
+  "vault-timelock": {
+   "group": "Morpho",
+   "term": "Vault V2 timelock",
+   "labels": [
+    "Pending actions",
+    "Executable at"
+   ],
+   "short": "How long a curator change waits between submit and execute. Depositors can withdraw in that time if they disagree; the curator or a sentinel can revoke it. A timelock of 0 lets submit and execute run in one transaction."
+  },
+  "liquidity-market": {
+   "group": "Morpho",
+   "term": "Liquidity market",
+   "labels": [
+    "Liquidity market"
+   ],
+   "short": "The market a Vault V2 supplies new deposits to straight away and pulls withdrawals from. Without one, deposits stay idle until an allocator allocates them."
+  },
+  "share-price": {
+   "group": "Morpho",
+   "term": "Share price",
+   "labels": [
+    "Share price"
+   ],
+   "short": "What one vault share is worth in the vault's asset. It rises as the vault's markets pay interest; your deposit is your shares times the share price."
+  },
+  "performance-fee": {
+   "group": "Morpho",
+   "term": "Performance fee",
+   "labels": [
+    "Performance fee"
+   ],
+   "short": "The share of the interest a vault earns that goes to its fee recipient, taken as new vault shares. The APY shown is after it."
+  },
+  "management-fee": {
+   "group": "Morpho",
+   "term": "Management fee",
+   "labels": [
+    "Management fee"
+   ],
+   "short": "A yearly fee on all of a Vault V2's assets, accrued every second and paid as new shares. At most 5% a year."
+  },
+  "idle": {
+   "group": "Morpho",
+   "term": "Idle assets",
+   "labels": [
+    "Idle"
+   ],
+   "short": "Deposits a vault holds without lending them. They earn nothing but can be withdrawn at any time."
+  },
+  "permit": {
+   "group": "Morpho",
+   "term": "Permit (EIP-2612)",
+   "short": "An approval made with an off-chain Ethereum signature instead of a transaction. A Starknet account cannot make that signature, so the apps send approve and the action together in one transaction."
+  },
+  "attestation": {
+   "group": "EAS",
+   "term": "Attestation",
+   "labels": [
+    "Total attestations",
+    "Attestations made",
+    "Attestations received"
+   ],
+   "short": "A signed statement recorded on-chain: who said it (the attester), about whom (the recipient), under which schema, and the data. It can expire or be revoked if its schema allows."
+  },
+  "schema": {
+   "group": "EAS",
+   "term": "Schema",
+   "labels": [
+    "Schema",
+    "Total schemas"
+   ],
+   "short": "The field layout of an attestation, written like Solidity parameters: \"uint256 score, string comment\". Anyone can register one; attestations under it carry data in that layout."
+  },
+  "uid": {
+   "group": "EAS",
+   "term": "UID",
+   "labels": [
+    "UID",
+    "Schema UID"
+   ],
+   "short": "The 32-byte identifier of a schema or an attestation. A schema's UID is the hash of its layout, resolver and revocable flag, so the same schema always has the same UID."
+  },
+  "attester": {
+   "group": "EAS",
+   "term": "Attester",
+   "labels": [
+    "Attester",
+    "Unique attesters"
+   ],
+   "short": "The account that made an attestation. Only the attester can revoke it."
+  },
+  "eas-recipient": {
+   "group": "EAS",
+   "term": "Recipient",
+   "labels": [
+    "Recipient"
+   ],
+   "short": "The address an attestation is about. It can be empty (the zero address) when the attestation is about data rather than an account."
+  },
+  "revocable": {
+   "group": "EAS",
+   "term": "Revocable",
+   "labels": [
+    "Revocable"
+   ],
+   "short": "Whether an attestation can be revoked later. A schema registered as not revocable allows only attestations that can never be revoked."
+  },
+  "expiration": {
+   "group": "EAS",
+   "term": "Expiration",
+   "labels": [
+    "Expiration"
+   ],
+   "short": "An optional time after which an attestation is no longer valid. It stays on-chain; readers treat it as expired."
+  },
+  "ref-uid": {
+   "group": "EAS",
+   "term": "Referenced attestation (refUID)",
+   "labels": [
+    "Referenced attestation"
+   ],
+   "short": "An earlier attestation this one refers to, for replies, endorsements or chains of statements. It must exist when the new one is made."
+  },
+  "schema-resolver": {
+   "group": "EAS",
+   "term": "Schema resolver",
+   "labels": [
+    "Schema resolver"
+   ],
+   "short": "An optional contract EAS calls on every attestation and revocation under a schema. It can reject them or require a payment. None means anyone can attest."
+  },
+  "eas-timestamp": {
+   "group": "EAS",
+   "term": "Timestamp",
+   "labels": [
+    "Timestamped"
+   ],
+   "short": "A record that a 32-byte value (for example the hash of a document) existed at a block time. Each value can be timestamped once."
+  },
+  "delegated-attestation": {
+   "group": "EAS",
+   "term": "Delegated and off-chain attestations",
+   "short": "Attestations signed with an Ethereum key (EIP-712) and sent by someone else, or kept off-chain. A Starknet account cannot make that signature, so this app makes on-chain attestations from your account only."
   }
  }
 }
