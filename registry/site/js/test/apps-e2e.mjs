@@ -98,8 +98,8 @@ if (live) {
 
   p = await open(base, "/apps/");
   const idx = await p.locator("main").innerText();
-  for (const app of ["Uniswap v4", "Morpho", "ENS", "Seaport", "Governance"]) assert.match(idx, new RegExp(app));
-  assert.equal(await p.locator(".appcard").count(), 5);
+  for (const app of ["Uniswap v4", "Morpho", "ENS", "Seaport", "Governance", "EAS"]) assert.match(idx, new RegExp(app));
+  assert.equal(await p.locator(".appcard").count(), 6);
   assert.equal(await p.locator("a[href='/developers/#provider']").count(), 1);
   assert.match(await p.locator(".applist").innerText(), /hyperdrive Test USD Vault/);
   assert.doesNotMatch(idx, /Steakhouse USDC\b(?! MetaMorpho)/);

@@ -243,7 +243,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .table table tr:last-child td { border-bottom: 0; }
 .catalog tbody tr { transition: background .1s; }
 .catalog tbody tr:hover { background: var(--bg-2); }
-.cname a { color: var(--text); font-weight: 600; }
+.cname a { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
 .cname .proto { display: block; color: var(--text-3); font-size: 13px; }
 .gas b { font-weight: 550; font-variant-numeric: tabular-nums; }
 .gas small { display: block; color: var(--text-3); font-size: 12px; font-family: var(--mono); overflow-wrap: anywhere; }
@@ -1406,3 +1406,6 @@ td:has(> .gapp) > a, .gapp a { display: inline-block; min-height: 24px; line-hei
   .eas-dl { grid-template-columns: minmax(0, 1fr); }
   .eas-dl dt { margin-top: 4px; }
 }
+
+/* Long call signatures (EAS attest((bytes32,(address,...)))) wrap instead of widening the table. */
+.rtable td code, :is(#tests, #cost) .rtable td:first-child { overflow-wrap: anywhere; }
