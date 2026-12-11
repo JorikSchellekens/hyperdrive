@@ -1908,6 +1908,8 @@ class Site:
     def lic_label(self, l):
         if not l:
             return "not recorded"
+        if l.get("spdx") and self.lic_converted(l) and l.get("change_license"):
+            return f'{l["change_license"]} (was {l["spdx"]})'
         if l.get("spdx"):
             return l["spdx"]
         if l.get("repository"):
@@ -1926,6 +1928,8 @@ class Site:
     def lic_badge(self, l):
         cls = " biz" if self.lic_restricted(l) else ""
         title = LICENSE_NAMES.get((l or {}).get("spdx") or "", "")
+        if title and self.lic_converted(l):
+            title = f"{title}, converted on its change date {l['converts_by']}"
         attr = f' title="{e(title)}"' if title else ""
         return f'<span class="lic{cls}"{attr}>{e(self.lic_label(l))}</span>'
 
