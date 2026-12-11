@@ -177,6 +177,7 @@ npm test                                          # ABI codec vs ethers, felt la
                                                   # the EIP-1193 provider (recorded Sepolia responses), app math
 npm run test:live                                 # the provider against Sepolia, read-only
 npm run test:apps [-- site data dir]             # headless Chrome: app pages live (read-only) and on a mock chain
+npm run test:net [-- site data dir]              # headless Chrome: the header's network switch (offline), header fit 360 to 1440 px
 npm run test:ens [-- --shots DIR]                 # headless Chrome: the ENS app on a mock ENS deployment (sample data)
 npm run test:uniswap [-- --shots DIR]            # headless Chrome: the Uniswap app on a mock chain (no data dir needed),
                                                   # and Cartridge Controller (real SDK, stand-in keychain)

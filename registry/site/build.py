@@ -50,6 +50,23 @@ NETWORKS = {
     "SN_SEPOLIA": ("Starknet Sepolia", "https://sepolia.voyager.online", "https://sepolia.starkscan.co"),
     "SN_MAIN": ("Starknet", "https://voyager.online", "https://starkscan.co"),
 }
+# The network switch at the top right of every page (site.js), in menu
+# order. key: the network key of the site data (index.json `network`); the
+# entry with the site's key is the current one, shown checked. short: the
+# switch's label. status: "live" (deployed; `site` is the URL of its
+# registry site, None while there is none) or "soon" (listed, disabled,
+# "Coming soon"). note: one line under the name. link: (text, primary source).
+SITE_NETWORKS = [
+    {"key": "SN_SEPOLIA", "name": "Starknet Sepolia", "short": "Sepolia", "testnet": True, "status": "live", "site": None,
+     "note": "Everything on this site runs here. Tokens have no value."},
+    {"key": "SN_MAIN", "name": "Starknet mainnet", "short": "Mainnet", "testnet": False, "status": "soon", "site": None},
+    {"key": "SN_L1_TESTNET", "name": "Starknet L1 testnet", "short": "L1 testnet", "testnet": True, "status": "soon", "site": None,
+     "note": "StarkWare published the Starknet L1 node code on 2026-12-09 and targets a public testnet in about 40 to 45 days. "
+             "hyperdrive will deploy there when it is live.",
+     "link": ("StarkWare's announcement", "https://www.starknet.io/l1")},
+]
+# The last line of the network menu.
+NETWORK_FOOT = "Sepolia only for now. Mainnet deployment needs a governance-approved plan."
 # Browser RPC endpoints when index.json `networks` gives none (SCHEMA.md).
 # publicnode answers CORS for any origin and serves JSON-RPC batches;
 # drpc's free plan refuses batches of more than 3 requests (measured
@@ -439,13 +456,57 @@ class Site:
         return bool(gov and gov["evm"] and self.app_network())
 
     def nav(self, active):
-        gov = [(GOV_PATH, "Governance", "")] if self.gov_ready() else []
-        items = [("/apps/", "Apps", ""), *gov, ("/contracts/", "Contracts", ""), ("/how-it-works/", 'Trust<span class="hide-xs"> model</span>', ""),
-                 ("/developers/", "Developers", "nav-dev" if gov else "")]
+        # Labels shorten on narrow screens (style.css "header fit"): "Trust model"
+        # to "Trust", "Governance" to "Gov"; nav-trust and nav-dev hide on phones.
+        gov = [(GOV_PATH, 'Gov<span class="hide-ph">ernance</span>', "")] if self.gov_ready() else []
+        items = [("/apps/", "Apps", ""), *gov, ("/contracts/", "Contracts", ""),
+                 ("/how-it-works/", 'Trust<span class="hide-xs"> model</span>', "nav-trust"),
+                 ("/developers/", "Developers", "nav-dev")]
         links = "".join(
             f'<a href="{h}" class="{c}"{" aria-current=page" if active == h else ""}>{t}</a>' for h, t, c in items)
-        return (f'{links}<a class="icon-btn" href="{GITHUB}" aria-label="hyperdrive on GitHub">{ICON["github"]}</a>'
-                f'<button class="icon-btn" id="theme" type="button" aria-label="Dark theme">{ICON["sun"]}{ICON["moon"]}</button>')
+        # GitHub is in the footer: the header's room goes to the search and the network switch.
+        return (f'{links}<button class="icon-btn" id="theme" type="button" aria-label="Dark theme">{ICON["sun"]}{ICON["moon"]}</button>')
+
+    def net_switch(self):
+        """The header's network switch (button) and its menu (rendered after
+        the header: the header's backdrop-filter would clip a fixed child).
+        site.js opens it. Rows from SITE_NETWORKS; the current one is the
+        site data's network."""
+        key = self.index.get("network")
+        nets = [dict(n) for n in SITE_NETWORKS]
+        if not any(n["key"] == key for n in nets):
+            # A network without an entry (a local devnet): listed first, current.
+            name = self.network(key)["name"]
+            nets.insert(0, {"key": key, "name": name, "short": name.replace("Starknet ", ""), "testnet": key != "SN_MAIN",
+                            "status": "live", "site": None, "note": "Everything on this site runs here."})
+        cur = next(n for n in nets if n["key"] == key)
+        chev = '<svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>'
+        check = '<svg class="ck" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>'
+        tn = '<span class="nt">testnet</span>' if cur["testnet"] else ""
+        button = (f'<button type="button" class="netbtn{" test" if cur["testnet"] else ""}" id="netbtn" aria-haspopup="menu" aria-expanded="false" aria-controls="netmenu">'
+                  f'<span class="sr">Network: </span><span class="dot" aria-hidden="true"></span><span class="nn">{e(cur["short"])}</span>'
+                  f'{" " + tn if tn else ""}{chev}</button>')
+        rows = []
+        for i, n in enumerate(nets):
+            current = n["key"] == key
+            soon = n["status"] != "live"
+            tag = ('<span class="ni-t soon">Coming soon</span>' if soon else
+                   '<span class="ni-t">testnet</span>' if n.get("testnet") else "")
+            note = f'<span class="ni-x" id="netx{i}">{e(n["note"])}</span>' if n.get("note") else ""
+            attrs = (f'role="menuitemradio" aria-checked="{"true" if current else "false"}" tabindex="-1" class="netit{" cur" if current else ""}{" soon" if soon else ""}" '
+                     f'aria-labelledby="netn{i}"' + (f' aria-describedby="netx{i}"' if note else "") + (' aria-disabled="true"' if soon else ""))
+            inner = (f'<span class="ni-h"><span class="ni-n" id="netn{i}">{e(n["name"])}</span>{tag}{check if current else ""}</span>{note}')
+            if n["status"] == "live" and not current and n.get("site"):
+                rows.append(f'<a {attrs} href="{e(n["site"])}">{inner}</a>')
+            else:
+                rows.append(f'<div {attrs}>{inner}</div>')
+            if n.get("link"):
+                text, href = n["link"]
+                rows.append(f'<a role="menuitem" tabindex="-1" class="netlink" href="{e(href)}" rel="noopener">{e(text)}</a>')
+        menu = (f'<div class="wpop netpop" id="netpop" hidden><p class="netk" id="netk">Network</p>'
+                f'<div role="menu" id="netmenu" aria-labelledby="netk">{"".join(rows)}</div>'
+                f'<p class="netfoot">{e(NETWORK_FOOT)}</p></div>')
+        return button, menu
 
     def page(self, path, title, desc, body, active="", scripts=""):
         url = self.base + path
@@ -466,6 +527,7 @@ class Site:
                   f'aria-autocomplete="list" aria-controls="gres" aria-expanded="false" role="combobox"><kbd aria-hidden="true">/</kbd></label>'
                   f'<div class="gres" id="gres" role="listbox" hidden></div></form>'
                   f'<button class="icon-btn gopen" type="button" aria-label="Search">{ICON["search"]}</button>')
+        net_btn, net_menu = self.net_switch()
         doc = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -499,7 +561,9 @@ class Site:
 <a class="brand" href="/" aria-label="hyperdrive registry">{MARK}<span>hyperdrive</span> <span class="sub">registry</span></a>
 {search}
 <nav class="main" aria-label="Main">{self.nav(active)}</nav>
+{net_btn}
 </div></header>
+{net_menu}
 <main id="main">
 {body}
 </main>
@@ -1453,7 +1517,7 @@ class Site:
         cfg = {**cfg, "network": {k: net.get(k) for k in ["key", "name", "chain_id", "rpc", "explorer", "registry", "value_token", "dev"]},
                "known": self.known_tokens()}
         cfg_json = json.dumps(cfg, separators=(",", ":")).replace("</", "<\\/")
-        # One header row (logo, name, network pill, wallet) so the app's first
+        # One header row (logo, name, wallet; the site header shows the network) so the app's first
         # control is above the fold; the description is one line under it.
         meta = ['<a class="ah-new" href="/start/">New here? Read the guide</a>']
         if logo_slug != "hyperdrive":
@@ -1462,12 +1526,9 @@ class Site:
             meta.append(f'<a href="/contracts/{e(slug)}/">{"View verified contract" if self.attested(slug) else "View contract"}</a>')
         elif contract_link:
             meta.append(contract_link)
-        testnet = net.get("key") != "SN_MAIN"
-        pill = (f'<span class="netpill" title="{e(net["name"])}: test tokens with no value"><span class="dot"></span>'
-                f'{e(net["name"].replace("Starknet ", ""))} testnet</span>') if testnet else ""
         body = f"""<div class="wrap app">
 <div class="apphead">
-<div class="ah-id">{self.logo(logo_slug or slug or "", kicker, "lg")}<h1>{e(title)}</h1>{pill}</div>
+<div class="ah-id">{self.logo(logo_slug or slug or "", kicker, "lg")}<h1>{e(title)}</h1></div>
 <div id="app-wallet"></div>
 </div>
 <p class="ah-desc">{desc} <span class="ah-meta">{" · ".join(meta)}</span></p>
