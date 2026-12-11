@@ -320,8 +320,22 @@ impl Cx {
         if predicts {
             self.predictions.push((loc, self.phase.unwrap(), self.function.clone()));
         }
+        // A call's memory regions (offset, size): an offset whose size is
+        // the literal 0 is never read or written, whatever its value
+        // (Solady passes `codesize()` there).
+        let regions: &[(usize, usize)] = match n {
+            "call" | "callcode" => &[(3, 4), (5, 6)],
+            "staticcall" | "delegatecall" => &[(2, 3), (4, 5)],
+            _ => &[],
+        };
+        let zero_len = |i: usize| regions.iter().any(|&(o, z)| o == i && lit(args.get(z)) == Some(U256::ZERO));
         for (i, a) in args.iter().enumerate() {
-            let sub = Ctx { gas_arg: i == 0 && matches!(n, "call" | "staticcall" | "delegatecall" | "callcode"), mask_arg: n == "and", ..Ctx::default() };
+            let sub = Ctx {
+                gas_arg: i == 0 && matches!(n, "call" | "staticcall" | "delegatecall" | "callcode"),
+                mask_arg: n == "and",
+                zero_len_offset: zero_len(i),
+                ..Ctx::default()
+            };
             self.expr(a, sub);
         }
 
@@ -413,6 +427,7 @@ impl Cx {
             // beside `new Child`, that is a child creation the lowering
             // cannot resolve (HD0165).
             "datacopy" if !runtime || self.has_children => self.report(CREATE_UNRESOLVED, loc),
+            "codesize" if ctx.zero_len_offset => self.op_exact(),
             "codesize" | "codecopy" | "datasize" | "dataoffset" | "datacopy" if runtime => self.report(CODE_INTROSPECTION, loc),
             _ if n.starts_with("verbatim") => self.report(VERBATIM, loc),
             _ => self.op_exact(),
@@ -471,15 +486,22 @@ impl Cx {
 /// the runtime code 0x3d5c (RETURNDATASIZE TLOAD STOP).
 pub const KNOWN_INIT_CODES: &[&[u8]] = &[&[0x60, 0x02, 0x60, 0x1e, 0x61, 0x3d, 0x5c, 0x3d, 0x52, 0xf3]];
 
-/// The last bytes of the EIP-1167 proxy runtimes that rt::create::clone_of
-/// accepts (DELEGATECALL, then return or revert with the return data):
-/// OpenZeppelin Clones and Solady's clones with args, Solady `clone`,
-/// Solady `clone_PUSH0`. A contract that creates clones writes one of them
-/// to memory from a literal.
+/// The last bytes of the proxy runtimes that rt::create::clone_of accepts
+/// (DELEGATECALL, then return or revert with the return data): OpenZeppelin
+/// Clones, ERC-6551 and Solady's clones with args, Solady `clone`, Solady
+/// `clone_PUSH0`, 0xSplits v2, wighawag ClonesWithImmutableArgs, EIP-3448,
+/// Solady ERC-1967. A contract that creates them writes one to memory from
+/// a literal.
 pub const CLONE_TAILS: &[&[u8]] = &[
     &[0x5a, 0xf4, 0x3d, 0x82, 0x80, 0x3e, 0x90, 0x3d, 0x91, 0x60, 0x2b, 0x57, 0xfd, 0x5b, 0xf3],
     &[0x5a, 0xf4, 0x3d, 0x3d, 0x93, 0x80, 0x3e, 0x60, 0x2a, 0x57, 0xfd, 0x5b, 0xf3],
     &[0x5a, 0xf4, 0x3d, 0x5f, 0x5f, 0x3e, 0x60, 0x29, 0x57, 0x3d, 0x5f, 0xfd, 0x5b, 0x3d, 0x5f, 0xf3],
+    // 0xSplits v2, wighawag ClonesWithImmutableArgs, EIP-3448 meta proxy.
+    &[0x5a, 0xf4, 0x3d, 0x3d, 0x93, 0x80, 0x3e, 0x60, 0x57, 0x57, 0xfd, 0x5b, 0xf3],
+    &[0x5a, 0xf4, 0x3d, 0x3d, 0x93, 0x80, 0x3e, 0x60, 0x35, 0x57, 0xfd, 0x5b, 0xf3],
+    &[0x5a, 0xf4, 0x3d, 0x3d, 0x93, 0x80, 0x3e, 0x60, 0x34, 0x57, 0xfd, 0x5b, 0xf3],
+    // Solady ERC-1967 proxy.
+    &[0x5a, 0xf4, 0x3d, 0x60, 0x00, 0x80, 0x3e, 0x60, 0x38, 0x57, 0x3d, 0x60, 0x00, 0xfd, 0x5b, 0x3d, 0x60, 0x00, 0xf3],
 ];
 
 /// A literal whose 32 big-endian bytes contain a proxy runtime's tail.
@@ -525,6 +547,8 @@ struct Ctx {
     nonpayable_guard: bool,
     /// First argument of a call: the gas stipend.
     gas_arg: bool,
+    /// The offset of a call's memory region whose size is the literal 0.
+    zero_len_offset: bool,
     /// An operand of `and`: a cleanup mask such as `shl(248, 255)` for
     /// bytes1, not an address preimage byte.
     mask_arg: bool,

@@ -217,6 +217,14 @@ pub mod HdClone {
     const SLOT_LEN: u256 = 3;
     /// Chunk k of the runtime code is slot CODE + k.
     const SLOT_CODE: u256 = 4;
+    /// How the runtime forwards (rt::create::Clone): kind, recv, topic,
+    /// then the suffix's length and chunks.
+    const NS_P: felt252 = 'hd.clone.p';
+    const P_KIND: u256 = 0;
+    const P_RECV: u256 = 1;
+    const P_TOPIC: u256 = 2;
+    const P_SUFFIX_LEN: u256 = 3;
+    const P_SUFFIX: u256 = 4;
 
     #[storage]
     struct Storage {}
@@ -226,11 +234,39 @@ pub mod HdClone {
         rt::alias::defer(registry, starknet::get_caller_address().into());
     }
 
+    fn store_bytes(ns: felt252, len_slot: u256, first: u256, b: @rt::bytes::Bytes) {
+        write_slot(ns, len_slot, b.len.into());
+        let mut k = first;
+        for c in b.chunks {
+            write_slot(ns, k, (*c).into());
+            k += 1;
+        }
+    }
+
+    fn load_bytes(ns: felt252, len_slot: u256, first: u256) -> Span<felt252> {
+        let len: u32 = read_slot(ns, len_slot).try_into().unwrap();
+        let mut out = array![len.into()];
+        let mut k = first;
+        let end = first + ((len + 15) / 16).into();
+        while k < end {
+            let c: felt252 = read_slot(ns, k).try_into().unwrap();
+            out.append(c);
+            k += 1;
+        }
+        out.span()
+    }
+
     /// Second phase: registration in address mode `mode` (the creator's),
-    /// with implementation `implementation` and EVM runtime code `code`
-    /// (`[len, chunks...]`). Only the deployer may call it, once.
+    /// with the proxy rt::create::clone_of recognised: its kind,
+    /// implementation, EVM runtime code, receive event and calldata suffix
+    /// (byte strings as `[len, chunks...]`). Only the deployer may call it,
+    /// once. A kind 1 (ERC-1967) proxy's init code stores the
+    /// implementation in ERC1967_SLOT, so this does too.
     #[external(v0)]
-    fn __hd_init(ref self: ContractState, mode: u8, implementation: u256, code: Span<felt252>) {
+    fn __hd_init(
+        ref self: ContractState, mode: u8, kind: u8, implementation: u256, code: Span<felt252>, recv: bool,
+        topic: u256, suffix: Span<felt252>,
+    ) {
         let caller: felt252 = starknet::get_caller_address().into();
         let registry = rt::alias::take_deferred(caller);
         // The value, if any, is already this contract's balance.
@@ -239,11 +275,13 @@ pub mod HdClone {
         write_slot(NS, SLOT_MODE, mode.into());
         let b = rt::bytes::from_felts(code);
         write_slot(NS, SLOT_HASH, rt::ctx::keccak_bytes(@b));
-        write_slot(NS, SLOT_LEN, b.len.into());
-        let mut k: u256 = SLOT_CODE;
-        for c in b.chunks {
-            write_slot(NS, k, (*c).into());
-            k += 1;
+        store_bytes(NS, SLOT_LEN, SLOT_CODE, @b);
+        write_slot(NS_P, P_KIND, kind.into());
+        write_slot(NS_P, P_RECV, if recv { 1 } else { 0 });
+        write_slot(NS_P, P_TOPIC, topic);
+        store_bytes(NS_P, P_SUFFIX_LEN, P_SUFFIX, @rt::bytes::from_felts(suffix));
+        if kind == 1 {
+            write_slot(0, rt::create::ERC1967_SLOT, implementation);
         }
     }
 
@@ -260,25 +298,22 @@ pub mod HdClone {
         rt::alias::self_alias()
     }
 
-    /// The implementation's alias and the address mode it resolves in.
+    /// How this proxy forwards: the implementation's alias, the address
+    /// mode it resolves in, kind, recv, topic and the calldata suffix
+    /// (`[len, chunks...]`).
     #[external(v0)]
-    fn __hd_clone(self: @ContractState) -> (u256, u8) {
-        (read_slot(NS, SLOT_IMPL), read_slot(NS, SLOT_MODE).try_into().unwrap())
+    fn __hd_clone(self: @ContractState) -> (u256, u8, u8, bool, u256, Span<felt252>) {
+        (
+            read_slot(NS, SLOT_IMPL), read_slot(NS, SLOT_MODE).try_into().unwrap(),
+            read_slot(NS_P, P_KIND).try_into().unwrap(), read_slot(NS_P, P_RECV) == 1, read_slot(NS_P, P_TOPIC),
+            load_bytes(NS_P, P_SUFFIX_LEN, P_SUFFIX),
+        )
     }
 
     /// The EVM runtime code, `[len, chunks...]`.
     #[external(v0)]
     fn __hd_code(self: @ContractState) -> Span<felt252> {
-        let len: u32 = read_slot(NS, SLOT_LEN).try_into().unwrap();
-        let mut out = array![len.into()];
-        let mut k: u256 = SLOT_CODE;
-        let end = SLOT_CODE + ((len + 15) / 16).into();
-        while k < end {
-            let c: felt252 = read_slot(NS, k).try_into().unwrap();
-            out.append(c);
-            k += 1;
-        }
-        out.span()
+        load_bytes(NS, SLOT_LEN, SLOT_CODE)
     }
 
     /// keccak256 of the EVM runtime code (EXTCODEHASH).
@@ -296,11 +331,43 @@ pub mod HdClone {
         rt::env::sload(slot)
     }
 
-    fn own(calldata: Span<felt252>, value: u256, is_static: bool) -> Span<felt252> {
-        let mode: u8 = read_slot(NS, SLOT_MODE).try_into().unwrap();
-        rt::call::forward(read_slot(NS, SLOT_IMPL), mode, calldata, value, is_static)
+    /// What the runtime code does with `calldata` (`[len, chunks...]`) in
+    /// the executing storage, with `value` and `is_static` the frame's:
+    /// 0xSplits' receive branch (empty calldata: LOG1(topic, value), stop;
+    /// a log in a static frame halts), else a delegatecall of the
+    /// implementation (kind 1: the address in ERC1967_SLOT of the
+    /// executing storage) with calldata ++ suffix.
+    fn run(
+        imp: u256, mode: u8, kind: u8, recv: bool, topic: u256, suffix: Span<felt252>, calldata: Span<felt252>,
+        value: u256, is_static: bool,
+    ) -> Span<felt252> {
+        if recv && *calldata[0] == 0 {
+            if is_static {
+                core::panics::panic(array!['hd_static']);
+            }
+            let data = rt::bytes::to_felts(@rt::bytes::from_felts(array![32, value.high.into(), value.low.into()].span()));
+            starknet::SyscallResultTrait::unwrap_syscall(
+                starknet::syscalls::emit_event_syscall(array![topic.high.into(), topic.low.into()].span(), data.span()),
+            );
+            return rt::bytes::to_felts(@rt::bytes::empty()).span();
+        }
+        let target = if kind == 1 { read_slot(0, rt::create::ERC1967_SLOT) } else { imp };
+        let input = if *suffix[0] == 0 {
+            calldata
+        } else {
+            let cd = rt::bytes::from_felts(calldata);
+            rt::bytes::to_felts(@rt::bytes::concat(@cd, @rt::bytes::from_felts(suffix))).span()
+        };
+        rt::call::forward(target, mode, input, value, is_static)
     }
 
+    fn own(calldata: Span<felt252>, value: u256, is_static: bool) -> Span<felt252> {
+        run(
+            read_slot(NS, SLOT_IMPL), read_slot(NS, SLOT_MODE).try_into().unwrap(),
+            read_slot(NS_P, P_KIND).try_into().unwrap(), read_slot(NS_P, P_RECV) == 1, read_slot(NS_P, P_TOPIC),
+            load_bytes(NS_P, P_SUFFIX_LEN, P_SUFFIX), calldata, value, is_static,
+        )
+    }
     #[external(v0)]
     fn __evm_call(ref self: ContractState, calldata: Span<felt252>) -> Span<felt252> {
         own(calldata, 0, false)
@@ -311,7 +378,7 @@ pub mod HdClone {
         own(calldata, 0, true)
     }
 
-    /// The code does not look at CALLVALUE: value is accepted, and the
+    /// Value is accepted (none of the runtimes checks CALLVALUE), and the
     /// implementation's frame has it as msg.value.
     #[external(v0)]
     fn __evm_call_value(ref self: ContractState, calldata: Span<felt252>, value: u256) -> Span<felt252> {
@@ -333,6 +400,10 @@ pub mod HdClone {
         let r = starknet::SyscallResultTrait::unwrap_syscall(ret);
         let imp = u256 { low: (*r[0]).try_into().unwrap(), high: (*r[1]).try_into().unwrap() };
         let mode: u8 = (*r[2]).try_into().unwrap();
-        rt::call::forward(imp, mode, calldata, value, is_static)
+        let kind: u8 = (*r[3]).try_into().unwrap();
+        let recv = *r[4] == 1;
+        let topic = u256 { low: (*r[5]).try_into().unwrap(), high: (*r[6]).try_into().unwrap() };
+        // The suffix: r[7] is its span length, then [len, chunks...].
+        run(imp, mode, kind, recv, topic, r.slice(8, r.len() - 8), calldata, value, is_static)
     }
 }

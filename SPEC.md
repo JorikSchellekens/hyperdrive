@@ -775,58 +775,79 @@ comparison accepts exactly those 10 bytes). That HdTloadProbe's Cairo
 entry points do what `probe_runtime` says is checked by test
 (tests/rt/tload, against revm), not proved.
 
-EIP-1167 clones (implemented 2026-12-11, a shim outside the lowering): the
-table also holds the minimal proxy init codes (rt::create::clone_of, exact
-length and bytes, checked against the released sources of OpenZeppelin
-Contracts 3.4 to 5.4 proxy/Clones.sol and Solady v0.0.150 to v0.1.27
-utils/LibClone.sol):
+Minimal proxies (implemented 2026-12-11, a shim outside the lowering):
+the table also holds the minimal proxy init codes (rt::create::clone_of),
+checked against the sources each library ships (OpenZeppelin Contracts 3.4
+to 5.4 proxy/Clones.sol, Solady v0.0.150 to v0.1.27 utils/LibClone.sol,
+0xSplits v2 libraries/Clone.sol 23e9ef6, wighawag ClonesWithImmutableArgs
+96f7855, Euler's MetaProxyDeployer 93a1de4, ERC-6551 registry da16a63;
+the last four vendored in tests/rt/clones/vendor). clone_of reads an init
+form, then the runtime form of the code that init code returns:
 
-| init code | n | library functions |
-|---|---|---|
-| `3d602d80600a3d3981f3` R(impl) | 55 | OZ `clone`, `cloneDeterministic` |
-| `602c3d8160093d39f3` S(impl) | 53 | Solady `clone`, `cloneDeterministic` |
-| `602d5f8160095f39f3` Z(impl) | 54 | Solady `clone_PUSH0`, `cloneDeterministic_PUSH0` |
-| `61 L 3d81600a3d39f3` R(impl) args | 10 + L, L = 45 + len(args) | OZ `cloneWithImmutableArgs` (5.2 on), Solady `clone(impl, args)` |
+| init form | returns |
+|---|---|
+| `3d60 L 80600a3d3981f3` | c[10 .. 10+L] (OZ, ERC-6551 L = 0xad) |
+| `60 L 3d8160093d39f3` | c[9 .. 9+L] (Solady, 0xSplits v2) |
+| `60 L 5f8160095f39f3` | c[9 .. 9+L] (Solady PUSH0) |
+| `61 LLLL 3d81600a3d39f3` | c[10 .. 10+L] (OZ 5.2+ / Solady args, CWIA) |
+| `600b380380600b3d393df3` | c[11 ..] (EIP-3448) |
 
-R = `363d3d373d3d3d363d73 impl 5af43d82803e903d91602b57fd5bf3` (the EIP's
-45 bytes), S = `3d3d3d3d363d3d37363d73 impl 5af43d3d93803e602a57fd5bf3`,
-Z = `5f5f365f5f37365f73 impl 5af43d5f5f3e6029573d5ffd5b3d5ff3`. Each runtime
-DELEGATECALLs impl with the whole calldata and returns or reverts with its
-return data. A match deploys HdClone (runtime/precompiles.cairo, registry
-name `'hd.clone'`, a PRECOMPILE_CLASSES entry declared once per network),
-in the same two phases as any child: constructor `[registry]`, then
-`__hd_init(mode, impl, runtime code)`. So the clone gets the EVM's CREATE or
+A slice past the end is zero padded, as CODECOPY does, and bytes after
+the slice are allowed (0xSplits passes 15 zero bytes after its 98-byte
+init code). Runtime forms: the EIP's 45 bytes R(impl), Solady's 44
+S(impl), PUSH0 Z(impl), each followed by anything (immutable args);
+0xSplits' `36602c57343d527f topic 593da1005b3d3d3d3d363d3d37363d73 impl
+5af43d3d93803e605757fd5bf3` (empty calldata: LOG1 of the call value under
+topic, else forward); CWIA `3d3d3d3d363d3d3761 E 6037363936 61 E 013d73
+impl 5af43d3d93803e603557fd5bf3 args` (forwards calldata ++ the E bytes
+after it); EIP-3448 `363d3d373d3d3d3d60368038038091363936013d73 impl
+5af43d3d93803e603457fd5bf3 metadata` (forwards calldata ++ metadata). A
+separate exact form is Solady's ERC-1967 proxy: init
+`603d3d8160223d3973 impl 60095155f3` then a 61-byte runtime; it stores
+impl in the ERC-1967 slot and the runtime delegatecalls sload(slot), so
+the implementation can upgrade it. Size limits: init code at most 49152
+bytes, runtime at most 24576.
+
+A match deploys HdClone (runtime/precompiles.cairo, registry name
+`'hd.clone'`, a PRECOMPILE_CLASSES entry declared once per network), in
+the same two phases as any child: constructor `[registry]`, then
+`__hd_init(mode, kind, impl, runtime code, recv, topic, suffix)` (kind 1,
+ERC-1967, also writes the slot). So the clone gets the EVM's CREATE or
 CREATE2 address (`predictDeterministicAddress` agrees), takes value sent
 along and emits `Registered`. Its `__evm_call`, `__evm_staticcall`,
 `__evm_call_value` (which takes the value) and `__evm_delegatecall` run
-rt::call::forward: resolve impl in the creator's address mode, arm the
-delegatecall slots in the executing storage with impl as the code owner,
-library-call impl's class `__evm_delegatecall`, and return its return data
-or re-raise its revert data. So the implementation's code runs on the
-clone's storage, sees the clone's caller and value as msg.sender and
-msg.value, address(this) is the clone's alias, and its immutables are the
-implementation's (as on the EVM, where they live in its code). A delegatecall
-into a clone reads impl from the clone (`__hd_clone`) and forwards in the
-delegating storage. A precompile as impl runs the precompile; an address
-without code succeeds with no data. EXTCODESIZE, EXTCODEHASH and
-EXTCODECOPY of a clone (HD0140/HD0141/HD0142) read its EVM runtime code
-(`__hd_code`, `__hd_code_hash`), so OZ `fetchCloneArgs` and Solady
-`argsOnClone` read immutable args as on the EVM; telling a clone apart costs
-a `get_class_hash_at` and a registry `class_of` on every extcode* of a
+HdClone `run`: with recv and empty calldata, emit the receive event (a
+revert in a static frame); else rt::call::forward to impl (kind 1: the
+slot's value in the executing storage) with calldata ++ suffix: resolve
+impl in the creator's address mode, arm the delegatecall slots in the
+executing storage with impl as the code owner, library-call impl's class
+`__evm_delegatecall`, and return its return data or re-raise its revert
+data. So the implementation's code runs on the clone's storage, sees the
+clone's caller and value as msg.sender and msg.value, address(this) is the
+clone's alias, and its immutables are the implementation's (as on the
+EVM, where they live in its code). A delegatecall into a clone reads the
+record from the clone (`__hd_clone`) and forwards in the delegating
+storage. A precompile as impl runs the precompile; an address without code
+succeeds with no data. EXTCODESIZE, EXTCODEHASH and EXTCODECOPY of a clone
+(HD0140/HD0141/HD0142) read its EVM runtime code (`__hd_code`,
+`__hd_code_hash`), so OZ `fetchCloneArgs`, Solady `argsOnClone` and the
+ERC-6551 account footer read as on the EVM; telling a clone apart costs a
+`get_class_hash_at` and a registry `class_of` on every extcode* of a
 contract. A clone has no typed entry points (one shared class serves every
 implementation): it is called through `__evm_call`. Not covered: Solady's
-ERC-1967 proxies (`deployERC1967`, implementation in a storage slot),
-pre-0.1 Solady and wighawag clones with immutable args (other layouts):
-still 'hd: create of unknown object'. hd-check reports a raw create in an
-object holding a literal with one of the three runtime tails as HD0175
-(mapped). Proved (Clones.lean, a model of the 25 instructions involved):
-the four init codes return their runtime (`init_returns_*`), the three
-runtimes forward (`runtime_forwards_*`: exactly one DELEGATECALL of impl
-with the calldata, then return or revert with its data), and clone_of's
-transcription is sound and complete for these codes (`clone_of_sound`,
-`clone_of_complete`). That HdClone does what `runtime_forwards` says is
-checked by test (tests/rt/clones, the released libraries, against revm),
-not proved.
+ERC1967I and beacon proxies and Solady v0.0.150's `clone(impl, data)`
+(receive event plus args, another layout): still 'hd: create of unknown
+object'. hd-check reports a raw create in an object holding a literal with
+one of the runtime tails as HD0175 (mapped); `codesize()` as the offset of
+a zero-length call region (Solady's ERC-1967 creation with value) reads no
+code and is not HD0180. Proved (Clones.lean, a model of the instructions
+involved): every init form returns its runtime (`init_returns_*`,
+`init_1967`), every runtime forwards or emits its receive event
+(`runtime_forwards_*`, `runtime_receive_splits`), and clone_of's
+transcription is sound (accepted code behaves as HdClone runs its record)
+and complete for every library above (`clone_of_sound`,
+`clone_of_complete`). That HdClone does what the runtimes do is checked by
+test (tests/rt/clones, the libraries' own code, against revm), not proved.
 
 ### Links (implemented)
 An address literal used as a call target (HD0170) must be named in
@@ -2088,7 +2109,7 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       sepolia.sh (dry run by default) estimates 388.86 STRK on Sepolia for
       the steps it can simulate, 99.7% of it class declarations; not run
       with --send.
-- [x] M14 EIP-1167 clones (2026-12-11): `create`/`create2` of OpenZeppelin
+- [x] M14 minimal proxy clones (2026-12-11): `create`/`create2` of OpenZeppelin
       Clones' and Solady LibClone's minimal proxy init code (plain, PUSH0,
       with immutable args; see Calls) deploys the shared class HdClone at
       the EVM's address, and calls to it run the implementation's code on
@@ -2103,4 +2124,18 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       revm results. extcode* of a non-clone contract costs about 20 more
       Cairo steps (`hyperdrive diff`, 10 reads: extcodesize 2794 to 3019,
       extcodehash 2587 to 2781) plus a get_class_hash_at and a registry
-      call. Clones.lean: 9 theorems (see Calls).
+      call. Extended the same day to the other minimal proxies (see
+      Calls): 0xSplits v2, wighawag ClonesWithImmutableArgs, EIP-3448,
+      the ERC-6551 account and Solady's ERC-1967 proxy, by one matcher
+      (init form x runtime form). tests/rt/clones/Proxies.scenario (the
+      libraries' own code, vendored unchanged): 40 calls identical to
+      revm, optimized and unoptimized. 0xSplits v2 (monorepo 23e9ef6, OZ
+      4.9.5, Solady 0.0.156, unchanged; catalog candidates): revm diff of
+      deploy, createSplitDeterministic, a plain transfer, distribute and
+      the warehouse balances identical (8 calls, 7 slots); on a local
+      starknet-devnet the split runs class HdClone at the address `cast
+      create2` computes from its 113-byte init code, a plain STRK transfer
+      to it emits ReceiveETH(1000) with no delegatecall, and distribute
+      credits 599 and 399 in the warehouse. The local runner now also
+      counts events of contracts created inside a typed-entry run.
+      Clones.lean: 18 theorems (see Calls).

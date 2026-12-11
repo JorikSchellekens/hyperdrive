@@ -101,92 +101,178 @@ fn bytes_at(code: @Bytes, off: u32, len: u32) -> u256 {
     super::word::shr((8 * (32 - len)).into(), bytes::load_word(code, off))
 }
 
-/// `code[off..]` is `head ++ impl ++ tail` (head `h` bytes, tail `t`
-/// bytes, impl 20 bytes, ending at the end of `code`): impl.
-fn forwarder(code: @Bytes, off: u32, head: u256, h: u32, tail: u256, t: u32) -> Option<u256> {
-    if code.len != off + h + 20 + t {
-        return None;
-    }
-    if bytes_at(code, off, h) != head || bytes_at(code, off + h + 20, t) != tail {
-        return None;
-    }
-    Some(bytes_at(code, off + h, 20))
+/// A proxy runtime `create` recognised (`clone_of`), as HdClone runs it.
+#[derive(Drop)]
+pub struct Clone {
+    /// 0: delegatecall `implementation`; 1 (ERC-1967): delegatecall the
+    /// address in storage slot ERC1967_SLOT, which the init code set to
+    /// `implementation`.
+    pub kind: u8,
+    pub implementation: u256,
+    /// The EVM runtime code the init code returns.
+    pub code: Bytes,
+    /// With empty calldata, emit LOG1(`topic`, callvalue) and stop instead
+    /// of delegating (0xSplits v2 Clone).
+    pub recv: bool,
+    pub topic: u256,
+    /// Appended to the calldata of the delegatecall (wighawag
+    /// ClonesWithImmutableArgs, EIP-3448 meta proxies).
+    pub suffix: Bytes,
 }
 
+pub const ERC1967_SLOT: u256 = 0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc;
+
+// Runtime forms (heads and tails around the 20 implementation bytes).
 pub const CANONICAL_HEAD: u256 = 0x363d3d373d3d3d363d73;
 pub const CANONICAL_TAIL: u256 = 0x5af43d82803e903d91602b57fd5bf3;
 pub const SOLADY_HEAD: u256 = 0x3d3d3d3d363d3d37363d73;
 pub const SOLADY_TAIL: u256 = 0x5af43d3d93803e602a57fd5bf3;
 pub const PUSH0_HEAD: u256 = 0x5f5f365f5f37365f73;
 pub const PUSH0_TAIL: u256 = 0x5af43d5f5f3e6029573d5ffd5b3d5ff3;
-/// RETURNDATASIZE PUSH1 45 DUP1 PUSH1 10 RETURNDATASIZE CODECOPY DUP2
-/// RETURN: returns init[10..55] (EIP-1167, OpenZeppelin Clones).
-pub const CANONICAL_INIT: u256 = 0x3d602d80600a3d3981f3;
-/// PUSH1 44 RETURNDATASIZE DUP2 PUSH1 9 RETURNDATASIZE CODECOPY RETURN:
-/// returns init[9..53] (Solady `clone`).
-pub const SOLADY_INIT: u256 = 0x602c3d8160093d39f3;
-/// PUSH1 45 PUSH0 DUP2 PUSH1 9 PUSH0 CODECOPY RETURN: returns init[9..54]
-/// (Solady `clone_PUSH0`).
-pub const PUSH0_INIT: u256 = 0x602d5f8160095f39f3;
-/// After `61 L` (PUSH2 L): RETURNDATASIZE DUP2 PUSH1 10 RETURNDATASIZE
-/// CODECOPY RETURN: returns init[10..10+L] (OpenZeppelin
-/// `cloneWithImmutableArgs`, Solady `clone(implementation, args)`).
+pub const SPLITS_HEAD: u256 = 0x36602c57343d527f;
+pub const SPLITS_MID: u256 = 0x593da1005b3d3d3d3d363d3d37363d73;
+pub const SPLITS_TAIL: u256 = 0x5af43d3d93803e605757fd5bf3;
+pub const CWIA_HEAD: u256 = 0x3d3d3d3d363d3d3761;
+pub const CWIA_MID: u256 = 0x603736393661;
+pub const CWIA_MID2: u256 = 0x013d73;
+pub const CWIA_TAIL: u256 = 0x5af43d3d93803e603557fd5bf3;
+pub const META_HEAD: u256 = 0x363d3d373d3d3d3d60368038038091363936013d73;
+pub const META_TAIL: u256 = 0x5af43d3d93803e603457fd5bf3;
+/// Solady ERC-1967 proxy runtime (61 bytes): the slot is its bytes 9..41.
+pub const ERC1967_RT_A: u256 = 0x363d3d373d3d363d7f;
+pub const ERC1967_RT_B: u256 = 0x545af43d6000803e6038573d6000fd5b3d6000f3;
+// Init forms.
+pub const OZ_INIT_A: u256 = 0x3d60;
+pub const OZ_INIT_B: u256 = 0x80600a3d3981f3;
+pub const SOLADY_INIT_B: u256 = 0x3d8160093d39f3;
+pub const PUSH0_INIT_B: u256 = 0x5f8160095f39f3;
 pub const ARGS_INIT_REST: u256 = 0x3d81600a3d39f3;
+pub const META_INIT: u256 = 0x600b380380600b3d393df3;
+pub const ERC1967_INIT_A: u256 = 0x603d3d8160223d3973;
+pub const ERC1967_INIT_B: u256 = 0x60095155f3;
 
-/// Raw init code memory[p..p+n] that is an EIP-1167 minimal proxy's: the
-/// implementation's 160-bit address, and the runtime code the init code
-/// returns (the 44 or 45 forwarding bytes, then any immutable args), or
-/// None.
+/// EIP-3860 and EIP-170: longer init code or runtime code fails to deploy
+/// on the EVM; `clone_of` does not recognise it.
+const MAX_INIT: u32 = 49152;
+const MAX_CODE: u32 = 24576;
+
+/// The bytes of `code` from `off` to its end.
+fn tail_of(code: @Bytes, off: u32) -> Bytes {
+    code_slice(code, off, code.len - off)
+}
+
+/// `len` bytes of `code` at `off`, zero past its end (CODECOPY).
+fn code_slice(code: @Bytes, off: u32, len: u32) -> Bytes {
+    let mut b = bytes::builder();
+    let mut k = 0;
+    while k + 16 <= len {
+        bytes::push_chunk(ref b, bytes::chunk_at(code, off + k));
+        k += 16;
+    }
+    while k < len {
+        bytes::push(ref b, if off + k < code.len { bytes::byte_at(code, off + k) } else { 0 });
+        k += 1;
+    }
+    bytes::finish(b)
+}
+
+/// The runtime code `rt` as a forwarding proxy: (kind 0, implementation,
+/// recv, topic, suffix), or None.
+fn runtime_form(rt: @Bytes) -> Option<(u256, bool, u256, Bytes)> {
+    let m = rt.len;
+    if m >= 45 && bytes_at(rt, 0, 10) == CANONICAL_HEAD && bytes_at(rt, 30, 15) == CANONICAL_TAIL {
+        return Some((bytes_at(rt, 10, 20), false, 0, bytes::empty()));
+    }
+    if m >= 44 && bytes_at(rt, 0, 11) == SOLADY_HEAD && bytes_at(rt, 31, 13) == SOLADY_TAIL {
+        return Some((bytes_at(rt, 11, 20), false, 0, bytes::empty()));
+    }
+    if m >= 45 && bytes_at(rt, 0, 9) == PUSH0_HEAD && bytes_at(rt, 29, 16) == PUSH0_TAIL {
+        return Some((bytes_at(rt, 9, 20), false, 0, bytes::empty()));
+    }
+    if m >= 89 && bytes_at(rt, 0, 8) == SPLITS_HEAD && bytes_at(rt, 40, 16) == SPLITS_MID
+        && bytes_at(rt, 76, 13) == SPLITS_TAIL {
+        return Some((bytes_at(rt, 56, 20), true, bytes_at(rt, 8, 32), bytes::empty()));
+    }
+    if m >= 55 && bytes_at(rt, 0, 9) == CWIA_HEAD && bytes_at(rt, 11, 6) == CWIA_MID
+        && bytes_at(rt, 17, 2) == bytes_at(rt, 9, 2) && bytes_at(rt, 19, 3) == CWIA_MID2
+        && bytes_at(rt, 42, 13) == CWIA_TAIL {
+        let e: u32 = bytes_at(rt, 9, 2).try_into().unwrap();
+        return Some((bytes_at(rt, 22, 20), false, 0, code_slice(rt, 55, e)));
+    }
+    if m >= 54 && bytes_at(rt, 0, 21) == META_HEAD && bytes_at(rt, 41, 13) == META_TAIL {
+        return Some((bytes_at(rt, 21, 20), false, 0, tail_of(rt, 54)));
+    }
+    None
+}
+
+/// Raw init code memory[p..p+n] that deploys a proxy: what HdClone needs
+/// to stand in for the runtime code it returns, or None.
 ///
-/// Spec. Exactly these init codes (n bytes, `impl` any 20 bytes, `args`
-/// any bytes; checked against OpenZeppelin Clones 3.4 to 5.4 and Solady
-/// LibClone v0.0.150 to main):
-///   n = 55:     3d602d80600a3d3981f3 R(impl)          (OZ clone, cloneDeterministic)
-///   n = 53:     602c3d8160093d39f3 S(impl)            (Solady clone, cloneDeterministic)
-///   n = 54:     602d5f8160095f39f3 Z(impl)            (Solady clone_PUSH0)
-///   n = 10 + L: 61 L 3d81600a3d39f3 R(impl) args, L = 45 + |args| (2 bytes)
-///                                                    (OZ cloneWithImmutableArgs,
-///                                                     Solady clone with args)
-/// with R(impl) = 363d3d373d3d3d363d73 impl 5af43d82803e903d91602b57fd5bf3,
-/// S(impl) = 3d3d3d3d363d3d37363d73 impl 5af43d3d93803e602a57fd5bf3 and
-/// Z(impl) = 5f5f365f5f37365f73 impl 5af43d5f5f3e6029573d5ffd5b3d5ff3. Each init code returns the
-/// bytes after its prefix (proofs/Hyperdrive/Clones.lean `init_returns`),
-/// and each runtime delegatecalls `impl` with the whole calldata, then
-/// returns or reverts with its return data (`runtime_forwards`). Any other
-/// init code is not a clone (it still reverts as unknown).
+/// Spec. The init code c (n bytes) starts with one of these forms, which
+/// return the runtime code rt = c[off..off+L] (CODECOPY: zero past n; any
+/// bytes after it are not returned, as 0xSplits' 15 trailing zero bytes):
+///   3d 60 L 80600a3d3981f3      off 10   (OZ, ERC-6551)
+///   60 L 3d8160093d39f3         off 9    (Solady, 0xSplits)
+///   60 L 5f8160095f39f3         off 9    (Solady PUSH0)
+///   61 L L 3d81600a3d39f3       off 10   (OZ/Solady args, CWIA)
+///   600b380380600b3d393df3      off 11, L = n - 11 (EIP-3448)
+/// and rt starts with one of these runtimes (impl 20 bytes, then any bytes):
+///   363d3d373d3d3d363d73 impl 5af43d82803e903d91602b57fd5bf3   (EIP-1167)
+///   3d3d3d3d363d3d37363d73 impl 5af43d3d93803e602a57fd5bf3     (Solady)
+///   5f5f365f5f37365f73 impl 5af43d5f5f3e6029573d5ffd5b3d5ff3   (Solady PUSH0)
+///   36602c57343d527f topic 593da1005b3d3d3d3d363d3d37363d73 impl
+///     5af43d3d93803e605757fd5bf3                               (0xSplits v2)
+///   3d3d3d3d363d3d37 61 E 6037363936 61 E 013d73 impl
+///     5af43d3d93803e603557fd5bf3, suffix rt[55..55+E]          (wighawag CWIA)
+///   363d3d373d3d3d3d60368038038091363936013d73 impl
+///     5af43d3d93803e603457fd5bf3, suffix rt[54..]              (EIP-3448)
+/// Each runtime delegatecalls impl with calldata ++ suffix and returns or
+/// reverts with its return data; 0xSplits' first emits LOG1(topic,
+/// callvalue) and stops when the calldata is empty. Or the init code is
+/// Solady's ERC-1967 proxy: 603d3d8160223d3973 impl 60095155f3
+/// then the 61-byte runtime 363d3d373d3d363d7f slot
+/// 545af43d6000803e6038573d6000fd5b3d6000f3 (slot = ERC1967_SLOT): it
+/// stores impl at slot and the runtime delegatecalls the address in slot.
+/// (proofs/Hyperdrive/Clones.lean.) Not recognised: anything else, init
+/// code over 49152 bytes or runtime code over 24576 (both fail on the EVM).
 #[inline(never)]
-pub fn clone_of(ref ctx: Ctx, p: u256, n: u256) -> Option<(u256, Bytes)> {
-    // The prefix-only forms are 53 to 55 bytes; args make the last form
-    // longer, and its 2-byte L bounds it.
-    if n < 53 || n > 10 + 0xffff {
+pub fn clone_of(ref ctx: Ctx, p: u256, n: u256) -> Option<Clone> {
+    if n < 53 || n > MAX_INIT.into() {
         return None;
     }
     let code = ctx::read(ref ctx, p, n);
     let c = @code;
     let n32 = code.len;
-    // (runtime offset, implementation)
-    let found = if n32 == 55 && bytes_at(c, 0, 10) == CANONICAL_INIT {
-        Some((10, forwarder(c, 10, CANONICAL_HEAD, 10, CANONICAL_TAIL, 15)))
-    } else if n32 == 53 && bytes_at(c, 0, 9) == SOLADY_INIT {
-        Some((9, forwarder(c, 9, SOLADY_HEAD, 11, SOLADY_TAIL, 13)))
-    } else if n32 == 54 && bytes_at(c, 0, 9) == PUSH0_INIT {
-        Some((9, forwarder(c, 9, PUSH0_HEAD, 9, PUSH0_TAIL, 16)))
-    } else if bytes::byte_at(c, 0) == 0x61 && bytes_at(c, 3, 7) == ARGS_INIT_REST
-        && bytes_at(c, 1, 2) + 10 == n {
-        // The 45 forwarding bytes, then the args: check the forwarder on
-        // the first 55 bytes (n >= 55 here, as L >= 45 is required below).
-        if n < 55 {
-            None
-        } else {
-            let fwd = ctx::read(ref ctx, p, 55);
-            Some((10, forwarder(@fwd, 10, CANONICAL_HEAD, 10, CANONICAL_TAIL, 15)))
-        }
+    if n32 >= 95 && bytes_at(c, 0, 9) == ERC1967_INIT_A && bytes_at(c, 29, 5) == ERC1967_INIT_B
+        && bytes_at(c, 34, 9) == ERC1967_RT_A && bytes_at(c, 43, 32) == ERC1967_SLOT
+        && bytes_at(c, 75, 20) == ERC1967_RT_B {
+        return Some(Clone {
+            kind: 1, implementation: bytes_at(c, 9, 20), code: code_slice(c, 34, 61), recv: false, topic: 0,
+            suffix: bytes::empty(),
+        });
+    }
+    let b0 = bytes::byte_at(c, 0);
+    // (offset, length) of the runtime code the init code returns.
+    let (off, len): (u32, u32) = if bytes_at(c, 0, 2) == OZ_INIT_A && bytes_at(c, 3, 7) == OZ_INIT_B {
+        (10, bytes::byte_at(c, 2).into())
+    } else if b0 == 0x60 && bytes_at(c, 2, 7) == SOLADY_INIT_B {
+        (9, bytes::byte_at(c, 1).into())
+    } else if b0 == 0x60 && bytes_at(c, 2, 7) == PUSH0_INIT_B {
+        (9, bytes::byte_at(c, 1).into())
+    } else if b0 == 0x61 && bytes_at(c, 3, 7) == ARGS_INIT_REST {
+        (10, bytes_at(c, 1, 2).try_into().unwrap())
+    } else if bytes_at(c, 0, 11) == META_INIT {
+        (11, n32 - 11)
     } else {
-        None
+        return None;
     };
-    match found {
-        Some((off, Some(imp))) => Some((imp, ctx::read(ref ctx, p + off.into(), n - off.into()))),
-        _ => None,
+    if len > MAX_CODE {
+        return None;
+    }
+    let rt = code_slice(c, off, len);
+    match runtime_form(@rt) {
+        Some((imp, recv, topic, suffix)) => Some(Clone { kind: 0, implementation: imp, code: rt, recv, topic, suffix }),
+        None => None,
     }
 }
 
@@ -215,7 +301,7 @@ fn deploy(ref ctx: Ctx, v: u256, p: u256, n: u256, salt: Option<u256>) -> u256 {
     // A child object (`prepare` ran), or raw init code from the table
     // (`known_init`, `clone_of`): the whole init code then is the code, no
     // arguments.
-    let mut clone: Option<(u256, Bytes)> = None;
+    let mut clone: Option<Clone> = None;
     let (name, code_len, shim) = if child != 0 {
         (child, child_len, false)
     } else {
@@ -284,12 +370,19 @@ fn deploy(ref ctx: Ctx, v: u256, p: u256, n: u256, salt: Option<u256>) -> u256 {
             if shim {
                 init.append(crate::addr_mode::MODE.into());
                 // HdClone: the implementation and the runtime code.
-                if let Some((imp, code)) = clone {
-                    init.append(imp.low.into());
-                    init.append(imp.high.into());
-                    let c = bytes::to_felts(@code);
+                if let Some(k) = clone {
+                    init.append(k.kind.into());
+                    init.append(k.implementation.low.into());
+                    init.append(k.implementation.high.into());
+                    let c = bytes::to_felts(@k.code);
                     init.append(c.len().into());
                     init.append_span(c.span());
+                    init.append(if k.recv { 1 } else { 0 });
+                    init.append(k.topic.low.into());
+                    init.append(k.topic.high.into());
+                    let s = bytes::to_felts(@k.suffix);
+                    init.append(s.len().into());
+                    init.append_span(s.span());
                 }
             } else {
                 init.append(enc.len().into());

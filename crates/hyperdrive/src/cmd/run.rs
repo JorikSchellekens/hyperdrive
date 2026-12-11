@@ -798,7 +798,18 @@ impl Engine<'_> {
         let snap = self.chain.snapshot();
         let (out, r) = self.chain.call_entry(who, to, &entry, &args)?;
         let mut events: Vec<Ev> = r.events.iter().map(|e| sn_event(alias, e)).collect();
-        let others = self.drain_sn()?;
+        let mut others = self.drain_sn()?;
+        // Contracts this call created (adopted only after the raw call, on
+        // the state the copy is restored to): their events count too, as
+        // they do for the raw call (a clone's `initialize`, a child's
+        // constructor).
+        for (sn, created, _) in self.chain.registered()? {
+            if !self.instances.iter().any(|i| i.sn == sn) {
+                for e in self.chain.drain_events(sn)? {
+                    others.push(sn_event(Address::from(created), &e));
+                }
+            }
+        }
         if out.is_ok() {
             events.extend(others);
         }

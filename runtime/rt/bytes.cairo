@@ -155,3 +155,34 @@ pub fn finish(bld: Builder) -> Bytes {
     }
     Bytes { chunks: chunks.span(), len: n }
 }
+
+/// concat(a, b): the bytes of a, then the bytes of b. Chunk k of the result
+/// is a's chunk k below a's last partial chunk, that chunk filled from b's
+/// first bytes, then 16-byte windows of b (zero past its end).
+pub fn concat(a: @Bytes, b: @Bytes) -> Bytes {
+    let n = a.len + b.len;
+    let total = (n + 15) / 16;
+    let q = a.len / 16;
+    let r = a.len % 16;
+    let mut chunks: Array<u128> = array![];
+    let mut k = 0;
+    while k < q {
+        chunks.append(chunk(a, k));
+        k += 1;
+    }
+    if r == 0 {
+        let mut m = 0;
+        while (q + m) < total {
+            chunks.append(chunk_at(b, 16 * m));
+            m += 1;
+        }
+    } else {
+        chunks.append(chunk(a, q) + chunk_at(b, 0) / pow2_128(8 * r));
+        let mut m = 1;
+        while (q + m) < total {
+            chunks.append(chunk_at(b, 16 * m - r));
+            m += 1;
+        }
+    }
+    Bytes { chunks: chunks.span(), len: n }
+}

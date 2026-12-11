@@ -290,3 +290,52 @@ fn clone_create_is_mapped() {
     assert!(codes(&r).contains(&"HD0173"), "{:?}", codes(&r));
     assert!(!codes(&r).contains(&"HD0175"), "{:?}", codes(&r));
 }
+
+/// The tails of the other proxy runtimes (0xSplits v2, ClonesWithImmutableArgs,
+/// EIP-3448, Solady ERC-1967) mark a raw create as a clone too.
+#[test]
+fn proxy_tails_are_mapped() {
+    for (what, tail) in [
+        ("splits", "0x5af43d3d93803e605757fd5bf3"),
+        ("cwia", "0x5af43d3d93803e603557fd5bf3"),
+        ("meta", "0x5af43d3d93803e603457fd5bf3"),
+        ("erc1967", "0x5af43d6000803e6038573d6000fd5b3d6000f3"),
+    ] {
+        let o = hd_yul::parse_object(&format!(
+            "object \"A\" {{ code {{ mstore(0x40, {tail}) sstore(0, create(0, 0, 0x60)) }} object \"A_deployed\" {{ code {{ }} }} }}"
+        ))
+        .unwrap();
+        let r = check(&o, &Config::default());
+        assert!(codes(&r).contains(&"HD0175"), "{what}: {:?}", codes(&r));
+        assert!(!codes(&r).contains(&"HD0173"), "{what}: {:?}", codes(&r));
+    }
+}
+
+/// `codesize()` as the offset of a zero-length call region (Solady's
+/// `call(gas(), instance, value, codesize(), 0x00, codesize(), 0x00)`) reads
+/// no code; every other use is still blocked.
+#[test]
+fn codesize_as_empty_region_offset_is_exact() {
+    let runtime = |body: &str| {
+        let o = hd_yul::parse_object(&format!(
+            "object \"A\" {{ code {{ }} object \"A_deployed\" {{ code {{ {body} }} }} }}"
+        ))
+        .unwrap();
+        codes(&check(&o, &Config::default())).into_iter().map(str::to_string).collect::<Vec<_>>()
+    };
+    for ok in [
+        "pop(call(gas(), calldataload(0), callvalue(), codesize(), 0x00, codesize(), 0x00))",
+        "pop(staticcall(gas(), calldataload(0), codesize(), 0, codesize(), 0))",
+    ] {
+        let c = runtime(ok);
+        assert!(!c.iter().any(|c| c == "HD0180"), "{ok}: {c:?}");
+    }
+    for bad in [
+        "mstore(0, codesize())",
+        "pop(call(gas(), calldataload(0), 0, codesize(), 1, 0, 0))",
+        "pop(call(gas(), calldataload(0), 0, 0, codesize(), 0, 0))",
+    ] {
+        let c = runtime(bad);
+        assert!(c.iter().any(|c| c == "HD0180"), "{bad}: {c:?}");
+    }
+}

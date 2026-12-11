@@ -1409,6 +1409,34 @@ source = "governance/src/TokenStreams.sol"
 contract = "TokenStreams"
 
 [[contract]]
+slug = "splits-warehouse"
+name = "SplitsWarehouse (0xSplits v2)"
+protocol = "0xSplits"
+kind = "infra"
+description = "ERC-6909 balances that 0xSplits v2 pull splits distribute into and recipients withdraw from."
+chain = 1
+address = "0x8fb66F38cF86A3d5e8768f8F1754A24A6c661Fb8"
+featured = false
+args = '"Starknet Token", "STRK"'
+notes = "Candidate (2026-12-11). The native token is the network's value token (STRK). Deployed unchanged on a local starknet-devnet with PullSplitFactory: a split's distribute of 1000 wei credited 599 and 399 to the recipients, as revm does."
+not_launched = "candidate: deployed and exercised on a local starknet-devnet only"
+[contract.acknowledge]
+HD0151 = "permit deadlines and withdraw-config timestamps are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+
+[[contract]]
+slug = "splits-pull-factory"
+name = "PullSplitFactory (0xSplits v2)"
+protocol = "0xSplits"
+kind = "infra"
+description = "Creates 0xSplits v2 pull splits: each split is a clone of the PullSplit implementation it deploys in its constructor."
+chain = 1
+address = "0x80f1B766817D04870f115fEBbcCADF8DBF75E017"
+featured = false
+args = "$splits-warehouse"
+notes = "Candidate (2026-12-11). createSplit and createSplitDeterministic clone PullSplit with 0xSplits' own Clone.sol (HD0175: the shared class HdClone at the EVM's CREATE2 address; predictDeterministicAddress and cast create2 agree). A plain transfer to a split (empty calldata) emits ReceiveETH without calling the implementation, as on the EVM."
+not_launched = "candidate: deployed and exercised on a local starknet-devnet only (createSplitDeterministic, a plain STRK transfer, distribute)"
+
+[[contract]]
 slug = "aerodrome-pool"
 name = "Pool (Aerodrome)"
 protocol = "Aerodrome"
