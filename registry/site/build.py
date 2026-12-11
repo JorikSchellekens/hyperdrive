@@ -1615,7 +1615,8 @@ class Site:
         net = self.app_network()
         name = net["name"] if net else "Starknet Sepolia"
         apps = [(p, t, sub) for _, p, t, sub, _, _, _ in self.APP_CARDS if p in self.pages] if net else []
-        app_lis = "".join(f'<li><a href="{p}">{e(t)}</a>: {e(sub.lower())}.</li>' for p, t, sub in apps)
+        lc = lambda t: t if t[1:2].isupper() else t[:1].lower() + t[1:]
+        app_lis = "".join(f'<li><a href="{p}">{e(t)}</a>: {e(lc(sub))}.</li>' for p, t, sub in apps)
         tusd = bool(self.faucets())
         swap = "/apps/uniswap/" if self.deployment(UNISWAP["poolManager"]) else "/apps/"
         problems = [
@@ -1629,24 +1630,24 @@ class Site:
         faq = "".join(f'<details class="rawd"><summary>{e(q)}</summary><p>{a}</p></details>' for q, a in problems)
         body = f"""
 <div class="wrap guide">
-<section class="block narrow" style="padding-top:56px">
+<section class="block narrow" style="padding-top:56px;padding-bottom:8px">
 <p class="kicker">Guide for new users</p>
 <h1>Using the apps on {e(name)}</h1>
 <p class="lead">The apps on this site are Ethereum protocols (Uniswap v4, Morpho, ENS, Seaport) compiled to Starknet by hyperdrive, plus a governance app. They run on {e(name)}, a test network: the tokens are free and have no value.</p>
 <div class="actions"><a class="btn primary" href="#steps">First steps</a><a class="btn" href="/glossary/">Glossary</a><a class="btn" href="/apps/">All apps</a></div>
 </section>
 
-<section class="block narrow prose">
-<h2 id="what">What this site is</h2>
+<section class="block narrow prose" style="padding-top:8px">
+<h2 id="what">This site</h2>
 <p>hyperdrive is a compiler: it turns an Ethereum contract's Solidity source into a Starknet contract. The <a href="/contracts/">registry</a> lists {len(self.index["contracts"])} Ethereum contracts and their Starknet builds. The <a href="/apps/">apps</a> are the protocols' usual web pages (ethers.js code) talking to those Starknet contracts through your Starknet wallet.</p>
-<h2 id="safe">Is it safe?</h2>
+<h2 id="safe">Safety</h2>
 <ul>
 <li><strong>No real money.</strong> Everything here runs on a testnet. STRK on Sepolia and tUSD have no value; a mistake costs nothing.</li>
 <li><strong>Your keys stay in your wallet.</strong> The site never asks for a recovery phrase or a private key. Every transaction opens in your wallet first, where you approve or decline it.</li>
 <li><strong>Testnet only.</strong> These contracts are test deployments. Do not send mainnet funds to their addresses.</li>
 <li><strong>Checkable.</strong> The source is open (MIT or Apache-2.0). Each contract page lists how its build differs from Ethereum and how to rebuild it; see the <a href="/how-it-works/">trust model</a>.</li>
 </ul>
-<h2 id="testnet">What a testnet is</h2>
+<h2 id="testnet">Testnets</h2>
 <p>A testnet is a separate copy of a blockchain for trying things out. {e(name)} works like Starknet mainnet, but its tokens come free from faucets. Balances do not move between networks: Ethereum and mainnet balances do not appear here, and the contracts here started empty.</p>
 <h2 id="tokens">STRK and tUSD</h2>
 <ul>
@@ -1661,12 +1662,12 @@ class Site:
 {'<li><strong>Claim tUSD.</strong> Press Get test tUSD on the faucet card of the app (one transaction).</li>' if tusd else ''}
 <li><strong>Try something.</strong> <a href="{swap}">Swap</a> tUSD for STRK, register a .eth name, supply tUSD to a Morpho vault, or vote on a proposal.</li>
 </ol>
-<h2 id="tx">What a transaction looks like</h2>
+<h2 id="tx">Transactions</h2>
 <p>Your wallet opens with the calls the app wants to make and the fee in STRK. After you approve, a notice at the bottom right counts the seconds until the transaction is in a block and links to it on Voyager, the Starknet block explorer. When it succeeds, the notice says what changed and suggests a next step. If it fails, it says why and how to fix it.</p>
 {('<h2 id="apps">The apps</h2><ul>' + app_lis + '</ul>') if app_lis else ''}
 <h2 id="problems">Common problems</h2>
 <div class="faq">{faq}</div>
-<h2 id="words">Words</h2>
+<h2 id="words">Terms</h2>
 <p>Each app marks protocol terms (LLTV, health factor, slippage, quorum and more) with a ? button that explains them in one or two sentences. All of them are on the <a href="/glossary/">glossary</a> page.</p>
 </section>
 </div>"""

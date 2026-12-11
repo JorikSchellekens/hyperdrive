@@ -80,6 +80,8 @@ const st = (a) => ({ address: sn(BigInt(a)), evm_address: a, deploy_block: HEAD 
 writeFileSync(join(stateDir, "mock.json"), JSON.stringify({ chain_id: net, contracts: {
   "uniswap-v4-pool-manager": st(PM), "uniswap-permit2": st(P2), "uniswap-universal-router-v2": st(ROUTER), "uniswap-v4-position-manager": st(POSM),
   "uniswap-v4-state-view": st(SVIEW), "uniswap-v4-quoter": st(QUOTER), "test-usd": st(TUSD), "faucet-tusd": st(FAUCET),
+  // Seaport deployed: position pages link their marketplace card.
+  "seaport-1-6": st("0x0000000000000000000000000000000000005ea9"),
 } }));
 
 // Tokens: tUSD (a hyperdrive contract) and the native links (STRK, ETH, USDC).
@@ -423,6 +425,8 @@ await p.click(".uni-seg button:has-text('All')");
 await p.click(".uni-pos[data-pos='7']");
 await p.waitForSelector("button:has-text('Collect fees')");
 assert.equal(await p.locator("dd[data-k=fees0]").innerText(), "1");
+assert.match(await p.locator("a:text-is('Sell on Seaport')").getAttribute("href"), /^\/apps\/seaport\/#\/item\/0x[0-9a-fA-F]{40}\/7$/);
+ok("position #7: links its Seaport card (Sell on Seaport)");
 await shot(p, "position-desktop");
 await compactLayouts(p, "position-desktop");
 sent = await oneTx(p, async () => { await p.click("button:has-text('Collect fees')"); });

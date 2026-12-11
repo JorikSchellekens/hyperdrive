@@ -10,7 +10,7 @@ import { StarknetEip1193, announce } from "./eip1193.js";
 import { checksum, keccak } from "./abi.js";
 import * as F from "./felt.js";
 import { h, copyBtn, short } from "./ui.js";
-import { icon, setWalletOpener } from "./apps/ds.js";
+import { icon, setWalletOpener, autoHelp } from "./apps/ds.js";
 
 const APPS = {
   token: () => import("./apps/token.js"),
@@ -51,6 +51,8 @@ async function main() {
   const box = document.getElementById("app-main");
   const load = APPS[cfg.app];
   if (!box || !load) return;
+  // Protocol terms in labels get a "?" with their glossary definition.
+  autoHelp(box);
   try {
     const mod = await load();
     await mod.mount(box, env);

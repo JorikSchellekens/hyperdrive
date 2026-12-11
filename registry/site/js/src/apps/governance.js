@@ -389,7 +389,7 @@ async function ownersOf(ctx) {
     const cfgPart = label === "Morpho Blue" ? ctx.env.cfg.owned.morpho : ctx.env.cfg.owned.poolManager;
     const app = label === "Morpho Blue" ? "/apps/morpho/" : "/apps/uniswap/";
     rows.push(h("tr", null, h("td", null, cfgPart && cfgPart.slug ? h("a", { href: `/contracts/${cfgPart.slug}/` }, label) : label,
-      h("div", { class: "faint sm" }, h("a", { href: app }, "Open the app"))),
+      h("div", { class: "faint sm gapp" }, h("a", { href: app }, "Open the app"))),
       h("td", null, owner ? addrView(ctx.env, owner, "owner") : h("span", { class: "faint" }, "unavailable")),
       h("td", null, owner === null ? "" : byTimelock ? h("span", { class: "vok sm" }, "the timelock: changes need a proposal") : h("span", { class: "faint sm" }, "not the timelock yet"))));
   }

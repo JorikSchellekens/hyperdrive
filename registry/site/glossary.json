@@ -1,105 +1,389 @@
 {
-  "_comment": "One source for the /glossary/ page (build.py) and the apps' \"?\" popovers (js/src/apps/ds.js imports this file). Keys are the URL anchors (/glossary/#<key>). group: the page section. labels: UI labels that get the popover automatically (tiles and table headers, case-insensitive). short: one or two sentences for the popover. long: optional extra text on the page only.",
-  "terms": {
-    "testnet": {"group": "Basics", "term": "Testnet (Starknet Sepolia)", "labels": ["Sepolia testnet"],
-      "short": "A copy of Starknet for testing. Its tokens have no value and come free from faucets, so mistakes cost nothing.",
-      "long": "Every app on this site runs on Starknet Sepolia. Nothing you do here touches real money, and Ethereum balances do not carry over: the contracts started with empty storage."},
-    "strk": {"group": "Basics", "term": "STRK", "labels": ["STRK in wallet"],
-      "short": "Starknet's native token. On Sepolia it is a free test token: it pays the network fee of every transaction and is the native value (msg.value) the contracts see.",
-      "long": "Get Sepolia STRK from the Starknet faucet (faucet.starknet.io). A few STRK cover many transactions."},
-    "tusd": {"group": "Basics", "term": "tUSD (hyperdrive Test USD)", "labels": ["tUSD"],
-      "short": "A test stablecoin deployed for these apps, counted as 1 USD. Claim 1,000 tUSD per day from the faucet card at the top of an app.",
-      "long": "tUSD has no value. The apps use it as the dollar side of markets and pools (STRK/tUSD) and as the price token on Seaport."},
-    "wallet": {"group": "Basics", "term": "Starknet wallet", "labels": [],
-      "short": "The app that holds your Starknet account and signs transactions: Ready or Braavos (browser extensions), or Cartridge Controller (a passkey, no extension).",
-      "long": "Reading needs no wallet. To send a transaction, connect a wallet with the Connect wallet button at the top right of an app."},
-    "account-deployed": {"group": "Basics", "term": "Account not deployed yet", "labels": [],
-      "short": "A new Starknet account is a contract that exists only after its first transaction. Wallets deploy it with that transaction; it needs Sepolia STRK for the fee.",
-      "long": "The apps can send from an account that is not deployed yet: the wallet deploys it in the same transaction."},
-    "network-fee": {"group": "Basics", "term": "Network fee", "labels": ["Fee"],
-      "short": "What Starknet charges to run a transaction, paid in STRK by your account. Your wallet shows it before you sign.",
-      "long": "If your account has too little STRK for the fee, the wallet refuses to send. Get more from the Starknet faucet."},
-    "faucet": {"group": "Basics", "term": "Faucet", "labels": ["Faucet"],
-      "short": "A contract or site that gives out free test tokens. Sepolia STRK comes from faucet.starknet.io; tUSD from the faucet card in the apps (1,000 per day)."},
-    "evm-address": {"group": "Basics", "term": "EVM address of your account", "labels": ["EVM address", "EVM address used by the contracts"],
-      "short": "Ethereum contracts expect 20-byte addresses. hyperdrive contracts see your Starknet account as the low 160 bits of its address: that is msg.sender, and your tokens are held at it."},
-    "receiving": {"group": "Basics", "term": "Enable receiving from contracts", "labels": ["Receiving"],
-      "short": "One transaction (HdRegistry.register_account) that lets contracts send native STRK to your account when someone else sends the transaction, for example a buyer paying you on Seaport."},
-    "unmodified": {"group": "Basics", "term": "Unmodified contract", "labels": [],
-      "short": "The contract is the Ethereum Solidity source, compiled to Starknet by hyperdrive without source changes. The contract page lists every difference hyperdrive found and the build anyone can reproduce."},
-    "attested": {"group": "Basics", "term": "Attested", "labels": [],
-      "short": "Someone rebuilt the contract from its source, got the same Starknet class hashes as the deployed ones, and recorded that on-chain in HdAttestations. The contract page names who attested."},
-
-    "pool": {"group": "Uniswap v4", "term": "Pool", "labels": ["Pool"],
-      "short": "A pair of tokens (STRK/tUSD) with a fee tier. Swaps trade against the liquidity that liquidity providers put into the pool."},
-    "fee-tier": {"group": "Uniswap v4", "term": "Fee tier", "labels": ["Fee tier"],
-      "short": "The share of each swap paid to the pool's liquidity providers, for example 0.30%. Each fee tier of a pair is a separate pool."},
-    "slippage": {"group": "Uniswap v4", "term": "Slippage tolerance", "labels": ["Max slippage", "Slippage"],
-      "short": "How much worse than the quoted price you accept if the price moves before your swap lands. Beyond it the swap reverts and only the fee is spent."},
-    "price-impact": {"group": "Uniswap v4", "term": "Price impact", "labels": ["Price impact"],
-      "short": "How much your own swap moves the pool price. Large swaps in small pools get a worse average price."},
-    "liquidity": {"group": "Uniswap v4", "term": "Liquidity", "labels": ["Liquidity", "Active liquidity", "TVL"],
-      "short": "The tokens deposited in a pool that swaps trade against. Liquidity providers earn the pool's fees in return."},
-    "tick-range": {"group": "Uniswap v4", "term": "Price range (ticks)", "labels": ["Price range", "Range", "Min price", "Max price"],
-      "short": "A position provides liquidity only while the pool price is between its min and max price (stored as ticks). Outside the range it earns no fees and holds only one of the tokens.",
-      "long": "Full range covers every price: it always earns, but less per dollar than a narrow range that contains the current price."},
-    "position": {"group": "Uniswap v4", "term": "Position (LP NFT)", "labels": ["Position"],
-      "short": "Your liquidity in one pool and price range, held as an ERC721 token of the PositionManager. You can add to it, remove it, collect its fees or sell it on Seaport."},
-
-    "collateral": {"group": "Morpho", "term": "Collateral", "labels": ["Collateral", "Collateral token"],
-      "short": "Tokens you deposit to secure a loan. They earn nothing and are sold to repay the loan if your position gets liquidated."},
-    "ltv": {"group": "Morpho", "term": "LTV (loan to value)", "labels": ["LTV", "LTV / LLTV"],
-      "short": "Your loan divided by the value of your collateral at the oracle price. Borrowing more or a falling collateral price raises it."},
-    "lltv": {"group": "Morpho", "term": "LLTV (liquidation LTV)", "labels": ["LLTV"],
-      "short": "The LTV at which a position can be liquidated. A market with LLTV 77% lets you borrow up to 77% of your collateral's value; stay well below it."},
-    "health-factor": {"group": "Morpho", "term": "Health factor", "labels": ["Health factor"],
-      "short": "LLTV divided by your LTV. Above 1 the position is safe; at 1 or below anyone can liquidate it."},
-    "liquidation": {"group": "Morpho", "term": "Liquidation", "labels": ["Liquidation price", "Price drop to liquidation"],
-      "short": "When a position's LTV reaches the LLTV, anyone may repay part of the loan and take collateral at a discount. The liquidation price is the collateral price at which that starts."},
-    "utilization": {"group": "Morpho", "term": "Utilization", "labels": ["Utilization"],
-      "short": "Borrowed divided by supplied in a market. Higher utilization raises the interest rate, which pays lenders more and charges borrowers more."},
-    "apy": {"group": "Morpho", "term": "APY", "labels": ["Supply APY", "Borrow APY", "APY", "Net APY"],
-      "short": "Yearly rate with compounding. Supply APY is what lenders earn; borrow APY is what borrowers pay. Both change with utilization."},
-    "oracle": {"group": "Morpho", "term": "Oracle", "labels": ["Oracle", "Oracle price", "STRK/USD (price feed)"],
-      "short": "A contract that reports a price on-chain. Morpho markets value collateral with their oracle; ENS converts USD rent to STRK with a price feed."},
-    "vault": {"group": "Morpho", "term": "Vault (MetaMorpho)", "labels": ["Vault"],
-      "short": "Deposit one token and the vault lends it across Morpho markets chosen by its curator. You get vault shares that grow with the interest earned."},
-    "irm": {"group": "Morpho", "term": "Interest rate model", "labels": ["Interest rate model"],
-      "short": "The contract that sets a market's borrow rate from its utilization."},
-
-    "commit-reveal": {"group": "ENS", "term": "Request and register (commit and reveal)", "labels": ["Wait between request and register", "Request valid for"],
-      "short": "Registering takes two transactions. The request commits to a hidden hash of the name; after a short wait the register transaction reveals the name and pays. Nobody can see the name in time to take it first."},
-    "resolver": {"group": "ENS", "term": "Resolver", "labels": ["Public resolver", "Resolver"],
-      "short": "The contract that stores a name's records: the address it points to, text records and more. Without one a name has an owner but no records."},
-    "primary-name": {"group": "ENS", "term": "Primary name", "labels": ["Primary name"],
-      "short": "The one name your address shows as in apps (reverse record). You set it from a name you own."},
-    "grace-period": {"group": "ENS", "term": "Grace period", "labels": ["Grace period after expiry"],
-      "short": "After a name expires, its owner can still renew it for this long. Then anyone can register it."},
-    "rent": {"group": "ENS", "term": "Rent", "labels": ["Yearly rent", "Paid"],
-      "short": "Names are rented per year, priced in USD by length and paid in STRK at the price feed's rate. Anything sent above the price is refunded."},
-
-    "listing": {"group": "Seaport", "term": "Listing", "labels": ["Listed", "Listings", "Floor price"],
-      "short": "An offer by an owner to sell an NFT at a fixed price. A buyer fills it in one transaction; the seller keeps the NFT until then and can cancel."},
-    "offer": {"group": "Seaport", "term": "Offer", "labels": ["Open offers", "Best offer", "Offers"],
-      "short": "A bid by a buyer for an NFT, paid in tUSD. The holder accepts it in one transaction; the buyer's tUSD stays in their account until then."},
-    "conduit": {"group": "Seaport", "term": "Conduit and approval", "labels": ["Conduit"],
-      "short": "Seaport moves tokens for an order only with your approval. These apps approve the Seaport contract itself (no conduit), and only for the token being traded."},
-    "native-payout": {"group": "Seaport", "term": "Paid in native STRK", "labels": [],
-      "short": "A listing priced in STRK pays the seller native STRK from the buyer's transaction. Contracts can pay an account that way only after it used Enable receiving from contracts."},
-
-    "vstrk": {"group": "Governance", "term": "vSTRK", "labels": ["Locked (vSTRK)", "Votes"],
-      "short": "Voting STRK: STRK locked through the STRK token's lock_and_delegate. 1 vSTRK is 1 vote; unlock it back to STRK at any time."},
-    "delegate": {"group": "Governance", "term": "Delegate", "labels": ["Delegated to", "Delegate"],
-      "short": "Choosing who votes with your vSTRK: yourself or another address. Votes count only once delegated; delegating keeps your tokens in your account."},
-    "voting-power": {"group": "Governance", "term": "Voting power", "labels": ["Your voting power", "Voting power"],
-      "short": "The vSTRK delegated to you at a proposal's start. Votes on a proposal use the power you had when voting opened."},
-    "quorum": {"group": "Governance", "term": "Quorum", "labels": ["Quorum"],
-      "short": "The minimum number of For and Abstain votes for a proposal to pass, here a share of the vSTRK supply."},
-    "proposal-threshold": {"group": "Governance", "term": "Proposal threshold", "labels": ["Proposal threshold", "Can propose"],
-      "short": "The voting power an address needs to create a proposal."},
-    "voting-period": {"group": "Governance", "term": "Voting delay and voting period", "labels": ["Voting delay", "Voting period"],
-      "short": "A proposal opens for votes after the voting delay and stays open for the voting period."},
-    "timelock": {"group": "Governance", "term": "Timelock", "labels": ["Timelock delay", "Treasury (timelock)", "Timelock"],
-      "short": "The contract that owns the governed protocols and the treasury. A passed proposal is queued in it and can run only after the timelock delay, which gives users time to react."}
+ "_comment": "One source for the /glossary/ page (build.py) and the apps' \"?\" popovers (js/src/apps/ds.js imports this file). Keys are the URL anchors (/glossary/#<key>). group: the page section. labels: UI labels that get the popover automatically (tiles and table headers, case-insensitive). short: one or two sentences for the popover. long: optional extra text on the page only.",
+ "terms": {
+  "testnet": {
+   "group": "Basics",
+   "term": "Testnet (Starknet Sepolia)",
+   "labels": [
+    "Sepolia testnet"
+   ],
+   "short": "A copy of Starknet for testing. Its tokens have no value and come free from faucets, so mistakes cost nothing.",
+   "long": "Every app on this site runs on Starknet Sepolia. Nothing you do here touches real money, and Ethereum balances do not carry over: the contracts started with empty storage."
+  },
+  "strk": {
+   "group": "Basics",
+   "term": "STRK",
+   "labels": [
+    "STRK in wallet"
+   ],
+   "short": "Starknet's native token. On Sepolia it is a free test token: it pays the network fee of every transaction and is the native value (msg.value) the contracts see.",
+   "long": "Get Sepolia STRK from the Starknet faucet (faucet.starknet.io). A few STRK cover many transactions."
+  },
+  "tusd": {
+   "group": "Basics",
+   "term": "tUSD (hyperdrive Test USD)",
+   "labels": [
+    "tUSD"
+   ],
+   "short": "A test stablecoin deployed for these apps, counted as 1 USD. Claim 1,000 tUSD per day from the faucet card at the top of an app.",
+   "long": "tUSD has no value. The apps use it as the dollar side of markets and pools (STRK/tUSD) and as the price token on Seaport."
+  },
+  "wallet": {
+   "group": "Basics",
+   "term": "Starknet wallet",
+   "labels": [],
+   "short": "The app that holds your Starknet account and signs transactions: Ready or Braavos (browser extensions), or Cartridge Controller (a passkey, no extension).",
+   "long": "Reading needs no wallet. To send a transaction, connect a wallet with the Connect wallet button at the top right of an app."
+  },
+  "account-deployed": {
+   "group": "Basics",
+   "term": "Account not deployed yet",
+   "labels": [],
+   "short": "A new Starknet account is a contract that exists only after its first transaction. Wallets deploy it with that transaction; it needs Sepolia STRK for the fee.",
+   "long": "The apps can send from an account that is not deployed yet: the wallet deploys it in the same transaction."
+  },
+  "network-fee": {
+   "group": "Basics",
+   "term": "Network fee",
+   "labels": [
+    "Fee"
+   ],
+   "short": "What Starknet charges to run a transaction, paid in STRK by your account. Your wallet shows it before you sign.",
+   "long": "If your account has too little STRK for the fee, the wallet refuses to send. Get more from the Starknet faucet."
+  },
+  "faucet": {
+   "group": "Basics",
+   "term": "Faucet",
+   "labels": [
+    "Faucet"
+   ],
+   "short": "A contract or site that gives out free test tokens. Sepolia STRK comes from faucet.starknet.io; tUSD from the faucet card in the apps (1,000 per day)."
+  },
+  "evm-address": {
+   "group": "Basics",
+   "term": "EVM address of your account",
+   "labels": [
+    "EVM address",
+    "EVM address used by the contracts"
+   ],
+   "short": "Ethereum contracts expect 20-byte addresses. hyperdrive contracts see your Starknet account as the low 160 bits of its address: that is msg.sender, and your tokens are held at it."
+  },
+  "receiving": {
+   "group": "Basics",
+   "term": "Enable receiving from contracts",
+   "labels": [
+    "Receiving"
+   ],
+   "short": "One transaction (HdRegistry.register_account) that lets contracts send native STRK to your account when someone else sends the transaction, for example a buyer paying you on Seaport."
+  },
+  "unmodified": {
+   "group": "Basics",
+   "term": "Unmodified contract",
+   "labels": [],
+   "short": "The contract is the Ethereum Solidity source, compiled to Starknet by hyperdrive without source changes. The contract page lists every difference hyperdrive found and the build anyone can reproduce."
+  },
+  "attested": {
+   "group": "Basics",
+   "term": "Attested",
+   "labels": [],
+   "short": "Someone rebuilt the contract from its source, got the same Starknet class hashes as the deployed ones, and recorded that on-chain in HdAttestations. The contract page names who attested."
+  },
+  "pool": {
+   "group": "Uniswap v4",
+   "term": "Pool",
+   "labels": [
+    "Pool"
+   ],
+   "short": "A pair of tokens (STRK/tUSD) with a fee tier. Swaps trade against the liquidity that liquidity providers put into the pool."
+  },
+  "fee-tier": {
+   "group": "Uniswap v4",
+   "term": "Fee tier",
+   "labels": [
+    "Fee tier",
+    "Fee tiers"
+   ],
+   "short": "The share of each swap paid to the pool's liquidity providers, for example 0.30%. Each fee tier of a pair is a separate pool."
+  },
+  "slippage": {
+   "group": "Uniswap v4",
+   "term": "Slippage tolerance",
+   "labels": [
+    "Max slippage",
+    "Slippage",
+    "Slippage tolerance"
+   ],
+   "short": "How much worse than the quoted price you accept if the price moves before your swap lands. Beyond it the swap reverts and only the fee is spent."
+  },
+  "price-impact": {
+   "group": "Uniswap v4",
+   "term": "Price impact",
+   "labels": [
+    "Price impact"
+   ],
+   "short": "How much your own swap moves the pool price. Large swaps in small pools get a worse average price."
+  },
+  "liquidity": {
+   "group": "Uniswap v4",
+   "term": "Liquidity",
+   "labels": [
+    "Active liquidity",
+    "TVL",
+    "Liquidity"
+   ],
+   "short": "The tokens deposited in a pool that swaps trade against. Liquidity providers earn the pool's fees in return."
+  },
+  "tick-range": {
+   "group": "Uniswap v4",
+   "term": "Price range (ticks)",
+   "labels": [
+    "Price range",
+    "Range",
+    "Min price",
+    "Max price"
+   ],
+   "short": "A position provides liquidity only while the pool price is between its min and max price (stored as ticks). Outside the range it earns no fees and holds only one of the tokens.",
+   "long": "Full range covers every price: it always earns, but less per dollar than a narrow range that contains the current price."
+  },
+  "position": {
+   "group": "Uniswap v4",
+   "term": "Position (LP NFT)",
+   "labels": [
+    "Position",
+    "Your positions"
+   ],
+   "short": "Your liquidity in one pool and price range, held as an ERC721 token of the PositionManager. You can add to it, remove it, collect its fees or sell it on Seaport."
+  },
+  "collateral": {
+   "group": "Morpho",
+   "term": "Collateral",
+   "labels": [
+    "Collateral",
+    "Collateral token",
+    "Supply collateral"
+   ],
+   "short": "Tokens you deposit to secure a loan. They earn nothing and are sold to repay the loan if your position gets liquidated."
+  },
+  "ltv": {
+   "group": "Morpho",
+   "term": "LTV (loan to value)",
+   "labels": [
+    "LTV",
+    "LTV / LLTV"
+   ],
+   "short": "Your loan divided by the value of your collateral at the oracle price. Borrowing more or a falling collateral price raises it."
+  },
+  "lltv": {
+   "group": "Morpho",
+   "term": "LLTV (liquidation LTV)",
+   "labels": [
+    "LLTV"
+   ],
+   "short": "The LTV at which a position can be liquidated. A market with LLTV 77% lets you borrow up to 77% of your collateral's value; stay well below it."
+  },
+  "health-factor": {
+   "group": "Morpho",
+   "term": "Health factor",
+   "labels": [
+    "Health factor"
+   ],
+   "short": "LLTV divided by your LTV. Above 1 the position is safe; at 1 or below anyone can liquidate it."
+  },
+  "liquidation": {
+   "group": "Morpho",
+   "term": "Liquidation",
+   "labels": [
+    "Liquidation price",
+    "Price drop to liquidation"
+   ],
+   "short": "When a position's LTV reaches the LLTV, anyone may repay part of the loan and take collateral at a discount. The liquidation price is the collateral price at which that starts."
+  },
+  "utilization": {
+   "group": "Morpho",
+   "term": "Utilization",
+   "labels": [
+    "Utilization"
+   ],
+   "short": "Borrowed divided by supplied in a market. Higher utilization raises the interest rate, which pays lenders more and charges borrowers more."
+  },
+  "apy": {
+   "group": "Morpho",
+   "term": "APY",
+   "labels": [
+    "Supply APY",
+    "Borrow APY",
+    "APY",
+    "Net APY"
+   ],
+   "short": "Yearly rate with compounding. Supply APY is what lenders earn; borrow APY is what borrowers pay. Both change with utilization."
+  },
+  "oracle": {
+   "group": "Morpho",
+   "term": "Oracle",
+   "labels": [
+    "Oracle",
+    "Oracle price",
+    "STRK/USD (price feed)"
+   ],
+   "short": "A contract that reports a price on-chain. Morpho markets value collateral with their oracle; ENS converts USD rent to STRK with a price feed."
+  },
+  "vault": {
+   "group": "Morpho",
+   "term": "Vault (MetaMorpho)",
+   "labels": [
+    "Vault"
+   ],
+   "short": "Deposit one token and the vault lends it across Morpho markets chosen by its curator. You get vault shares that grow with the interest earned."
+  },
+  "irm": {
+   "group": "Morpho",
+   "term": "Interest rate model",
+   "labels": [
+    "Interest rate model"
+   ],
+   "short": "The contract that sets a market's borrow rate from its utilization."
+  },
+  "commit-reveal": {
+   "group": "ENS",
+   "term": "Request and register (commit and reveal)",
+   "labels": [
+    "Wait between request and register",
+    "Request valid for"
+   ],
+   "short": "Registering takes two transactions. The request commits to a hidden hash of the name; after a short wait the register transaction reveals the name and pays. Nobody can see the name in time to take it first."
+  },
+  "resolver": {
+   "group": "ENS",
+   "term": "Resolver",
+   "labels": [
+    "Public resolver",
+    "Resolver"
+   ],
+   "short": "The contract that stores a name's records: the address it points to, text records and more. Without one a name has an owner but no records."
+  },
+  "primary-name": {
+   "group": "ENS",
+   "term": "Primary name",
+   "labels": [
+    "Primary name"
+   ],
+   "short": "The one name your address shows as in apps (reverse record). You set it from a name you own."
+  },
+  "grace-period": {
+   "group": "ENS",
+   "term": "Grace period",
+   "labels": [
+    "Grace period after expiry"
+   ],
+   "short": "After a name expires, its owner can still renew it for this long. Then anyone can register it."
+  },
+  "rent": {
+   "group": "ENS",
+   "term": "Rent",
+   "labels": [
+    "Yearly rent",
+    "Paid"
+   ],
+   "short": "Names are rented per year, priced in USD by length and paid in STRK at the price feed's rate. Anything sent above the price is refunded."
+  },
+  "listing": {
+   "group": "Seaport",
+   "term": "Listing",
+   "labels": [
+    "Listed",
+    "Floor price",
+    "List for sale"
+   ],
+   "short": "An offer by an owner to sell an NFT at a fixed price. A buyer fills it in one transaction; the seller keeps the NFT until then and can cancel."
+  },
+  "offer": {
+   "group": "Seaport",
+   "term": "Offer",
+   "labels": [
+    "Open offers",
+    "Best offer",
+    "Make offer"
+   ],
+   "short": "A bid by a buyer for an NFT, paid in tUSD. The holder accepts it in one transaction; the buyer's tUSD stays in their account until then."
+  },
+  "conduit": {
+   "group": "Seaport",
+   "term": "Conduit and approval",
+   "labels": [
+    "Conduit"
+   ],
+   "short": "Seaport moves tokens for an order only with your approval. These apps approve the Seaport contract itself (no conduit), and only for the token being traded."
+  },
+  "native-payout": {
+   "group": "Seaport",
+   "term": "Paid in native STRK",
+   "labels": [],
+   "short": "A listing priced in STRK pays the seller native STRK from the buyer's transaction. Contracts can pay an account that way only after it used Enable receiving from contracts."
+  },
+  "vstrk": {
+   "group": "Governance",
+   "term": "vSTRK",
+   "labels": [
+    "Locked (vSTRK)",
+    "Votes",
+    "vSTRK"
+   ],
+   "short": "Voting STRK: STRK locked through the STRK token's lock_and_delegate. 1 vSTRK is 1 vote; unlock it back to STRK at any time."
+  },
+  "delegate": {
+   "group": "Governance",
+   "term": "Delegate",
+   "labels": [
+    "Delegated to",
+    "Delegate to"
+   ],
+   "short": "Choosing who votes with your vSTRK: yourself or another address. Votes count only once delegated; delegating keeps your tokens in your account."
+  },
+  "voting-power": {
+   "group": "Governance",
+   "term": "Voting power",
+   "labels": [
+    "Your voting power",
+    "Voting power"
+   ],
+   "short": "The vSTRK delegated to you at a proposal's start. Votes on a proposal use the power you had when voting opened."
+  },
+  "quorum": {
+   "group": "Governance",
+   "term": "Quorum",
+   "labels": [
+    "Quorum",
+    "Quorum (For + Abstain)"
+   ],
+   "short": "The minimum number of For and Abstain votes for a proposal to pass, here a share of the vSTRK supply."
+  },
+  "proposal-threshold": {
+   "group": "Governance",
+   "term": "Proposal threshold",
+   "labels": [
+    "Proposal threshold",
+    "Can propose"
+   ],
+   "short": "The voting power an address needs to create a proposal."
+  },
+  "voting-period": {
+   "group": "Governance",
+   "term": "Voting delay and voting period",
+   "labels": [
+    "Voting delay",
+    "Voting period"
+   ],
+   "short": "A proposal opens for votes after the voting delay and stays open for the voting period."
+  },
+  "timelock": {
+   "group": "Governance",
+   "term": "Timelock",
+   "labels": [
+    "Timelock delay",
+    "Treasury (timelock)",
+    "Timelock"
+   ],
+   "short": "The contract that owns the governed protocols and the treasury. A passed proposal is queued in it and can run only after the timelock delay, which gives users time to react."
   }
+ }
 }

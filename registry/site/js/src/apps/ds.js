@@ -101,6 +101,29 @@ export function labelHelp(label) {
   const k = BY_LABEL.get(label.trim().toLowerCase());
   return k ? help(k) : null;
 }
+// Elements whose text is a UI label that may have a glossary term.
+const LABEL_SEL = "dt, th, .k, .pn, h3, .mlabel";
+
+/// Give every label under `root` whose text is a glossary label its "?"
+/// help, now and as the app re-renders (a MutationObserver). Labels that
+/// already have one are left alone.
+export function autoHelp(root) {
+  const scan = (el) => {
+    if (!(el instanceof Element)) return;
+    const list = el.matches(LABEL_SEL) ? [el] : [];
+    list.push(...el.querySelectorAll(LABEL_SEL));
+    for (const x of list) {
+      if (x.querySelector(".helpq") || x.closest(".helppop, .wpop, dialog")) continue;
+      const q = labelHelp(x.textContent);
+      if (q) x.append(q);
+    }
+  };
+  scan(root);
+  const mo = new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (!(n.classList && n.classList.contains("helpq"))) scan(n); });
+  mo.observe(root, { childList: true, subtree: true });
+  return mo;
+}
+
 const withHelp = (k) => {
   const q = labelHelp(k);
   return q ? [k, q] : k;

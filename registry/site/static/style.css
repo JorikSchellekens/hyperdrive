@@ -1327,3 +1327,8 @@ dialog.hdconfirm h2 { font-size: 18px; margin: 0 0 10px; }
   .xtabs:has(a:nth-child(5)) a { padding: 10px 5px; font-size: 13.5px; }
   .xtabs:has(a:nth-child(5)) .c { display: none; }
 }
+.guide .faq details { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; }
+.guide .faq summary { cursor: pointer; font-size: 15px; font-weight: 550; color: var(--text); }
+.guide .faq details p { margin: 8px 0 0; color: var(--text-2); }
+/* Governed-contract links: stacked links get 24 px tall targets (WCAG 2.5.8). */
+td:has(> .gapp) > a, .gapp a { display: inline-block; min-height: 24px; line-height: 24px; }
