@@ -213,7 +213,7 @@ def tier_badge(t):
 
 
 def cmd(text):
-    return f'<div class="cmd"><pre><code>{e(text)}</code></pre>{copy_btn(text, "command")}</div>'
+    return f'<div class="cmd"><pre tabindex="0"><code>{e(text)}</code></pre>{copy_btn(text, "command")}</div>'
 
 
 # ---------------------------------------------------------------- data
@@ -342,6 +342,7 @@ class Site:
         self.out, self.base, self.sample, self.dev_signer = out, base_url.rstrip("/"), sample, dev_signer
         self.pages = []
         self.logos, self.slug_logo, self.projects, no_logo = load_logos()
+        self.glossary = json.loads((HERE / "glossary.json").read_text())["terms"]
         self.slug_logo = protocol_fallback(self.slug_logo, no_logo, [(c["slug"], c.get("protocol")) for c in index["contracts"]])
         css = (HERE / "static" / "style.css").read_bytes()
         js = (HERE / "static" / "site.js").read_bytes()
@@ -359,8 +360,11 @@ class Site:
             return f'<span class="logo own {cls}">{MARK}</span>'
         src = self.logo_src(slug, 192 if cls == "lg" else 96)
         if src:
-            return (f'<span class="logo {cls}"><img src="{src}" alt="" width="96" height="96" '
-                    f'loading="lazy" decoding="async"></span>')
+            # The monogram sits under the image, so the tile is never blank
+            # while the image loads (or if it fails). Logos are 1 to 4 KiB:
+            # loaded eagerly (lazy loading left empty tiles on long pages).
+            return (f'<span class="logo {cls}"><span class="lm" aria-hidden="true">{e(monogram(label))}</span>'
+                    f'<img src="{src}" alt="" width="96" height="96" decoding="async" onload="this.parentNode.classList.add(\'ld\')"></span>')
         return f'<span class="logo mg {cls}" aria-hidden="true">{e(monogram(label))}</span>'
 
     def project(self, slug, protocol):
@@ -446,7 +450,7 @@ class Site:
 <a class="skip" href="#main">Skip to content</a>
 {banner}
 <header class="top"><div class="wrap">
-<a class="brand" href="/" aria-label="hyperdrive registry home">{MARK}<span>hyperdrive</span><span class="sub">registry</span></a>
+<a class="brand" href="/" aria-label="hyperdrive registry">{MARK}<span>hyperdrive</span> <span class="sub">registry</span></a>
 {search}
 <nav class="main" aria-label="Main">{self.nav(active)}</nav>
 </div></header>
@@ -456,7 +460,7 @@ class Site:
 <footer class="site"><div class="wrap">
 <div>hyperdrive. Open source (MIT or Apache-2.0). No cookies, no tracking.<br>Data generated {e(gen)} by {ver_html}.
 <p class="tm">hyperdrive is not affiliated with or endorsed by the listed protocols. Names and logos are trademarks of their owners and identify the original Ethereum contracts. <a href="/how-it-works/#trademarks">Logo sources</a>.</p></div>
-<nav aria-label="Footer"><a href="/apps/">Apps</a><a href="/contracts/">Contracts</a><a href="/how-it-works/">Trust model</a><a href="/developers/">Developers</a><a href="{GITHUB}">GitHub</a><a href="{DOCS}/guide.md">Guide</a></nav>
+<nav aria-label="Footer"><a href="/start/">New here</a><a href="/glossary/">Glossary</a><a href="/apps/">Apps</a><a href="/contracts/">Contracts</a><a href="/how-it-works/">Trust model</a><a href="/developers/">Developers</a><a href="{GITHUB}">GitHub</a><a href="{DOCS}/guide.md">Guide</a></nav>
 </div></footer>
 </body>
 </html>
@@ -566,7 +570,9 @@ class Site:
             ("Claim tUSD, then swap" if self.faucets() else "Swap", tusd, f'<a class="btn primary" href="{swap}">Open Uniswap v4</a>'),
         ]
         lis = "".join(f"<li><h3>{t}</h3><p>{d}</p>{b}</li>" for t, d, b in steps)
-        return f'<ol class="onboard" aria-label="First steps on {e(self.app_network()["name"])}">{lis}</ol>'
+        return (f'<ol class="onboard" aria-label="First steps on {e(self.app_network()["name"])}">{lis}</ol>'
+                '<p class="onboard-more">First time with a wallet or a testnet? <a href="/start/">Read the guide for new users</a>: '
+                'what this site is, whether it is safe, what STRK and tUSD are. Terms: <a href="/glossary/">glossary</a>.</p>')
 
     def home(self):
         cs = self.index["contracts"]
@@ -665,7 +671,7 @@ class Site:
 <p class="muted">Compile, test (including existing Foundry <code>*.t.sol</code> suites) and deploy unmodified Solidity. The installer puts <code>hyperdrive</code> in <code>~/.hyperdrive/bin</code> and runs <code>hyperdrive doctor</code>, which downloads solc and the Cairo corelib. Prebuilt for macOS and Linux on x86_64 and arm64; otherwise it builds from source with cargo (Rust 1.85 or later).</p>
 {cmd(INSTALL)}
 <p class="muted">Then try the examples:</p>
-<div class="cmd multi"><pre><code>{e(quick)}</code></pre>{copy_btn(quick, "commands")}</div>
+<div class="cmd multi"><pre tabindex="0"><code>{e(quick)}</code></pre>{copy_btn(quick, "commands")}</div>
 <div class="actions"><a class="btn" href="{DOCS}/guide.md">Read the guide</a><a class="btn" href="/developers/">Developers</a></div>
 </div>
 </div></section>
@@ -972,7 +978,7 @@ class Site:
             for f in fs:
                 info = self.diags.get(f.get("code"), {})
                 loc = f'{e(f["file"])}:{f["line"]}' if f.get("file") and f.get("line") else (e(f.get("file") or ""))
-                snip = f'<pre><code>{e(f["snippet"])}</code></pre>' if f.get("snippet") else ""
+                snip = f'<pre tabindex="0"><code>{e(f["snippet"])}</code></pre>' if f.get("snippet") else ""
                 help_ = f'<p class="help">{inline(info["todo"])}</p>' if info.get("todo") else ""
                 if t == "divergent":
                     ack = (f'<p class="ack"><b>Acknowledged:</b> {inline(f["acknowledged"])}</p>' if f.get("acknowledged")
@@ -1328,7 +1334,10 @@ class Site:
             dep = self.deployment(slug)
             if dep and dep["evm"]:
                 apps = [p for p, _, std in self.app_kinds(slug) if std in ("erc20", "erc721")]
-                known[dep["evm"].lower()] = {"slug": slug, "name": METAMORPHO.get(slug, dep["name"]), "app": apps[0] if apps else None}
+                # url: where a click on the name goes: its app, its registry page, else Voyager.
+                ex = (self.app_network() or {}).get("explorer")
+                url = apps[0] if apps else f"/contracts/{slug}/" if slug in self.contracts else f"{ex}/contract/{dep['sn']}" if ex else None
+                known[dep["evm"].lower()] = {"slug": slug, "name": METAMORPHO.get(slug, dep["name"]), "app": apps[0] if apps else None, "url": url}
         return known
 
     def app_page(self, path, title, kicker, kind, slug, desc, cfg, logo_slug=None, contract_link=None):
@@ -1338,7 +1347,9 @@ class Site:
         cfg_json = json.dumps(cfg, separators=(",", ":")).replace("</", "<\\/")
         # One header row (logo, name, network pill, wallet) so the app's first
         # control is above the fold; the description is one line under it.
-        meta = ['<span title="Storage started empty on Starknet">Empty at launch: Ethereum balances do not carry over.</span>'] if logo_slug != "hyperdrive" else []
+        meta = ['<a class="ah-new" href="/start/">New here? Read the guide</a>']
+        if logo_slug != "hyperdrive":
+            meta.append('<span title="Storage started empty on Starknet">Empty at launch: Ethereum balances do not carry over.</span>')
         if slug and slug in self.contracts:
             meta.append(f'<a href="/contracts/{e(slug)}/">{"View verified contract" if self.attested(slug) else "View contract"}</a>')
         elif contract_link:
@@ -1423,7 +1434,7 @@ class Site:
         if morpho and morpho["evm"]:
             lending.append(MORPHO)
             self.app_page("/apps/morpho/", "Morpho", "Morpho", "lending", MORPHO,
-                          "Earn in MetaMorpho vaults; supply, borrow, repay and manage collateral on Morpho Blue markets. The contracts are the unmodified Morpho ones.",
+                          "Lend tUSD to earn interest, or borrow tUSD against STRK. Connect a wallet and claim free tUSD below, then deposit in Earn or pick a market in Borrow. Unmodified Morpho contracts.",
                           {"app": "morpho", "contract": self.contract_cfg(morpho), "vaults": self.metamorpho_vaults(), "faucets": self.faucets()})
         names = []
         if self.ens_ready():
@@ -1431,11 +1442,11 @@ class Site:
             ens = {k: self.deployment(v) for k, v in ENS.items()}
             missing = [k for k, v in ens.items() if not (v and v["evm"]) and k != "publicResolver"]
             self.app_page("/apps/ens/", "ENS", "ENS", "names", ENS["controller"],
-                          "Search, register and renew .eth names, and edit their records, on the unmodified ENS contracts. Rent is paid in "
-                          f"{e(self.value_symbol())}."
+                          "Register a .eth name for your address and set its records. Search a name, then request and register it: "
+                          f"two transactions, rent paid in {e(self.value_symbol())}. Unmodified ENS contracts."
                           + ("" if ens["publicResolver"] else " The PublicResolver is not deployed yet: names register without records.")
                           + (f" Not deployed yet: {e(', '.join(ENS[k] for k in missing))}." if missing else ""),
-                          {"app": "ens", "value_symbol": self.value_symbol(),
+                          {"app": "ens", "value_symbol": self.value_symbol(), "seaport": self.seaport_path(),
                            "ens": {k: ({"slug": v["slug"] if v["in_registry"] else None, "evm": v["evm"], "deploy_block": v["deploy_block"]} if v and v["evm"] else None)
                                    for k, v in ens.items()}})
         dex = []
@@ -1450,9 +1461,9 @@ class Site:
             utokens += [{"evm": evm, "native_link": sym} for sym, evm in native_links(self.index.get("network"))]
             u["tokens"] = utokens
             self.app_page("/apps/uniswap/", "Uniswap v4", "Uniswap v4", "dex", UNISWAP["poolManager"],
-                          "Swap, explore pools and manage liquidity positions on unmodified Uniswap v4 contracts."
+                          "Swap STRK and tUSD, or add liquidity to earn swap fees. Connect a wallet and claim free tUSD below, then enter an amount. Unmodified Uniswap v4 contracts."
                           + (f" {len(missing)} of {len(parts)} contracts are not deployed yet; their parts of the page stay off." if missing else ""),
-                          {"app": "uniswap", "uniswap": u, "faucets": self.faucets()})
+                          {"app": "uniswap", "uniswap": u, "faucets": self.faucets(), "seaport": self.seaport_path()})
         gov = self.governance_app(morpho, parts["poolManager"])
         market = self.seaport_app()
         self.apps_index(tokens, vaults, lending, dex, parts, gov, names, market)
@@ -1471,10 +1482,15 @@ class Site:
         explorer = self.app_network().get("explorer")
         link = (f'<a href="{e(explorer)}/contract/{e(gov["governor"]["sn"])}">View the Governor on Voyager</a>' if explorer else None)
         self.app_page("/apps/governance/", "hyperdrive governance", "Governance", "governance", GOVERNANCE["governor"],
-                      "STRK holders lock STRK into vSTRK, delegate, and vote on proposals. A passed proposal runs through the timelock, "
-                      "which owns the registry's Morpho Blue and Uniswap v4 PoolManager and pays token streams.", cfg,
+                      "Lock STRK to get votes (vSTRK), delegate them, and vote on proposals. A passed proposal runs through the timelock, "
+                      "which owns the registry's Morpho Blue and Uniswap v4 PoolManager. Start in Delegate.", cfg,
                       logo_slug="hyperdrive", contract_link=link)
         return gov
+
+    def seaport_path(self):
+        """/apps/seaport/ when the marketplace page exists (Seaport deployed), else None: the ENS and Uniswap apps link items to it."""
+        dep = self.deployment(SEAPORT)
+        return "/apps/seaport/" if dep and dep["evm"] else None
 
     def seaport_app(self):
         """/apps/seaport/: the NFT marketplace over Seaport 1.6, when it is deployed. Returns [slug] or []."""
@@ -1488,8 +1504,8 @@ class Site:
                 cols.append({"slug": slug, "name": name, "evm": c["evm"], "deploy_block": c["deploy_block"], "standard": std, "special": special})
         ctl, tusd = self.deployment(ENS_CONTROLLER), self.deployment(TUSD)
         self.app_page("/apps/seaport/", "Seaport", "Seaport", "nft-market", SEAPORT,
-                      "Buy, list and make offers on NFTs through the unmodified Seaport 1.6 contract. "
-                      "Listing costs one transaction (no off-chain signature). "
+                      "Buy, sell and make offers on NFTs. Open an item to buy it or make an offer; list your own from Account "
+                      "(one transaction, no off-chain signature). Unmodified Seaport 1.6. "
                       + (f"Collections: {e(', '.join(c['name'] for c in cols))}." if cols else "No NFT collection is deployed yet."),
                       {"app": "seaport", "contract": self.contract_cfg(dep), "collections": cols,
                        "ensController": {"evm": ctl["evm"], "deploy_block": ctl["deploy_block"]} if ctl and ctl["evm"] else None,
@@ -1594,6 +1610,93 @@ class Site:
         scripts = f'<script type="module" src="/x/apps.js?v={self.v}"></script>\n'
         self.page("/apps/", "Apps", f"Uniswap v4, Morpho, ENS, Seaport and governance on {net['name']}: the unmodified Ethereum contracts with their apps.", body, "/apps/", scripts)
 
+    def start(self):
+        """/start/: the guide for someone new to Starknet, testnets and these apps."""
+        net = self.app_network()
+        name = net["name"] if net else "Starknet Sepolia"
+        apps = [(p, t, sub) for _, p, t, sub, _, _, _ in self.APP_CARDS if p in self.pages] if net else []
+        lc = lambda t: t if t[1:2].isupper() else t[:1].lower() + t[1:]
+        app_lis = "".join(f'<li><a href="{p}">{e(t)}</a>: {e(lc(sub))}.</li>' for p, t, sub in apps)
+        tusd = bool(self.faucets())
+        swap = "/apps/uniswap/" if self.deployment(UNISWAP["poolManager"]) else "/apps/"
+        problems = [
+            ("The wallet says the balance is too low, or the fee cannot be paid", f'Your account needs Sepolia STRK for the network fee. Get it from the <a href="{STRK_FAUCET}" rel="noopener">Starknet faucet</a>, then send the transaction again.'),
+            ("The account is not deployed", "A new Starknet account becomes a contract with its first transaction. The wallet deploys it as part of that transaction, which needs a little Sepolia STRK for the fee."),
+            ("The wallet is on another network", "Switch the wallet to Starknet Sepolia (in Ready and Braavos: the network menu of the extension), then reload the page."),
+            ("Connect wallet shows no wallet", "No Starknet extension was found. Install Ready or Braavos and reload, or use Cartridge Controller, which signs with a passkey and needs no extension."),
+            ("The RPC did not answer", "The page reads Starknet through public RPC endpoints, which sometimes time out. Nothing was sent; try again in a few seconds."),
+            ("A buyer cannot pay me in STRK", "Contracts can send native STRK to your account only after you enable it once: the wallet menu at the top right of an app has Enable receiving from contracts (one transaction)."),
+        ]
+        faq = "".join(f'<details class="rawd"><summary>{e(q)}</summary><p>{a}</p></details>' for q, a in problems)
+        body = f"""
+<div class="wrap guide">
+<section class="block narrow" style="padding-top:56px;padding-bottom:8px">
+<p class="kicker">Guide for new users</p>
+<h1>Using the apps on {e(name)}</h1>
+<p class="lead">The apps on this site are Ethereum protocols (Uniswap v4, Morpho, ENS, Seaport) compiled to Starknet by hyperdrive, plus a governance app. They run on {e(name)}, a test network: the tokens are free and have no value.</p>
+<div class="actions"><a class="btn primary" href="#steps">First steps</a><a class="btn" href="/glossary/">Glossary</a><a class="btn" href="/apps/">All apps</a></div>
+</section>
+
+<section class="block narrow prose" style="padding-top:8px">
+<h2 id="what">This site</h2>
+<p>hyperdrive is a compiler: it turns an Ethereum contract's Solidity source into a Starknet contract. The <a href="/contracts/">registry</a> lists {len(self.index["contracts"])} Ethereum contracts and their Starknet builds. The <a href="/apps/">apps</a> are the protocols' usual web pages (ethers.js code) talking to those Starknet contracts through your Starknet wallet.</p>
+<h2 id="safe">Safety</h2>
+<ul>
+<li><strong>No real money.</strong> Everything here runs on a testnet. STRK on Sepolia and tUSD have no value; a mistake costs nothing.</li>
+<li><strong>Your keys stay in your wallet.</strong> The site never asks for a recovery phrase or a private key. Every transaction opens in your wallet first, where you approve or decline it.</li>
+<li><strong>Testnet only.</strong> These contracts are test deployments. Do not send mainnet funds to their addresses.</li>
+<li><strong>Checkable.</strong> The source is open (MIT or Apache-2.0). Each contract page lists how its build differs from Ethereum and how to rebuild it; see the <a href="/how-it-works/">trust model</a>.</li>
+</ul>
+<h2 id="testnet">Testnets</h2>
+<p>A testnet is a separate copy of a blockchain for trying things out. {e(name)} works like Starknet mainnet, but its tokens come free from faucets. Balances do not move between networks: Ethereum and mainnet balances do not appear here, and the contracts here started empty.</p>
+<h2 id="tokens">STRK and tUSD</h2>
+<ul>
+<li><strong>STRK</strong> is Starknet's own token. Your account pays each transaction's network fee in STRK, and contracts see STRK as native value (what Ethereum code calls ETH or msg.value). Get Sepolia STRK from the <a href="{STRK_FAUCET}" rel="noopener">Starknet faucet</a>.</li>
+{'<li><strong>tUSD</strong> (hyperdrive Test USD) is a test stablecoin counted as 1 USD. The faucet card at the top of the Uniswap and Morpho apps gives 1,000 tUSD per account per day.</li>' if tusd else ''}
+</ul>
+<h2 id="steps">First steps</h2>
+<ol>
+<li><strong>Get a Starknet wallet.</strong> Ready or Braavos are browser extensions. Cartridge Controller needs no extension: it signs with a passkey in a window.</li>
+<li><strong>Get Sepolia STRK.</strong> Copy your Starknet address from the wallet and paste it into the <a href="{STRK_FAUCET}" rel="noopener">Starknet faucet</a>.</li>
+<li><strong>Connect.</strong> Open an app and press Connect wallet at the top right. Reading needs no wallet; sending does.</li>
+{'<li><strong>Claim tUSD.</strong> Press Get test tUSD on the faucet card of the app (one transaction).</li>' if tusd else ''}
+<li><strong>Try something.</strong> <a href="{swap}">Swap</a> tUSD for STRK, register a .eth name, supply tUSD to a Morpho vault, or vote on a proposal.</li>
+</ol>
+<h2 id="tx">Transactions</h2>
+<p>Your wallet opens with the calls the app wants to make and the fee in STRK. After you approve, a notice at the bottom right counts the seconds until the transaction is in a block and links to it on Voyager, the Starknet block explorer. When it succeeds, the notice says what changed and suggests a next step. If it fails, it says why and how to fix it.</p>
+{('<h2 id="apps">The apps</h2><ul>' + app_lis + '</ul>') if app_lis else ''}
+<h2 id="problems">Common problems</h2>
+<div class="faq">{faq}</div>
+<h2 id="words">Terms</h2>
+<p>Each app marks protocol terms (LLTV, health factor, slippage, quorum and more) with a ? button that explains them in one or two sentences. All of them are on the <a href="/glossary/">glossary</a> page.</p>
+</section>
+</div>"""
+        self.page("/start/", "Guide for new users",
+                  f"New to Starknet, testnets or DeFi apps? What this site is, whether it is safe, what STRK and tUSD are, and the first steps on {name}.",
+                  body)
+
+    def glossary_page(self):
+        """/glossary/: every term the apps explain with a ? popover (glossary.json)."""
+        groups = {}
+        for key, t in self.glossary.items():
+            groups.setdefault(t["group"], []).append((key, t))
+        toc = "".join(f'<a href="#g-{e(g.lower().replace(" ", "-"))}">{e(g)}</a>' for g in groups)
+        secs = []
+        for g, items in groups.items():
+            rows = "".join(f'<div id="{e(k)}"><dt>{e(t["term"])}</dt><dd><p>{inline(t["short"])}</p>'
+                           + (f'<p>{inline(t["long"])}</p>' if t.get("long") else "") + '</dd></div>' for k, t in items)
+            secs.append(f'<h2 id="g-{e(g.lower().replace(" ", "-"))}">{e(g)}</h2><dl class="gloss">{rows}</dl>')
+        body = f"""
+<div class="wrap guide">
+<section class="block narrow" style="padding-top:56px">
+<h1>Glossary</h1>
+<p class="lead">The terms the apps use, in one or two sentences each. New to all of this? Start with the <a href="/start/">guide for new users</a>.</p>
+<nav class="toc" aria-label="Sections">{toc}</nav>
+</section>
+<section class="block narrow">{"".join(secs)}</section>
+</div>"""
+        self.page("/glossary/", "Glossary", "Plain-language definitions of the terms the hyperdrive apps use: testnet, STRK, tUSD, LLTV, health factor, slippage, quorum and more.", body)
+
     def not_found(self):
         body = """<div class="wrap big404"><h1>404</h1><p>This page is not in the registry. The contract may have been renamed.</p>
 <div class="actions"><a class="btn primary" href="/contracts/">Browse contracts</a><a class="btn" href="/">Home</a></div></div>"""
@@ -1664,6 +1767,8 @@ def main():
     site.apps()
     site.trust()
     site.developers()
+    site.start()
+    site.glossary_page()
     site.not_found()
     site.finish()
     size = sum(p.stat().st_size for p in args.out.rglob("*") if p.is_file())

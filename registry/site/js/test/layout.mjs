@@ -47,7 +47,7 @@ export async function desktopLayout(page, label = "") {
     // The app's first control: a tab, button, input or select in #app-main.
     const first = [...document.querySelectorAll("#app-main nav a, #app-main [role=tab], #app-main button, #app-main input, #app-main select, #app-main a.btn")]
       .find((el) => el.getBoundingClientRect().height > 0);
-    const w = document.querySelector("#app-wallet button");
+    const w = document.querySelector("#app-wallet .wchip, #app-wallet button.btn");
     return { h: r.height, bottom: r.bottom + scrollY, first: first ? first.getBoundingClientRect().top + scrollY : null,
       walletTop: w ? w.getBoundingClientRect().top + scrollY : null, top: r.top + scrollY };
   });
@@ -78,7 +78,7 @@ export async function snap(page, dir, name) {
 async function compactChecks(page, label, w) {
   const r = await page.evaluate(() => {
     const h = document.querySelector(".apphead");
-    const wb = document.querySelector("#app-wallet button");
+    const wb = document.querySelector("#app-wallet .wchip, #app-wallet button.btn");
     const title = document.querySelector(".ah-id h1");
     const tables = [...document.querySelectorAll("main .table")].filter((t) => t.getBoundingClientRect().height > 0 && t.scrollWidth > t.clientWidth + 1)
       .map((t) => `${String(t.className).trim()} ${t.scrollWidth}/${t.clientWidth}`);
@@ -95,7 +95,7 @@ async function compactChecks(page, label, w) {
   assert.deepEqual(r.tables, [], `${label} ${w}: tables that scroll sideways`);
 }
 
-/// Controls a thumb has to hit, smaller than 40 px tall at 390 px. Copy
+/// Controls a thumb has to hit, smaller than 40 px tall at 390 px. Copy and "?" help
 /// buttons, text links and Max buttons have a larger hit area than their box
 /// (a ::before inset in style.css); amount inputs fill a tappable box.
 async function smallTargets(page) {
@@ -103,7 +103,7 @@ async function smallTargets(page) {
     const sel = "header.top nav a, header.top button, .apphead button, #app-main button, #app-main a.btn, #app-main .xtabs a, #app-main [role=tab], #app-main select, #app-main input:not([type=checkbox]):not([type=radio]):not([type=range])";
     const out = [];
     for (const el of document.querySelectorAll(sel)) {
-      if (el.matches(".copy, .lnk, .uni-max, .mmax, .uni-amt, .mamt, .uni-pricebox input, .toast-c") || el.closest(".uni-chart, details:not([open]) > :not(summary), [hidden], .wpop")) continue;
+      if (el.matches(".copy, .helpq, .lnk, .uni-max, .mmax, .uni-amt, .mamt, .uni-pricebox input, .toast-c") || el.closest(".uni-chart, details:not([open]) > :not(summary), [hidden], .wpop")) continue;
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height || getComputedStyle(el).visibility === "hidden") continue;
       if (r.height < 40) out.push(`${el.tagName.toLowerCase()}.${String(el.className).trim().replace(/\s+/g, ".")} "${el.textContent.trim().slice(0, 20)}" ${Math.round(r.height)}px`);

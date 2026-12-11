@@ -23,6 +23,7 @@ import { tmpdir } from "node:os";
 import { Interface, AbiCoder, keccak256, toUtf8Bytes, getAddress, id as topicOf, zeroPadValue, toBeHex, MaxUint256 } from "ethers";
 import { MockChain, handler } from "./mockchain.mjs";
 import * as F from "../src/felt.js";
+import { SEL } from "../src/eip1193.js";
 import { SEAPORT_ABI, ITEM, plainParams } from "../src/apps/seaport-orders.js";
 
 const args = process.argv.slice(2);
@@ -43,6 +44,16 @@ const ME = getAddress("0x" + (BigInt(ACCOUNT) & ((1n << 160n) - 1n)).toString(16
 const HEAD = 500000;
 const NOW = 1765000000n; // the mock's block timestamp
 const chain = new MockChain({ registry: REG, head: HEAD });
+// HdRegistry: account_of answers for the EVM addresses in `receiving` (they
+// used "Enable receiving from contracts"); register_account adds the sender.
+// The value token is off until the native STRK purchase below.
+const receiving = new Set();
+let valueToken = 0n;
+chain.onRegistry = (sel, cd) => {
+  if (BigInt(sel) === BigInt(F.snSelector("account_of"))) { const a = cd[0] | (cd[1] << 128n); return [receiving.has(a) ? (0x5n << 200n) | a : 0n]; }
+  if (BigInt(sel) === BigInt(SEL.valueToken) && valueToken) return [valueToken];
+};
+
 chain.account = ACCOUNT;
 const addr = (k) => getAddress("0x" + k.toString(16).padStart(40, "0"));
 const sn = (k) => "0x" + (0x5n << 248n | BigInt(k)).toString(16);
@@ -142,7 +153,8 @@ const plain = (r) => JSON.parse(JSON.stringify(r, (k, v) => (typeof v === "bigin
 const findOrder = (pred) => [...book].find(([, o]) => pred(o.params));
 // Apply a sent transaction to the mock state, as Seaport would.
 chain.onExecute = (calls) => {
-  for (const { to, tx } of decode(calls)) {
+  if (calls.some((c) => BigInt(c.contract_address) === BigInt(REG) && c.entry_point === "register_account")) receiving.add(BigInt(ME));
+  for (const { to, tx } of decode(calls.filter((c) => c.entry_point === "__evm_call" || c.entry_point === "__evm_call_value"))) {
     if (to === TUSD && tx.name === "approve") tusdAllow.set(ME, tx.args[1]);
     if (tx.name === "setApprovalForAll") approvals.add(`${to}:${ME}`);
     if (to !== SEAPORT) continue;
@@ -154,6 +166,8 @@ chain.onExecute = (calls) => {
     } else if (tx.name === "fulfillBasicOrder" || tx.name === "fulfillOrder") {
       const salt = tx.name === "fulfillBasicOrder" ? tx.args[0].salt : tx.args[0].parameters.salt;
       const [h, o] = findOrder((p) => BigInt(p.salt) === BigInt(salt));
+      // The STRK purchase is only checked as sent: the listing stays open for the views below.
+      if (o.params.consideration[0].itemType === ITEM.NATIVE) continue;
       o.filled = true;
       const p = o.params;
       const nftIn = p.offer[0].itemType === ITEM.ERC721 ? p.offer[0] : p.consideration[0];
@@ -313,7 +327,14 @@ assert.match(await p.locator(".sp-box").first().innerText(), /25 tUSD/);
 assert.match(await p.locator(".sp-details details.sp-raw").innerHTML(), /label hash \(token id\)/);
 await shot(p, "item-desktop");
 await compactLayouts(p, "item-desktop");
-let d = await oneTx(p, () => p.click(".sp-box button:text-is('Buy now')"));
+// Buying asks for a confirmation first (a purchase cannot be undone).
+const buyNow = async () => {
+  await p.click(".sp-box button:text-is('Buy now')");
+  await p.waitForSelector("dialog.hdconfirm[open]");
+  assert.match(await p.locator("dialog.hdconfirm").innerText(), /cannot be undone/);
+  await p.click("dialog.hdconfirm button.primary");
+};
+let d = await oneTx(p, buyNow);
 assert.deepEqual(d.map((c) => [c.to, c.tx.name]), [[TUSD, "approve"], [SEAPORT, "fulfillBasicOrder"]]);
 assert.equal(d[0].tx.args[0], SEAPORT);
 assert.equal(d[0].tx.args[1], 25n * E18);
@@ -341,7 +362,7 @@ chain.onEstimate = (inv) => {
 };
 await p.evaluate((h) => { location.hash = h; }, `#/item/${POSM}/9`);
 await p.waitForSelector("h2.sp-title:has-text('#9')");
-d = await oneTx(p, () => p.click(".sp-box button:text-is('Buy now')"));
+d = await oneTx(p, buyNow);
 assert.deepEqual(d.map((c) => c.tx.name), ["approve", "fulfillOrder"]);
 const fo = d[1].tx.args[0].parameters;
 assert.equal(fo.offerer, SELLER);
@@ -351,22 +372,59 @@ assert.equal(d[1].tx.args[1], "0x" + "00".repeat(32));
 chain.onEstimate = null;
 ok("buy now: when fulfillBasicOrder reverts in simulation, the transaction uses fulfillOrder(order, empty signature, conduit key 0)");
 
-// ---------------------------------------------------------------- native STRK listing is off
+// ---------------------------------------------------------------- native STRK listing
 
 await p.evaluate((h) => { location.hash = h; }, `#/item/${WRAPPER}/${DAVE}`);
 await p.waitForSelector("h2.sp-title:text-is('dave.eth')");
 const box = await p.locator(".sp-box").first().innerText();
 assert.match(box, /2 STRK/);
-assert.match(box, /seller would not receive the STRK/);
+assert.match(box, /has not turned on "Enable receiving from contracts"/);
 assert.equal(await p.locator(".sp-box button:text-is('Buy now')").count(), 0);
-ok("STRK listing (ERC1155 dave.eth): price shown, Buy now off with the payout reason");
+assert.match(await p.locator(".apanel:has(h2:text-is('Listings'))").innerText(), /Off: seller cannot receive STRK/);
+ok("STRK listing (ERC1155 dave.eth) by a seller who cannot receive native STRK: price shown, Buy now off with the reason");
+
+// The seller turns receiving on: the listing can be bought with native STRK.
+receiving.add(BigInt(SELLER));
+valueToken = 0x4718n;
+await p.reload();
+await connect(p);
+await p.waitForSelector("h2.sp-title:text-is('dave.eth')");
+await p.waitForSelector(".sp-box button:text-is('Buy now')");
+{
+  const before = chain.sent.length;
+  const oks = await p.locator(".txlist .pill.ok").count();
+  await buyNow();
+  await p.waitForFunction((k) => document.querySelectorAll(".txlist .pill.ok").length > k, oks, { timeout: 20000 });
+  assert.equal(chain.sent.length, before + 1, "exactly one wallet transaction");
+  const calls = chain.sent.at(-1);
+  assert.deepEqual(calls.map((c) => c.entry_point), ["approve", "__evm_call_value"]);
+  const felts = calls[1].calldata.map(BigInt);
+  const tx = ALL.parseTransaction({ data: "0x" + Buffer.from(F.decodeBytes(felts.slice(1, 1 + Number(felts[0])))).toString("hex") });
+  assert.ok(["fulfillBasicOrder", "fulfillOrder"].includes(tx.name), tx.name);
+  assert.equal(felts.at(-2) + (felts.at(-1) << 128n), 2n * E18);
+  assert.equal(BigInt(calls[0].calldata[1]) + (BigInt(calls[0].calldata[2]) << 128n), 2n * E18);
+}
+valueToken = 0n;
+ok("STRK listing by a seller who enabled receiving: Buy now sends ONE transaction, the value token approve then Seaport with 2 STRK as msg.value");
 
 // ---------------------------------------------------------------- list for sale
 
 await p.evaluate((h) => { location.hash = h; }, `#/item/${REGISTRAR}/${ALICE}`);
 await p.waitForSelector("h2.sp-title:text-is('alice.eth')");
 const lf = p.locator("section.sp-box:has(h3:text-is('List for sale'))");
-assert.ok(await lf.locator("option[value=native]").isDisabled());
+// Listing in native STRK needs "Enable receiving from contracts" first.
+const curSel = lf.locator("select:has(option[value=native])");
+await curSel.selectOption("native");
+await lf.locator(".sp-native:has-text('Turn it on once')").waitFor();
+assert.ok(await lf.locator("button:text-is('Complete listing')").isDisabled());
+assert.match(await lf.locator(".why-off").innerText(), /receiving from contracts/);
+const regBefore = chain.sent.length;
+await lf.locator(".sp-native button:text-is('Enable receiving from contracts')").click();
+await lf.locator(".sp-native .vok").waitFor({ timeout: 20000 });
+assert.deepEqual(chain.sent.slice(regBefore).map((t) => t.map((c) => c.entry_point)), [["register_account"]]);
+assert.ok(!(await lf.locator("button:text-is('Complete listing')").isDisabled()));
+ok("list in STRK: the form explains the receiving requirement, Complete listing is off with the reason; Enable receiving sends HdRegistry.register_account() and turns it on");
+await curSel.selectOption({ index: 0 });
 await lf.locator("input").first().fill("30");
 await p.waitForSelector("dl.sp-sum:has-text('30 tUSD')");
 d = await oneTx(p, () => lf.locator("button:text-is('Complete listing')").click());
@@ -390,7 +448,7 @@ ok("list for sale: ONE transaction setApprovalForAll(Seaport) + Seaport.validate
 
 const offers = p.locator(".apanel:has(h2:text-is('Offers'))");
 assert.match(await offers.innerText(), /10 tUSD/);
-d = await oneTx(p, () => offers.locator("button:text-is('Accept')").click());
+d = await oneTx(p, async () => { await offers.locator("button:text-is('Accept')").click(); await p.click("dialog.hdconfirm button.primary"); });
 assert.deepEqual(d.map((c) => [c.to, c.tx.name]), [[SEAPORT, "fulfillOrder"]]);
 assert.equal(d[0].tx.args[0].parameters.offerer, BIDDER);
 assert.equal(d[0].tx.args[0].parameters.salt, 4n);
@@ -420,6 +478,7 @@ ok("make offer: ONE transaction tUSD.approve(Seaport, 3) + Seaport.validate([3 t
 
 await p.evaluate(() => { location.hash = "#/account"; });
 await p.waitForSelector(".apanel:has(h2:text-is('Offers made')) td:has-text('3 tUSD')");
+await p.waitForSelector(".sp-card:has-text('bob.eth')");
 const acct = await p.locator(".sp-view").innerText();
 assert.match(acct, /1,000 tUSD/);
 assert.match(acct, /bob\.eth/);

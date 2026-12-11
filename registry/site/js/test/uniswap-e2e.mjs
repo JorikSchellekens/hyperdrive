@@ -42,6 +42,7 @@ const REG = "0x" + "77".repeat(31);
 const ACCOUNT = "0x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 const ME = "0x" + (BigInt(ACCOUNT) & ((1n << 160n) - 1n)).toString(16).padStart(40, "0");
 const HEAD = 19400000;
+// Block times are relative to the start of the run: a slow machine can age "1 min ago" to "2 min ago" by the activity checks.
 const NOW = Math.floor(Date.now() / 1000);
 const E18 = 10n ** 18n;
 const chain = new MockChain({ registry: REG, head: HEAD });
@@ -79,6 +80,8 @@ const st = (a) => ({ address: sn(BigInt(a)), evm_address: a, deploy_block: HEAD 
 writeFileSync(join(stateDir, "mock.json"), JSON.stringify({ chain_id: net, contracts: {
   "uniswap-v4-pool-manager": st(PM), "uniswap-permit2": st(P2), "uniswap-universal-router-v2": st(ROUTER), "uniswap-v4-position-manager": st(POSM),
   "uniswap-v4-state-view": st(SVIEW), "uniswap-v4-quoter": st(QUOTER), "test-usd": st(TUSD), "faucet-tusd": st(FAUCET),
+  // Seaport deployed: position pages link their marketplace card.
+  "seaport-1-6": st("0x0000000000000000000000000000000000005ea9"),
 } }));
 
 // Tokens: tUSD (a hyperdrive contract) and the native links (STRK, ETH, USDC).
@@ -375,7 +378,7 @@ await compactLayouts(p, "explore-desktop");
 await p.click(".uni-subtabs a:has-text('Transactions')");
 await p.waitForSelector(".uni-table tbody tr td:has-text('Swap')");
 assert.equal(await p.locator(".uni-table tbody tr").count(), 5);
-assert.match(await p.locator(".uni-table tbody tr").first().innerText(), /1 min ago\s+Swap tUSD\s+STRK \/ tUSD 0\.30%\s+1 tUSD\s+1 tUSD\s+for\s+3\.98 STRK/);
+assert.match(await p.locator(".uni-table tbody tr").first().innerText(), /[12] min ago\s+Swap tUSD\s+STRK \/ tUSD 0\.30%\s+1 tUSD\s+1 tUSD\s+for\s+3\.98 STRK/);
 const adds = await p.locator(".uni-table tbody tr:has-text('Add')").allInnerTexts();
 assert.equal(adds.length, 2);
 for (const t of adds) assert.doesNotMatch(t, /1,000,000,000/, "no raw liquidity units in the table");
@@ -422,6 +425,8 @@ await p.click(".uni-seg button:has-text('All')");
 await p.click(".uni-pos[data-pos='7']");
 await p.waitForSelector("button:has-text('Collect fees')");
 assert.equal(await p.locator("dd[data-k=fees0]").innerText(), "1");
+assert.match(await p.locator("a:text-is('Sell on Seaport')").getAttribute("href"), /^\/apps\/seaport\/#\/item\/0x[0-9a-fA-F]{40}\/7$/);
+ok("position #7: links its Seaport card (Sell on Seaport)");
 await shot(p, "position-desktop");
 await compactLayouts(p, "position-desktop");
 sent = await oneTx(p, async () => { await p.click("button:has-text('Collect fees')"); });

@@ -8,10 +8,50 @@ import { BrowserProvider, Contract, Interface, getAddress, isError } from "ether
 import { h, copyBtn, short, group } from "../ui.js";
 import * as F from "../felt.js";
 
-import { tiles, emptyState, skeleton, toast, icon, tokenIcon, netPill, connectButton, openWallet, dataTable, stackTable } from "./ds.js";
+import { tiles, emptyState, skeleton, toast, icon, tokenIcon, netPill, connectButton, openWallet, dataTable, stackTable,
+  help, term, labelHelp, confirmDialog, disabledWhy, TERMS } from "./ds.js";
 
 export { h, copyBtn, short, group };
-export { tiles, emptyState, skeleton, toast, icon, tokenIcon, netPill, connectButton, openWallet, dataTable, stackTable };
+export { tiles, emptyState, skeleton, toast, icon, tokenIcon, netPill, connectButton, openWallet, dataTable, stackTable,
+  help, term, labelHelp, confirmDialog, disabledWhy, TERMS };
+
+/// The Starknet Sepolia STRK faucet (build.py STRK_FAUCET).
+export const STRK_FAUCET = "https://faucet.starknet.io/";
+
+// HdRegistry.account_of(low160) -> the account that registered that EVM
+// address with register_account ("Enable receiving from contracts"), or 0.
+const SEL_ACCOUNT_OF = "0x03a8811430aebb75d552578aa4b5de4d0be0630bc4d3f4d82ea3fd41242de6f9";
+const M160 = (1n << 160n) - 1n;
+
+/// Can a contract pay `evm` native STRK when someone else sends the
+/// transaction? Only when HdRegistry.account_of(evm) is an account whose low
+/// 160 bits are `evm` (it used "Enable receiving from contracts"). true,
+/// false, or null when the registry cannot tell (no account_of). Cached per
+/// page; forgetReceiver(env, evm) drops the entry after a registration.
+export function receivesNative(env, evm) {
+  env.receivers ||= new Map();
+  const key = String(evm).toLowerCase();
+  if (!env.receivers.has(key)) {
+    const low = BigInt(evm) & M160;
+    const mask = (1n << 128n) - 1n;
+    const p = env.net.registry
+      ? env.shim.starkCall(env.net.registry, SEL_ACCOUNT_OF, [low & mask, low >> 128n]).then((r) => {
+        const a = BigInt(r[0]);
+        return a !== 0n && (a & M160) === low;
+      }).catch(() => null)
+      : Promise.resolve(null);
+    env.receivers.set(key, p);
+  }
+  return env.receivers.get(key);
+}
+export function forgetReceiver(env, evm) {
+  if (env.receivers) env.receivers.delete(String(evm).toLowerCase());
+}
+
+/// The Starknet call of "Enable receiving from contracts" (for runStarknet).
+export function enableReceivingCall(env) {
+  return { contract_address: F.hex64(env.net.registry), entry_point: "register_account", calldata: [], label: "HdRegistry.register_account()" };
+}
 
 export const MAX_UINT256 = (1n << 256n) - 1n;
 
@@ -187,11 +227,21 @@ export function panel(title, ...kids) {
   return h("section", { class: "apanel" }, h("h2", null, title), ...kids);
 }
 
-export function addrView(env, evm, label) {
+/// An EVM address: the contract's name linked to its app or page when the
+/// site knows it, the short address and a copy button. opts.explore: for an
+/// address the site does not know, add a Voyager link once the registry
+/// resolves it to a Starknet contract (oracles, rate models, proposal targets).
+export function addrView(env, evm, label, opts = {}) {
   const a = getAddress(evm);
   const known = (env.cfg.known || {})[a.toLowerCase()];
-  return h("span", { class: "xaddr" }, known ? h("a", { href: known.app || `/contracts/${known.slug}/` }, known.name, " ") : null,
+  const el = h("span", { class: "xaddr" }, known ? h("a", { href: known.url || known.app || `/contracts/${known.slug}/` }, known.name, " ") : null,
     h("span", { class: "mono", title: a }, short(a)), copyBtn(a, label || "address"));
+  if (!known && opts.explore && env.net.explorer && env.shim.resolve) {
+    env.shim.resolve(a).then((r) => {
+      if (r && r.sn) el.append(h("a", { class: "xv", href: `${env.net.explorer}/contract/${F.hex64(r.sn)}`, target: "_blank", rel: "noopener", "aria-label": `${label || "Contract"} on Voyager (opens in a new tab)` }, "Voyager", icon("external")));
+    }).catch(() => {});
+  }
+  return el;
 }
 
 // ---------------------------------------------------------------- transactions
@@ -212,29 +262,59 @@ export function errText(e, iface) {
   return m.length > 300 ? m.slice(0, 300) + "..." : m;
 }
 
+/// What went wrong, for a person: { text, fix } where fix is a link or a
+/// button that resolves it, or null. Known cases: rejected in the wallet,
+/// not enough STRK for the fee or the value, an account that is not
+/// deployed yet, a wallet on another network, an RPC that did not answer.
+/// Anything else keeps the decoded revert or the provider's message.
+export function friendlyError(e, iface, opts = {}) {
+  const raw = errText(e, iface);
+  const all = `${raw} ${(e && e.message) || ""} ${(e && e.info && JSON.stringify(e.info).slice(0, 2000)) || ""}`;
+  const faucet = (need) => h("a", { href: STRK_FAUCET, target: "_blank", rel: "noopener" }, need ? `Get ${need} Sepolia STRK from the faucet` : "Get Sepolia STRK from the faucet", h("span", { class: "sr" }, " (opens in a new tab)"));
+  if (raw === "rejected in the wallet") return { text: "You declined it in the wallet. Nothing was sent.", fix: null };
+  if (/insufficient (max )?fee|insufficient (account )?balance|exceeds balance|balance is (too )?(low|small)|not enough (balance|funds)|max fee .*exceed|resources bounds|fee.*higher than|transfer amount exceeds/i.test(all)) {
+    return { text: "Your account does not have enough STRK for this transaction (the amount plus the network fee).", fix: faucet(opts.need) };
+  }
+  if (/contract not found|is not deployed|account.*not.*deployed|undeployed|uninitialized/i.test(all)) {
+    return { text: "Your Starknet account is not deployed yet. The wallet deploys it with your first transaction, which needs a little Sepolia STRK for the fee.", fix: faucet() };
+  }
+  if (/chain ?id|wrong network|network mismatch|switch.*network/i.test(all)) {
+    return { text: "Your wallet is on another network. Switch it to Starknet Sepolia, then try again.", fix: null };
+  }
+  if (/failed to fetch|networkerror|network error|timed? ?out|timeout|429|503|502|ECONN|socket|rate limit/i.test(all)) {
+    return { text: "The Starknet RPC did not answer. Nothing was sent; try again in a few seconds.",
+      fix: opts.retry ? h("button", { type: "button", class: "lnk", onclick: opts.retry }, "Retry") : null };
+  }
+  return { text: raw, fix: null };
+}
+
 /// Run one transaction: `send()` returns an ethers TransactionResponse.
 /// Shows the wallet wait, the Starknet tx hash, then the receipt status.
-export async function runTx(env, out, label, send, iface) {
-  const t = txRow(out, label);
+/// opts: { done, next } as in txRow: what changed and the next step.
+export async function runTx(env, out, label, send, iface, opts = {}) {
+  const t = txRow(out, label, opts);
   let tx;
   try {
     tx = await send();
   } catch (e) {
-    return t.fail("Not sent", errText(e, iface));
+    return t.fail("Not sent", e, iface);
   }
   t.sent(env, tx.hash);
   try {
     return t.ok(await tx.wait());
   } catch (e) {
     const reason = e && e.receipt ? await revertReason(env, tx.hash) : null;
-    return t.fail("Reverted", reason || errText(e, iface));
+    return t.fail("Reverted", reason || e, iface);
   }
 }
 
 /// A row in the transaction list: the wallet wait, then the hash, then the
-/// outcome. A toast follows the same states, so the outcome shows wherever
-/// the user has scrolled; the list (hidden while empty) keeps the history.
-function txRow(out, label, ...extra) {
+/// outcome. A toast follows the same states (with the seconds since it was
+/// sent and a Voyager link), so the outcome shows wherever the user has
+/// scrolled; the list (hidden while empty) keeps the history. opts.done: the
+/// text for success (what changed; a function of the receipt is allowed);
+/// opts.next: { label, href } | { label, onclick }, the suggested next step.
+function txRow(out, label, opts = {}, ...extra) {
   const row = h("div", { class: "tx" });
   const status = h("span", { class: "pill pending" }, "Waiting for the wallet");
   const head = h("div", { class: "txhead" }, status, h("span", null, label));
@@ -243,25 +323,36 @@ function txRow(out, label, ...extra) {
   const cap = label ? label[0].toUpperCase() + label.slice(1) : "Transaction";
   const t = toast(`${cap}: confirm in your wallet`, { kind: "pending" });
   let link = null;
+  const nextNode = () => {
+    const n = opts.next;
+    if (!n) return null;
+    return n.href ? h("a", { class: "btn sm", href: n.href }, n.label) : h("button", { type: "button", class: "btn sm", onclick: n.onclick }, n.label);
+  };
   return {
     row,
-    fail(pill, text) {
+    fail(pill, e, iface) {
+      // A revert read from the receipt: decode it with the app's errors.
+      const m = typeof e === "string" && e.match(/^reverted with (0x[0-9a-fA-F]{8,})$/);
+      if (m) { const d = errText({ data: m[1] }, iface); if (d.startsWith("reverted:")) e = d; }
+      const f = typeof e === "string" ? { text: e, fix: null } : friendlyError(e, iface, opts);
       status.className = "pill bad";
       status.textContent = pill;
-      row.append(h("div", { class: "note err" }, text));
-      t.update(`${cap}: ${pill.toLowerCase()}. ${text}`, "bad", link);
+      row.append(h("div", { class: "note err" }, f.text, f.fix ? [" ", f.fix] : null));
+      t.update(`${cap}: ${pill.toLowerCase()}. ${f.text}`, "bad", link, f.fix ? f.fix.cloneNode(true) : null);
       return null;
     },
     sent(env, hash) {
       status.textContent = "Sent";
       link = env.net.explorer ? `${env.net.explorer}/tx/${hash}` : null;
-      head.append(link ? h("a", { class: "mono", href: link, target: "_blank", rel: "noopener" }, short(hash)) : h("span", { class: "mono" }, short(hash)), copyBtn(hash, "transaction hash"));
+      head.append(link ? h("a", { class: "mono", href: link, target: "_blank", rel: "noopener", "aria-label": `Transaction ${short(hash)} on Voyager` }, short(hash)) : h("span", { class: "mono" }, short(hash)), copyBtn(hash, "transaction hash"));
       t.update(`${cap}: sent, waiting for a block`, "pending", link);
     },
     ok(rc) {
       status.className = "pill ok";
       status.textContent = `Succeeded in block ${group(rc.blockNumber)}`;
-      t.update(`${cap}: succeeded in block ${group(rc.blockNumber)}`, "ok", link);
+      const done = typeof opts.done === "function" ? opts.done(rc) : opts.done;
+      if (done || opts.next) row.append(h("div", { class: "txdone" }, done || null, nextNode()));
+      t.update(done ? `${cap}: done. ${done}` : `${cap}: succeeded in block ${group(rc.blockNumber)}`, "ok", link, nextNode());
       return rc;
     },
   };
@@ -279,9 +370,9 @@ export async function callOf(contract, fn, args, label, value = 0n) {
 /// calls while the wallet is open. A provider without wallet_sendCalls
 /// (error 4200 or -32601 before anything is sent) gets one eth_sendTransaction
 /// per call instead. Returns the receipt, or null when not sent or reverted.
-export async function runBatch(env, out, label, calls, iface) {
+export async function runBatch(env, out, label, calls, iface, opts = {}) {
   const n = calls.length;
-  const t = txRow(out, label,
+  const t = txRow(out, label, opts,
     h("div", { class: "faint sm" }, n === 1 ? "1 transaction, 1 call:" : `1 transaction, ${n} calls, executed in order (if one reverts, none applies):`),
     h("ol", { class: "calls sm" }, calls.map((c) => h("li", { class: "mono" }, c.label))));
   let hash;
@@ -294,14 +385,14 @@ export async function runBatch(env, out, label, calls, iface) {
   } catch (e) {
     if (e && (e.code === 4200 || e.code === -32601)) {
       t.row.remove();
-      return runEach(env, out, calls, iface);
+      return runEach(env, out, calls, iface, opts);
     }
-    return t.fail("Not sent", errText(e, iface));
+    return t.fail("Not sent", e, iface);
   }
   t.sent(env, hash);
   const rc = await ethersOf(env).waitForTransaction(hash);
   if (rc && rc.status === 1) return t.ok(rc);
-  return t.fail("Reverted", (await revertReason(env, hash)) || "reverted");
+  return t.fail("Reverted", (await revertReason(env, hash)) || "reverted", iface);
 }
 
 /// Run Starknet calls of native contracts (no EVM layer: the STRK token's
@@ -309,8 +400,8 @@ export async function runBatch(env, out, label, calls, iface) {
 /// calls: [{ contract_address, entry_point, calldata: hex[], label }]. Checked
 /// with starknet_estimateFee first (a failure is shown, nothing sent).
 /// Returns the receipt, or null when not sent or reverted.
-export async function runStarknet(env, out, label, calls) {
-  const t = txRow(out, label,
+export async function runStarknet(env, out, label, calls, opts = {}) {
+  const t = txRow(out, label, opts,
     h("div", { class: "faint sm" }, calls.length === 1 ? "1 transaction, 1 Starknet call:" : `1 transaction, ${calls.length} Starknet calls, executed in order:`),
     h("ol", { class: "calls sm" }, calls.map((c) => h("li", { class: "mono" }, c.label || c.entry_point))));
   let hash;
@@ -320,7 +411,7 @@ export async function runStarknet(env, out, label, calls) {
     await env.shim.estimateCalls(raw);
     hash = "0x" + BigInt(await env.shim.signer.execute(raw)).toString(16).padStart(64, "0");
   } catch (e) {
-    return t.fail("Not sent", errText(e));
+    return t.fail("Not sent", e);
   }
   t.sent(env, hash);
   const rc = await ethersOf(env).waitForTransaction(hash);
@@ -328,11 +419,11 @@ export async function runStarknet(env, out, label, calls) {
   return t.fail("Reverted", (await revertReason(env, hash)) || "reverted");
 }
 
-async function runEach(env, out, calls, iface) {
+async function runEach(env, out, calls, iface, opts = {}) {
   const s = await signerOf(env);
   let rc = null;
-  for (const c of calls) {
-    rc = await runTx(env, out, c.label, () => s.sendTransaction({ to: c.to, data: c.data, value: c.value || 0n }), iface);
+  for (const [i, c] of calls.entries()) {
+    rc = await runTx(env, out, c.label, () => s.sendTransaction({ to: c.to, data: c.data, value: c.value || 0n }), iface, i === calls.length - 1 ? opts : {});
     if (!rc) return null;
   }
   return rc;
@@ -366,7 +457,8 @@ export function action(text, out, fn, cls = "btn primary sm") {
     try {
       await fn();
     } catch (e) {
-      out.prepend(h("div", { class: "res bad" }, h("span", { class: "rv" }, "Not sent"), h("span", null, errText(e))));
+      const f = friendlyError(e);
+      out.prepend(h("div", { class: "res bad", role: "alert" }, h("span", { class: "rv" }, "Not sent"), h("span", null, f.text, f.fix ? [" ", f.fix] : null)));
     } finally {
       b.disabled = false;
     }

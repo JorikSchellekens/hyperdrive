@@ -189,8 +189,8 @@ export function emptyBox(title, text, ...actions) {
 /// link) and confirmed or reverted states show in `box`, under the button that
 /// sent it, and a copy goes to the page's activity list once settled. Then the
 /// page's data is read again.
-export async function submit(ctx, box, label, calls) {
-  const rc = await runBatch(ctx.env, box, label, calls, ERRORS);
+export async function submit(ctx, box, label, calls, opts = {}) {
+  const rc = await runBatch(ctx.env, box, label, calls, ERRORS, opts);
   const row = box.firstElementChild;
   if (row) ctx.activity.prepend(row.cloneNode(true));
   while (box.children.length > 2) box.lastElementChild.remove();

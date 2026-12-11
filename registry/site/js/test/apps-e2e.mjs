@@ -369,10 +369,14 @@ let sent = await oneTx(p, before, 1);
 assert.equal(sent.length, 1);
 assert.equal(toAlias(sent[0]), BigInt(FAUCET));
 assert.equal(decodeSent(sent[0], all).name, "claim");
-await p.waitForSelector(".toast.ok:has-text('succeeded in block')");
+// The success toast says what changed and offers the next step (on Morpho: lend it in Earn).
+await p.waitForSelector(".toast.ok:has-text('added to your account')");
+assert.equal(await p.locator(".toast.ok .toast-more button:has-text('in Earn')").count(), 1);
+assert.match(await p.locator(".toast.ok").innerText(), /View on Voyager/);
 await p.waitForSelector(".fstatus:has-text('Your next claim opens in 23 h')");
 assert.ok(await fbtn.isDisabled());
-ok("faucet: \"Get test TUSD\" is one transaction calling Faucet.claim(); a toast reports it; then the cooldown shows 23 h and the button is off");
+assert.equal(await p.locator("#faucet a[href='https://faucet.starknet.io/']").count(), 1);
+ok("faucet: \"Get test TUSD\" is one transaction calling Faucet.claim(); the toast says what changed, links Voyager and offers the next step; then the cooldown shows 23 h and the button is off; the card links the STRK faucet for fees");
 await desktopLayout(p, "mock morpho");
 await tabletLayout(p, "mock morpho");
 await mobileLayout(p, "mock morpho");

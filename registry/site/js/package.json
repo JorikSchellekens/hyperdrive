@@ -12,7 +12,8 @@
     "test:ens": "node test/ens-e2e.mjs",
     "test:uniswap": "node test/uniswap-e2e.mjs",
     "test:morpho": "node test/morpho-e2e.mjs",
-    "test:seaport": "node test/seaport-e2e.mjs"
+    "test:seaport": "node test/seaport-e2e.mjs",
+    "test:a11y": "node test/a11y-e2e.mjs"
   },
   "dependencies": {
     "@cartridge/controller": "0.14.2",
@@ -21,6 +22,7 @@
     "ethers": "6.17.0"
   },
   "devDependencies": {
+    "axe-core": "4.14.1",
     "esbuild": "0.28.2",
     "playwright-core": "1.65.2",
     "starknet": "10.8.0"

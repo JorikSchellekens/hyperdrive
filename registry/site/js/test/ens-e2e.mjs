@@ -173,6 +173,8 @@ function siteFor(withResolver) {
   mkdirSync(state);
   const contracts = {};
   for (const [k, [slug, i]] of Object.entries(SLUGS)) if (k !== "resolver" || withResolver) contracts[slug] = { address: sn(i), evm_address: addr(i), deploy_block: HEAD - 1000 };
+  // Seaport deployed: name pages link their marketplace card.
+  contracts["seaport-1-6"] = { address: sn(0x4009n), evm_address: addr(0x4009n), deploy_block: HEAD - 1000 };
   writeFileSync(join(state, "mock.json"), JSON.stringify({ chain_id: index.network, contracts }));
   const out = join(tmp, `site-${withResolver ? "pr" : "nopr"}`);
   execFileSync("python3", [join(SITE, "build.py"), "--data", data, "--out", out, "--state", state], { stdio: ["ignore", "ignore", "inherit"] });
@@ -277,6 +279,18 @@ async function sendBy(page, selector) {
   assert.equal(await p.locator(".app-txs").isVisible(), false);
   ok("home (1440 px): wide search, rent and steps in two columns, drawn avatars, no empty transaction list");
 
+  // taken.eth changes hands (a transfer or a Seaport sale): the list shows the owner now.
+  const NEW_OWNER = "0x" + "b0".repeat(20);
+  s.names.get("taken").owner = NEW_OWNER;
+  await p.reload();
+  const takenRow = p.locator(".apanel:has(h2:text-is('Recent registrations')) tr:has-text('taken.eth')");
+  await takenRow.locator("text=registered by").waitFor();
+  const rowText = (await takenRow.innerText()).toLowerCase();
+  assert.match(rowText, /0xb0b0…b0b0/);
+  assert.match(rowText, new RegExp(`registered by ${OTHER.slice(0, 6).toLowerCase()}`));
+  s.names.get("taken").owner = OTHER;
+  ok("recent registrations: a transferred name shows its current owner, with the registrant under it");
+
   await p.fill("input.ens-q", "Alice");
   await p.waitForSelector(".ens-row .pill.ok:has-text('Available')");
   assert.match(await p.locator(".ens-row").innerText(), /alice\.eth[\s\S]*40 STRK \(\$5\.00\) for 1 year/);
@@ -377,6 +391,10 @@ async function sendBy(page, selector) {
   assert.match(prof, /Expires .* \(in 7(30|29) d/);
   assert.match(prof, /hello from Starknet/);
   assert.match(prof, new RegExp(ME.slice(0, 6)));
+  // The name is an NFT: "Sell on Seaport" opens its card on the marketplace.
+  const sell = await p.locator("a:text-is('Sell on Seaport')").getAttribute("href");
+  assert.match(sell, /^\/apps\/seaport\/#\/item\/0x[0-9a-fA-F]{40}\/\d+$/);
+  ok("name page: links its Seaport card (Sell on Seaport)");
   ok("name page: alice.eth active, expires in 730 d, address and description records from the PublicResolver");
   await shot(p, "ens-name-profile");
   await compactLayouts(p, "ens-name-profile");

@@ -31,8 +31,141 @@
 //   connectButton(text, cls)  "Connect wallet" call to action: opens the
 //                             header's wallet menu. openWallet() does the
 //                             same from code.
+//   help(key)                 a "?" button that opens a short definition from
+//                             registry/site/glossary.json, with a link to
+//                             /glossary/#key. Escape or a click outside closes it.
+//   term(key, label)          label text followed by help(key).
+//   labelHelp(label)          the help(key) a UI label gets automatically (the
+//                             glossary's `labels`), or null. tiles() and
+//                             dataTable() headers use it.
+//   confirmDialog(opts)       a modal <dialog> before an irreversible action:
+//                             { title, body, confirm, cancel } -> Promise<bool>.
+//   disabledWhy(btn, reason)  disable a button and say why next to it (or
+//                             enable it and clear the reason when reason is null).
 
 import { h } from "../ui.js";
+import GLOSSARY from "../../../glossary.json" with { type: "json" };
+
+export const TERMS = GLOSSARY.terms;
+const BY_LABEL = new Map();
+for (const [k, t] of Object.entries(TERMS)) for (const l of t.labels || []) BY_LABEL.set(l.toLowerCase(), k);
+
+let openPop = null;
+function closePop(focus) {
+  if (!openPop) return;
+  const { btn, pop } = openPop;
+  pop.remove();
+  btn.setAttribute("aria-expanded", "false");
+  if (focus) btn.focus();
+  openPop = null;
+}
+if (typeof document !== "undefined") {
+  document.addEventListener("click", (e) => { if (openPop && !openPop.pop.contains(e.target) && !openPop.btn.contains(e.target)) closePop(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && openPop) { e.stopPropagation(); closePop(true); } }, true);
+}
+let popId = 0;
+
+/// A "?" button with the glossary's short definition of `key` in a popover.
+export function help(key) {
+  const t = TERMS[key];
+  if (!t) return null;
+  const id = `hp${++popId}`;
+  const btn = h("button", { type: "button", class: "helpq", "aria-label": `What is ${t.term}?`, "aria-expanded": "false", "aria-controls": id, "data-term": key });
+  btn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (openPop && openPop.btn === btn) return closePop(true);
+    closePop(false);
+    const pop = h("span", { class: "helppop", id, role: "dialog", "aria-label": t.term },
+      h("b", null, t.term), h("span", null, t.short), h("a", { href: `/glossary/#${key}` }, "Glossary"));
+    btn.after(pop);
+    btn.setAttribute("aria-expanded", "true");
+    openPop = { btn, pop };
+    // Keep the popover on screen.
+    const r = pop.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    if (r.right > vw - 8) pop.style.left = `${Math.round(vw - 8 - r.right)}px`;
+    if (r.left < 8) pop.style.left = `${Math.round(8 - r.left + (parseFloat(pop.style.left) || 0))}px`;
+  });
+  return btn;
+}
+
+/// Label text with its "?" help.
+export function term(key, label) {
+  return h("span", { class: "termw" }, label ?? (TERMS[key] ? TERMS[key].term : key), " ", help(key));
+}
+
+/// The help button a UI label gets automatically, or null.
+export function labelHelp(label) {
+  if (typeof label !== "string") return null;
+  const k = BY_LABEL.get(label.trim().toLowerCase());
+  return k ? help(k) : null;
+}
+// Elements whose text is a UI label that may have a glossary term.
+const LABEL_SEL = "dt, th, .k, .pn, h3, .mlabel";
+
+/// Give every label under `root` whose text is a glossary label its "?"
+/// help, now and as the app re-renders (a MutationObserver). Labels that
+/// already have one are left alone.
+export function autoHelp(root) {
+  const scan = (el) => {
+    if (!(el instanceof Element)) return;
+    const list = el.matches(LABEL_SEL) ? [el] : [];
+    list.push(...el.querySelectorAll(LABEL_SEL));
+    for (const x of list) {
+      if (x.querySelector(".helpq") || x.closest(".helppop, .wpop, dialog")) continue;
+      const q = labelHelp(x.textContent);
+      if (q) x.append(q);
+    }
+  };
+  scan(root);
+  const mo = new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (!(n.classList && n.classList.contains("helpq"))) scan(n); });
+  mo.observe(root, { childList: true, subtree: true });
+  return mo;
+}
+
+const withHelp = (k) => {
+  const q = labelHelp(k);
+  return q ? [k, q] : k;
+};
+
+/// A modal confirmation before an irreversible action. Resolves true on confirm.
+export function confirmDialog({ title, body, confirm = "Confirm", cancel = "Cancel" }) {
+  return new Promise((resolve) => {
+    const ok = h("button", { type: "button", class: "btn primary sm", value: "ok" }, confirm);
+    const no = h("button", { type: "button", class: "btn sm", value: "no" }, cancel);
+    const tid = `dlg${++popId}`;
+    const dlg = h("dialog", { class: "hdconfirm", "aria-labelledby": tid },
+      h("h2", { id: tid }, title), h("div", { class: "hdc-body" }, body), h("div", { class: "hdc-acts" }, no, ok));
+    const done = (v) => { dlg.close(); dlg.remove(); resolve(v); };
+    ok.addEventListener("click", () => done(true));
+    no.addEventListener("click", () => done(false));
+    dlg.addEventListener("cancel", (e) => { e.preventDefault(); done(false); });
+    document.body.append(dlg);
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+    ok.focus();
+  });
+}
+
+/// Disable `btn` and say why under it (aria-describedby); null re-enables it.
+export function disabledWhy(btn, reason) {
+  let note = btn.__why;
+  if (!note) {
+    note = h("span", { class: "why-off", id: `why${++popId}` });
+    btn.__why = note;
+  }
+  if (reason) {
+    btn.disabled = true;
+    note.replaceChildren(reason);
+    if (!note.isConnected) btn.after(note);
+    btn.setAttribute("aria-describedby", note.id);
+  } else {
+    btn.disabled = false;
+    note.remove();
+    btn.removeAttribute("aria-describedby");
+  }
+  return btn;
+}
 
 const SVG = {
   chevron: '<path d="m4 6 4 4 4-4"/>',
@@ -66,7 +199,7 @@ export function tiles(pairs, opts = {}) {
   const n = list.length;
   const cols = opts.cols || (n <= 5 ? n : n % 4 === 0 ? 4 : n % 3 === 0 ? 3 : 4);
   return h("div", { class: `tiles bal${opts.big ? " big" : ""}`, style: `--cols:${Math.max(cols, 1)}` }, list.map(([k, v, sub]) =>
-    h("div", { class: "tile" }, h("div", { class: "k" }, k), h("div", { class: "v" }, v), sub ? h("div", { class: "s" }, sub) : null)));
+    h("div", { class: "tile" }, h("div", { class: "k" }, withHelp(k)), h("div", { class: "v" }, v), sub ? h("div", { class: "s" }, sub) : null)));
 }
 
 /// The empty state of a list: icon, one line, one primary action.
@@ -100,36 +233,53 @@ export function skeleton(kind = "lines", n = 3) {
 }
 
 let stack = null;
-/// A toast in the bottom-right stack. Pending toasts stay; ok and info
-/// close after `timeout` ms (default 7000); bad stays until closed.
-export function toast(text, { kind = "info", timeout = 7000, link = null } = {}) {
+let alerts = null;
+/// A toast in the bottom-right stack. Pending toasts stay and count the
+/// seconds; ok and info close after `timeout` ms (default 7000); bad stays
+/// until closed and is announced as an alert. `link` is an explorer url
+/// ("View on Voyager"); `extra` is a node after the text (a fix or a next step).
+export function toast(text, { kind = "info", timeout = 7000, link = null, extra = null } = {}) {
   if (!stack || !stack.isConnected) {
     stack = h("div", { class: "toasts", role: "status", "aria-live": "polite" });
-    document.body.append(stack);
+    alerts = h("div", { class: "sr", role: "alert", "aria-live": "assertive" });
+    document.body.append(stack, alerts);
   }
   const msg = h("span", { class: "toast-x" });
   const lead = h("span", { class: "toast-i" });
-  const close = h("button", { type: "button", class: "toast-c", "aria-label": "Close" }, icon("close"));
+  const close = h("button", { type: "button", class: "toast-c", "aria-label": "Close notification" }, icon("close"));
   const el = h("div", { class: "toast" }, lead, msg, close);
   let timer = null;
+  let tick = null;
   const api = {
-    update(t, k = kind, l = null) {
+    update(t, k = kind, l = null, x = null) {
       kind = k;
       el.className = `toast ${k}`;
       lead.replaceChildren(k === "pending" ? h("span", { class: "spin" }) : icon(k === "ok" ? "check" : k === "bad" ? "alert" : "check"));
-      msg.replaceChildren(t, ...(l ? [" ", h("a", { href: l, target: "_blank", rel: "noopener" }, "View")] : []));
+      const secs = h("span", { class: "toast-t" });
+      msg.replaceChildren(t, ...(k === "pending" ? [" ", secs] : []),
+        ...(l ? [" ", h("a", { href: l, target: "_blank", rel: "noopener" }, "View on Voyager", h("span", { class: "sr" }, " (opens in a new tab)"))] : []),
+        ...(x ? [h("span", { class: "toast-more" }, x)] : []));
       clearTimeout(timer);
-      if ((k === "ok" || k === "info") && timeout) timer = setTimeout(api.close, timeout);
+      clearInterval(tick);
+      if (k === "pending") {
+        const t0 = api.t0 || (api.t0 = Date.now());
+        const show = () => { secs.textContent = `${Math.round((Date.now() - t0) / 1000)} s`; };
+        show();
+        tick = setInterval(show, 1000);
+      }
+      if (k === "bad" && alerts) alerts.textContent = typeof t === "string" ? t : el.textContent;
+      if ((k === "ok" || k === "info") && timeout) timer = setTimeout(api.close, x ? Math.max(timeout, 12000) : timeout);
       return api;
     },
     close() {
       clearTimeout(timer);
+      clearInterval(tick);
       el.remove();
     },
   };
   close.addEventListener("click", api.close);
   stack.append(el);
-  return api.update(text, kind, link);
+  return api.update(text, kind, link, extra);
 }
 
 // Our own token marks (no copied brand assets): STRK a four-point star on
@@ -212,7 +362,7 @@ export function dataTable(head, rows, opts = {}) {
   const cols = head.map((c) => (typeof c === "string" || c === null ? { label: c || "" } : c));
   for (const tr of rows) labelRow(tr, cols);
   return h("div", { class: `table rtable${opts.cls ? " " + opts.cls : ""}` }, h("table", { class: opts.tableCls || null },
-    h("thead", null, h("tr", null, cols.map((c) => h("th", { scope: "col", class: [c.num ? "num" : "", ...String(c.role || "").split(" ").filter((r) => r.startsWith("lo"))].join(" ").trim() || null }, c.label)))),
+    h("thead", null, h("tr", null, cols.map((c) => h("th", { scope: "col", class: [c.num ? "num" : "", ...String(c.role || "").split(" ").filter((r) => r.startsWith("lo"))].join(" ").trim() || null }, withHelp(c.label))))),
     h("tbody", null, rows)));
 }
 
