@@ -1,7 +1,7 @@
 #!/bin/sh
 # Seed activity on the registry's Starknet Sepolia deployments, so the apps
-# (ENS, Seaport, Uniswap, Morpho, governance) show live state. Runs after
-# registry/launch/sepolia.sh.
+# (ENS, Seaport, Uniswap, Morpho, Morpho Vault V2, governance, EAS) show live
+# state. Runs after registry/launch/sepolia.sh.
 #
 # PREREQUISITES
 #   - `cargo build -p hyperdrive` (target/debug/hyperdrive), python3 3.11+,
@@ -19,10 +19,14 @@
 #     proposals. Measured: 10 STRK locked plus 0.046 in fees; hold 11 STRK.
 #   - --buyer NAME: an sncast account that buys the tUSD listing (the
 #     deployer mints it the tUSD). Measured: 0.0195 STRK in fees; hold 1 STRK.
+#   - vault2 and eas cost fees only. Measured on a Sepolia fork (2026-12-11):
+#     vault2 0.43 STRK in 7 transactions (the 10,000 tUSD is minted); eas
+#     1.57 STRK in 22 transactions, 1.27 of it the 4 multiAttest of the 64
+#     build attestations; a --voter that attests pays about 0.025 STRK.
 #   The script never creates accounts or reads keys: it passes the names to
 #   `hyperdrive --account`.
 #
-# SECTIONS (--only ens,seaport,uniswap,vault,morpho,gov; all by default)
+# SECTIONS (--only ens,seaport,uniswap,vault,morpho,gov,vault2,eas; all by default)
 #   ens      four .eth names, 365 days each: commit, minCommitmentAge,
 #            register with the PublicResolver (addr, url, description), the
 #            primary name of the first
@@ -45,6 +49,19 @@
 #            the treasury) through propose, votes For / Against / Abstain with
 #            reasons, queue, execute; then proposal 2 (enableLltv 86%) is
 #            proposed and voted at the end of the run and left Active
+#   vault2   Morpho Vault V2 over tUSD, owned and curated by the deployer:
+#            createVaultV2 with a fixed salt, name and symbol, curator and
+#            allocator, a MorphoMarketV1AdapterV2, caps on the adapter, STRK
+#            collateral and the tUSD / STRK market (timelocks are 0: submit and
+#            the call in one vault multicall), a 10,000 tUSD deposit, 6,000
+#            allocated to the market, which is also the liquidity market
+#   eas      EAS: the naming schema (bytes32 schemaId,string name) and three
+#            schemas, each named under it; a build attestation of every
+#            contract in the deployment record (its class hash and the
+#            hyperdrive commit that built it, recipient the contract); 8
+#            attestations by the deployer and the --voter accounts to the
+#            deployer, voters and --buyer: one revoked, one expiring after a
+#            day, one referencing another; a timestamp of keccak256("hyperdrive")
 #
 # DRY RUN BY DEFAULT: every read runs and every transaction is simulated
 # with its fee estimated, per section (a transaction that needs an earlier
@@ -70,7 +87,7 @@ SEND=""
 STATE=""
 VOTERS=""
 BUYER=""
-ONLY=ens,seaport,uniswap,vault,morpho,gov
+ONLY=ens,seaport,uniswap,vault,morpho,gov,vault2,eas
 while [ $# -gt 0 ]; do
   case "$1" in
     --send) SEND=1 ;;
@@ -81,7 +98,7 @@ while [ $# -gt 0 ]; do
     --only) ONLY=$2; shift ;;
     --network) NET=$2; shift ;;
     --state) STATE=$2; shift ;;
-    -h|--help) sed -n '2,65p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,/^set -e/p' "$0" | sed '$d'; exit 0 ;;
     *) echo "unknown option $1"; exit 2 ;;
   esac
   shift
@@ -139,6 +156,23 @@ Z32=0x0000000000000000000000000000000000000000000000000000000000000000
 MAX256=115792089237316195423570985008687907853269984665640564039457584007913129639935
 MAX160=1461501637330902918203684832716283019655932542975
 MARGIN=20                                         # seconds past a chain deadline before acting
+# vault2
+V2_NAME="hyperdrive tUSD Vault V2"
+V2_SYMBOL=hdtUSDv2
+V2_SALT=$(cast keccak "hyperdrive seed vault v2")  # fixed: the vault's address is the same on every run
+V2_DEPOSIT_TUSD=${V2_DEPOSIT_TUSD:-10000}
+V2_ALLOCATE_TUSD=${V2_ALLOCATE_TUSD:-6000}
+V2_CAP_TUSD=${V2_CAP_TUSD:-1000000}               # absolute cap on each of the three ids
+WAD=1000000000000000000                           # relative cap 1e18: no limit as a share of the vault
+V2_MAX_RATE=63419583967                           # MAX_MAX_RATE, 200e16 / 365 days: interest reaches the share price
+# eas
+S_NAME="bytes32 schemaId,string name"             # EAS's naming schema (its UID on Ethereum below)
+S_NAME_UID=0x44d562ac1d7cd77e232978687fea027ace48f719cf1d58c7888e509663bb87fc
+S_SCORE="uint256 score,string comment"
+S_HUMAN="bool isHuman"
+S_BUILD="string projectName,string repo,bytes32 commitHash,bytes32 classHash"
+BUILD_BATCH=${BUILD_BATCH:-16}                    # build attestations per multiAttest
+EXPIRE_SECONDS=86400                              # the expiring attestation: valid for a day
 
 # ---------------------------------------------------------------- plumbing
 say() { printf '\n== %s\n' "$*"; }
@@ -244,6 +278,53 @@ while True:
 print(n)
 EOF
 }
+# EVM logs a contract emitted, one line each: the topics after topic0 (as
+# 0x and 64 hex digits) then the data. evm_logs CONTRACT_SN FROM_BLOCK TOPIC0
+# [TOPIC1|- ...]; "-" matches any value. The data is the event's data felts
+# [byte length, 16-byte chunks...], as the site's eip1193.js reads them.
+evm_logs() {
+  python3 - "$RPC" "$@" <<'EOF'
+import json, sys, time, urllib.request
+rpc, addr, frm, topics = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4:]
+keys = []
+for t in topics:
+    if t == "-": keys += [[], []]; continue
+    v = int(t, 16)
+    keys += [[hex(v >> 128)], [hex(v & ((1 << 128) - 1))]]
+while keys and keys[-1] == []: keys.pop()
+token = None
+while True:
+    f = {"from_block": {"block_number": frm}, "to_block": "latest", "address": addr, "keys": keys, "chunk_size": 1000}
+    if token: f["continuation_token"] = token
+    req = {"jsonrpc": "2.0", "id": 1, "method": "starknet_getEvents", "params": {"filter": f}}
+    for attempt in range(6):
+        try:
+            r = json.load(urllib.request.urlopen(urllib.request.Request(rpc, json.dumps(req).encode(), {"content-type": "application/json"}), timeout=120))
+            if "error" not in r: break
+        except OSError as e:
+            r = {"error": str(e)}
+        time.sleep(5)
+    if "error" in r: sys.exit(f"starknet_getEvents: {r['error']}")
+    for ev in r["result"]["events"]:
+        k = [int(x, 16) for x in ev["keys"]]
+        if len(k) < 2 * len(topics) or len(k) % 2: continue
+        tp = [(k[i] << 128) | k[i + 1] for i in range(0, len(k), 2)]
+        if any(t != "-" and int(t, 16) != v for t, v in zip(topics, tp)): continue
+        d = [int(x, 16) for x in ev["data"]]
+        n = d[0] if d else 0
+        raw = b"".join(c.to_bytes(16, "big") for c in d[1:])[:n]
+        print(" ".join("0x%064x" % v for v in tp[1:]), "0x" + raw.hex())
+    token = r["result"].get("continuation_token")
+    if not token: break
+EOF
+}
+pad32() { python3 -c "import sys;print('0x%064x' % int(sys.argv[1], 16))" "$1"; }
+# The Starknet address of a contract's EVM address (the hyperdrive registry's resolve_with).
+HD_REG=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('hd_registry',''))" "$STATE")
+sn_of() {
+  r=$(snc "$HD_REG" resolve_with $(python3 -c "import sys;v=int(sys.argv[1],16);print(v & ((1<<128)-1), v >> 128)" "$1") 3)
+  python3 -c "import sys;print('0x%064x' % int(sys.argv[1]))" "${r%% *}"
+}
 # A u256 (low, high) result as one number.
 u256() { set -- $1; python3 -c "import sys;print(int(sys.argv[1]) + (int(sys.argv[2]) << 128))" "$1" "$2"; }
 strk_of() { u256 "$(snc $STRK balance_of "$1")"; }
@@ -255,9 +336,11 @@ lt() { python3 -c "import sys;sys.exit(0 if int(sys.argv[1] or 0) < int(sys.argv
 
 # view STUB SLUG "sig(args)": the decoded return line of `hyperdrive call`.
 # An RPC failure (a timeout, a fork's upstream error) is read again.
-view() {
+view() { view_at "$1" "$(st "$2" address)" "$3"; }
+# view_at STUB STARKNET_ADDRESS "sig(args)": the same, for a contract not in the record.
+view_at() {
   for _ in 1 2 3 4 5 6 7 8; do
-    o=$("$HD" call "$ABI" -c "$1" --at "$(st "$2" address)" --network "$NET" "$3" 2>&1) || true
+    o=$("$HD" call "$ABI" -c "$1" --at "$2" --network "$NET" "$3" 2>&1) || true
     case "$o" in *ommunication*|*"forking origin"*|*"read from state"*|*imed?out*|*imeout*|*onnection*|*"error sending request"*) sleep 10 ;; *) break ;; esac
   done
   printf '%s\n' "$o" | tail -1
@@ -283,8 +366,10 @@ run() {
   return "$rc"
 }
 # send_as ACCOUNT STUB SLUG "call" [why it may not simulate]: `hyperdrive invoke` (simulated first).
-send_as() {
-  run "${5:-it needs an earlier transaction of this run}" "$HD" invoke "$ABI" -c "$2" --at "$(st "$3" address)" --network "$NET" --account "$1" $DRY "$4"
+send_as() { send_at_as "$1" "$2" "$(st "$3" address)" "$4" "$5"; }
+# send_at_as ACCOUNT STUB STARKNET_ADDRESS "call" [why]: the same, for a contract not in the record.
+send_at_as() {
+  run "${5:-it needs an earlier transaction of this run}" "$HD" invoke "$ABI" -c "$2" --at "$3" --network "$NET" --account "$1" $DRY "$4"
 }
 send() { send_as "$ACCOUNT" "$@"; }
 # A native Starknet transaction: native_as ACCOUNT CONTRACT ENTRY ARGS...
@@ -303,6 +388,8 @@ ret() { printf '%s\n' "$1" | sed -n 's/.*->//p'; }
 # The i-th integer (1-based, signed) of a `view` line's return values; hex values are skipped.
 nth() { ret "$1" | python3 -c "import re,sys;v=re.findall(r'-?\d+', re.sub(r'0x[0-9a-fA-F]*', ' ', sys.stdin.read()));i=int(sys.argv[1]);print(v[i-1] if len(v)>=i else '')" "$2"; }
 addr_of() { ret "$1" | grep -io '0x[0-9a-f]\{40\}' | head -1; }
+# Every address of a `view` line's return values, in order (not the prefixes of longer hex).
+addrs_of() { ret "$1" | python3 -c "import re,sys;print(' '.join(re.findall(r'0x[0-9a-fA-F]{40}(?![0-9a-fA-F])', sys.stdin.read())))"; }
 b32_of() { ret "$1" | grep -io '0x[0-9a-f]\{64\}' | head -1; }
 dec() { cast to-dec "$1"; }
 lc() { printf '%s' "$1" | tr 'A-F' 'a-f'; }
@@ -869,6 +956,209 @@ fi
 section_end "$TREASURY_STRK STRK to the treasury and vSTRK locks, kept"
 fi
 
+# ---------------------------------------------------------------- vault2
+if on vault2; then
+section vault2 "Morpho Vault V2 \"$V2_NAME\": adapter and caps on the tUSD / STRK market, deposit $V2_DEPOSIT_TUSD tUSD, allocate $V2_ALLOCATE_TUSD"
+[ -n "$(st morpho-vault-v2-factory address)" ] && [ -n "$(st morpho-market-v1-adapter-v2-factory address)" ] || { echo "no morpho-vault-v2-factory or morpho-market-v1-adapter-v2-factory in $STATE"; exit 3; }
+# The adapter supplies only to markets lent in the vault's asset with the
+# AdaptiveCurveIrm its factory was built with (LoanAssetMismatch, IrmMismatch):
+# check the market's parameters on Morpho Blue before anything is sent.
+mp=$(addrs_of "$(view MorphoStub morpho-blue "idToMarketParams($MID)")")
+aci=$(addr_of "$(view AdapterFactoryStub morpho-market-v1-adapter-v2-factory "adaptiveCurveIrm()")")
+set -- $mp
+if ! same "${1:-}" "$TUSD_EVM" || ! same "${2:-}" "$STRK_EVM" || ! same "${4:-}" "$aci"; then
+  echo "market $MID on Morpho Blue: ${mp:-not created}; the adapter needs loan token tUSD and irm $aci: stopping"; exit 1
+fi
+echo "market $MID: loan tUSD, collateral STRK, irm $aci (the adapter factory's AdaptiveCurveIrm): the adapter accepts it"
+MPDATA=$(cast abi-encode 'f((address,address,address,address,uint256))' "$PARAMS")   # the adapter's data: abi.encode(marketParams)
+v2_addr() { addr_of "$(view VaultV2FactoryStub morpho-vault-v2-factory "vaultV2($ME, $TUSD_EVM, $V2_SALT)")"; }
+V2=$(v2_addr)
+if [ -z "$V2" ]; then
+  echo "createVaultV2(deployer, tUSD, salt $V2_SALT)"
+  send VaultV2FactoryStub morpho-vault-v2-factory "createVaultV2($ME, $TUSD_EVM, $V2_SALT)"
+  [ -z "$SEND" ] || V2=$(v2_addr)
+fi
+if [ -z "$V2" ]; then
+  echo "(dry run: the rest of the section needs the vault created above)"
+else
+  V2_SN=$(sn_of "$V2")
+  echo "vault $V2 (Starknet $V2_SN)"
+  vv() { view_at VaultV2Stub "$V2_SN" "$1"; }
+  vsend() { send_at_as "$ACCOUNT" VaultV2Stub "$V2_SN" "$1" "${2:-it needs an earlier transaction of this run}"; }
+  A=$(addr_of "$(view AdapterFactoryStub morpho-market-v1-adapter-v2-factory "morphoMarketV1AdapterV2($V2)")")
+  if [ -z "$A" ]; then
+    echo "createMorphoMarketV1AdapterV2(vault)"
+    send AdapterFactoryStub morpho-market-v1-adapter-v2-factory "createMorphoMarketV1AdapterV2($V2)"
+    [ -z "$SEND" ] || A=$(addr_of "$(view AdapterFactoryStub morpho-market-v1-adapter-v2-factory "morphoMarketV1AdapterV2($V2)")")
+  fi
+  echo "adapter: ${A:-(created by the transaction above)}"
+  # The setup as one vault.multicall: the owner's setters, then each curator
+  # change as submit(data) and data (timelocks are 0 on a new vault; with a
+  # timelock above 0 the change is left for the app's Curate page).
+  CALLS=""
+  add() { CALLS="${CALLS:+$CALLS, }$1"; echo "  + $2"; }
+  timelocked() {
+    t=$(nth "$(vv "timelock($(printf '%s' "$1" | cut -c1-10))")" 1)
+    if [ "${t:-0}" = 0 ]; then add "$(cast calldata 'submit(bytes)' "$1")" "submit: $2"; add "$1" "$2"
+    else echo "  $2: timelock $t s; submit and execute it from the Curate page"; fi
+  }
+  vv "name()" | grep -qF "\"$V2_NAME\"" || add "$(cast calldata 'setName(string)' "$V2_NAME")" "setName(\"$V2_NAME\")"
+  vv "symbol()" | grep -qF "\"$V2_SYMBOL\"" || add "$(cast calldata 'setSymbol(string)' "$V2_SYMBOL")" "setSymbol(\"$V2_SYMBOL\")"
+  same "$(addr_of "$(vv "curator()")")" "$ME" || add "$(cast calldata 'setCurator(address)' "$ME")" "setCurator(deployer)"
+  vv "isAllocator($ME)" | grep -q true || timelocked "$(cast calldata 'setIsAllocator(address,bool)' "$ME" true)" "setIsAllocator(deployer, true)"
+  [ "$(nth "$(vv "maxRate()")" 1)" = "$V2_MAX_RATE" ] || add "$(cast calldata 'setMaxRate(uint256)' $V2_MAX_RATE)" "setMaxRate($V2_MAX_RATE) (200% a year, the most: interest reaches the share price)"
+  if [ -n "$A" ]; then
+    vv "isAdapter($A)" | grep -q true || timelocked "$(cast calldata 'addAdapter(address)' "$A")" "addAdapter($A)"
+    CAP=$(wei "$V2_CAP_TUSD")
+    # The three ids MorphoMarketV1AdapterV2.ids returns for the market, as the app's idData.
+    for k in adapter collateral market; do
+      case $k in
+        adapter) d=$(cast abi-encode 'f(string,address)' this "$A") ;;
+        collateral) d=$(cast abi-encode 'f(string,address)' collateralToken $STRK_EVM) ;;
+        market) d=$(cast abi-encode 'f(string,address,(address,address,address,address,uint256))' this/marketParams "$A" "$PARAMS") ;;
+      esac
+      id=$(cast keccak "$d")
+      lt "$(nth "$(vv "absoluteCap($id)")" 1)" "$CAP" && timelocked "$(cast calldata 'increaseAbsoluteCap(bytes,uint256)' "$d" "$CAP")" "increaseAbsoluteCap($k, $V2_CAP_TUSD tUSD)"
+      lt "$(nth "$(vv "relativeCap($id)")" 1)" $WAD && timelocked "$(cast calldata 'increaseRelativeCap(bytes,uint256)' "$d" $WAD)" "increaseRelativeCap($k, 1e18)"
+      [ $k != market ] || MARKET_CAP_ID=$id
+    done
+  fi
+  if [ -n "$CALLS" ]; then
+    send_at_as "$ACCOUNT" VaultV2Stub "$V2_SN" "multicall([$CALLS])" "the setup needs the vault and adapter created above"
+  else
+    echo "set up: name, symbol, curator, allocator, adapter, caps, max rate"
+  fi
+  VD=$(wei "$V2_DEPOSIT_TUSD")
+  if [ "$(nth "$(vv "balanceOf($ME)")" 1)" != 0 ]; then
+    echo "the account holds vault shares: deposit done"
+  else
+    mint_tusd "$ME" "$VD"
+    approve_tusd "$ACCOUNT" "$ME" "$V2" "$VD"
+    vsend "deposit($VD, $ME)" "the deposit needs the approve above"
+  fi
+  if [ -n "$A" ]; then
+    CALLS=""
+    if [ "$(nth "$(vv "allocation($MARKET_CAP_ID)")" 1)" = 0 ]; then
+      add "$(cast calldata 'allocate(address,bytes,uint256)' "$A" "$MPDATA" "$(wei "$V2_ALLOCATE_TUSD")")" "allocate(adapter, tUSD / STRK market, $V2_ALLOCATE_TUSD tUSD)"
+    else echo "allocated to the market: $(tok "$(nth "$(vv "allocation($MARKET_CAP_ID)")" 1)") tUSD"; fi
+    same "$(addr_of "$(vv "liquidityAdapter()")")" "$A" || add "$(cast calldata 'setLiquidityAdapterAndData(address,bytes)' "$A" "$MPDATA")" "setLiquidityAdapterAndData(adapter, tUSD / STRK market)"
+    [ -z "$CALLS" ] || vsend "multicall([$CALLS])" "allocate needs the setup and the deposit above"
+  fi
+  if [ -n "$SEND" ]; then
+    echo "vault: total assets $(tok "$(nth "$(vv "totalAssets()")" 1)") tUSD, in the market $(tok "$(nth "$(vv "allocation($MARKET_CAP_ID)")" 1)"), idle $(tok "$(nth "$(view TestUsd test-usd "balanceOf($V2)")" 1)")"
+    echo "market now: $(market)"
+  fi
+fi
+section_end "tUSD only (minted)"
+fi
+
+# ---------------------------------------------------------------- eas
+if on eas; then
+section eas "EAS: 4 schemas and their names, build attestations of the deployment record, 8 attestations (one revoked, one expiring, one referencing another), a timestamp"
+EAS_SN=$(st eas address)
+[ -n "$EAS_SN" ] && [ -n "$(st eas-schema-registry address)" ] || { echo "no eas or eas-schema-registry in $STATE"; exit 3; }
+EAS_FROM=$(st eas deploy_block)
+T_ATTESTED=$(cast keccak "Attested(address,address,bytes32,bytes32)")
+T_REVOKED=$(cast keccak "Revoked(address,address,bytes32,bytes32)")
+# SchemaRegistry's UID: keccak256(abi.encodePacked(schema, resolver, revocable)); no resolver, revocable.
+schema_uid() { cast keccak "$(cast abi-encode --packed 'f(string,address,bool)' "$1" $ZERO true)"; }
+[ "$(schema_uid "$S_NAME")" = $S_NAME_UID ] || { echo "the naming schema's UID is $(schema_uid "$S_NAME"), not EAS's $S_NAME_UID: stopping"; exit 1; }
+for s in "$S_NAME" "$S_SCORE" "$S_HUMAN" "$S_BUILD"; do
+  u=$(schema_uid "$s")
+  if same "$(b32_of "$(view SchemaRegistryStub eas-schema-registry "getSchema($u)")")" "$u"; then echo "schema \"$s\": registered ($u)"
+  else echo "schema \"$s\": register ($u)"; send SchemaRegistryStub eas-schema-registry "register(\"$s\", $ZERO, true)"; fi
+done
+U_NAME=$S_NAME_UID; U_SCORE=$(schema_uid "$S_SCORE"); U_HUMAN=$(schema_uid "$S_HUMAN"); U_BUILD=$(schema_uid "$S_BUILD")
+# An attestation is identified by (recipient, attester, schema), the Attested
+# log's topics, and its place among the run's attestations with the same
+# three: the k-th is done when the chain has k such logs.
+SEEN=$(mktemp -t hd-seed-eas)
+LAST_UID=$Z32
+uids_of() { evm_logs "$EAS_SN" "$EAS_FROM" "$1" "$(pad32 "$2")" "$(pad32 "$3")" "$4" | awk '{print substr($4, 1, 66)}'; }
+attest_once() {
+  what=$1; who=$2; who_evm=$3; sch=$4; to=$5; exp=$6; ref=$7; data=$8
+  key="$to $who_evm $sch"; echo "$key" >> "$SEEN"; k=$(grep -c "^$key\$" "$SEEN")
+  LAST_UID=$(uids_of "$T_ATTESTED" "$to" "$who_evm" "$sch" | sed -n "${k}p")
+  if [ -n "$LAST_UID" ]; then echo "$what: attested ($LAST_UID)"; return; fi
+  echo "$what"
+  why="it needs the schemas registered above"; [ "$ref" = "$Z32" ] || why="it references an attestation of this run"
+  send_as "$who" EasStub eas "attest(($sch, ($to, $exp, true, $ref, $data, 0)))" "$why"
+  [ -z "$SEND" ] || LAST_UID=$(uids_of "$T_ATTESTED" "$to" "$who_evm" "$sch" | sed -n "${k}p")
+  [ -n "$LAST_UID" ] || LAST_UID=$Z32
+}
+# Build attestations: one per contract in the deployment record, recipient
+# the contract, first, so the demo attestations below are the most recent.
+# commitHash: the hyperdrive commit of the contract's latest registry
+# attestation (left-aligned, as bytes20 in a bytes32; for a build from a
+# modified tree, its base commit), zero when it has none.
+BUILDS=$(python3 - "$STATE" "$REPO" <<'EOF'
+import json, sys
+d = json.load(open(sys.argv[1]))["contracts"]
+for slug, c in sorted(d.items(), key=lambda kv: (kv[1].get("deploy_block", 0), kv[0])):
+    # A build from a modified tree records "<commit>-dirty": its base commit.
+    commit = next((a["hyperdrive_commit"] for a in reversed(c.get("attestations") or []) if a.get("hyperdrive_commit")), "").split("-")[0]
+    print(slug, c["evm_address"], "0x" + commit.ljust(64, "0"), "0x%064x" % int(c["class_hash"], 16))
+EOF
+)
+done_b=$(evm_logs "$EAS_SN" "$EAS_FROM" "$T_ATTESTED" - "$(pad32 "$ME")" "$U_BUILD" | awk '{print $1}')
+TODO_B=""; nb=0; nt=0
+while read -r slug evm commit cls <&3; do
+  nt=$((nt + 1))
+  if printf '%s\n' "$done_b" | grep -qi "^$(pad32 "$evm")\$"; then continue; fi
+  nb=$((nb + 1))
+  TODO_B="$TODO_B${TODO_B:+, }($evm, 0, true, $Z32, $(cast abi-encode 'f(string,string,bytes32,bytes32)' "$slug" "$REPO" "$commit" "$cls"), 0)"
+  if [ $((nb % BUILD_BATCH)) = 0 ]; then
+    echo "build attestations: multiAttest of $BUILD_BATCH"; send EasStub eas "multiAttest([($U_BUILD, [$TODO_B])])" "it needs the schemas registered above"; TODO_B=""
+  fi
+done 3<<EOF
+$BUILDS
+EOF
+if [ -n "$TODO_B" ]; then echo "build attestations: multiAttest of $((nb % BUILD_BATCH))"; send EasStub eas "multiAttest([($U_BUILD, [$TODO_B])])" "it needs the schemas registered above"; fi
+echo "build attestations: $((nt - nb)) of $nt contracts were attested before this run"
+# Schema names (recipient 0, as the app's "Name this schema").
+for pair in "$U_NAME|Name a schema" "$U_SCORE|Score with comment" "$U_HUMAN|Is human" "$U_BUILD|hyperdrive build"; do
+  u=${pair%%|*}; n=${pair#*|}
+  attest_once "name $u: \"$n\"" "$ACCOUNT" "$ME" "$U_NAME" "$ZERO" 0 "$Z32" "$(cast abi-encode 'f(bytes32,string)' "$u" "$n")"
+done
+# The demo attestations. Without --voter / --buyer the deployer stands in.
+set -- $VOTERS
+V1=${1:-}; V2A=${2:-$V1}
+R_V1=$ME; [ -z "$V1" ] || R_V1=$(evm_of "$(acct_sn "$V1")")
+R_V2=$R_V1; [ -z "${2:-}" ] || R_V2=$(evm_of "$(acct_sn "$2")")
+R_B=${BUYER_EVM:-$ME}
+A_V1=${V1:-$ACCOUNT}; E_V1=$R_V1; [ -n "$V1" ] || E_V1=$ME
+A_V2=${V2A:-$ACCOUNT}; E_V2=$R_V2; [ -n "$V2A" ] || E_V2=$ME
+score() { cast abi-encode 'f(uint256,string)' "$1" "$2"; }
+human=$(cast abi-encode 'f(bool)' true)
+NOW=$(date +%s)
+attest_once "isHuman: deployer -> ${V1:-deployer}" "$ACCOUNT" "$ME" "$U_HUMAN" "$R_V1" 0 "$Z32" "$human"
+attest_once "isHuman: deployer -> ${2:-${V1:-deployer}}" "$ACCOUNT" "$ME" "$U_HUMAN" "$R_V2" 0 "$Z32" "$human"
+attest_once "isHuman: deployer -> ${BUYER:-deployer}, expires in $EXPIRE_SECONDS s" "$ACCOUNT" "$ME" "$U_HUMAN" "$R_B" $((NOW + EXPIRE_SECONDS)) "$Z32" "$human"
+attest_once "score 88: deployer -> ${V1:-deployer}" "$ACCOUNT" "$ME" "$U_SCORE" "$R_V1" 0 "$Z32" "$(score 88 "Voted on both governance proposals, with a written reason each time.")"
+attest_once "score 75: deployer -> ${BUYER:-deployer}" "$ACCOUNT" "$ME" "$U_SCORE" "$R_B" 0 "$Z32" "$(score 75 "Bought hyperdrive-registry.eth for tUSD through Seaport fulfillBasicOrder.")"
+attest_once "score 95: ${V1:-deployer} -> deployer" "$A_V1" "$E_V1" "$U_SCORE" "$ME" 0 "$Z32" "$(score 95 "Deployed $nt Ethereum contracts to Starknet Sepolia, each class rebuilt and checked against revm.")"
+REF=$LAST_UID
+attest_once "score 90: ${V2A:-deployer} -> deployer, refUID the score above" "$A_V2" "$E_V2" "$U_SCORE" "$ME" 0 "$REF" "$(score 90 "Seconding the review it references: Vault V2 deposit and allocation worked from a Starknet account.")"
+attest_once "score 60: deployer -> ${2:-${V1:-deployer}} (revoked below)" "$ACCOUNT" "$ME" "$U_SCORE" "$R_V2" 0 "$Z32" "$(score 60 "Provisional, before the proposal 2 vote closes.")"
+REVOKE=$LAST_UID
+if [ "$REVOKE" = "$Z32" ]; then
+  echo "revoke: (needs the attestation above)"
+  send EasStub eas "revoke(($U_SCORE, ($REVOKE, 0)))" "it revokes an attestation of this run"
+elif uids_of "$T_REVOKED" "$R_V2" "$ME" "$U_SCORE" | grep -qi "^$REVOKE\$"; then
+  echo "revoked $REVOKE"
+else
+  echo "revoke $REVOKE"; send EasStub eas "revoke(($U_SCORE, ($REVOKE, 0)))"
+fi
+rm -f "$SEEN"
+TS=$(cast keccak hyperdrive)
+t=$(nth "$(view EasStub eas "getTimestamp($TS)")" 1)
+if [ "${t:-0}" != 0 ]; then echo "timestamp of keccak256(\"hyperdrive\") $TS: $t"
+else echo "timestamp keccak256(\"hyperdrive\") $TS"; send EasStub eas "timestamp($TS)"; fi
+if [ -n "$SEND" ]; then
+  echo "Attested logs: $(evm_logs "$EAS_SN" "$EAS_FROM" "$T_ATTESTED" | wc -l | tr -d ' '), Revoked: $(evm_logs "$EAS_SN" "$EAS_FROM" "$T_REVOKED" | wc -l | tr -d ' ')"
+fi
+section_end ""
+fi
 
 say "STRK per section"
 printf '%s\n' "$SUMMARY" | python3 -c "import sys
