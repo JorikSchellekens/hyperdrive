@@ -256,6 +256,29 @@ fn minimal_proxies() {
     assert_eq!(stdout.matches("pass ").count(), 2, "optimized and unoptimized Yul: {stdout}");
 }
 
+/// Creation from stored creation code (tests/rt/splitcode), as Balancer
+/// v2's and Pendle v2's BaseSplitCodeFactory do it: CodeDeployer code-data
+/// contracts (HdClone kind 2) hold the two halves of Pool's creation code,
+/// a factory reads them back with extcodecopy, appends constructor
+/// arguments and creates Pool with create and create2 (a reverting
+/// constructor, value, a taken create2 address, the predicted address);
+/// extcodesize/extcodehash/extcodecopy and a call of code data match revm.
+/// Before rt::create::stored_of every such creation reverted with
+/// 'hd: create of unknown object'.
+#[test]
+fn split_code_factories() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+    let out = Command::new(env!("CARGO_BIN_EXE_hyperdrive"))
+        .args(["test", "tests/rt/splitcode/SplitCode.scenario"])
+        .current_dir(root)
+        .output()
+        .expect("running hyperdrive");
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{stdout}\n{stderr}");
+    assert_eq!(stdout.matches("pass ").count(), 2, "optimized and unoptimized Yul: {stdout}");
+}
+
 /// `diff` renames a keccak256 slot to its Poseidon slot only in the
 /// contract that computed the Poseidon slot: a contract built with keccak256
 /// slots (HD0124) holding an entry at the same EVM slot is compared at that

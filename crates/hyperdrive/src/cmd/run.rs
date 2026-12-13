@@ -9,6 +9,7 @@
 //! from bob                                      default sender from now on
 //! transfer(bob, 100)                            call the last deployed instance
 //! bob: token.transfer(vault, 5)                 explicit sender and instance
+//! attach Impl at proxy as p                     call `proxy` with Impl's ABI
 //! ```
 //!
 //! Accounts (alice, bob, carol, dave) and instance names are accepted
@@ -108,6 +109,10 @@ pub enum Step {
     Roll(u64),
     /// `warp <t>`: the following calls run at block timestamp t on both engines.
     Warp(u64),
+    /// `attach <Contract> at <instance> as <name>`: `name` is the instance's
+    /// address called with Contract's ABI through `__evm_call` (a proxy
+    /// that delegates to Contract).
+    Attach { contract: String, target: String, name: String },
     /// `register <account>`: the account calls HdRegistry's
     /// `register_account()`, so contracts can pay it value (HD0112). Nothing
     /// happens on the EVM, where every address can receive value.
@@ -145,6 +150,16 @@ pub fn parse_step(line: &str) -> Result<Step> {
             }
         }
         return Ok(Step::Deploy { contract: None, args: body.to_string(), name, at });
+    }
+    if let Some(rest) = line.strip_prefix("attach ") {
+        let bad = || anyhow!("`attach <Contract> at <instance> as <name>`, got `{line}`");
+        let (c, rest) = rest.trim().split_once(" at ").ok_or_else(bad)?;
+        let (t, n) = rest.trim().split_once(" as ").ok_or_else(bad)?;
+        let (c, t, n) = (c.trim(), t.trim(), n.trim());
+        if !(is_ident(c) && is_ident(t) && is_ident(n)) {
+            return Err(bad());
+        }
+        return Ok(Step::Attach { contract: c.into(), target: t.into(), name: n.into() });
     }
     if let Some(n) = line.strip_prefix("roll ") {
         let n = n.trim().parse().map_err(|_| anyhow!("`roll <block number>`: `{}` is not a block number", n.trim()))?;
@@ -393,6 +408,9 @@ struct Engine<'a> {
     evm: Option<Evm>,
     names: Names,
     instances: Vec<Instance>,
+    /// Code-data contracts (HdClone kind 2, CodeDeployer) created so far:
+    /// named `codedata`, `codedata2`, ... so steps can pass their address.
+    code_data: Vec<Felt>,
     /// Deployments per deployer: the CREATE nonce on both engines.
     deploys: HashMap<Felt, u64>,
     from: String,
@@ -504,6 +522,21 @@ impl Engine<'_> {
         self.names.get(l.evm.trim())
     }
 
+    /// `attach`: another name for an instance, called with `contract`'s
+    /// ABI through `__evm_call` only (a proxy's class has no typed entry
+    /// points of the implementation).
+    fn attach(&mut self, contract: &str, target: &str, name: &str) -> Result<()> {
+        let idx = self.built.contracts.iter().position(|u| u.contract.name == contract).ok_or_else(|| anyhow!("no deployable contract `{contract}` in this file"))?;
+        let i = self.instances.iter().find(|i| i.name == target).ok_or_else(|| anyhow!("no instance `{target}`"))?;
+        if self.names.contains(name) {
+            bail!("`{name}` is already a name");
+        }
+        let (sn, alias, evm) = (i.sn, i.alias, i.evm);
+        self.names.add(name, alias);
+        self.instances.push(Instance { name: name.into(), contract: idx, sn, alias, evm, adopted: true, clone: true });
+        Ok(())
+    }
+
     fn deploy(&mut self, contract: Option<&str>, args: &str, name: Option<&str>, at: Option<&str>) -> Result<()> {
         let idx = match contract {
             None => 0,
@@ -536,7 +569,7 @@ impl Engine<'_> {
         let alias = Address::from(self.chain.alias(sn)?);
         // A deployed library is what `linkersymbol("...:Name")` resolves to.
         self.chain.set_library(&cname, alias.0.0)?;
-        let sn_events: Vec<Ev> = sn_events.iter().map(|e| sn_event(alias, e)).collect();
+        let mut sn_events: Vec<Ev> = sn_events.iter().map(|e| sn_event(alias, e)).collect();
         let code = self.built.contracts[idx].contract.bytecode.clone();
         let evm_sender = self.sender_address(&self.from)?;
         if let Some(p) = &self.placer {
@@ -550,6 +583,7 @@ impl Engine<'_> {
                 e.set_nonce(from, nonce);
                 match e.deploy(from, &code, &ctor)? {
                     Ok((a, logs)) => {
+                        let a0 = a;
                         let a = match at_addr {
                             Some(t) if t != a => {
                                 e.relocate(a, t)?;
@@ -558,12 +592,13 @@ impl Engine<'_> {
                             _ => a,
                         };
                         // Constructor logs carry the creation address; report them at the final one.
-                        let logs: Vec<_> = logs.iter().map(evm_event).map(|mut ev| {
-                            if at_addr.is_some() {
+                        let mut logs: Vec<_> = logs.iter().map(evm_event).map(|mut ev| {
+                            if at_addr.is_some() && ev.emitter == a0 {
                                 ev.emitter = a;
                             }
                             ev
                         }).collect();
+                        logs.sort_by_key(|e| e.emitter);
                         Some((a, logs))
                     }
                     Err(o) => bail!("constructor of {cname} failed on the EVM: {}", self.describe(None, &evm_obs(&o))),
@@ -572,6 +607,12 @@ impl Engine<'_> {
             None => None,
         };
         self.names.add(&name, alias);
+        // Contracts the constructor created become instances; their events
+        // (a child's constructor) count, grouped per emitter as for calls.
+        self.instances.push(Instance { name: name.clone(), contract: idx, sn, alias, evm: evm_dep.as_ref().map(|(a, _)| *a), adopted: false, clone: false });
+        let created = self.adopt_created()?;
+        sn_events.extend(self.drain_sn()?);
+        sn_events.sort_by_key(|e| e.emitter);
 
         let addr_ok = evm_dep.as_ref().is_none_or(|(a, _)| *a == alias);
         let ev_ok = evm_dep.as_ref().is_none_or(|(_, evs)| *evs == sn_events);
@@ -590,12 +631,13 @@ impl Engine<'_> {
         if let (false, Some((_, evs))) = (ev_ok, &evm_dep) {
             self.event_diff(&mut b, evs, &sn_events, alias);
         }
+        for c in created {
+            b.push(c);
+        }
         for e in &sn_events {
             b.push(self.fmt_event(e, alias));
         }
         b.print(self.quiet);
-        self.instances.push(Instance { name, contract: idx, sn, alias, evm: evm_dep.map(|(a, _)| a), adopted: false, clone: false });
-        self.adopt_created()?;
         Ok(())
     }
 
@@ -617,7 +659,7 @@ impl Engine<'_> {
     fn adopt_created(&mut self) -> Result<Vec<String>> {
         let mut lines = Vec::new();
         for (sn, alias, name_sel) in self.chain.registered()? {
-            if self.instances.iter().any(|i| i.sn == sn) {
+            if self.instances.iter().any(|i| i.sn == sn) || self.code_data.contains(&sn) {
                 continue;
             }
             // An EIP-1167 clone (HdClone, `__hd_name` 'hd.clone') runs its
@@ -627,6 +669,15 @@ impl Engine<'_> {
             let (idx, cname, base) = if clone {
                 let r = self.chain.invoke(Felt::ZERO, sn, "__hd_clone", &[])?;
                 let (Some(lo), Some(hi)) = (r.first(), r.get(1)) else { continue };
+                // Code data (kind 2): bytes, no contract to call; only a name.
+                if r.get(3) == Some(&Felt::from(2u8)) {
+                    let name = self.fresh_name("codedata");
+                    let alias = Address::from(alias);
+                    self.names.add(&name, alias);
+                    self.code_data.push(sn);
+                    lines.push(format!("created code data as {name}  {}", format!("{alias} / starknet {sn:#x}").if_supports_color(Stdout, |t| t.dimmed())));
+                    continue;
+                }
                 let mut w = [0u8; 32];
                 w[..16].copy_from_slice(&u128::try_from(hi.to_biguint())?.to_be_bytes());
                 w[16..].copy_from_slice(&u128::try_from(lo.to_biguint())?.to_be_bytes());
@@ -1087,6 +1138,7 @@ pub fn execute(file: &Path, opts: &Options, args: &RunArgs) -> Result<Stats> {
         evm: args.diff.then(Evm::new),
         names: Names::default(),
         instances: Vec::new(),
+        code_data: Vec::new(),
         deploys: HashMap::new(),
         from: args.from.to_string(),
         quiet: args.quiet,
@@ -1174,6 +1226,7 @@ pub fn execute(file: &Path, opts: &Options, args: &RunArgs) -> Result<Stats> {
             }
             Step::Call { from, target, text } => eng.call(from.as_deref(), target.as_deref(), &text)?,
             Step::Permit { signer, target, args } => eng.permit(&signer, target.as_deref(), &args)?,
+            Step::Attach { contract, target, name } => eng.attach(&contract, &target, &name)?,
             Step::Register(who) => {
                 let sn = eng.names.account(&who)?;
                 let shown = match eng.chain.register_account(sn) {

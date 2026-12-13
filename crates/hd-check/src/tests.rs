@@ -291,6 +291,33 @@ fn clone_create_is_mapped() {
     assert!(!codes(&r).contains(&"HD0175"), "{:?}", codes(&r));
 }
 
+/// HD0176: a raw create in a contract holding CodeDeployer's 32-byte init
+/// word creates a code-data contract (mapped). HD0177: a raw create in a
+/// contract that reads code with extcodecopy is creation from stored
+/// creation code, mapped only when hyperdrive.toml names the stored
+/// contracts (`[create] stored`); without them it is HD0173.
+#[test]
+fn split_code_creates() {
+    let o = hd_yul::parse_object(
+        "object \"A\" { code { mstore(0, 0x602038038060206000396000f3fefefefefefefefefefefefefefefefefefefe) sstore(0, create(0, 0, 0x40)) } object \"A_deployed\" { code { } } }",
+    )
+    .unwrap();
+    let r = check(&o, &Config::default());
+    assert!(codes(&r).contains(&"HD0176"), "{:?}", codes(&r));
+    assert!(!codes(&r).contains(&"HD0173"), "{:?}", codes(&r));
+    let o = hd_yul::parse_object(
+        "object \"A\" { code { let a := calldataload(0) extcodecopy(a, 0, 0, 100) sstore(0, create(0, 0, 0x80)) } object \"A_deployed\" { code { } } }",
+    )
+    .unwrap();
+    let r = check(&o, &Config::default());
+    assert!(codes(&r).contains(&"HD0173"), "{:?}", codes(&r));
+    assert!(!codes(&r).contains(&"HD0177"), "{:?}", codes(&r));
+    let cfg = Config { create: crate::config::Create { stored: vec!["Pool".into()] }, ..Config::default() };
+    let r = check(&o, &cfg);
+    assert!(codes(&r).contains(&"HD0177"), "{:?}", codes(&r));
+    assert!(!codes(&r).contains(&"HD0173"), "{:?}", codes(&r));
+}
+
 /// The tails of the other proxy runtimes (0xSplits v2, ClonesWithImmutableArgs,
 /// EIP-3448, Solady ERC-1967) mark a raw create as a clone too.
 #[test]

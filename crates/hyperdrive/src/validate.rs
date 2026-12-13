@@ -80,7 +80,13 @@ pub fn check(built: &Built, abis: &[JsonAbi], steps: &[(Option<usize>, String, S
                 if names.contains(&name) {
                     return Err(fail(anyhow!("the name `{name}` is already taken")).into());
                 }
-                abi::constructor_args(&abis[idx], args, &names).map_err(|e| fail(e.context(format!("deploying {cname}"))))?;
+                // An argument naming a contract another step creates
+                // (`deploy F(codedata)`) exists only at run time.
+                if let Err(e) = abi::constructor_args(&abis[idx], args, &names)
+                    && !created_name(&format!("constructor({args})"), &names)
+                {
+                    return Err(fail(e.context(format!("deploying {cname}"))).into());
+                }
                 if let Some(at) = at
                     && !at.starts_with("0x")
                     && !built.unit.config.links.contains_key(at)
@@ -97,6 +103,18 @@ pub fn check(built: &Built, abis: &[JsonAbi], steps: &[(Option<usize>, String, S
                 instances.push((name, idx));
             }
             Step::Roll(_) | Step::Warp(_) => {}
+            Step::Attach { contract, target, name } => {
+                let idx = contract_index(built, contract).map_err(fail)?;
+                if names.contains(name) {
+                    return Err(fail(anyhow!("the name `{name}` is already taken")).into());
+                }
+                // The target may be created at run time (a proxy a factory makes).
+                if !instances.iter().any(|(n, _)| n == target) && names.contains(target) {
+                    return Err(fail(anyhow!("`{target}` is an account, not a contract instance")).into());
+                }
+                names.add(name, placeholder(instances.len()));
+                instances.push((name.clone(), idx));
+            }
             Step::Register(who) => {
                 names.account(who).map_err(fail)?;
             }

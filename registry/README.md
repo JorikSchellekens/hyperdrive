@@ -58,11 +58,18 @@ deployed" with the reason, and no app or "Live on" row links to them. The Sepoli
 
 The same field marks entries the registry does not launch for another
 reason, with that reason: a router whose pools or executors cannot exist
-on Starknet (UniversalRouter v1.2, 1inch, Odos, Pendle), flows that need
+on Starknet (UniversalRouter v1.2, 1inch, Odos), flows that need
 an Ethereum signature from a Starknet account (UniswapX), contracts over
 the class size limit (Compound III's AssetList, the v4
 PositionDescriptor), and protocols whose other contracts are not in the
 catalog yet (Aave v3, Balancer v3, EigenLayer).
+
+Pendle v2 (the `pendle-*` entries, `not_launched = "candidate: ..."`)
+matches revm on its scenario; its devnet run is unfinished
+(registry/pendle/README.md, Status). It waits for the owner's decision. It deploys
+as a set from registry/pendle (factories behind proxies, the YT and
+market creation codes in code-data contracts), which catalog entries
+alone cannot express.
 
 ## Local contracts
 
@@ -145,6 +152,11 @@ contract itself is already deployed; the calls must still be idempotent.
 Wiring that is not idempotent (Morpho's enableIrm and createMarket,
 MetaMorpho's submitCap, funding the faucet, seeding a pool) is in
 launch/sepolia.sh, which checks the chain before each step.
+
+`$<slug> as $<other>: call(...)` sends the call to `slug`'s deployment
+encoded with `other`'s ABI: a router or proxy whose own ABI lacks the
+function it forwards (PendleRouterV4's `setSelectorToFacets` is
+ActionStorageV4's).
 
 A recorded deployment counts only on the HdRegistry `hyperdrive deploy`
 uses for the network (~/.hyperdrive/networks.toml or $HD_NETWORKS_FILE):

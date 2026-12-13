@@ -217,13 +217,16 @@ from erin                                     # erin signs with an Ethereum key
 erin signs token.permit(bob, 300, 1800000000) # an EIP-2612 permit, signed by erin
 roll 5000                                     # set the block number on both chains
 warp 1700000600                               # set the block timestamp on both chains
+attach Impl at proxy as p                     # call `proxy` with Impl's ABI (a proxy)
 ```
 
 Both chains start at block 1, timestamp 1,700,000,000.
 
 Accounts `alice`, `bob`, `carol`, `dave` and `erin` each start with 100
 ether. `hyperdrive run` and `hyperdrive diff` take the same steps on the
-command line.
+command line. A contract a call creates gets a name of its own (`pool`,
+`pool2`, ...); a code-data contract (HD0176) is `codedata`, `codedata2`,
+...
 
 ## Deploying
 
@@ -422,6 +425,9 @@ slots = "auto"           # "keccak": keep solc's keccak256 mapping slots (no Pos
 [split]
 main = ["transfer(address,uint256)"]   # functions kept in the main class when a contract is split
 # max_class_bytes = 3_000_000          # split until each class's Sierra class JSON is at most this many bytes
+
+[create]                 # creation from stored creation code (BaseSplitCodeFactory, HD0177)
+stored = ["PendleMarketV7"]   # contracts whose creation code reaches create as raw init code
 
 [precompiles]
 proved_g2 = false        # true: subgroup checks by [r] q = O and MAP_FP2_TO_G2 by [h_eff] (dearer; both modes are proved)

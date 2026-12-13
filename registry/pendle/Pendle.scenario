@@ -1,0 +1,112 @@
+# Pendle v2 over an ERC4626 vault of tUSD, on Cairo and revm.
+# alice deploys; carol stands in for the GovTimelock (owner and treasury of
+# both factories, owner of the router and of the proxies' ProxyAdmin); bob
+# trades. Created contracts are named by the runner: the code-data
+# contracts codedata..codedata4, PT pendleprincipaltoken, YT
+# pendleyieldtoken, the market pendlemarketv7.
+
+# Assets: tUSD and an ERC4626 vault over it; SY over the vault.
+deploy TestUSD() as tusd
+deploy TestVault(tusd) as vault
+deploy PendleERC4626SYV2("SY hdtUSD", "SY-hdtUSD", vault) as sy
+
+# No PENDLE: the gauge controller's token is address(0), it has no owner.
+deploy PendleGaugeControllerUpg(0x0000000000000000000000000000000000000000) as gauge
+gauge.pendle()
+
+# YT's and the market's creation codes, each in two code-data contracts.
+deploy YieldTokenCode() as ytcode
+ytcode.save()
+ytcode.halves()
+deploy MarketCode() as mcode
+mcode.save()
+mcode.halves()
+
+# The factories behind TransparentUpgradeableProxy (admin: a ProxyAdmin
+# owned by carol), initialized in the deployment; owner and treasury carol.
+deploy ProxyAdmin() as padmin
+padmin.transferOwnership(carol)
+deploy PendleYieldContractFactoryUpg(codedata, 7988, codedata2, 7989) as yfimpl
+deploy YieldFactoryProxy(yfimpl, padmin, 86400, 30000000000000000, 30000000000000000, carol, carol) as yfp
+attach PendleYieldContractFactoryUpg at yfp as yf
+yf.owner()
+yf.treasury()
+yf.interestFeeRate()
+padmin.getProxyImplementation(yfp)
+bob: yf.setTreasury(bob)                      # not the owner: reverts
+deploy PendleMarketFactoryV7Upg(yf, codedata3, 10499, codedata4, 10499, gauge) as mfimpl
+deploy MarketFactoryProxy(mfimpl, padmin, carol, carol, 80) as mfp
+attach PendleMarketFactoryV7Upg at mfp as mf
+mf.owner()
+mf.getMarketConfig(mf, alice)
+carol: mf.setTreasuryAndFeeReserve(carol, 80)
+
+# The router and its facets.
+deploy ActionStorageV4() as astore
+deploy PendleRouterV4(alice, astore) as router
+deploy ActionSimple() as simple
+deploy ActionMiscV3() as misc
+deploy ActionAddRemoveLiqV3() as liq
+deploy ActionSwapPTV3() as swappt
+deploy ActionSwapYTV3() as swapyt
+deploy ActionCallbackV3() as callback
+attach ActionStorageV4 at router as rstore
+rstore.setSelectorToFacets([(astore, [0x4e71e0c8, 0x8da5cb5b, 0xe30c3978, 0xae7473ac, 0xa47dbf82, 0x078dfbe7]), (simple, [0xf2f6eae5, 0x252f9db3, 0x4cc30915, 0x0af8a5cf, 0x40a169f9, 0x6afe6998, 0xfeb9d1d2, 0x22bfddd0]), (misc, [0x2d8f9d8d, 0x327b32b8, 0x9fa02c86, 0xc2d6d65d, 0xf06a07a0, 0x8354a5e5, 0x7036e052, 0x1a8631b2, 0xd0f42385, 0x2e071dc6, 0x60fc8466, 0xf7e375e8, 0x0741a803, 0x339748cb, 0x47f1de22, 0x339a5572, 0x4eafc716, 0xbd61951d, 0xa89eba4a, 0xa373cf1a]), (liq, [0x97ee279e, 0x2756ce06, 0x4e390267, 0x58bda475, 0x844384aa, 0x12599ac6, 0x3dbe1c55, 0xb7d75b8b, 0xb00f09d7, 0x6b77ac9e, 0xd13b4fdc, 0x60da0860]), (swappt, [0x3346d3a3, 0x594a88cc, 0x2a50917c, 0xc81f847a]), (swapyt, [0x7b8b4b95, 0xed48907e, 0x80c4d566, 0x05eb5327]), (callback, [0xeb3a7d47, 0xfa483e72])])
+rstore.transferOwnership(carol, true, false)
+rstore.owner()
+attach ActionSimple at router as rsimple
+attach ActionMiscV3 at router as rmisc
+attach ActionAddRemoveLiqV3 at router as rliq
+attach ActionSwapPTV3 at router as rpt
+attach ActionSwapYTV3 at router as ryt
+
+# bob: tUSD -> SY.
+tusd.mint(bob, 1000000000000000000000000)
+bob: tusd.approve(sy, 1000000000000000000000000)
+bob: sy.deposit(bob, tusd, 100000000000000000000000, 0)
+sy.exchangeRate()
+
+# PT and YT for a 30-day expiry (1,702,598,400 = 19,706 days), then the market.
+yf.createYieldContract(sy, 1702598400, false)
+pendleprincipaltoken.name()
+pendleyieldtoken.symbol()
+mf.createNewMarket(pendleprincipaltoken, 30000000000000000000, 1050000000000000000, 1000000000000000)
+pendlemarketv7.symbol()
+mf.isValidMarket(pendlemarketv7)
+
+# Split SY into PT + YT, add liquidity, swap through the router.
+bob: sy.approve(router, 1000000000000000000000000)
+bob: pendleprincipaltoken.approve(router, 1000000000000000000000000)
+bob: pendleyieldtoken.approve(router, 1000000000000000000000000)
+bob: pendlemarketv7.approve(router, 1000000000000000000000000)
+bob: rmisc.mintPyFromSy(bob, pendleyieldtoken, 50000000000000000000000, 0)
+bob: rliq.addLiquidityDualSyAndPt(bob, pendlemarketv7, 20000000000000000000000, 20000000000000000000000, 0)
+pendlemarketv7.balanceOf(bob)
+pendlemarketv7.readTokens()
+bob: rsimple.swapExactSyForPtSimple(bob, pendlemarketv7, 1000000000000000000000, 0)
+bob: rsimple.swapExactSyForYtSimple(bob, pendlemarketv7, 100000000000000000000, 0)
+bob: rpt.swapExactPtForSy(bob, pendlemarketv7, 500000000000000000000, 0, (0x0000000000000000000000000000000000000000, 0, [], [], 0x))
+bob: ryt.swapExactYtForSy(bob, pendlemarketv7, 50000000000000000000, 0, (0x0000000000000000000000000000000000000000, 0, [], [], 0x))
+pendleprincipaltoken.balanceOf(bob)
+pendleyieldtoken.balanceOf(bob)
+sy.balanceOf(carol)                          # the market's reserve fee (80% of fees)
+deploy PendlePYLpOracle() as oracle
+oracle.getPtToSyRate(pendlemarketv7, 0)
+oracle.getYtToSyRate(pendlemarketv7, 0)
+
+# Yield: the vault earns 10% (tUSD paid in); YT holders get it, 3% to carol.
+warp 1700864000
+tusd.mint(vault, 10000000000000000000000)
+sy.exchangeRate()
+bob: pendleyieldtoken.redeemDueInterestAndRewards(bob, true, true)
+sy.balanceOf(carol)
+
+# Expiry: PT redeems 1:1 for the asset's value in SY, LP withdraws.
+warp 1702598401
+pendleprincipaltoken.isExpired()
+bob: rmisc.redeemPyToSy(bob, pendleyieldtoken, 10000000000000000000000, 0)
+bob: rliq.removeLiquidityDualSyAndPt(bob, pendlemarketv7, 5000000000000000000000, 0, 0)
+pendleyieldtoken.redeemInterestAndRewardsPostExpiryForTreasury()
+sy.balanceOf(carol)
+bob: sy.redeem(bob, 20000000000000000000000, tusd, 0, false)
+tusd.balanceOf(bob)

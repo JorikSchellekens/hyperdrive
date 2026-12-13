@@ -17,4 +17,4 @@ pub mod split;
 pub mod typed;
 pub mod wf;
 
-pub use contract::{LinkedLib, Lowered, lower_contract, lower_contract_split, lower_contract_typed, project_files, project_files_linked};
+pub use contract::{LinkedLib, Lowered, StoredCode, lower_contract, lower_contract_split, lower_contract_typed, project_files, project_files_linked, project_files_stored};

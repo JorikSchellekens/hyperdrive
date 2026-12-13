@@ -374,9 +374,18 @@ pub fn lower_unit(unit: Unit, with_harness: bool, all: bool, write: bool, trace:
         }
         table.push(hd_lower::LinkedLib { alias: l.alias, class_hash: format!("{:#x}", l.class_hash), test_path });
     }
+    let stored = stored_codes(&unit, &contracts, &bytecode)?;
     let project = hd_cairo::Project {
         name: "hd_out".into(),
-        files: hd_lower::project_files_linked(&lowered_all, with_harness, trace, unit.config.addresses.mode(), unit.config.precompiles.proved_g2, &table),
+        files: hd_lower::project_files_stored(
+            &lowered_all,
+            with_harness,
+            trace,
+            unit.config.addresses.mode(),
+            unit.config.precompiles.proved_g2,
+            &table,
+            &stored,
+        ),
     };
     if write {
         std::fs::create_dir_all(&cairo_dir)?;
@@ -438,6 +447,39 @@ fn adapter_functions(abi: &serde_json::Value) -> Vec<hd_lower::adapter::Function
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// The EVM creation codes rt::create::stored_of matches: hyperdrive.toml
+/// `[create] stored`, then the children the built contracts embed (a
+/// BaseSplitCodeFactory constructor stores `type(C).creationCode` in
+/// code-data contracts and later creates from the bytes it reads back).
+pub fn stored_codes(
+    unit: &crate::project::Unit,
+    contracts: &[crate::project::Unit],
+    bytecode: &std::collections::BTreeMap<String, Vec<u8>>,
+) -> Result<Vec<hd_lower::StoredCode>> {
+    // A name the sources lack is left out: hyperdrive.toml is per project,
+    // and a contract built from its own file (a child, a stored contract)
+    // sees only what that file imports.
+    let mut names: Vec<String> = unit.config.create.stored.iter().filter(|n| bytecode.contains_key(*n)).cloned().collect();
+    for u in contracts {
+        for k in hd_lower::contract::children(&u.yul) {
+            if !names.contains(&k) {
+                names.push(k);
+            }
+        }
+    }
+    names
+        .into_iter()
+        .map(|name| {
+            let code = bytecode
+                .get(&name)
+                .filter(|c| !c.is_empty())
+                .with_context(|| format!("{name}: no EVM creation code to store (solc produced none)"))?
+                .clone();
+            Ok(hd_lower::StoredCode { name, code })
+        })
+        .collect()
 }
 
 /// Compile the project for local execution (with harness), through the

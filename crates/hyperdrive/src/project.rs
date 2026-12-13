@@ -136,11 +136,18 @@ pub fn load(path: &Path, opts: &Options) -> Result<Unit> {
 
     let in_file: Vec<_> = out.contracts.iter().filter(|c| c.file == name).cloned().collect();
     let contract = match opts.contract {
+        // In the file, else a deployable contract it imports whose name no
+        // other imported contract has (a vendored library's PendleRouterV4).
         Some(want) => in_file
             .iter()
             .find(|c| c.name == want)
+            .or_else(|| {
+                let mut m = out.contracts.iter().filter(|c| c.file != name && c.name == want && has_code(c));
+                let one = m.next();
+                if m.next().is_some() { None } else { one }
+            })
             .cloned()
-            .with_context(|| format!("no contract `{want}` in {name}; found: {}", names(&in_file)))?,
+            .with_context(|| format!("no contract `{want}` in {name} or imported once by it; found in {name}: {}", names(&in_file)))?,
         // Default: the contract named after the file, else the last deployable one.
         None => {
             let stem = path.file_stem().unwrap_or_default().to_string_lossy();
@@ -166,7 +173,17 @@ pub fn load(path: &Path, opts: &Options) -> Result<Unit> {
     let yul = parse_yul(&yul_text)?;
     // Deployable contracts of the file first, then imported ones.
     let mut deployable: Vec<hd_solc::Contract> = in_file.into_iter().filter(has_code).collect();
-    deployable.extend(out.contracts.iter().filter(|c| c.file != name && has_code(c)).cloned());
+    // A contract is known by its name (its Cairo module, and the registry
+    // registers its class under selector(name)), so an imported contract
+    // whose name another deployable contract also has (two vendored
+    // repositories each with their own `PendleERC20`) is left out.
+    let imported: Vec<&hd_solc::Contract> = out.contracts.iter().filter(|c| c.file != name && has_code(c)).collect();
+    let unique: Vec<hd_solc::Contract> = imported
+        .iter()
+        .filter(|c| !deployable.iter().any(|d| d.name == c.name) && imported.iter().filter(|d| d.name == c.name).count() == 1)
+        .map(|c| (*c).clone())
+        .collect();
+    deployable.extend(unique);
 
     let abis = out.contracts.iter().map(|c| (c.name.clone(), c.abi.clone())).collect();
     let evm_code_skipped = out.evm_code_skipped.clone();

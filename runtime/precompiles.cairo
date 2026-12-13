@@ -180,7 +180,10 @@ pub mod HdTloadProbe {
 /// (rt::create::CLONE). A shim, outside the lowering and its proof: no
 /// contract compiles this code, `create` deploys it for the minimal proxy
 /// init codes of OpenZeppelin Clones and Solady LibClone
-/// (rt::create::clone_of).
+/// (rt::create::clone_of). Also the code-data contracts of Balancer's
+/// CodeDeployer (kind 2): no proxy, only bytes that EXTCODE* read; a call
+/// stops at once when the bytes start with STOP (or are empty) and fails
+/// otherwise (their code is not run).
 ///
 /// Spec. The proxy's runtime code (EIP-1167, and Solady's 44-byte and
 /// PUSH0 variants, optionally followed by immutable args, which are never
@@ -332,7 +335,9 @@ pub mod HdClone {
     }
 
     /// What the runtime code does with `calldata` (`[len, chunks...]`) in
-    /// the executing storage, with `value` and `is_static` the frame's:
+    /// the executing storage, with `value` and `is_static` the frame's.
+    /// Kind 2 (code data): stop with no data if `recv` (the code is empty
+    /// or starts with STOP), else fail ('hd: call of code data'). Otherwise
     /// 0xSplits' receive branch (empty calldata: LOG1(topic, value), stop;
     /// a log in a static frame halts), else a delegatecall of the
     /// implementation (kind 1: the address in ERC1967_SLOT of the
@@ -341,6 +346,13 @@ pub mod HdClone {
         imp: u256, mode: u8, kind: u8, recv: bool, topic: u256, suffix: Span<felt252>, calldata: Span<felt252>,
         value: u256, is_static: bool,
     ) -> Span<felt252> {
+        if kind == 2 {
+            // Code data (CodeDeployer): not a proxy. Its code runs only if
+            // it stops at once (`recv`: STOP first, or empty); any other
+            // code is not run, and the call fails with no data.
+            assert(recv, 'hd: call of code data');
+            return rt::bytes::to_felts(@rt::bytes::empty()).span();
+        }
         if recv && *calldata[0] == 0 {
             if is_static {
                 core::panics::panic(array!['hd_static']);

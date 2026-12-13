@@ -850,6 +850,44 @@ and complete for every library above (`clone_of_sound`,
 `clone_of_complete`). That HdClone does what the runtimes do is checked by
 test (tests/rt/clones, the libraries' own code, against revm), not proved.
 
+Stored creation code (implemented 2026-12-11, a shim outside the
+lowering): Balancer v2's and Pendle v2's BaseSplitCodeFactory keep a
+creation code over the code size limit in two code-data contracts and
+create from it later. A code-data contract is created from CodeDeployer's
+32-byte init code `602038038060206000396000f3` + 19 x `fe` followed by
+data; the init code returns the data, which becomes the contract's code.
+rt::create::clone_of matches exactly that word at offset 0 and deploys
+HdClone with kind 2 holding the bytes (at most 24576 of them; bytes that are
+a minimal proxy runtime make a kind 0 clone instead). EXTCODESIZE,
+EXTCODEHASH and EXTCODECOPY read the bytes as for any clone; a call
+returns no data when the bytes are empty or start with STOP (as on the
+EVM) and fails otherwise (the EVM would run them as code). The factory
+reads both halves back with EXTCODECOPY, appends the ABI-encoded
+constructor arguments and calls create/create2. rt::create::stored_of
+looks the init code up in a per-build table (generated
+`crate::libs::stored_codes()`: name selector, length, last 32 bytes,
+keccak256) of the EVM creation codes of the contracts named in
+hyperdrive.toml `[create] stored` and of the children each contract
+embeds: the first entry whose length n fits, whose last word equals the
+word at offset n - 32, and whose keccak256 equals the hash of the first n
+bytes deploys that entry's class (registry `class_of(selector(name))`),
+with bytes n.. as constructor arguments, at the EVM's CREATE or CREATE2
+address (the hash is of the whole init code, as on the EVM). The order is
+child object, known_init, clone_of, stored_of; a pending child object is not taken when the init code is shorter than its creation code or starts with the CodeDeployer word (BaseSplitCodeFactory copies a child's code with datacopy, then writes the CodeDeployer prefix over it). hd-check: HD0176 (mapped)
+for a raw create in an object holding the CodeDeployer word, HD0177
+(mapped) for a raw create in an object that calls EXTCODECOPY when
+`[create] stored` is set (HD0173 without it). `hyperdrive deploy` builds
+and declares the stored contracts with the factory. Proved
+(StoredCode.lean): the init code returns its data (`init_returns_deployer`),
+clone_of's transcription with the code-data branch is sound and complete
+for code data and agrees with clone_of on every other init code
+(`clone_of_d_sound`, `clone_of_d_complete`), and stored_of is sound (a
+match is the stored code followed by the rest, under A-KECCAK: no keccak256
+collisions on compared prefixes) and complete (a stored code followed by
+anything is found) (`stored_of_sound`, `stored_of_complete`). That HdClone
+and the deployed class do what the EVM does is checked by test
+(tests/rt/splitcode against revm), not proved.
+
 ### Links (implemented)
 An address literal used as a call target (HD0170) must be named in
 `hyperdrive.toml`, otherwise the build stops (HD0172):
@@ -2176,3 +2214,9 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       ERC20PoolFactory 0x6146...C625 builds with HD0151 acknowledged
       (block.timestamp in its libraries, unrelated to clones).
       Clones.lean: 18 theorems (see Calls).
+- [ ] M15 stored creation code and Pendle v2 (unfinished): code-data
+      contracts and `[create] stored` (see Calls, "Stored creation code").
+      registry/pendle/Pendle.scenario: 55 calls, 522 slots identical to
+      revm, optimized and unoptimized, with `slots = "auto"`. Open: the
+      scenario under `slots = "keccak"`, which the router needs on chain,
+      and the flow on a devnet fork (registry/pendle/README.md, Status).

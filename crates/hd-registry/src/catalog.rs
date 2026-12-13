@@ -330,8 +330,18 @@ pub fn block(e: &Entry) -> String {
 /// A `setup` or `after` line, `$<slug>: call(...)`: (slug, call).
 pub fn split_call(line: &str) -> Option<(&str, &str)> {
     let (target, call) = line.split_once(':')?;
+    let target = target.split_once(" as ").map_or(target, |(t, _)| t);
     let slug = target.trim().strip_prefix('$')?;
     (!slug.is_empty() && !call.trim().is_empty()).then_some((slug, call.trim()))
+}
+
+/// `$<slug> as $<other>: call(...)`: the call goes to `slug`'s deployment
+/// encoded with `other`'s ABI (a router or proxy that forwards to
+/// `other`'s code). None for a plain `$<slug>: call(...)`.
+pub fn call_abi(line: &str) -> Option<&str> {
+    let (target, _) = line.split_once(':')?;
+    let (_, abi) = target.split_once(" as ")?;
+    abi.trim().strip_prefix('$').filter(|s| !s.is_empty())
 }
 
 /// `$deployer` in `args` and `init`: resolved by `hyperdrive deploy`.
@@ -464,6 +474,15 @@ mod tests {
         let map = BTreeMap::from([("layerzero-endpoint-v2".to_string(), "0x0abc".to_string())]);
         assert_eq!(substitute(args, &map), "\"USDC LP\", $deployer, [0x0abc, $1inch-router], 0x0abc");
         assert!(references("1000, $deployer").is_empty());
+    }
+
+    #[test]
+    fn calls_through_another_abi() {
+        let line = "$pendle-router-v4 as $pendle-action-storage-v4: transferOwnership($gov-timelock, true, false)";
+        assert_eq!(split_call(line), Some(("pendle-router-v4", "transferOwnership($gov-timelock, true, false)")));
+        assert_eq!(call_abi(line), Some("pendle-action-storage-v4"));
+        assert_eq!(references(line), vec!["pendle-router-v4", "pendle-action-storage-v4", "gov-timelock"]);
+        assert_eq!(call_abi("$morpho-blue: setOwner($gov-timelock)"), None);
     }
 
     #[test]

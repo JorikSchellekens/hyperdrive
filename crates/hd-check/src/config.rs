@@ -36,12 +36,37 @@ pub struct Config {
     /// Which algorithms the bls12-381 and bn254 precompiles use.
     #[serde(default)]
     pub precompiles: Precompiles,
+    /// Contracts whose EVM creation code may reach create/create2 as raw
+    /// init code (`[create] stored`).
+    #[serde(default, skip_serializing_if = "Create::is_empty")]
+    pub create: Create,
     /// Other TOML files whose `[links]` this project uses, relative to this
     /// file (e.g. hyperdrive's registry/native/sepolia.toml for Starknet's
     /// native tokens). Only their `[links]` are read; a link this file
     /// names itself wins.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub include: Vec<String>,
+}
+
+/// `[create]`: creation from stored creation code (SPEC.md, Calls,
+/// "Stored creation code"; rt::create::stored_of).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Create {
+    /// Contracts (Solidity names, in this project's sources) whose EVM
+    /// creation code the contract receives at run time as raw init code, as
+    /// a factory does that reads the code back from code-data contracts
+    /// (BaseSplitCodeFactory) and appends constructor arguments. Each is
+    /// built with the contract and declared by `deploy`; `create` of init
+    /// code that starts with one of these codes deploys its class.
+    #[serde(default)]
+    pub stored: Vec<String>,
+}
+
+impl Create {
+    pub fn is_empty(&self) -> bool {
+        self.stored.is_empty()
+    }
 }
 
 /// `[precompiles]` (SPEC.md section 5, "Subgroup checks and cofactor

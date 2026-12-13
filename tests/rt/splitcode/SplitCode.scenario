@@ -1,0 +1,36 @@
+# Creation from stored creation code (BaseSplitCodeFactory: Balancer v2,
+# Pendle v2). Store makes code-data contracts with CodeDeployer's init code
+# (HdClone kind 2, named codedata<n>); Factory reads them back with
+# extcodecopy, appends constructor arguments and creates Pool
+# (rt::create::stored_of).
+deploy Store() as st
+deploy Setup() as su
+su.run(st)
+su.halves()
+deploy Factory(su) as f
+f.code()
+f.make(7, "seven")
+pool.a()
+pool.owner()
+pool.name()
+pool.bump()
+f.bumpLast()
+bob: f.make(13, "thirteen")                # the constructor reverts: 0, nonce advances
+bob: f.make(8, "eight")
+pool2.owner()
+f.predict(0x0000000000000000000000000000000000000000000000000000000000000001, 9, alice, "nine")
+f.make2{value: 3}(0x0000000000000000000000000000000000000000000000000000000000000001, 9, "nine")
+pool3.value()
+pool3.a()
+f.make2(0x0000000000000000000000000000000000000000000000000000000000000001, 9, "nine")   # taken: reverts
+deploy EmbeddingFactory() as ef
+ef.make(21, "balancer")
+pool4.a()
+ef.whole()                                  # the whole creation code as code data, not a Pool
+deploy Data() as d
+st.keep(0x00aabbcc)
+d.probe(codedata6)
+d.poke(codedata6)
+d.probe(codedata)
+d.probe(codedata5)
+d.probe(alice)

@@ -35,6 +35,21 @@
 //! object', as before. The table has Seaport 1.6's TLOAD probe
 //! (HdTloadProbe in runtime/precompiles.cairo) and the EIP-1167 minimal
 //! proxy clones (`clone_of`, HdClone in runtime/precompiles.cairo).
+//!
+//! Code-data contracts (`clone_of`, kind 2): Balancer's CodeDeployer init
+//! code (32 bytes) followed by data deploys a contract whose runtime code
+//! is that data. It is created as HdClone too, which keeps the bytes, so
+//! EXTCODESIZE, EXTCODEHASH and EXTCODECOPY read them as on the EVM.
+//!
+//! Stored creation code (`stored_of`): init code assembled at run time
+//! (BaseSplitCodeFactory: EXTCODECOPY of code-data contracts, then the
+//! ABI-encoded constructor arguments) is matched against the EVM creation
+//! codes this build knows (generated `crate::libs::stored_codes`: hyperdrive.toml
+//! `[create] stored` and the contracts it embeds). A creation code C is a
+//! match when it is a prefix of the init code: same length-L word at the
+//! end and keccak256 of the first L bytes equal to keccak256(C). The class
+//! declared for C's contract is deployed, as for `new`, with the bytes
+//! after C as constructor arguments.
 
 use starknet::syscalls::{call_contract_syscall, deploy_syscall};
 use starknet::SyscallResultTrait;
@@ -106,7 +121,8 @@ fn bytes_at(code: @Bytes, off: u32, len: u32) -> u256 {
 pub struct Clone {
     /// 0: delegatecall `implementation`; 1 (ERC-1967): delegatecall the
     /// address in storage slot ERC1967_SLOT, which the init code set to
-    /// `implementation`.
+    /// `implementation`; 2: code data (CodeDeployer), no proxy: `recv`
+    /// says whether its first instruction is STOP (or it is empty).
     pub kind: u8,
     pub implementation: u256,
     /// The EVM runtime code the init code returns.
@@ -150,6 +166,11 @@ pub const ARGS_INIT_REST: u256 = 0x3d81600a3d39f3;
 pub const META_INIT: u256 = 0x600b380380600b3d393df3;
 pub const ERC1967_INIT_A: u256 = 0x603d3d8160223d3973;
 pub const ERC1967_INIT_B: u256 = 0x60095155f3;
+
+/// Balancer v2's CodeDeployer (BaseSplitCodeFactory, also Pendle v2):
+/// PUSH1 0x20 CODESIZE SUB DUP1 PUSH1 0x20 PUSH1 0 CODECOPY PUSH1 0 RETURN,
+/// padded with 19 INVALID bytes to 32: returns c[32..], the data after it.
+pub const CODE_DEPLOYER_INIT: u256 = 0x602038038060206000396000f3fefefefefefefefefefefefefefefefefefefe;
 
 /// EIP-3860 and EIP-170: longer init code or runtime code fails to deploy
 /// on the EVM; `clone_of` does not recognise it.
@@ -233,16 +254,36 @@ fn runtime_form(rt: @Bytes) -> Option<(u256, bool, u256, Bytes)> {
 /// then the 61-byte runtime 363d3d373d3d363d7f slot
 /// 545af43d6000803e6038573d6000fd5b3d6000f3 (slot = ERC1967_SLOT): it
 /// stores impl at slot and the runtime delegatecalls the address in slot.
+/// Or the init code is CodeDeployer's 32 bytes (CODE_DEPLOYER_INIT), which
+/// return the rest, c[32..n]: if that is one of the runtimes above, the
+/// proxy; else code data (kind 2), whose calls stop at once when its first
+/// byte is STOP (0x00) or it is empty (`recv`), and are not run otherwise.
 /// (proofs/Hyperdrive/Clones.lean.) Not recognised: anything else, init
 /// code over 49152 bytes or runtime code over 24576 (both fail on the EVM).
 #[inline(never)]
 pub fn clone_of(ref ctx: Ctx, p: u256, n: u256) -> Option<Clone> {
-    if n < 53 || n > MAX_INIT.into() {
+    if n < 32 || n > MAX_INIT.into() {
         return None;
     }
     let code = ctx::read(ref ctx, p, n);
     let c = @code;
     let n32 = code.len;
+    if bytes::load_word(c, 0) == CODE_DEPLOYER_INIT {
+        if n32 - 32 > MAX_CODE {
+            return None;
+        }
+        let rt = tail_of(c, 32);
+        return match runtime_form(@rt) {
+            Some((imp, recv, topic, suffix)) => Some(Clone { kind: 0, implementation: imp, code: rt, recv, topic, suffix }),
+            None => {
+                let stop = rt.len == 0 || bytes::byte_at(@rt, 0) == 0;
+                Some(Clone { kind: 2, implementation: 0, code: rt, recv: stop, topic: 0, suffix: bytes::empty() })
+            },
+        };
+    }
+    if n32 < 53 {
+        return None;
+    }
     if n32 >= 95 && bytes_at(c, 0, 9) == ERC1967_INIT_A && bytes_at(c, 29, 5) == ERC1967_INIT_B
         && bytes_at(c, 34, 9) == ERC1967_RT_A && bytes_at(c, 43, 32) == ERC1967_SLOT
         && bytes_at(c, 75, 20) == ERC1967_RT_B {
@@ -276,6 +317,35 @@ pub fn clone_of(ref ctx: Ctx, p: u256, n: u256) -> Option<Clone> {
     }
 }
 
+/// Raw init code memory[p..p+n] that starts with an EVM creation code this
+/// build knows (`crate::libs::stored_codes()`: (contract name, length L, the
+/// 32-byte word ending at L, keccak256 of the code)): the first such
+/// contract's name and L, or None.
+///
+/// Spec. Returns (name, L) only if L <= n and keccak256(memory[p..p+L]) is
+/// the recorded hash, so (keccak256 being collision free, as for CREATE2
+/// addresses) memory[p..p+L] is that creation code and the rest are its
+/// constructor arguments; the word check only skips hashing a prefix that
+/// cannot match. Any match is sound: the init code is the code followed by
+/// the rest, which is what the contract's class runs on (as `new` does).
+/// (proofs/Hyperdrive/StoredCode.lean.)
+#[inline(never)]
+pub fn stored_of(ref ctx: Ctx, p: u256, n: u256) -> Option<(felt252, u32)> {
+    let mut codes = crate::libs::stored_codes();
+    loop {
+        match codes.pop_front() {
+            Some((name, len, tail, hash)) => {
+                let l: u256 = (*len).into();
+                if *len >= 32 && l <= n && memory::load(ref ctx.mem, off32(p + l - 32)) == *tail
+                    && ctx::keccak256(ref ctx, p, l) == *hash {
+                    break Some((*name, *len));
+                }
+            },
+            None => { break None; },
+        }
+    }
+}
+
 /// create(v, p, n) -> address of the new contract, or 0 if it failed
 #[inline(never)]
 pub fn create(ref ctx: Ctx, v: u256, p: u256, n: u256) -> u256 {
@@ -300,9 +370,15 @@ fn deploy(ref ctx: Ctx, v: u256, p: u256, n: u256, salt: Option<u256>) -> u256 {
     ctx::set_child(ref ctx, 0, 0);
     // A child object (`prepare` ran), or raw init code from the table
     // (`known_init`, `clone_of`): the whole init code then is the code, no
-    // arguments.
+    // arguments; or a stored creation code (`stored_of`) and its arguments.
     let mut clone: Option<Clone> = None;
-    let (name, code_len, shim) = if child != 0 {
+    // `prepare` ran for the last datacopy, but init code shorter than the
+    // child's creation code, or starting with CodeDeployer's word (which no
+    // solc creation code does), is not that code: BaseSplitCodeFactory
+    // writes CodeDeployer's prefix over a copy of a child's code and creates
+    // from it. Such init code is raw.
+    let (name, code_len, shim) = if child != 0 && n >= child_len
+        && memory::load(ref ctx.mem, off32(p)) != CODE_DEPLOYER_INIT {
         (child, child_len, false)
     } else {
         let k = known_init(ref ctx, p, n);
@@ -310,8 +386,14 @@ fn deploy(ref ctx: Ctx, v: u256, p: u256, n: u256, salt: Option<u256>) -> u256 {
             (k, n, true)
         } else {
             clone = clone_of(ref ctx, p, n);
-            assert(clone.is_some(), 'hd: create of unknown object');
-            (CLONE, n, true)
+            if clone.is_some() {
+                (CLONE, n, true)
+            } else {
+                match stored_of(ref ctx, p, n) {
+                    Some((s, l)) => (s, l.into(), false),
+                    None => core::panic_with_felt252('hd: create of unknown object'),
+                }
+            }
         }
     };
     assert(n >= code_len, 'hd: init code too short');

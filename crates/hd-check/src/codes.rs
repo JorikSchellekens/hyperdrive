@@ -344,6 +344,33 @@ codes! {
          `clone(implementation, data)`) still revert as unknown (HD0173). Reported at a create \
          in a contract that carries the proxy bytes; whether the init code at run time is a \
          proxy is decided when it runs.";
+    CODE_DATA_CREATE = "HD0176", Mapped,
+        "creates a code-data contract (CodeDeployer): deployed as the shared class HdClone holding its bytes",
+        "no action needed; `hyperdrive deploy` declares HdClone once per network ('hd.clone')",
+        "Balancer v2's CodeDeployer (BaseSplitCodeFactory, also Pendle v2) creates a contract \
+         from the 32-byte init code 0x602038038060206000396000f3fe..fe followed by data: the \
+         init code returns the data, which becomes the contract's code. Factories use such \
+         contracts to store creation code over the code size limit and read it back with \
+         extcodecopy. hyperdrive's `create` recognises exactly this prefix \
+         (rt::create::clone_of, proved in StoredCode.lean) and deploys the shared class HdClone at \
+         the EVM's CREATE or CREATE2 address holding the bytes, so extcodesize, extcodehash \
+         and extcodecopy read them as on the EVM. If the bytes are a minimal proxy runtime the \
+         contract forwards as one (HD0175). Otherwise its code is not run: a call to it stops \
+         with no data when the bytes start with STOP (0x00) or are empty, as on the EVM, and \
+         fails with no data otherwise (on the EVM it would run them as code).";
+    STORED_CREATE = "HD0177", Mapped,
+        "creates a contract from init code read back from contract code: deployed when it starts with a creation code named in `[create] stored`",
+        "name the contracts whose creation code the factory stores in hyperdrive.toml `[create] stored`; any other init code reverts",
+        "A factory that keeps a creation code in code-data contracts (HD0176, Balancer v2's and \
+         Pendle v2's BaseSplitCodeFactory) reads it back with extcodecopy, appends the \
+         ABI-encoded constructor arguments and creates from the result. hyperdrive knows the EVM \
+         creation code of each contract named in `[create] stored` (and of each contract the \
+         factory embeds with `type(C).creationCode`): `create` deploys the class of the first \
+         such contract whose code is a prefix of the init code (same length, keccak256 equal; \
+         rt::create::stored_of, proved in StoredCode.lean), at the EVM's CREATE or CREATE2 \
+         address, with the remaining bytes as constructor arguments, as `new` does. Any other \
+         init code reverts with 'hd: create of unknown object'. Without `[create] stored` this \
+         is HD0173. Reported at a raw create in a contract that reads code (extcodecopy).";
     CREATE_PREDICTION = "HD0169", Divergent,
         "computes an EVM CREATE or CREATE2 address, but contracts are the low 160 bits of their Starknet address here",
         "set `[addresses] contract_aliases = \"create\"` (the default), or acknowledge HD0169 if the computed address is never compared with a real one",

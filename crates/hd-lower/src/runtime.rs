@@ -80,7 +80,7 @@ pub const PRECOMPILE_CLASSES: &[(&str, &str, &str)] = &[
     ("HdPrecompilesBls", "hd.precompiles.bls", "0x0a..0x11"),
     ("HdAbi", "hd.abi", "typed ABI codec"),
     ("HdTloadProbe", "hd.probe.tload", "Seaport's TLOAD probe, raw init code 0x6002601e613d5c3d52f3"),
-    ("HdClone", "hd.clone", "EIP-1167 minimal proxy clones (OpenZeppelin Clones, Solady LibClone)"),
+    ("HdClone", "hd.clone", "minimal proxy clones (EIP-1167 and the forms of rt::create::clone_of) and CodeDeployer code-data contracts"),
 ];
 
 /// Foundry cheatcodes for test contracts (`hyperdrive test` on `*.t.sol`):

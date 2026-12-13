@@ -397,6 +397,20 @@ pub fn deploy(file: &Path, opts: &Options, a: DeployArgs) -> Result<()> {
         .skip(1)
         .map(|u| (unit.root.join(&u.contract.file), u.contract.name))
         .collect();
+    // Contracts it creates from stored creation code (`[create] stored`,
+    // rt::create::stored_of): declared the same way.
+    let mut kids = kids;
+    for name in &unit.config.create.stored {
+        if kids.iter().any(|(_, k)| k == name) {
+            continue;
+        }
+        // Built from the same file, so its creation code is the one the
+        // factory's build stores; names the sources lack are skipped (as
+        // pipeline::stored_codes does).
+        if unit.deployable.iter().any(|c| &c.name == name) {
+            kids.push((file.to_path_buf(), name.clone()));
+        }
+    }
     let mut children = Vec::new();
     for (f, k) in &kids {
         children.push(crate::cmd::build::build(f, &Options { contract: Some(k), ..*opts })?);

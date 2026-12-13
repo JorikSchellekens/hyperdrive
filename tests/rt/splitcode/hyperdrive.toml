@@ -1,0 +1,7 @@
+[create]
+# Factory creates Pool from the halves it reads back (rt::create::stored_of).
+stored = ["Pool"]
+
+[acknowledge]
+HD0141 = "extcodehash is read only of code-data contracts, whose hash is keccak256 of their bytes (HD0176)"
+HD0142 = "extcodecopy reads only code-data contracts, which hold their EVM bytes (HD0176)"

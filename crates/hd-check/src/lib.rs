@@ -122,6 +122,11 @@ pub fn check(object: &Object, config: &Config) -> Report {
         })
         .collect();
     for f in &mut findings {
+        // A create of stored creation code needs the codes named
+        // (rt::create::stored_of); without them it is raw init code.
+        if f.code.code == codes::STORED_CREATE.code && config.create.stored.is_empty() {
+            f.code = codes::RAW_CREATE;
+        }
         if let Some(v) = f.literal {
             match config.link_for(v) {
                 Some((name, _)) => f.link = Some(name.to_string()),
@@ -190,6 +195,13 @@ struct Cx {
     /// The current object has a literal holding the bytes of an EIP-1167
     /// proxy runtime (`CLONE_TAILS`): its raw creates may be clones.
     clone_lits: bool,
+    /// The current object has CodeDeployer's 32-byte init code as a
+    /// literal (`CODE_DEPLOYER_INIT`): its raw creates may make code-data
+    /// contracts (HD0176).
+    code_lits: bool,
+    /// The current object reads contract code (`extcodecopy`): its raw
+    /// creates may receive stored creation code (HD0177).
+    reads_code: bool,
 }
 
 impl Cx {
@@ -207,6 +219,8 @@ impl Cx {
         self.function = None;
         self.mem_lits.clear();
         self.clone_lits = block_has_clone_lit(&o.code);
+        self.code_lits = block_any_expr(&o.code, &|e| matches!(e, Expr::Lit(l) if l.value == CODE_DEPLOYER_INIT));
+        self.reads_code = block_any_expr(&o.code, &|e| matches!(e, Expr::Call { name, .. } if name.name == "extcodecopy"));
         self.zero_vars = zero_vars(&o.code);
         self.block(&o.code);
     }
@@ -419,6 +433,11 @@ impl Cx {
                     self.report(KNOWN_INIT_CODE, loc)
                 } else if self.clone_lits {
                     self.report(CLONE_CREATE, loc)
+                } else if self.code_lits {
+                    self.report(CODE_DATA_CREATE, loc)
+                } else if self.reads_code {
+                    // HD0173 unless hyperdrive.toml names stored codes (`check`).
+                    self.report(STORED_CREATE, loc)
                 } else {
                     self.report(RAW_CREATE, loc)
                 }
@@ -516,6 +535,37 @@ pub const CLONE_TAILS: &[&[u8]] = &[
     // Solady ERC-1967 proxy.
     &[0x5a, 0xf4, 0x3d, 0x60, 0x00, 0x80, 0x3e, 0x60, 0x38, 0x57, 0x3d, 0x60, 0x00, 0xfd, 0x5b, 0x3d, 0x60, 0x00, 0xf3],
 ];
+
+/// Balancer v2's CodeDeployer init code (rt::create::CODE_DEPLOYER_INIT):
+/// a contract whose runtime code is the bytes after it.
+pub const CODE_DEPLOYER_INIT: U256 =
+    alloy_primitives::uint!(0x602038038060206000396000f3fefefefefefefefefefefefefefefefefefefe_U256);
+
+/// Whether `f` holds for some expression in `b` (subexpressions included).
+fn block_any_expr(b: &Block, f: &dyn Fn(&Expr) -> bool) -> bool {
+    b.stmts.iter().any(|s| stmt_any_expr(s, f))
+}
+
+fn stmt_any_expr(s: &Stmt, f: &dyn Fn(&Expr) -> bool) -> bool {
+    match s {
+        Stmt::Block(b) => block_any_expr(b, f),
+        Stmt::Function(g) => block_any_expr(&g.body, f),
+        Stmt::Let { value, .. } => value.as_ref().is_some_and(|e| expr_any(e, f)),
+        Stmt::Assign { value, .. } | Stmt::Expr(value) => expr_any(value, f),
+        Stmt::If { cond, body, .. } => expr_any(cond, f) || block_any_expr(body, f),
+        Stmt::Switch { expr, cases, default, .. } => {
+            expr_any(expr, f) || cases.iter().any(|c| block_any_expr(&c.body, f)) || default.as_ref().is_some_and(|d| block_any_expr(d, f))
+        }
+        Stmt::For { init, cond, post, body, .. } => {
+            block_any_expr(init, f) || expr_any(cond, f) || block_any_expr(post, f) || block_any_expr(body, f)
+        }
+        Stmt::Break(_) | Stmt::Continue(_) | Stmt::Leave(_) => false,
+    }
+}
+
+fn expr_any(e: &Expr, f: &dyn Fn(&Expr) -> bool) -> bool {
+    f(e) || matches!(e, Expr::Call { args, .. } if args.iter().any(|a| expr_any(a, f)))
+}
 
 /// A literal whose 32 big-endian bytes contain a proxy runtime's tail.
 fn is_clone_lit(v: U256) -> bool {

@@ -581,7 +581,8 @@ fn source_of(reg: &Path, c: &Catalog, slug: &str) -> Result<(Option<String>, Pat
 fn call_line(reg: &Path, c: &Catalog, line: &str, network: &str, acct: &Acct, refs: &BTreeMap<String, String>) -> Result<bool> {
     let (slug, call) = catalog::split_call(line).with_context(|| format!("`{line}`: expected `$<slug>: call(...)`"))?;
     let at = refs.get(slug).with_context(|| format!("`{line}`: `${slug}` is not deployed"))?;
-    let (solc, sol, name) = source_of(reg, c, slug).with_context(|| format!("`{line}`"))?;
+    let abi = catalog::call_abi(line).unwrap_or(slug);
+    let (solc, sol, name) = source_of(reg, c, abi).with_context(|| format!("`{line}`"))?;
     let mut a = Vec::new();
     if let Some(v) = solc {
         a.extend(["--solc".into(), v]);

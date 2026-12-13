@@ -12,6 +12,7 @@ import Hyperdrive.Registry
 import Hyperdrive.Create
 import Hyperdrive.TloadProbe
 import Hyperdrive.Clones
+import Hyperdrive.StoredCode
 import Hyperdrive.Frames
 import Hyperdrive.Passes
 import Hyperdrive.Slots

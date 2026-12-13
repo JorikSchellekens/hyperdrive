@@ -1,0 +1,20 @@
+# Pendle v2 (SY / PT / YT and the PT/SY AMM) over an ERC4626 vault of tUSD:
+# Pendle's contracts unchanged in lib/ (README.md), Pendle.sol's helpers,
+# Pendle.scenario against revm.
+
+[acknowledge]
+HD0151 = "expiries, the market's rate oracle window and router deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
+HD0142 = "extcodecopy reads only the code-data contracts that hold PendleYieldToken's and PendleMarketV7's creation codes (HD0176), which hold their EVM bytes"
+
+[create]
+# PendleYieldContractFactoryUpg creates YT and PendleMarketFactoryV7Upg
+# creates markets from the creation code they read back from code-data
+# contracts (BaseSplitCodeFactory): rt::create::stored_of.
+stored = ["PendleYieldToken", "PendleMarketV7"]
+
+[storage]
+# The router runs its facets by delegatecall (and the factory proxies their
+# implementations): code that shares storage must use one slot mode, and
+# per-contract `auto` gives ActionStorageV4 Poseidon slots but the router
+# keccak256 ones (A-SLOT-MODE).
+slots = "keccak"

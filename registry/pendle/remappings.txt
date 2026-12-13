@@ -1,0 +1,4 @@
+@openzeppelin/contracts/=lib/openzeppelin-contracts/
+@openzeppelin/contracts-upgradeable/=lib/openzeppelin-contracts-upgradeable/
+pendle-core-v2/=lib/pendle-core-v2/contracts/
+pendle-sy/=lib/pendle-sy/contracts/

@@ -36,6 +36,7 @@ const SOURCES: &[(&str, &str)] = &[
     ("Hyperdrive/Create.lean", include_str!("../../../../proofs/Hyperdrive/Create.lean")),
     ("Hyperdrive/TloadProbe.lean", include_str!("../../../../proofs/Hyperdrive/TloadProbe.lean")),
     ("Hyperdrive/Clones.lean", include_str!("../../../../proofs/Hyperdrive/Clones.lean")),
+    ("Hyperdrive/StoredCode.lean", include_str!("../../../../proofs/Hyperdrive/StoredCode.lean")),
     ("Hyperdrive/Frames.lean", include_str!("../../../../proofs/Hyperdrive/Frames.lean")),
     ("Hyperdrive/Passes.lean", include_str!("../../../../proofs/Hyperdrive/Passes.lean")),
     ("Hyperdrive/Slots.lean", include_str!("../../../../proofs/Hyperdrive/Slots.lean")),
@@ -445,6 +446,26 @@ pub const THEOREMS: &[(&str, &str)] = &[
     (
         "ClonesProof.clone_of_complete",
         "rt::create::clone_of accepts the init code of OpenZeppelin, Solady, 0xSplits v2 (with its 15 trailing bytes), ClonesWithImmutableArgs, EIP-3448, ERC-6551 and Solady ERC-1967 clones, for every implementation address, topic and args",
+    ),
+    (
+        "StoredCodeProof.init_returns_deployer",
+        "Balancer v2's CodeDeployer init code (602038038060206000396000f3 fe*19) returns the bytes after it",
+    ),
+    (
+        "StoredCodeProof.clone_of_d_sound",
+        "every init code rt::create::clone_of accepts, CodeDeployer's included, returns the code it records, and HdClone runs that code as a proxy or, for code data, stops at once exactly when the code is empty or starts with STOP",
+    ),
+    (
+        "StoredCodeProof.clone_of_d_complete",
+        "with the CodeDeployer form in front, rt::create::clone_of still accepts every library proxy init code it accepted before",
+    ),
+    (
+        "StoredCodeProof.stored_of_sound",
+        "rt::create::stored_of matches init code only as a recorded creation code followed by the rest (A-KECCAK), so create deploys that contract's class with the rest as constructor arguments",
+    ),
+    (
+        "StoredCodeProof.stored_of_complete",
+        "rt::create::stored_of matches every recorded creation code followed by any bytes",
     ),
     (
         "FramesProof.call_outcome",

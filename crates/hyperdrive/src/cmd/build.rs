@@ -747,6 +747,12 @@ pub(crate) fn assumptions_md(b: &pipeline::Built) -> String {
             libs.join(", ")
         );
     }
+    if b.report.findings.iter().any(|f| f.code.code == "HD0177") {
+        let _ = writeln!(
+            s,
+            "- A-KECCAK: keccak256 has no collision between the creation code of a contract in `[create] stored` (or a child this contract embeds) and a prefix of other init code of the same length, so rt::create::stored_of deploys the stored contract only for init code that starts with its creation code (Lean `StoredCodeProof.stored_of_sound`, `stored_of_complete`)."
+        );
+    }
     let mut seen = std::collections::BTreeSet::new();
     for f in &b.report.findings {
         if f.code.tier == Tier::Mapped && seen.insert(f.code.code) {
