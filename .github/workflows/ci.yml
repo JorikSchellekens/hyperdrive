@@ -26,6 +26,8 @@ jobs:
       - name: Toolchain (solc, Cairo corelib)
         run: ./target/debug/hyperdrive doctor
       - name: Workspace tests
-        run: cargo test --workspace --locked
+        # Each scenario test compiles Cairo in its own process; four at once
+        # exhaust the runner's memory and it is shut down (exit 143).
+        run: cargo test --workspace --locked -- --test-threads 2
       - name: Scenarios against revm
         run: ./target/debug/hyperdrive test examples/Counter.scenario examples/Token.scenario examples/Proxy.scenario
