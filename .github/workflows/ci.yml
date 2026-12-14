@@ -26,8 +26,9 @@ jobs:
       - name: Toolchain (solc, Cairo corelib)
         run: ./target/debug/hyperdrive doctor
       - name: Workspace tests
-        # Each scenario test compiles Cairo in its own process; four at once
-        # exhaust the runner's memory and it is shut down (exit 143).
-        run: cargo test --workspace --locked -- --test-threads 2
+        # One at a time: a scenario test process reaches 8.3 GB on this 16 GB
+        # runner (measured 2026-12-14), and two at once get it shut down
+        # (exit 143). Takes 41 minutes.
+        run: cargo test --workspace --locked -- --test-threads 1
       - name: Scenarios against revm
         run: ./target/debug/hyperdrive test examples/Counter.scenario examples/Token.scenario examples/Proxy.scenario
