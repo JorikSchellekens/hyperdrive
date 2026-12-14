@@ -11,7 +11,7 @@ Pendle.sol         helpers written for hyperdrive: TestUSD and TestVault (the sc
                    initialized in the deployment)
 Pendle.scenario    the whole flow on Cairo and revm
 devnet.sh          deploys and wires the set on a starknet-devnet fork of Sepolia (unfinished, see Status)
-selectors.py       the router's selector table, as setSelectorToFacets' argument
+facet-selectors.py the router's selector table, as setSelectorToFacets' argument
 hyperdrive.toml    acknowledgements, `[create] stored`, `[storage] slots`
 remappings.txt
 lib/               the files these import, unmodified:

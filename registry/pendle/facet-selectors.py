@@ -80,6 +80,6 @@ FACETS = {
 if __name__ == "__main__":
     addrs = sys.argv[1:]
     if len(addrs) != len(FACETS):
-        sys.exit("usage: selectors.py " + " ".join(FACETS))
+        sys.exit("usage: facet-selectors.py " + " ".join(FACETS))
     parts = ["(%s, [%s])" % (a, ", ".join("0x" + s for s, _ in sels)) for a, sels in zip(addrs, FACETS.values())]
     print("[" + ", ".join(parts) + "]")
