@@ -570,7 +570,17 @@ fn colors(mode: ColorMode) {
 /// Stack size for worker threads: the Cairo compiler recurses deeply.
 pub const STACK: usize = 256 * 1024 * 1024;
 
+/// Run on a thread with [`STACK`]: the compiler's passes recurse over the
+/// Yul, and the main thread's default stack overflows on deeply nested
+/// sources (API3's Api3ServerV1).
 fn main() {
+    let t = std::thread::Builder::new().name("hyperdrive".into()).stack_size(STACK).spawn(cli).expect("spawn the main worker thread");
+    if t.join().is_err() {
+        std::process::exit(101); // it panicked and printed why
+    }
+}
+
+fn cli() {
     let cli = Cli::parse();
     if cli.timings {
         timings::enable();
