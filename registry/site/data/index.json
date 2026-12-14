@@ -1,0 +1,1809 @@
+{
+  "contracts": [
+    {
+      "ethereum": {
+        "address": "0x000000000004444c5dc75cB358380D2e3dE08A90",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": true,
+      "fits": true,
+      "gas_headline": {
+        "call": "owner()",
+        "evm_gas": 23808,
+        "l2_gas": 329038
+      },
+      "integration": null,
+      "kind": "dex",
+      "license": {
+        "business": true,
+        "change_date": "the earlier of 2027-06-15 or a date set at v4-core-license-date.uniswap.eth",
+        "change_license": "MIT",
+        "converts_by": "2027-06-15",
+        "file": "lib/v4-core/src/PoolManager.sol",
+        "files": [
+          {
+            "count": 147,
+            "id": "MIT"
+          },
+          {
+            "count": 28,
+            "id": "BUSL-1.1"
+          },
+          {
+            "count": 4,
+            "id": "AGPL-3.0-only"
+          }
+        ],
+        "grant": "Additional Use Grants listed at v4-core-license-grants.uniswap.eth",
+        "licensor": "Universal Navigation Inc.",
+        "note": null,
+        "repository": null,
+        "spdx": "BUSL-1.1",
+        "text": "https://github.com/Uniswap/v4-core/blob/main/licenses/BUSL_LICENSE",
+        "total": 179,
+        "untagged": 0
+      },
+      "name": "PoolManager",
+      "protocol": "Uniswap v4",
+      "slug": "uniswap-v4-pool-manager",
+      "starknet": {
+        "address": "0x0569bd7ea999b393e3f19c91b812803da8337f3f1028fb2ee6d99aceedbb6b75"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 0,
+        "exact": 3723,
+        "info": 1,
+        "mapped": 61
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": true,
+      "fits": true,
+      "gas_headline": {
+        "call": "approve(bob, carol, 1000, 99999999999)",
+        "evm_gas": 47257,
+        "l2_gas": 1718480
+      },
+      "integration": null,
+      "kind": "infra",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "src/Permit2.sol",
+        "files": [
+          {
+            "count": 24,
+            "id": "MIT"
+          },
+          {
+            "count": 6,
+            "id": "AGPL-3.0-only"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "MIT",
+        "text": "https://spdx.org/licenses/MIT.html",
+        "total": 30,
+        "untagged": 0
+      },
+      "name": "Permit2",
+      "protocol": "Uniswap",
+      "slug": "uniswap-permit2",
+      "starknet": {
+        "address": "0x0279e9d19fed207ff47358a5424d27a7d19f827fc8500c447d8c781ce5c4f82b"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 7,
+        "exact": 1483,
+        "info": 2,
+        "mapped": 21
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0xbD216513d74C8cf14cf4747E6AaA6420FF64ee9e",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "dex",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "src/PositionManager.sol",
+        "files": [
+          {
+            "count": 214,
+            "id": "MIT"
+          },
+          {
+            "count": 13,
+            "id": "BUSL-1.1"
+          },
+          {
+            "count": 4,
+            "id": "AGPL-3.0-only"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "MIT",
+        "text": "https://spdx.org/licenses/MIT.html",
+        "total": 231,
+        "untagged": 0
+      },
+      "name": "PositionManager",
+      "protocol": "Uniswap v4",
+      "slug": "uniswap-v4-position-manager",
+      "starknet": {
+        "address": "0x04a48f310fd574112759645b7877d2a501d43461640b601f692c6979667bba50"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 3,
+        "exact": 3522,
+        "info": 2,
+        "mapped": 87
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x66a9893cc07d91d95644aedd05d03f95e1dba8af",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "dex",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "src/pkgs/universal-router/contracts/UniversalRouter.sol",
+        "files": [
+          {
+            "count": 51,
+            "id": "MIT"
+          },
+          {
+            "count": 21,
+            "id": "GPL-3.0-or-later"
+          },
+          {
+            "count": 15,
+            "id": "GPL-2.0-or-later"
+          },
+          {
+            "count": 3,
+            "id": "BUSL-1.1"
+          },
+          {
+            "count": 2,
+            "id": "AGPL-3.0-only"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "GPL-3.0-or-later",
+        "text": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+        "total": 93,
+        "untagged": 1
+      },
+      "name": "UniversalRouter v2",
+      "protocol": "Uniswap",
+      "slug": "uniswap-universal-router-v2",
+      "starknet": {
+        "address": "0x058b0e6b56ae9ffb1b8e1e70318b25e64e855ac22aac1410e2538fd7328461f7"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 1,
+        "exact": 2815,
+        "info": 0,
+        "mapped": 92
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": {
+        "call": "owner()",
+        "evm_gas": 23758,
+        "l2_gas": 317958
+      },
+      "integration": null,
+      "kind": "lending",
+      "license": {
+        "business": true,
+        "change_date": "the earlier of 2026-01-01, a date set at morpho-blue-core-license-date.morpho.eth, or the activation of setFee in a production deployment",
+        "change_license": "GPL-2.0-or-later",
+        "converts_by": "2026-01-01",
+        "file": "src/Morpho.sol",
+        "files": [
+          {
+            "count": 13,
+            "id": "GPL-2.0-or-later"
+          },
+          {
+            "count": 1,
+            "id": "BUSL-1.1"
+          }
+        ],
+        "grant": "Additional Use Grants listed at morpho-blue-core-license-grants.morpho.eth",
+        "licensor": "Morpho Association",
+        "note": "src/Morpho.sol on morpho-org/morpho-blue main is tagged GPL-2.0-or-later since commit 792a3c9 (2026-01-15).",
+        "repository": null,
+        "spdx": "BUSL-1.1",
+        "text": "https://github.com/morpho-org/morpho-blue/blob/24b4d02071f15d55e399a1321a44a0d3e433b4a0/LICENSE",
+        "total": 14,
+        "untagged": 0
+      },
+      "name": "Morpho Blue",
+      "protocol": "Morpho",
+      "slug": "morpho-blue",
+      "starknet": {
+        "address": "0x067ce2e6d6509889995e45a89b51272ef2753c20548e2dec4e4ebaa6fecff734"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 3,
+        "exact": 2439,
+        "info": 2,
+        "mapped": 65
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x0000000071727De22E5E9d8BAf0edAc6f37da032",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": {
+        "call": "entrypoint.balanceOf(bob)",
+        "evm_gas": 23815,
+        "l2_gas": 702982
+      },
+      "integration": "An ERC-4337 bundler that submits handleOps (any Starknet account can bundle its own), and paymasters that stake and deposit STRK. Users sign user operations with an Ethereum key (SimpleAccount checks ecrecover).",
+      "kind": "infra",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "contracts/core/EntryPoint.sol",
+        "files": [
+          {
+            "count": 12,
+            "id": "GPL-3.0"
+          },
+          {
+            "count": 3,
+            "id": "MIT"
+          },
+          {
+            "count": 2,
+            "id": "GPL-3.0-only"
+          },
+          {
+            "count": 1,
+            "id": "LGPL-3.0-only"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "GPL-3.0",
+        "text": "https://spdx.org/licenses/GPL-3.0.html",
+        "total": 18,
+        "untagged": 0
+      },
+      "name": "EntryPoint v0.7",
+      "protocol": "ERC-4337",
+      "slug": "erc4337-entrypoint-v0-7",
+      "starknet": {
+        "address": "0x07a742d6c35704c9575c1b4c655596c4bc2a6b40be963f21be204b44737fd296"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 17,
+        "exact": 2373,
+        "info": 1,
+        "mapped": 53
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x1a44076050125825900e736c501f859c50fE728c",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": {
+        "call": "endpointv2.eid()",
+        "evm_gas": 21479,
+        "l2_gas": 330508
+      },
+      "integration": "LayerZero DVNs and an Executor for this endpoint, with the SendUln302, ReceiveUln302, Executor, DVN and PriceFeed contracts on this chain. The owner calls registerLibrary, then setDefaultSendLibrary and setDefaultReceiveLibrary per remote eid; OApps call setPeer.",
+      "kind": "infra",
+      "license": {
+        "business": true,
+        "change_date": "4 years from 2023-12-14 for Permissionless Applications; Permissioned Applications have no change date and may not use the code",
+        "change_license": "GPL-2.0-or-later, or a license compatible with it",
+        "converts_by": "2027-12-14",
+        "file": "contracts/EndpointV2.sol",
+        "files": [
+          {
+            "count": 17,
+            "id": "MIT"
+          },
+          {
+            "count": 10,
+            "id": "LZBL-1.2"
+          }
+        ],
+        "grant": "none: other use needs a commercial license from LayerZero Labs",
+        "licensor": "LayerZero Labs Ltd.",
+        "note": null,
+        "repository": null,
+        "spdx": "LZBL-1.2",
+        "text": "https://github.com/LayerZero-Labs/LayerZero-v2/blob/main/LICENSE-LZBL-1.2",
+        "total": 27,
+        "untagged": 0
+      },
+      "name": "EndpointV2",
+      "protocol": "LayerZero",
+      "slug": "layerzero-endpoint-v2",
+      "starknet": {
+        "address": "0x018af18359d4316ad4774171bd6b5176af07f2402c3c5c64038230acb13ebe46"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 5,
+        "exact": 3561,
+        "info": 1,
+        "mapped": 64
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x0000000000000068F116a894984e2DB1123eB395",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "nft-market",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "src/Seaport.sol",
+        "files": [
+          {
+            "count": 62,
+            "id": "MIT"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "MIT",
+        "text": "https://spdx.org/licenses/MIT.html",
+        "total": 62,
+        "untagged": 0
+      },
+      "name": "Seaport 1.6",
+      "protocol": "OpenSea",
+      "slug": "seaport-1-6",
+      "starknet": {
+        "address": "0x06fbbb69f1d5f832e7f94bfa1e3f937f75c5059ea003fc007a33c08cc3318c83"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 10,
+        "exact": 4085,
+        "info": 2,
+        "mapped": 68
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x253553366Da8546fC250F225fe3d25d0C782303b",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "infra",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "contracts/ethregistrar/ETHRegistrarController.sol",
+        "files": [
+          {
+            "count": 33,
+            "id": "MIT"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "MIT",
+        "text": "https://spdx.org/licenses/MIT.html",
+        "total": 40,
+        "untagged": 7
+      },
+      "name": "ETHRegistrarController",
+      "protocol": "ENS",
+      "slug": "ens-eth-registrar-controller",
+      "starknet": {
+        "address": "0x0658a62560c76ec82987b9f6cd24679f39b55264e800f17589f618cb3cc5e05a"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 3,
+        "exact": 1262,
+        "info": 1,
+        "mapped": 28
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x94f523b8261B815b87EFfCf4d18E6aBeF18d6e4b",
+        "chain_id": 11155111
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "infra",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "contracts/registry/ENSRegistry.sol",
+        "files": [],
+        "grant": null,
+        "licensor": null,
+        "note": "The deployed file carries no SPDX tag; ensdomains/ens-contracts is MIT licensed.",
+        "repository": "MIT",
+        "spdx": null,
+        "text": "https://github.com/ensdomains/ens-contracts/blob/staging/LICENSE.txt",
+        "total": 2,
+        "untagged": 2
+      },
+      "name": "ENSRegistry",
+      "protocol": "ENS",
+      "slug": "ens-registry-old",
+      "starknet": {
+        "address": "0x0048784dd120474969089ff0d4c23b68b4b342201492afa1161bb90b6a407849"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 0,
+        "exact": 465,
+        "info": 1,
+        "mapped": 11
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e",
+        "chain_id": 11155111
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "infra",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "contracts/registry/ENSRegistryWithFallback.sol",
+        "files": [],
+        "grant": null,
+        "licensor": null,
+        "note": "The deployed file carries no SPDX tag; ensdomains/ens-contracts is MIT licensed.",
+        "repository": "MIT",
+        "spdx": null,
+        "text": "https://github.com/ensdomains/ens-contracts/blob/staging/LICENSE.txt",
+        "total": 3,
+        "untagged": 3
+      },
+      "name": "ENSRegistryWithFallback",
+      "protocol": "ENS",
+      "slug": "ens-registry",
+      "starknet": {
+        "address": "0x05d156b98080dba4a0ad256e9cf996c725ef1dd0e05bd3c99e4389be74af7a62"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 0,
+        "exact": 602,
+        "info": 1,
+        "mapped": 15
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0xa58E81fe9b61B5c3fE2AFD33CF304c454AbFc7Cb",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "infra",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "contracts/reverseRegistrar/ReverseRegistrar.sol",
+        "files": [
+          {
+            "count": 2,
+            "id": "MIT"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": "The deployed file carries no SPDX tag; ensdomains/ens-contracts is MIT licensed.",
+        "repository": "MIT",
+        "spdx": null,
+        "text": "https://github.com/ensdomains/ens-contracts/blob/staging/LICENSE.txt",
+        "total": 6,
+        "untagged": 4
+      },
+      "name": "ReverseRegistrar",
+      "protocol": "ENS",
+      "slug": "ens-reverse-registrar",
+      "starknet": {
+        "address": "0x0200aa7b3bdd438ec2cb65e80720167a99a5be0b1f9407e94d224dce15a557f2"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 0,
+        "exact": 596,
+        "info": 1,
+        "mapped": 21
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x57f1887a8BF19b14fC0dF6Fd9B2acc9Af147eA85",
+        "chain_id": 11155111
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "nft",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "contracts/ethregistrar/BaseRegistrarImplementation.sol",
+        "files": [
+          {
+            "count": 11,
+            "id": "MIT"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": "The deployed file carries no SPDX tag; ensdomains/ens-contracts is MIT licensed.",
+        "repository": "MIT",
+        "spdx": null,
+        "text": "https://github.com/ensdomains/ens-contracts/blob/staging/LICENSE.txt",
+        "total": 14,
+        "untagged": 3
+      },
+      "name": "BaseRegistrarImplementation",
+      "protocol": "ENS",
+      "slug": "ens-base-registrar",
+      "starknet": {
+        "address": "0x01a76ccfdee9a3d60885ca4a08611c745b2be59a0f1e3a0ef29da5938e305104"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 4,
+        "exact": 1582,
+        "info": 1,
+        "mapped": 26
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x7542565191d074cE84fBfA92cAE13AcB84788CA9",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "oracle",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "contracts/ethregistrar/ExponentialPremiumPriceOracle.sol",
+        "files": [
+          {
+            "count": 6,
+            "id": "MIT"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "MIT",
+        "text": "https://spdx.org/licenses/MIT.html",
+        "total": 7,
+        "untagged": 1
+      },
+      "name": "ExponentialPremiumPriceOracle",
+      "protocol": "ENS",
+      "slug": "ens-price-oracle",
+      "starknet": {
+        "address": "0x033fb97e5f6f4a67195054bb8858ccf2244c9068f9b58a159e53bcd4f8429c20"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 1,
+        "exact": 743,
+        "info": 0,
+        "mapped": 1
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0xD4416b13d2b3a9aBae7AcD5D6C2BbDBE25686401",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "nft",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "contracts/wrapper/NameWrapper.sol",
+        "files": [
+          {
+            "count": 20,
+            "id": "MIT"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "MIT",
+        "text": "https://spdx.org/licenses/MIT.html",
+        "total": 23,
+        "untagged": 3
+      },
+      "name": "NameWrapper",
+      "protocol": "ENS",
+      "slug": "ens-name-wrapper",
+      "starknet": {
+        "address": "0x060a50c2ca8f193fb352e16942da7e9b23d7a566798da7ed4a057a4e0b31aaf7"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 5,
+        "exact": 3345,
+        "info": 1,
+        "mapped": 117
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x80226fc0Ee2b096224EeAc085Bb9a8cba1146f7D",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": {
+        "call": "owner()",
+        "evm_gas": 23548,
+        "l2_gas": 285648
+      },
+      "integration": "Chainlink CCIP's commit and execute oracle networks and RMN nodes, with CCIP's OnRamp, OffRamp, FeeQuoter, ARMProxy and RMN contracts on this chain. The owner calls applyRampUpdates(onRamps, offRamps) for each lane.",
+      "kind": "bridge",
+      "license": {
+        "business": true,
+        "change_date": "2027-05-23",
+        "change_license": "MIT",
+        "converts_by": "2027-05-23",
+        "file": "src/v0.8/ccip/Router.sol",
+        "files": [
+          {
+            "count": 26,
+            "id": "MIT"
+          },
+          {
+            "count": 2,
+            "id": "BUSL-1.1"
+          },
+          {
+            "count": 2,
+            "id": "BUSL-1.1 AND MIT"
+          }
+        ],
+        "grant": "v1.2-CCIP-License-grants: importing client-side libraries or example clients only",
+        "licensor": "SmartContract Chainlink Limited SEZC",
+        "note": "Router 1.2.0 (its typeAndVersion) is CCIP v1.2; later CCIP versions carry later change dates.",
+        "repository": null,
+        "spdx": "BUSL-1.1",
+        "text": "https://github.com/smartcontractkit/ccip/blob/ff6a38d5b9705df795eb05c415b034a0809c004f/contracts/src/v0.8/ccip/LICENSE.md",
+        "total": 30,
+        "untagged": 0
+      },
+      "name": "CCIP Router",
+      "protocol": "Chainlink",
+      "slug": "chainlink-ccip-router",
+      "starknet": {
+        "address": "0x05de66ce5f44d86a6d6c038cef59c3912ebf28d148f4b7be93a9b472f1b9060a"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 1,
+        "exact": 1378,
+        "info": 1,
+        "mapped": 33
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0xc026395860Db2d07ee33e05fE50ed7bD583189C7",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": "Stargate's planner (credit rebalancing) and LayerZero DVNs and an Executor, with TokenMessaging, CreditMessaging and FeeLib on this chain. The owner calls setAddressConfig(feeLib, planner, treasurer, tokenMessaging, creditMessaging) and setOFTPath for each route.",
+      "kind": "bridge",
+      "license": {
+        "business": true,
+        "change_date": "2027-02-01",
+        "change_license": null,
+        "converts_by": "2027-02-01",
+        "file": "src/usdc/StargatePoolUSDC.sol",
+        "files": [
+          {
+            "count": 33,
+            "id": "MIT"
+          },
+          {
+            "count": 14,
+            "id": "BUSL-1.1"
+          }
+        ],
+        "grant": "none listed",
+        "licensor": "LayerZero Labs Ltd",
+        "note": "The LICENSE parameters name no Change License.",
+        "repository": null,
+        "spdx": "BUSL-1.1",
+        "text": "https://github.com/stargate-protocol/stargate-v2/blob/main/LICENSE",
+        "total": 47,
+        "untagged": 0
+      },
+      "name": "StargatePoolUSDC",
+      "protocol": "Stargate",
+      "slug": "stargate-pool-usdc",
+      "starknet": {
+        "address": "0x051127ba314faf42a75400848549f046d32444bfac0a31223e4eb69a31db2ba7"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 0,
+        "exact": 2910,
+        "info": 1,
+        "mapped": 70
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x456Ac26E5ec083EE9889eBa0d1a0A582502B8e84",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": "Across relayers to fill deposits and a dataworker that proposes root bundles through Across's HubPool and UMA on Ethereum. An ERC1967 proxy is initialized with initialize(depositId, withdrawalRecipient); its owner relays root bundles (relayRootBundle) and enables routes (setEnableRoute).",
+      "kind": "bridge",
+      "license": {
+        "business": true,
+        "change_date": "the earlier of 2027-07-27, or earlier if Risk Labs modifies the license",
+        "change_license": "GPL-3.0-or-later",
+        "converts_by": "2027-07-27",
+        "file": "contracts/spoke-pools/Ethereum_SpokePool.sol",
+        "files": [
+          {
+            "count": 40,
+            "id": "MIT"
+          },
+          {
+            "count": 14,
+            "id": "BUSL-1.1"
+          },
+          {
+            "count": 1,
+            "id": "GPL-3.0-or-later"
+          }
+        ],
+        "grant": "none",
+        "licensor": "Risk Labs",
+        "note": null,
+        "repository": null,
+        "spdx": "BUSL-1.1",
+        "text": "https://github.com/across-protocol/contracts/blob/3634df5ec327326ce030629aa0a089f651f20bc0/LICENSE",
+        "total": 55,
+        "untagged": 0
+      },
+      "name": "SpokePool (Ethereum)",
+      "protocol": "Across",
+      "slug": "across-spoke-pool",
+      "starknet": {
+        "address": null
+      },
+      "status": "verified",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 2,
+        "exact": 3661,
+        "info": 2,
+        "mapped": 82
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x7d4E742018fb52E48b08BE73d041C18B21de6Fb5",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": "A Chainlink OCR2 oracle network (signers and transmitters) reporting ETH/USD. The owner calls setConfig(signers, transmitters, f, onchainConfig, offchainConfigVersion, offchainConfig) and setPayees; billing stays 0 (no LINK on Starknet).",
+      "kind": "oracle",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "src/AccessControlledOCR2Aggregator.sol",
+        "files": [
+          {
+            "count": 18,
+            "id": "MIT"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "MIT",
+        "text": "https://spdx.org/licenses/MIT.html",
+        "total": 18,
+        "untagged": 0
+      },
+      "name": "ETH / USD Aggregator",
+      "protocol": "Chainlink",
+      "slug": "chainlink-eth-usd-aggregator",
+      "starknet": {
+        "address": "0x053e651272478500b56da853962243f67a9db78f04b24c482465f6e10ad30401"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 6,
+        "exact": 3328,
+        "info": 2,
+        "mapped": 58
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x5FF137D4b0FDCD49DcA30c7CF57E578a026d2789",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": {
+        "call": "entrypoint.balanceOf(bob)",
+        "evm_gas": 23849,
+        "l2_gas": 706848
+      },
+      "integration": "An ERC-4337 bundler that submits handleOps (any Starknet account can bundle its own), and paymasters that stake and deposit STRK. Users sign user operations with an Ethereum key (SimpleAccount checks ecrecover).",
+      "kind": "infra",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "contracts/core/EntryPoint.sol",
+        "files": [
+          {
+            "count": 10,
+            "id": "GPL-3.0"
+          },
+          {
+            "count": 2,
+            "id": "GPL-3.0-only"
+          },
+          {
+            "count": 1,
+            "id": "LGPL-3.0-only"
+          },
+          {
+            "count": 1,
+            "id": "MIT"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "GPL-3.0",
+        "text": "https://spdx.org/licenses/GPL-3.0.html",
+        "total": 14,
+        "untagged": 0
+      },
+      "name": "EntryPoint v0.6",
+      "protocol": "ERC-4337",
+      "slug": "erc4337-entrypoint-v0-6",
+      "starknet": {
+        "address": "0x0002fab76d010abf79bed838402963ea3e5be975e764a3a75ebc8923f402d495"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 17,
+        "exact": 3008,
+        "info": 1,
+        "mapped": 66
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0xBEEF01735c132Ada46AA9aA4c54623cAA92A64CB",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "vault",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "src/MetaMorpho.sol",
+        "files": [
+          {
+            "count": 25,
+            "id": "MIT"
+          },
+          {
+            "count": 16,
+            "id": "GPL-2.0-or-later"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "GPL-2.0-or-later",
+        "text": "https://spdx.org/licenses/GPL-2.0-or-later.html",
+        "total": 41,
+        "untagged": 0
+      },
+      "name": "Steakhouse USDC",
+      "protocol": "Morpho",
+      "slug": "metamorpho-steakhouse-usdc",
+      "starknet": {
+        "address": "0x04d531430e04e32ea5a6e1cb8760312bc21ad46296ed5a78d8413a0fba00de53"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 7,
+        "exact": 4394,
+        "info": 2,
+        "mapped": 84
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "infra",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "Multicall3.sol",
+        "files": [
+          {
+            "count": 1,
+            "id": "MIT"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "MIT",
+        "text": "https://spdx.org/licenses/MIT.html",
+        "total": 1,
+        "untagged": 0
+      },
+      "name": "Multicall3",
+      "protocol": "Multicall",
+      "slug": "multicall3",
+      "starknet": {
+        "address": "0x06fa161e52039885bf65e6c6a0f5d238a6dec315cc319c7f6ce186e45182686e"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 12,
+        "exact": 466,
+        "info": 0,
+        "mapped": 12
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x7fFE42C4a5DEeA5b0feC41C94C136Cf115597227",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "dex",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "src/lens/StateView.sol",
+        "files": [
+          {
+            "count": 46,
+            "id": "MIT"
+          },
+          {
+            "count": 3,
+            "id": "BUSL-1.1"
+          },
+          {
+            "count": 2,
+            "id": "GPL-2.0-or-later"
+          },
+          {
+            "count": 1,
+            "id": "UNLICENSED"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "GPL-2.0-or-later",
+        "text": "https://spdx.org/licenses/GPL-2.0-or-later.html",
+        "total": 52,
+        "untagged": 0
+      },
+      "name": "StateView",
+      "protocol": "Uniswap v4",
+      "slug": "uniswap-v4-state-view",
+      "starknet": {
+        "address": "0x0203461bb5800b0f57b0b52a7d7142e0ccc80ab414be059d583c15972fe48afe"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 0,
+        "exact": 625,
+        "info": 0,
+        "mapped": 9
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x52F0E24D1c21C8A0cB1e5a5dD6198556BD9E1203",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "dex",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "src/lens/Quoter.sol",
+        "files": [
+          {
+            "count": 54,
+            "id": "MIT"
+          },
+          {
+            "count": 4,
+            "id": "UNLICENSED"
+          },
+          {
+            "count": 3,
+            "id": "GPL-2.0-or-later"
+          },
+          {
+            "count": 2,
+            "id": "BUSL-1.1"
+          },
+          {
+            "count": 1,
+            "id": "GPL-3.0-or-later"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "GPL-2.0-or-later",
+        "text": "https://spdx.org/licenses/GPL-2.0-or-later.html",
+        "total": 64,
+        "untagged": 0
+      },
+      "name": "V4Quoter",
+      "protocol": "Uniswap v4",
+      "slug": "uniswap-v4-quoter",
+      "starknet": {
+        "address": "0x068fba47f2d703ebc1607d16b8b48b623086c99f4a5eb89643270d8ffecbf68e"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 8,
+        "exact": 978,
+        "info": 0,
+        "mapped": 15
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x870aC11D48B15DB9a138Cf899d20F13F79Ba00BC",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "lending",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "src/AdaptiveCurveIrm.sol",
+        "files": [
+          {
+            "count": 7,
+            "id": "MIT"
+          },
+          {
+            "count": 4,
+            "id": "GPL-2.0-or-later"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "MIT",
+        "text": "https://spdx.org/licenses/MIT.html",
+        "total": 11,
+        "untagged": 0
+      },
+      "name": "AdaptiveCurveIrm",
+      "protocol": "Morpho",
+      "slug": "morpho-adaptive-curve-irm",
+      "starknet": {
+        "address": "0x063b454e421dc8ea026e8fde492a3c9aa62cc99064ba7841ca3643d1cfd1f5fe"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 1,
+        "exact": 450,
+        "info": 1,
+        "mapped": 2
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x00000000F9490004C11Cef243f5400493c00Ad63",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "nft-market",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "contracts/conduit/ConduitController.sol",
+        "files": [
+          {
+            "count": 10,
+            "id": "MIT"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "MIT",
+        "text": "https://spdx.org/licenses/MIT.html",
+        "total": 10,
+        "untagged": 0
+      },
+      "name": "ConduitController",
+      "protocol": "OpenSea",
+      "slug": "seaport-conduit-controller",
+      "starknet": {
+        "address": "0x0267c98ac8ef348c915bdeb5375e678ea60d2f01919909f478cf84f44fd94b96"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 3,
+        "exact": 668,
+        "info": 0,
+        "mapped": 16
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x231b0Ee14048e9dCcD1d247744d114a4EB5E8E63",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "infra",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "contracts/resolvers/PublicResolver.sol",
+        "files": [
+          {
+            "count": 31,
+            "id": "MIT"
+          },
+          {
+            "count": 1,
+            "id": "BSD-2-Clause"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "MIT",
+        "text": "https://spdx.org/licenses/MIT.html",
+        "total": 37,
+        "untagged": 5
+      },
+      "name": "PublicResolver",
+      "protocol": "ENS",
+      "slug": "ens-public-resolver",
+      "starknet": {
+        "address": "0x02144152f8d8df33a2cf370367e9cdce8dba70b4381ae50a12e7b8f536738bee"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 0,
+        "exact": 1879,
+        "info": 1,
+        "mapped": 28
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x91E60e0613810449d098b0b5Ec8b51A0FE8c8985",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": "An ERC-4337 bundler for EntryPoint v0.7 (any Starknet account can submit handleOps itself). Users hold an Ethereum key that owns their SimpleAccount.",
+      "kind": "infra",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "contracts/samples/SimpleAccountFactory.sol",
+        "files": [
+          {
+            "count": 18,
+            "id": "MIT"
+          },
+          {
+            "count": 11,
+            "id": "GPL-3.0"
+          },
+          {
+            "count": 1,
+            "id": "GPL-3.0-only"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "GPL-3.0",
+        "text": "https://spdx.org/licenses/GPL-3.0.html",
+        "total": 30,
+        "untagged": 0
+      },
+      "name": "SimpleAccountFactory v0.7",
+      "protocol": "ERC-4337",
+      "slug": "erc4337-simple-account-factory-v0-7",
+      "starknet": {
+        "address": "0x05202f4ba6a235f366d3d2f244cbb5d3c6d7224f2ae775d0f6c1a80e6338f6ed"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 0,
+        "exact": 240,
+        "info": 0,
+        "mapped": 4
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x9406Cc6185a346906296840746125a0E44976454",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": "An ERC-4337 bundler for EntryPoint v0.6 (any Starknet account can submit handleOps itself). Users hold an Ethereum key that owns their SimpleAccount.",
+      "kind": "infra",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "contracts/samples/SimpleAccountFactory.sol",
+        "files": [
+          {
+            "count": 33,
+            "id": "GPL-3.0"
+          },
+          {
+            "count": 30,
+            "id": "MIT"
+          },
+          {
+            "count": 25,
+            "id": "LGPL-3.0-only"
+          },
+          {
+            "count": 8,
+            "id": "GPL-3.0-only"
+          },
+          {
+            "count": 2,
+            "id": "GPL"
+          },
+          {
+            "count": 1,
+            "id": "Unlicense"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "GPL-3.0",
+        "text": "https://spdx.org/licenses/GPL-3.0.html",
+        "total": 99,
+        "untagged": 0
+      },
+      "name": "SimpleAccountFactory v0.6",
+      "protocol": "ERC-4337",
+      "slug": "erc4337-simple-account-factory-v0-6",
+      "starknet": {
+        "address": "0x00a789facb1fe167eddb99a79fdf3a700b0dae711e713b8fbebf3592bf912c41"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 0,
+        "exact": 241,
+        "info": 0,
+        "mapped": 4
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0xA1D94F746dEfa1928926b84fB2596c06926C0405",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": {
+        "call": "isVaultV2(alice)",
+        "evm_gas": 23601,
+        "l2_gas": 349067
+      },
+      "integration": null,
+      "kind": "vault",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "lib/vault-v2/src/VaultV2Factory.sol",
+        "files": [
+          {
+            "count": 30,
+            "id": "GPL-2.0-or-later"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "GPL-2.0-or-later",
+        "text": "https://spdx.org/licenses/GPL-2.0-or-later.html",
+        "total": 30,
+        "untagged": 0
+      },
+      "name": "VaultV2Factory",
+      "protocol": "Morpho",
+      "slug": "morpho-vault-v2-factory",
+      "starknet": {
+        "address": "0x01e0483e79e43ed1cab85b4870ddf4a4b4e419d0224e1be6ed86d56194cc9508"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 0,
+        "exact": 145,
+        "info": 0,
+        "mapped": 3
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x32BB1c0D48D8b1B3363e86eeB9A0300BAd61ccc1",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "vault",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "lib/vault-v2/src/adapters/MorphoMarketV1AdapterV2Factory.sol",
+        "files": [
+          {
+            "count": 21,
+            "id": "GPL-2.0-or-later"
+          },
+          {
+            "count": 6,
+            "id": "MIT"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "GPL-2.0-or-later",
+        "text": "https://spdx.org/licenses/GPL-2.0-or-later.html",
+        "total": 27,
+        "untagged": 0
+      },
+      "name": "MorphoMarketV1AdapterV2Factory",
+      "protocol": "Morpho",
+      "slug": "morpho-market-v1-adapter-v2-factory",
+      "starknet": {
+        "address": "0x01a2e9c6ecf5fb1e0afb3bd47a34093ca91d0dc6c0095b5e7c019f40303b63b8"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 0,
+        "exact": 202,
+        "info": 0,
+        "mapped": 4
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0xA7b39296258348C78294F95B872b282326A97BDF",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": {
+        "call": "VERSION()",
+        "evm_gas": 21637,
+        "l2_gas": 524642
+      },
+      "integration": null,
+      "kind": "infra",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "contracts/SchemaRegistry.sol",
+        "files": [
+          {
+            "count": 5,
+            "id": "MIT"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "MIT",
+        "text": "https://spdx.org/licenses/MIT.html",
+        "total": 5,
+        "untagged": 0
+      },
+      "name": "SchemaRegistry",
+      "protocol": "Ethereum Attestation Service",
+      "slug": "eas-schema-registry",
+      "starknet": {
+        "address": "0x029e925885e23c39668bace982b56b8c5d1a8e6132ba0dbedaadf20cca89ec05"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 0,
+        "exact": 342,
+        "info": 1,
+        "mapped": 2
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0xA1207F3BBa224E2c9c3c6D5aF63D0eb1582Ce587",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": {
+        "call": "VERSION()",
+        "evm_gas": 22083,
+        "l2_gas": 563422
+      },
+      "integration": null,
+      "kind": "infra",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "contracts/EAS.sol",
+        "files": [
+          {
+            "count": 19,
+            "id": "MIT"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "MIT",
+        "text": "https://spdx.org/licenses/MIT.html",
+        "total": 19,
+        "untagged": 0
+      },
+      "name": "EAS",
+      "protocol": "Ethereum Attestation Service",
+      "slug": "eas",
+      "starknet": {
+        "address": "0x0090e21079434ca3f29384879dc903ec64435384e18b72f60cd30be993a94b1d"
+      },
+      "status": "deployed",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 1,
+        "exact": 3403,
+        "info": 2,
+        "mapped": 39
+      }
+    }
+  ],
+  "generated_at": "2026-12-11T13:59:29Z",
+  "hyperdrive": {
+    "commit": null,
+    "version": "0.1.0"
+  },
+  "network": "SN_SEPOLIA",
+  "networks": {
+    "SN_SEPOLIA": {
+      "attestations": "0x0298a3967dee038c0ce85f00d4f9068ddbad73141549f578171aece8872924bb",
+      "chain_id": "0x534e5f5345504f4c4941",
+      "dev": false,
+      "explorer": "https://sepolia.voyager.online",
+      "name": "Starknet Sepolia",
+      "registry": "0x05864ea7dd67d9d32de279336bc55681c9b2fc60e7e77aa125cfd339e4cd0f75"
+    }
+  },
+  "protocols": [
+    {
+      "about": "The fourth version of the Uniswap AMM: one PoolManager contract holds every pool, and hook contracts can add logic to a pool's swaps and liquidity changes.",
+      "name": "Uniswap v4"
+    },
+    {
+      "about": "Uniswap's shared periphery: Permit2 (token approvals by signature, for any app) and the UniversalRouter (swaps across Uniswap versions in one transaction).",
+      "name": "Uniswap"
+    },
+    {
+      "about": "Morpho Blue is a lending primitive: anyone creates an isolated market from a loan token, a collateral token, an oracle, an interest rate model and an LLTV. MetaMorpho and Vault V2 vaults allocate deposits across those markets.",
+      "name": "Morpho"
+    },
+    {
+      "about": "Account abstraction without a protocol change: the EntryPoint validates and runs UserOperations for smart contract accounts; the SimpleAccount factories deploy the reference account.",
+      "name": "ERC-4337"
+    },
+    {
+      "about": "A cross-chain messaging protocol: the EndpointV2 contract on each chain sends and receives messages that verifier networks (DVNs) check and executors deliver.",
+      "name": "LayerZero"
+    },
+    {
+      "about": "Seaport is OpenSea's marketplace protocol: an order offers and asks for any mix of native tokens, ERC-20, ERC-721 and ERC-1155 items and is filled peer to peer; the ConduitController manages token approvals through conduits.",
+      "name": "OpenSea"
+    },
+    {
+      "about": "The Ethereum Name Service: a registry of names (alice.eth) that resolve to addresses and records. .eth names are ERC-721 tokens rented through the registrar controller.",
+      "name": "ENS"
+    },
+    {
+      "about": "The CCIP Router is the entry point for Chainlink's cross-chain messages and token transfers; the ETH / USD aggregator is a price feed that Chainlink's oracle network updates.",
+      "name": "Chainlink"
+    },
+    {
+      "about": "Stargate V2 is a bridge built on LayerZero: a pool on each chain holds one token, and transfers between chains travel as LayerZero messages.",
+      "name": "Stargate"
+    },
+    {
+      "about": "Multicall3 batches many contract calls into one: wallets and front ends use it to read state in one request.",
+      "name": "Multicall"
+    },
+    {
+      "about": "EAS records attestations: structured statements about anything, made under schemas registered in the SchemaRegistry.",
+      "name": "Ethereum Attestation Service"
+    }
+  ],
+  "registry_address": "0x0298a3967dee038c0ce85f00d4f9068ddbad73141549f578171aece8872924bb",
+  "sample": false
+}

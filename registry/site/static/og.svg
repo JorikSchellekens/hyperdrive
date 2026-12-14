@@ -17,8 +17,8 @@
 <rect x="59.0" y="154.5" width="54" height="7" rx="3.5" fill="url(#bar)"/>
 <path d="M146,68 C152.72,108.8 165.2,121.28 206,128 C165.2,134.72 152.72,147.2 146,188 C139.28,147.2 126.8,134.72 86,128 C126.8,121.28 139.28,108.8 146,68 Z" fill="url(#st)"/>
 </g>
-<text x="232" y="170" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="44" font-weight="700" fill="#FFFFFF" letter-spacing="-1">hyperdrive <tspan fill="#B9B6F2" font-weight="400">registry</tspan></text>
-<text x="96" y="352" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="66" font-weight="700" fill="#FFFFFF" letter-spacing="-2">Ethereum's contracts on Starknet.</text>
-<text x="96" y="432" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="66" font-weight="700" fill="#FFB49A" letter-spacing="-2">The same code.</text>
-<text x="96" y="530" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="28" fill="#C9C7F5">Every difference listed. Checked against the EVM. Proved in Lean.</text>
+<text x="232" y="170" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="48" font-weight="700" fill="#FFFFFF" letter-spacing="-1">hyperdrive</text>
+<text x="96" y="352" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="66" font-weight="700" fill="#FFFFFF" letter-spacing="-2">Ethereum's ecosystem,</text>
+<text x="96" y="432" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="66" font-weight="700" fill="#FFB49A" letter-spacing="-2">native on Starknet.</text>
+<text x="96" y="530" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="28" fill="#C9C7F5">Unmodified Solidity. Verified against revm. Proved in Lean 4.</text>
 </svg>

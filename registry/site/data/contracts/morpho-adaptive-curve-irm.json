@@ -1,0 +1,423 @@
+{
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "morpho",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "Id",
+          "name": "id",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "avgBorrowRate",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "rateAtTarget",
+          "type": "uint256"
+        }
+      ],
+      "name": "BorrowRateUpdate",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "MORPHO",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "loanToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "collateralToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "oracle",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "irm",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "lltv",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct MarketParams",
+          "name": "marketParams",
+          "type": "tuple"
+        },
+        {
+          "components": [
+            {
+              "internalType": "uint128",
+              "name": "totalSupplyAssets",
+              "type": "uint128"
+            },
+            {
+              "internalType": "uint128",
+              "name": "totalSupplyShares",
+              "type": "uint128"
+            },
+            {
+              "internalType": "uint128",
+              "name": "totalBorrowAssets",
+              "type": "uint128"
+            },
+            {
+              "internalType": "uint128",
+              "name": "totalBorrowShares",
+              "type": "uint128"
+            },
+            {
+              "internalType": "uint128",
+              "name": "lastUpdate",
+              "type": "uint128"
+            },
+            {
+              "internalType": "uint128",
+              "name": "fee",
+              "type": "uint128"
+            }
+          ],
+          "internalType": "struct Market",
+          "name": "market",
+          "type": "tuple"
+        }
+      ],
+      "name": "borrowRate",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "loanToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "collateralToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "oracle",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "irm",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "lltv",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct MarketParams",
+          "name": "marketParams",
+          "type": "tuple"
+        },
+        {
+          "components": [
+            {
+              "internalType": "uint128",
+              "name": "totalSupplyAssets",
+              "type": "uint128"
+            },
+            {
+              "internalType": "uint128",
+              "name": "totalSupplyShares",
+              "type": "uint128"
+            },
+            {
+              "internalType": "uint128",
+              "name": "totalBorrowAssets",
+              "type": "uint128"
+            },
+            {
+              "internalType": "uint128",
+              "name": "totalBorrowShares",
+              "type": "uint128"
+            },
+            {
+              "internalType": "uint128",
+              "name": "lastUpdate",
+              "type": "uint128"
+            },
+            {
+              "internalType": "uint128",
+              "name": "fee",
+              "type": "uint128"
+            }
+          ],
+          "internalType": "struct Market",
+          "name": "market",
+          "type": "tuple"
+        }
+      ],
+      "name": "borrowRateView",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "Id",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "name": "rateAtTarget",
+      "outputs": [
+        {
+          "internalType": "int256",
+          "name": "",
+          "type": "int256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-TX-ACCOUNT",
+      "text": "every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = { native = ... }`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+    },
+    {
+      "id": "Storage",
+      "text": "solc's keccak256 slots, as on the EVM (slot mode `keccak`)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "HD0101",
+      "text": "msg.sender is the caller's 160-bit alias"
+    },
+    {
+      "id": "HD0130",
+      "text": "EVM log emitted as a Starknet event"
+    },
+    {
+      "id": "HD0151",
+      "text": "block.timestamp / block.number follow Starknet block cadence - \"the rate at target adapts over elapsed Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs\""
+    }
+  ],
+  "attestations": [
+    {
+      "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+      "id": 74,
+      "kind": "rebuild",
+      "time": "2026-12-09T04:43:40Z",
+      "tx": "0x03053f5aa98e88a04b7201bfd20dccc12245460c91ba444c3d73acc056a75d15"
+    }
+  ],
+  "build": {
+    "hyperdrive": {
+      "commit": "9476fb54b7a93149eca80ad0a1cb8a06ef7b3814",
+      "version": "0.1.0"
+    },
+    "inputs_hash": "0xa179da3b55d7b86fcb34b5f9fe52c8cada1119e06c6fd64699a15bf18f6c2b15",
+    "solc": "0.8.19",
+    "synced_at": "2026-12-09T02:36:34Z"
+  },
+  "check": {
+    "findings": [
+      {
+        "acknowledged": "the rate at target adapts over elapsed Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs",
+        "code": "HD0151",
+        "column": 37,
+        "count": 1,
+        "file": "src/AdaptiveCurveIrm.sol",
+        "line": 101,
+        "snippet": "int256 elapsed = int256(block.timestamp - market.lastUpdate);",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 17,
+        "count": 1,
+        "file": "src/AdaptiveCurveIrm.sol",
+        "line": 60,
+        "snippet": "require(msg.sender == MORPHO, ErrorsLib.NOT_MORPHO);",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 1,
+        "file": "src/AdaptiveCurveIrm.sol",
+        "line": 69,
+        "snippet": "emit BorrowRateUpdate(id, avgRate, uint256(endRateAtTarget));",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0124",
+        "column": 14,
+        "count": 1,
+        "file": "src/AdaptiveCurveIrm.sol",
+        "line": 69,
+        "snippet": "emit BorrowRateUpdate(id, avgRate, uint256(endRateAtTarget));",
+        "tier": "info",
+        "title": "slot hashing off: a storage slot hash is used outside storage"
+      }
+    ],
+    "tiers": {
+      "blocked": 0,
+      "divergent": 1,
+      "exact": 450,
+      "info": 1,
+      "mapped": 2
+    }
+  },
+  "description": "Morpho Blue's interest rate model: the rate follows utilization on a curve whose level adapts toward 90% utilization over time.",
+  "ethereum": {
+    "address": "0x870aC11D48B15DB9a138Cf899d20F13F79Ba00BC",
+    "chain_id": 1,
+    "code_hash": "0x73b578a0cd95d0d6e77f85a3945a670a9b8679670f8fc190ca97e89a1f07f6cd",
+    "compilation_target": "src/AdaptiveCurveIrm.sol:AdaptiveCurveIrm",
+    "optimizer_runs": 999999,
+    "proxy": null,
+    "solc": "0.8.19",
+    "source_url": "https://repo.sourcify.dev/1/0x870aC11D48B15DB9a138Cf899d20F13F79Ba00BC",
+    "sourcify": "full",
+    "via_ir": false
+  },
+  "failure": null,
+  "featured": false,
+  "gas": [],
+  "integration": null,
+  "kind": "lending",
+  "license": {
+    "business": false,
+    "change_date": null,
+    "change_license": null,
+    "converts_by": null,
+    "file": "src/AdaptiveCurveIrm.sol",
+    "files": [
+      {
+        "count": 7,
+        "id": "MIT"
+      },
+      {
+        "count": 4,
+        "id": "GPL-2.0-or-later"
+      }
+    ],
+    "grant": null,
+    "licensor": null,
+    "note": null,
+    "repository": null,
+    "spdx": "MIT",
+    "text": "https://spdx.org/licenses/MIT.html",
+    "total": 11,
+    "untagged": 0
+  },
+  "name": "AdaptiveCurveIrm",
+  "not_launched": null,
+  "notes": "The rate model for the registry's Morpho Blue (constructor: the Morpho address). Morpho's owner enables it with enableIrm.",
+  "protocol": "Morpho",
+  "reproduce": "hyperdrive verify 0x870aC11D48B15DB9a138Cf899d20F13F79Ba00BC --chain 1 --config registry/configs/morpho-adaptive-curve-irm.toml --starknet 0x063b454e421dc8ea026e8fde492a3c9aa62cc99064ba7841ca3643d1cfd1f5fe --network sepolia",
+  "slug": "morpho-adaptive-curve-irm",
+  "starknet": {
+    "address": "0x063b454e421dc8ea026e8fde492a3c9aa62cc99064ba7841ca3643d1cfd1f5fe",
+    "alias": "0x7f82b0dB2D6867a5b6Be51CBd85276Cc7f0bb379",
+    "build_seconds": 1.3,
+    "classes": [
+      {
+        "casm_felts": 37046,
+        "class_hash": "0x0489f3a4a7a46a9aa2bd364c10e1d79e04199ec5d88d0439c373fa67d07f2035",
+        "name": "AdaptiveCurveIrm"
+      }
+    ],
+    "contract_aliases": "create",
+    "deploy_block": 19363654,
+    "deploy_tx": "0x053543c443d0e1ca6d0d01e5df4613dcceb5f67628aee3efde6a73fca563f73e",
+    "entry_points": {
+      "MORPHO()": "morpho",
+      "borrowRate((address,address,address,address,uint256),(uint128,uint128,uint128,uint128,uint128,uint128))": "borrow_rate",
+      "borrowRateView((address,address,address,address,uint256),(uint128,uint128,uint128,uint128,uint128,uint128))": "borrow_rate_view",
+      "rateAtTarget(bytes32)": "rate_at_target"
+    },
+    "ethereum_accounts": false,
+    "network": "SN_SEPOLIA"
+  },
+  "status": "deployed",
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "undeployable": null
+}

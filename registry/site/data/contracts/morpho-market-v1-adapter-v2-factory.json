@@ -1,0 +1,316 @@
+{
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "_morpho",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "_adaptiveCurveIrm",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "parentVault",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "morphoMarketV1AdapterV2",
+          "type": "address"
+        }
+      ],
+      "name": "CreateMorphoMarketV1AdapterV2",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "morpho",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "adaptiveCurveIrm",
+          "type": "address"
+        }
+      ],
+      "name": "CreateMorphoMarketV1AdapterV2Factory",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "adaptiveCurveIrm",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "parentVault",
+          "type": "address"
+        }
+      ],
+      "name": "createMorphoMarketV1AdapterV2",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "account",
+          "type": "address"
+        }
+      ],
+      "name": "isMorphoMarketV1AdapterV2",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "morpho",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "parentVault",
+          "type": "address"
+        }
+      ],
+      "name": "morphoMarketV1AdapterV2",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-TX-ACCOUNT",
+      "text": "every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = { native = ... }`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+    },
+    {
+      "id": "A-SLOT-HASH",
+      "text": "4 keccak256 storage slot computation(s) use Poseidon (HD0123): neither keccak256 nor rt::ctx::slot_hash collides on reachable slot preimages, no constant slot of the contract lies within 2^64 slots above a hashed slot, and offsets added to a hashed slot stay below 2^64 (solc's layout: array lengths capped at 2^64, bounds-checked indices). Proved under it: SlotsProof.slot_hashing_preserves_storage. Storage holds the EVM's words at renamed slots, so off-chain tools that compute a mapping entry's EVM slot number must use hyperdrive's slot function."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `poseidon` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "HD0123",
+      "text": "mapping and array slots are hashed with Poseidon instead of keccak256"
+    },
+    {
+      "id": "HD0130",
+      "text": "EVM log emitted as a Starknet event"
+    },
+    {
+      "id": "HD0166",
+      "text": "`new Contract{salt: s}` deploys at the EVM's CREATE2 address"
+    }
+  ],
+  "attestations": [
+    {
+      "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+      "id": 84,
+      "kind": "rebuild",
+      "time": "2026-12-11T07:50:49Z",
+      "tx": "0x0786f652a47f73ddcbe1c0213bfa8e843b3da3f0de2b9c919c298a520fb3c5f8"
+    }
+  ],
+  "build": {
+    "hyperdrive": {
+      "commit": "286e09184951cb08450126615c6eb3bd25a31457",
+      "version": "0.1.0"
+    },
+    "inputs_hash": "0x9c4ba0b5618fc7179dd33f602378c410516763cd9596fd0e2d11319da6b10d3f",
+    "solc": "0.8.28",
+    "synced_at": "2026-12-11T07:31:04Z"
+  },
+  "check": {
+    "findings": [
+      {
+        "acknowledged": null,
+        "code": "HD0123",
+        "column": 1,
+        "count": 1,
+        "file": "lib/vault-v2/src/adapters/MorphoMarketV1AdapterV2Factory.sol",
+        "line": 9,
+        "snippet": "contract MorphoMarketV1AdapterV2Factory is IMorphoMarketV1AdapterV2Factory {",
+        "tier": "mapped",
+        "title": "mapping and array slots are hashed with Poseidon instead of keccak256"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 2,
+        "file": "lib/vault-v2/src/adapters/MorphoMarketV1AdapterV2Factory.sol",
+        "line": 25,
+        "snippet": "emit CreateMorphoMarketV1AdapterV2Factory(morpho, adaptiveCurveIrm);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0166",
+        "column": 21,
+        "count": 1,
+        "file": "lib/vault-v2/src/adapters/MorphoMarketV1AdapterV2Factory.sol",
+        "line": 32,
+        "snippet": "address(new MorphoMarketV1AdapterV2{salt: bytes32(0)}(parentVault, morpho, adaptiveCurveIrm));",
+        "tier": "mapped",
+        "title": "`new Contract{salt: s}` deploys at the EVM's CREATE2 address"
+      }
+    ],
+    "tiers": {
+      "blocked": 0,
+      "divergent": 0,
+      "exact": 202,
+      "info": 0,
+      "mapped": 4
+    }
+  },
+  "description": "Creates the adapter through which a Morpho Vault V2 supplies to Morpho Blue markets that use the AdaptiveCurveIrm.",
+  "ethereum": {
+    "address": "0x32BB1c0D48D8b1B3363e86eeB9A0300BAd61ccc1",
+    "chain_id": 1,
+    "code_hash": "0x0add593bff158a5b8cdfe1060056a9d886cd1d447da031e05eb0e6fa9e4fd5b4",
+    "compilation_target": "lib/vault-v2/src/adapters/MorphoMarketV1AdapterV2Factory.sol:MorphoMarketV1AdapterV2Factory",
+    "optimizer_runs": 100000,
+    "proxy": null,
+    "solc": "0.8.28",
+    "source_url": "https://repo.sourcify.dev/1/0x32BB1c0D48D8b1B3363e86eeB9A0300BAd61ccc1",
+    "sourcify": "partial",
+    "via_ir": true
+  },
+  "failure": null,
+  "featured": false,
+  "gas": [],
+  "integration": null,
+  "kind": "vault",
+  "license": {
+    "business": false,
+    "change_date": null,
+    "change_license": null,
+    "converts_by": null,
+    "file": "lib/vault-v2/src/adapters/MorphoMarketV1AdapterV2Factory.sol",
+    "files": [
+      {
+        "count": 21,
+        "id": "GPL-2.0-or-later"
+      },
+      {
+        "count": 6,
+        "id": "MIT"
+      }
+    ],
+    "grant": null,
+    "licensor": null,
+    "note": null,
+    "repository": null,
+    "spdx": "GPL-2.0-or-later",
+    "text": "https://spdx.org/licenses/GPL-2.0-or-later.html",
+    "total": 27,
+    "untagged": 0
+  },
+  "name": "MorphoMarketV1AdapterV2Factory",
+  "not_launched": null,
+  "notes": "Sourcify match, solc 0.8.28 (morpho-org/vault-v2). Constructor: the registry's Morpho Blue and AdaptiveCurveIrm. createMorphoMarketV1AdapterV2(vault) creates the adapter with `new MorphoMarketV1AdapterV2{salt: 0}` (HD0166); the adapter is one class of 80,941 CASM felts (99% of the limit) and its constructor reads the vault's asset and approves Morpho and the vault for it. On a local starknet-devnet (2026-12-11) it created the adapter for a VaultV2 over tUSD.",
+  "protocol": "Morpho",
+  "reproduce": "hyperdrive verify 0x32BB1c0D48D8b1B3363e86eeB9A0300BAd61ccc1 --chain 1 --config registry/configs/morpho-market-v1-adapter-v2-factory.toml --starknet 0x01a2e9c6ecf5fb1e0afb3bd47a34093ca91d0dc6c0095b5e7c019f40303b63b8 --network sepolia",
+  "slug": "morpho-market-v1-adapter-v2-factory",
+  "starknet": {
+    "address": "0x01a2e9c6ecf5fb1e0afb3bd47a34093ca91d0dc6c0095b5e7c019f40303b63b8",
+    "alias": "0x88a3b0B710826871e8Ac966B087FD838A19863bE",
+    "build_seconds": 2.9,
+    "classes": [
+      {
+        "casm_felts": 45504,
+        "class_hash": "0x06c8585f67c82bcb9c102b61b1f6551afd1a45e975d8fc89562cb7c71f0d9054",
+        "name": "MorphoMarketV1AdapterV2Factory"
+      }
+    ],
+    "contract_aliases": "create",
+    "deploy_block": 19474678,
+    "deploy_tx": "0x06ecce2631620c51c2e76a3d8df3b6a9e0fc5ba60f3db60845606990c92c0052",
+    "entry_points": {
+      "adaptiveCurveIrm()": "adaptive_curve_irm",
+      "createMorphoMarketV1AdapterV2(address)": "create_morpho_market_v1_adapter_v2",
+      "isMorphoMarketV1AdapterV2(address)": "is_morpho_market_v1_adapter_v2",
+      "morpho()": "morpho",
+      "morphoMarketV1AdapterV2(address)": "morpho_market_v1_adapter_v2"
+    },
+    "ethereum_accounts": false,
+    "network": "SN_SEPOLIA"
+  },
+  "status": "deployed",
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "undeployable": null
+}

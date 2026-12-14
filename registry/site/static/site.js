@@ -13,15 +13,50 @@
     toggle.setAttribute("aria-pressed", String(root.dataset.theme === "dark"));
   }
 
+  function flashDone(el, ms) {
+    el.setAttribute("data-done", "");
+    clearTimeout(el._dt);
+    el._dt = setTimeout(function () { el.removeAttribute("data-done"); }, ms || 1200);
+  }
+  function copyText(text, el, ms) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { flashDone(el, ms); }, function () {});
+    }
+  }
+  function canonicalUrl(raw) {
+    var link = document.querySelector('link[rel="canonical"]');
+    var base = (link && link.getAttribute("href")) || (location.origin + location.pathname);
+    if (!raw) return base;
+    try { return new URL(raw, base).href; } catch (e) { return base; }
+  }
+
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("button.copy");
-    if (!b) return;
-    var text = b.dataset.copy;
-    var done = function () {
-      b.setAttribute("data-done", "");
-      setTimeout(function () { b.removeAttribute("data-done"); }, 1200);
-    };
-    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () {});
+    if (b) {
+      copyText(b.dataset.copy, b, 1200);
+      return;
+    }
+    var sb = e.target.closest && e.target.closest("button.share");
+    if (sb) {
+      var url = canonicalUrl(sb.dataset.shareUrl);
+      var title = sb.dataset.shareTitle || document.title;
+      if (navigator.share) {
+        navigator.share({ title: title, url: url }).catch(function (err) {
+          if (err && err.name === "AbortError") return;
+          copyText(url, sb, 1600);
+        });
+      } else {
+        copyText(url, sb, 1600);
+      }
+      return;
+    }
+    var a = e.target.closest && e.target.closest('a.anchor, .diag td.pri a[href^="#"]');
+    if (a) {
+      var href = a.getAttribute("href");
+      if (href && href.charAt(0) === "#") {
+        copyText(canonicalUrl(href), a, 1400);
+      }
+    }
   });
 
   // Header search: Ethereum address, Starknet address, EVM alias, name or

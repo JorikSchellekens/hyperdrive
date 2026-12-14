@@ -94,7 +94,7 @@ for (const path of ["/", ...appPaths]) {
     assert.equal(await items.nth(i).getAttribute("aria-disabled"), "true");
     assert.match(await items.nth(i).innerText(), /Coming soon/);
   }
-  assert.match(await items.nth(2).innerText(), /2026-12-09.*40 to 45 days/s);
+  assert.match(await items.nth(2).innerText(), /2026-12-09.*public testnet launches/s);
   const link = page.locator("#netmenu a[role=menuitem]");
   assert.equal(await link.innerText(), "StarkWare's announcement");
   assert.equal(await link.getAttribute("href"), L1_LINK);

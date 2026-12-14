@@ -551,14 +551,12 @@ await headerLayout(p, "/protocols/");
 await p.close();
 ok("/protocols/: Morpho lists its Active and the new Pending proposal (targets include Morpho Blue), counts the Defeated one; Uniswap v4 its Queued one; owner() of Morpho Blue is GovTimelock; Propose a plan links the builder");
 
-// Home: the three steps under the hero, with the timelock's contracts and the proposals read live.
+// Home: hero stats and live apps cards.
 p = await open("", 1440, "/");
-await p.waitForSelector(".pflow [data-flow='governed']:not([hidden])");
-const flow = await p.locator(".pflow").innerText();
-assert.match(flow, /Ported[\s\S]*Owned by STRK[\s\S]*3 contracts owned by the timelock[\s\S]*Open for proposals[\s\S]*\d+ proposals, 1 open for voting/);
-assert.equal(await p.locator(".pflow a[href='/teams/']").count(), 1);
+assert.match(await p.locator(".hero").innerText(), /Ethereum's ecosystem, native on Starknet/);
+assert.equal(await p.locator(".govband a[href='/teams/']").count(), 1);
 await p.close();
-ok("home: Ported, Owned by STRK (3 contracts owned by the timelock, live), Open for proposals (proposal count, live) with links to /protocols/ and /teams/");
+ok("home: unified hero and governance band link to /teams/");
 
 if (index.contracts.some((c) => c.license)) {
   p = await open("", 1440, "/contracts/uniswap-v4-pool-manager/");
@@ -607,21 +605,21 @@ assert.equal(await p.locator("a.govbadge").count(), 0);
 await p.close();
 ok("contract pages: Morpho Blue has the \"Governed by STRK holders\" badge and its owner functions; the badge opens /governance/#/controls/morpho-blue on the highlighted row; Seaport has none");
 
-// Home: the governance band after the hero, numbers from the mock chain.
+// Home: the governance band after the live apps section, numbers from the mock chain.
 p = await open("", 1440, "/");
 await p.waitForSelector(".govband #gov-numbers.filled [data-k='governed']:not([hidden])");
 const band = await p.locator(".govband").innerText();
-assert.match(band, /Governed by STRK holders/);
+assert.match(band, /Owned by STRK holders/);
 assert.match(band, /1,844\s+vSTRK locked/);
 assert.match(band, /73\.76\s+votes for quorum/);
 assert.match(band, /3\s+contracts owned by the timelock/);
 assert.equal(await p.locator(".govband [data-k='treasury']").count(), 0);
 const order = await p.evaluate(() => [...document.querySelectorAll("main > section")].map((s) => s.className));
-assert.equal(order.indexOf("block govband"), 1, `the band follows the hero: ${order}`);
+assert.equal(order.indexOf("block govband"), 2, `the band follows the live apps section: ${order}`);
 await shot(p, "home-band-desktop");
 await compactLayouts(p, "home-band-desktop");
 await p.close();
-ok("home: the governance band right after the hero with live vSTRK, quorum and governed counts, Vote and Delegate STRK links");
+ok("home: the governance band with live vSTRK, quorum and governed counts, Vote, Delegate STRK and Run a protocol links");
 
 // Mobile.
 if (shots) {

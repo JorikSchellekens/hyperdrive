@@ -1,0 +1,260 @@
+{
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "contract IEntryPoint",
+          "name": "_entryPoint",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [],
+      "name": "accountImplementation",
+      "outputs": [
+        {
+          "internalType": "contract SimpleAccount",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "salt",
+          "type": "uint256"
+        }
+      ],
+      "name": "createAccount",
+      "outputs": [
+        {
+          "internalType": "contract SimpleAccount",
+          "name": "ret",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "salt",
+          "type": "uint256"
+        }
+      ],
+      "name": "getAddress",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-TX-ACCOUNT",
+      "text": "every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = { native = ... }`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+    },
+    {
+      "id": "HD0102",
+      "text": "address(this) is this contract's 160-bit alias"
+    },
+    {
+      "id": "HD0163",
+      "text": "`new Contract` deploys the child's class declared in the alias registry"
+    },
+    {
+      "id": "HD0140",
+      "text": "code size check means 'is a hyperdrive contract' on Starknet"
+    },
+    {
+      "id": "HD0166",
+      "text": "`new Contract{salt: s}` deploys at the EVM's CREATE2 address"
+    }
+  ],
+  "attestations": [
+    {
+      "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+      "id": 77,
+      "kind": "rebuild",
+      "time": "2026-12-09T04:44:14Z",
+      "tx": "0x0499d0a786d370110b34239c78101a0dbedeac6522c5b23de7e3f7b91887e31e"
+    }
+  ],
+  "build": {
+    "hyperdrive": {
+      "commit": "9476fb54b7a93149eca80ad0a1cb8a06ef7b3814",
+      "version": "0.1.0"
+    },
+    "inputs_hash": "0x371703a8fb832fa0748fa83ca0ef19cae811dbfb0ffe03fcb4f9ec80fd382174",
+    "solc": "0.8.23",
+    "synced_at": "2026-12-09T02:46:15Z"
+  },
+  "check": {
+    "findings": [
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 59,
+        "count": 1,
+        "file": "@openzeppelin/contracts/utils/Create2.sol",
+        "line": 66,
+        "snippet": "return computeAddress(salt, bytecodeHash, address(this));",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0163",
+        "column": 33,
+        "count": 1,
+        "file": "contracts/samples/SimpleAccountFactory.sol",
+        "line": 19,
+        "snippet": "accountImplementation = new SimpleAccount(_entryPoint);",
+        "tier": "mapped",
+        "title": "`new Contract` deploys the child's class declared in the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 28,
+        "count": 1,
+        "file": "contracts/samples/SimpleAccountFactory.sol",
+        "line": 30,
+        "snippet": "uint256 codeSize = addr.code.length;",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0166",
+        "column": 37,
+        "count": 1,
+        "file": "contracts/samples/SimpleAccountFactory.sol",
+        "line": 34,
+        "snippet": "ret = SimpleAccount(payable(new ERC1967Proxy{salt : bytes32(salt)}(",
+        "tier": "mapped",
+        "title": "`new Contract{salt: s}` deploys at the EVM's CREATE2 address"
+      }
+    ],
+    "tiers": {
+      "blocked": 0,
+      "divergent": 0,
+      "exact": 240,
+      "info": 0,
+      "mapped": 4
+    }
+  },
+  "description": "Creates eth-infinitism SimpleAccount smart accounts for EntryPoint v0.7 at counterfactual addresses.",
+  "ethereum": {
+    "address": "0x91E60e0613810449d098b0b5Ec8b51A0FE8c8985",
+    "chain_id": 1,
+    "code_hash": "0xef864ebcb05608afdd25888b657deb36cdee118a2b4e0adbbe47e26f938ded45",
+    "compilation_target": "contracts/samples/SimpleAccountFactory.sol:SimpleAccountFactory",
+    "optimizer_runs": 1000000,
+    "proxy": null,
+    "solc": "0.8.23",
+    "source_url": "https://repo.sourcify.dev/1/0x91E60e0613810449d098b0b5Ec8b51A0FE8c8985",
+    "sourcify": "full",
+    "via_ir": false
+  },
+  "failure": null,
+  "featured": false,
+  "gas": [],
+  "integration": "An ERC-4337 bundler for EntryPoint v0.7 (any Starknet account can submit handleOps itself). Users hold an Ethereum key that owns their SimpleAccount.",
+  "kind": "infra",
+  "license": {
+    "business": false,
+    "change_date": null,
+    "change_license": null,
+    "converts_by": null,
+    "file": "contracts/samples/SimpleAccountFactory.sol",
+    "files": [
+      {
+        "count": 18,
+        "id": "MIT"
+      },
+      {
+        "count": 11,
+        "id": "GPL-3.0"
+      },
+      {
+        "count": 1,
+        "id": "GPL-3.0-only"
+      }
+    ],
+    "grant": null,
+    "licensor": null,
+    "note": null,
+    "repository": null,
+    "spdx": "GPL-3.0",
+    "text": "https://spdx.org/licenses/GPL-3.0.html",
+    "total": 30,
+    "untagged": 0
+  },
+  "name": "SimpleAccountFactory v0.7",
+  "not_launched": null,
+  "notes": "Sourcify full match, solc 0.8.23. The constructor creates the SimpleAccount implementation for the registry's EntryPoint v0.7; createAccount deploys an ERC1967Proxy (compiled-in children). Accounts check an Ethereum key's signature (ecrecover). Whether getAddress's CREATE2 prediction equals hyperdrive's CREATE2 alias needs measuring (HD0169).",
+  "protocol": "ERC-4337",
+  "reproduce": "hyperdrive verify 0x91E60e0613810449d098b0b5Ec8b51A0FE8c8985 --chain 1 --starknet 0x05202f4ba6a235f366d3d2f244cbb5d3c6d7224f2ae775d0f6c1a80e6338f6ed --network sepolia",
+  "slug": "erc4337-simple-account-factory-v0-7",
+  "starknet": {
+    "address": "0x05202f4ba6a235f366d3d2f244cbb5d3c6d7224f2ae775d0f6c1a80e6338f6ed",
+    "alias": "0xB6a3514B65b57f7AB0287Fd0703C02b9Da23af0C",
+    "build_seconds": 1.2,
+    "classes": [
+      {
+        "casm_felts": 31427,
+        "class_hash": "0x06a9b2cb6f019e9aa4a899a9868da761c5501483850b3a81d17b279e278f5c86",
+        "name": "SimpleAccountFactory"
+      }
+    ],
+    "contract_aliases": "create",
+    "deploy_block": 19366187,
+    "deploy_tx": "0x015142a09e129aa7b5871a7ac6187bdd17896b282e720578c570507d299550aa",
+    "entry_points": {
+      "accountImplementation()": "account_implementation",
+      "createAccount(address,uint256)": "create_account",
+      "getAddress(address,uint256)": "get_address"
+    },
+    "ethereum_accounts": false,
+    "network": "SN_SEPOLIA"
+  },
+  "status": "deployed",
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "undeployable": null
+}

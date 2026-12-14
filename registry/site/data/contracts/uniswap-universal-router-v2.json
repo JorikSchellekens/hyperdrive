@@ -1,0 +1,1078 @@
+{
+  "abi": [
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "permit2",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "weth9",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "v2Factory",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "v3Factory",
+              "type": "address"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "pairInitCodeHash",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "poolInitCodeHash",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "address",
+              "name": "v4PoolManager",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "v3NFTPositionManager",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "v4PositionManager",
+              "type": "address"
+            }
+          ],
+          "internalType": "struct RouterParameters",
+          "name": "params",
+          "type": "tuple"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [],
+      "name": "BalanceTooLow",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ContractLocked",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "Currency",
+          "name": "currency",
+          "type": "address"
+        }
+      ],
+      "name": "DeltaNotNegative",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "Currency",
+          "name": "currency",
+          "type": "address"
+        }
+      ],
+      "name": "DeltaNotPositive",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ETHNotAccepted",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "commandIndex",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes",
+          "name": "message",
+          "type": "bytes"
+        }
+      ],
+      "name": "ExecutionFailed",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "FromAddressIsNotOwner",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InputLengthMismatch",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InsufficientBalance",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InsufficientETH",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InsufficientToken",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes4",
+          "name": "action",
+          "type": "bytes4"
+        }
+      ],
+      "name": "InvalidAction",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidBips",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "commandType",
+          "type": "uint256"
+        }
+      ],
+      "name": "InvalidCommandType",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidEthSender",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidPath",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidReserves",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "LengthMismatch",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "tokenId",
+          "type": "uint256"
+        }
+      ],
+      "name": "NotAuthorizedForToken",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NotPoolManager",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "OnlyMintAllowed",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "SliceOutOfBounds",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "TransactionDeadlinePassed",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "UnsafeCast",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "action",
+          "type": "uint256"
+        }
+      ],
+      "name": "UnsupportedAction",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "V2InvalidPath",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "V2TooLittleReceived",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "V2TooMuchRequested",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "V3InvalidAmountOut",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "V3InvalidCaller",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "V3InvalidSwap",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "V3TooLittleReceived",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "V3TooMuchRequested",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "minAmountOutReceived",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "amountReceived",
+          "type": "uint256"
+        }
+      ],
+      "name": "V4TooLittleReceived",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "maxAmountInRequested",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "amountRequested",
+          "type": "uint256"
+        }
+      ],
+      "name": "V4TooMuchRequested",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "V3_POSITION_MANAGER",
+      "outputs": [
+        {
+          "internalType": "contract INonfungiblePositionManager",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "V4_POSITION_MANAGER",
+      "outputs": [
+        {
+          "internalType": "contract IPositionManager",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes",
+          "name": "commands",
+          "type": "bytes"
+        },
+        {
+          "internalType": "bytes[]",
+          "name": "inputs",
+          "type": "bytes[]"
+        }
+      ],
+      "name": "execute",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes",
+          "name": "commands",
+          "type": "bytes"
+        },
+        {
+          "internalType": "bytes[]",
+          "name": "inputs",
+          "type": "bytes[]"
+        },
+        {
+          "internalType": "uint256",
+          "name": "deadline",
+          "type": "uint256"
+        }
+      ],
+      "name": "execute",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "msgSender",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "poolManager",
+      "outputs": [
+        {
+          "internalType": "contract IPoolManager",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "int256",
+          "name": "amount0Delta",
+          "type": "int256"
+        },
+        {
+          "internalType": "int256",
+          "name": "amount1Delta",
+          "type": "int256"
+        },
+        {
+          "internalType": "bytes",
+          "name": "data",
+          "type": "bytes"
+        }
+      ],
+      "name": "uniswapV3SwapCallback",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes",
+          "name": "data",
+          "type": "bytes"
+        }
+      ],
+      "name": "unlockCallback",
+      "outputs": [
+        {
+          "internalType": "bytes",
+          "name": "",
+          "type": "bytes"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "stateMutability": "payable",
+      "type": "receive"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-TX-ACCOUNT",
+      "text": "every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = { native = ... }`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+    },
+    {
+      "id": "A-SPLIT-HASH",
+      "text": "the contract is split into several classes (split.json). Routing is proved (Lean `SplitProof.split_correct`, `ctor_correct`, `merge_wf`): every call and the constructor have the unsplit contract's outcomes. Assumed: the classes declared on the network are the ones whose class hashes are embedded here; the Starknet OS runs a library call with this contract's storage, caller and address and returns its result, or its panic data, unchanged (LC-CONTEXT, LC-RESULT, LC-PANIC). The dispatcher switches the split recognises, through variables, constants and one-line functions, are proved to compute the selector wherever the code reaches them (Lean `SplitProof.sel_correct`)."
+    },
+    {
+      "id": "HD0101",
+      "text": "msg.sender is the caller's 160-bit alias"
+    },
+    {
+      "id": "HD0102",
+      "text": "address(this) is this contract's 160-bit alias"
+    },
+    {
+      "id": "HD0160",
+      "text": "external call routed through the alias registry"
+    },
+    {
+      "id": "HD0161",
+      "text": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+    },
+    {
+      "id": "HD0112",
+      "text": "value is paid only to a contract or a known Starknet account"
+    },
+    {
+      "id": "HD0111",
+      "text": "balance reads the value token balance"
+    },
+    {
+      "id": "HD0121",
+      "text": "transient storage is scoped by transaction hash"
+    },
+    {
+      "id": "HD0140",
+      "text": "code size check means 'is a hyperdrive contract' on Starknet"
+    },
+    {
+      "id": "HD0151",
+      "text": "block.timestamp / block.number follow Starknet block cadence - \"the execute deadline is Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs\""
+    }
+  ],
+  "attestations": [
+    {
+      "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+      "id": 55,
+      "kind": "rebuild",
+      "time": "2026-12-09T04:35:46Z",
+      "tx": "0x021b00f556d63b0252821d7a9908aa190f53b75869f5d7d4fefc0eb07e7e34b7"
+    }
+  ],
+  "build": {
+    "hyperdrive": {
+      "commit": "9476fb54b7a93149eca80ad0a1cb8a06ef7b3814",
+      "version": "0.1.0"
+    },
+    "inputs_hash": "0xdce361dd77cdb64e687b4e283e5f0331517dc13f11b29bff4ff06d0af89d84e6",
+    "solc": "0.8.26",
+    "synced_at": "2026-12-09T02:34:45Z"
+  },
+  "check": {
+    "findings": [
+      {
+        "acknowledged": "the execute deadline is Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs",
+        "code": "HD0151",
+        "column": 13,
+        "count": 1,
+        "file": "src/pkgs/universal-router/contracts/UniversalRouter.sol",
+        "line": 25,
+        "snippet": "if (block.timestamp > deadline) revert TransactionDeadlinePassed();",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 13,
+        "count": 1,
+        "file": "src/pkgs/universal-router/contracts/UniversalRouter.sol",
+        "line": 31,
+        "snippet": "if (msg.sender != address(WETH9) && msg.sender != address(poolManager)) revert InvalidEthSender();",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 77,
+        "count": 6,
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 72,
+        "snippet": "address payer = payerIsUser ? msgSender() : address(this);",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 45,
+        "count": 8,
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 109,
+        "snippet": "(success, output) = address(PERMIT2).call(",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 45,
+        "count": 7,
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 109,
+        "snippet": "(success, output) = address(PERMIT2).call(",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0112",
+        "column": 41,
+        "count": 1,
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 270,
+        "snippet": "(success, output) = address(V4_POSITION_MANAGER).call{value: address(this).balance}(inputs);",
+        "tier": "mapped",
+        "title": "value is paid only to a contract or a known Starknet account"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0111",
+        "column": 82,
+        "count": 1,
+        "file": "src/pkgs/universal-router/contracts/base/Dispatcher.sol",
+        "line": 270,
+        "snippet": "(success, output) = address(V4_POSITION_MANAGER).call{value: address(this).balance}(inputs);",
+        "tier": "mapped",
+        "title": "balance reads the value token balance"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 13,
+        "count": 1,
+        "file": "src/pkgs/universal-router/contracts/base/Lock.sol",
+        "line": 16,
+        "snippet": "if (msg.sender != address(this)) {",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 35,
+        "count": 1,
+        "file": "src/pkgs/universal-router/contracts/base/Lock.sol",
+        "line": 16,
+        "snippet": "if (msg.sender != address(this)) {",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0121",
+        "column": 9,
+        "count": 2,
+        "file": "src/pkgs/universal-router/contracts/libraries/Locker.sol",
+        "line": 13,
+        "snippet": "assembly (\"memory-safe\") {",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0121",
+        "column": 9,
+        "count": 2,
+        "file": "src/pkgs/universal-router/contracts/libraries/MaxInputAmount.sol",
+        "line": 10,
+        "snippet": "assembly (\"memory-safe\") {",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 25,
+        "count": 7,
+        "file": "src/pkgs/universal-router/contracts/modules/Payments.sol",
+        "line": 30,
+        "snippet": "value = ERC20(token).balanceOf(address(this));",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 56,
+        "count": 5,
+        "file": "src/pkgs/universal-router/contracts/modules/Payments.sol",
+        "line": 30,
+        "snippet": "value = ERC20(token).balanceOf(address(this));",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0111",
+        "column": 31,
+        "count": 4,
+        "file": "src/pkgs/universal-router/contracts/modules/Payments.sol",
+        "line": 43,
+        "snippet": "uint256 balance = address(this).balance;",
+        "tier": "mapped",
+        "title": "balance reads the value token balance"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 13,
+        "count": 2,
+        "file": "src/pkgs/universal-router/contracts/modules/Payments.sol",
+        "line": 80,
+        "snippet": "WETH9.deposit{value: amount}();",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0112",
+        "column": 13,
+        "count": 1,
+        "file": "src/pkgs/universal-router/contracts/modules/Payments.sol",
+        "line": 80,
+        "snippet": "WETH9.deposit{value: amount}();",
+        "tier": "mapped",
+        "title": "value is paid only to a contract or a known Starknet account"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 9,
+        "count": 2,
+        "file": "src/pkgs/universal-router/contracts/modules/Permit2Payments.sol",
+        "line": 21,
+        "snippet": "PERMIT2.transferFrom(from, to, amount, token);",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 9,
+        "count": 2,
+        "file": "src/pkgs/universal-router/contracts/modules/Permit2Payments.sol",
+        "line": 21,
+        "snippet": "PERMIT2.transferFrom(from, to, amount, token);",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 30,
+        "count": 1,
+        "file": "src/pkgs/universal-router/contracts/modules/Permit2Payments.sol",
+        "line": 43,
+        "snippet": "if (payer == address(this)) pay(token, recipient, amount);",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 25,
+        "count": 3,
+        "file": "src/pkgs/universal-router/contracts/modules/V3ToV4Migrator.sol",
+        "line": 28,
+        "snippet": "address owner = V3_POSITION_MANAGER.ownerOf(tokenId);",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 49,
+        "count": 1,
+        "file": "src/pkgs/universal-router/contracts/modules/uniswap/v2/UniswapV2Library.sol",
+        "line": 81,
+        "snippet": "(uint256 reserve0, uint256 reserve1,) = IUniswapV2Pair(pair).getReserves();",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 57,
+        "count": 5,
+        "file": "src/pkgs/universal-router/contracts/modules/uniswap/v2/V2SwapRouter.sol",
+        "line": 27,
+        "snippet": "(uint256 reserve0, uint256 reserve1,) = IUniswapV2Pair(pair).getReserves();",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 17,
+        "count": 1,
+        "file": "src/pkgs/universal-router/contracts/modules/uniswap/v2/V2SwapRouter.sol",
+        "line": 40,
+        "snippet": "IUniswapV2Pair(pair).swap(amount0Out, amount1Out, nextPair, new bytes(0));",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 59,
+        "count": 1,
+        "file": "src/pkgs/universal-router/contracts/modules/uniswap/v3/V3SwapRouter.sol",
+        "line": 43,
+        "snippet": "if (computePoolAddress(tokenIn, tokenOut, fee) != msg.sender) revert V3InvalidCaller();",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 24,
+        "count": 2,
+        "file": "src/pkgs/universal-router/contracts/modules/uniswap/v3/V3SwapRouter.sol",
+        "line": 81,
+        "snippet": "amountIn = ERC20(tokenIn).balanceOf(address(this));",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 57,
+        "count": 3,
+        "file": "src/pkgs/universal-router/contracts/modules/uniswap/v3/V3SwapRouter.sol",
+        "line": 81,
+        "snippet": "amountIn = ERC20(tokenIn).balanceOf(address(this));",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 9,
+        "count": 2,
+        "file": "src/pkgs/universal-router/lib/solmate/src/utils/SafeTransferLib.sol",
+        "line": 19,
+        "snippet": "assembly {",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0112",
+        "column": 9,
+        "count": 1,
+        "file": "src/pkgs/universal-router/lib/solmate/src/utils/SafeTransferLib.sol",
+        "line": 19,
+        "snippet": "assembly {",
+        "tier": "mapped",
+        "title": "value is paid only to a contract or a known Starknet account"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 9,
+        "count": 1,
+        "file": "src/pkgs/universal-router/lib/solmate/src/utils/SafeTransferLib.sol",
+        "line": 73,
+        "snippet": "assembly {",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 34,
+        "count": 1,
+        "file": "src/pkgs/universal-router/lib/v4-periphery/src/V4Router.sol",
+        "line": 161,
+        "snippet": "BalanceDelta delta = poolManager.swap(",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 9,
+        "count": 1,
+        "file": "src/pkgs/universal-router/lib/v4-periphery/src/base/BaseActionsRouter.sol",
+        "line": 25,
+        "snippet": "poolManager.unlock(unlockData);",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 52,
+        "count": 1,
+        "file": "src/pkgs/universal-router/lib/v4-periphery/src/base/BaseActionsRouter.sol",
+        "line": 72,
+        "snippet": "return payerIsUser ? msgSender() : address(this);",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 9,
+        "count": 2,
+        "file": "src/pkgs/universal-router/lib/v4-periphery/src/base/DeltaResolver.sol",
+        "line": 29,
+        "snippet": "poolManager.take(currency, recipient, amount);",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 9,
+        "count": 4,
+        "file": "src/pkgs/universal-router/lib/v4-periphery/src/base/DeltaResolver.sol",
+        "line": 29,
+        "snippet": "poolManager.take(currency, recipient, amount);",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0112",
+        "column": 13,
+        "count": 2,
+        "file": "src/pkgs/universal-router/lib/v4-periphery/src/base/DeltaResolver.sol",
+        "line": 43,
+        "snippet": "poolManager.settle{value: amount}();",
+        "tier": "mapped",
+        "title": "value is paid only to a contract or a known Starknet account"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 60,
+        "count": 2,
+        "file": "src/pkgs/universal-router/lib/v4-periphery/src/base/DeltaResolver.sol",
+        "line": 61,
+        "snippet": "int256 _amount = poolManager.currencyDelta(address(this), currency);",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 13,
+        "count": 1,
+        "file": "src/pkgs/universal-router/lib/v4-periphery/src/base/SafeCallback.sol",
+        "line": 18,
+        "snippet": "if (msg.sender != address(poolManager)) revert NotPoolManager();",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 31,
+        "count": 1,
+        "file": "src/pkgs/v4-core/src/libraries/TransientStateLibrary.sol",
+        "line": 42,
+        "snippet": "return int256(uint256(manager.exttload(key)));",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0111",
+        "column": 20,
+        "count": 1,
+        "file": "src/pkgs/v4-core/src/types/Currency.sol",
+        "line": 92,
+        "snippet": "return address(this).balance;",
+        "tier": "mapped",
+        "title": "balance reads the value token balance"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 20,
+        "count": 1,
+        "file": "src/pkgs/v4-core/src/types/Currency.sol",
+        "line": 94,
+        "snippet": "return IERC20Minimal(Currency.unwrap(currency)).balanceOf(address(this));",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 79,
+        "count": 1,
+        "file": "src/pkgs/v4-core/src/types/Currency.sol",
+        "line": 94,
+        "snippet": "return IERC20Minimal(Currency.unwrap(currency)).balanceOf(address(this));",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      }
+    ],
+    "tiers": {
+      "blocked": 0,
+      "divergent": 1,
+      "exact": 2815,
+      "info": 0,
+      "mapped": 92
+    }
+  },
+  "description": "Uniswap's swap router: runs a list of commands across Uniswap v2, v3 and v4 pools in one transaction.",
+  "ethereum": {
+    "address": "0x66a9893cc07d91d95644aedd05d03f95e1dba8af",
+    "chain_id": 1,
+    "code_hash": "0x6a5f46971b50c6e1b7eef97902311444e479d734e4f80ad88367783cf373fe7f",
+    "compilation_target": "src/pkgs/universal-router/contracts/UniversalRouter.sol:UniversalRouter",
+    "optimizer_runs": 44444444,
+    "proxy": null,
+    "solc": "0.8.26",
+    "source_url": "https://repo.sourcify.dev/1/0x66a9893cC07D91D95644AEDD05D03f95e1dBA8Af",
+    "sourcify": "partial",
+    "via_ir": true
+  },
+  "failure": null,
+  "featured": false,
+  "gas": [],
+  "integration": null,
+  "kind": "dex",
+  "license": {
+    "business": false,
+    "change_date": null,
+    "change_license": null,
+    "converts_by": null,
+    "file": "src/pkgs/universal-router/contracts/UniversalRouter.sol",
+    "files": [
+      {
+        "count": 51,
+        "id": "MIT"
+      },
+      {
+        "count": 21,
+        "id": "GPL-3.0-or-later"
+      },
+      {
+        "count": 15,
+        "id": "GPL-2.0-or-later"
+      },
+      {
+        "count": 3,
+        "id": "BUSL-1.1"
+      },
+      {
+        "count": 2,
+        "id": "AGPL-3.0-only"
+      }
+    ],
+    "grant": null,
+    "licensor": null,
+    "note": null,
+    "repository": null,
+    "spdx": "GPL-3.0-or-later",
+    "text": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+    "total": 93,
+    "untagged": 1
+  },
+  "name": "UniversalRouter v2",
+  "not_launched": null,
+  "notes": "Wired to the registry's Permit2, v4 PoolManager and v4 PositionManager. WETH is 0 (no WETH on a STRK-value registry: WRAP_ETH and UNWRAP_WETH revert); the Uniswap v2 and v3 factories, their init code hashes and the v3 position manager are 0 (no v2 or v3 on Starknet). V4_SWAP, PERMIT2_TRANSFER_FROM (allowances), SWEEP and TRANSFER work; PERMIT2_PERMIT needs a signature a Starknet account cannot make.",
+  "protocol": "Uniswap",
+  "reproduce": "hyperdrive verify 0x66a9893cc07d91d95644aedd05d03f95e1dba8af --chain 1 --config registry/configs/uniswap-universal-router-v2.toml --starknet 0x058b0e6b56ae9ffb1b8e1e70318b25e64e855ac22aac1410e2538fd7328461f7 --network sepolia",
+  "slug": "uniswap-universal-router-v2",
+  "starknet": {
+    "address": "0x058b0e6b56ae9ffb1b8e1e70318b25e64e855ac22aac1410e2538fd7328461f7",
+    "alias": "0x4aD1DAE51E1F16bf7Fc94C09e45660a6f5F5C9dE",
+    "build_seconds": 22.2,
+    "classes": [
+      {
+        "casm_felts": 66344,
+        "class_hash": "0x014bd438c31fd6d2c1607138146722b6caab6dbd3079f0e294160e04367c8041",
+        "name": "UniversalRouter"
+      },
+      {
+        "casm_felts": 75661,
+        "class_hash": "0x007d77e7ecbec79c570c6cea4c3063effcf82170b05f79bc470b073a4ba4dfec",
+        "name": "UniversalRouter_P1"
+      }
+    ],
+    "contract_aliases": "create",
+    "deploy_block": 19363541,
+    "deploy_tx": "0x036e196368d0b60d7901aa6113415695ec69ab66d1d8bb59d610108a185e9a91",
+    "entry_points": {
+      "V3_POSITION_MANAGER()": "v3_position_manager",
+      "V4_POSITION_MANAGER()": "v4_position_manager",
+      "execute(bytes,bytes[])": "execute_bytes_bytes_array",
+      "execute(bytes,bytes[],uint256)": "execute_bytes_bytes_array_uint256",
+      "msgSender()": "msg_sender",
+      "poolManager()": "pool_manager",
+      "uniswapV3SwapCallback(int256,int256,bytes)": "uniswap_v3_swap_callback",
+      "unlockCallback(bytes)": "unlock_callback"
+    },
+    "ethereum_accounts": false,
+    "network": "SN_SEPOLIA"
+  },
+  "status": "deployed",
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "undeployable": null
+}
