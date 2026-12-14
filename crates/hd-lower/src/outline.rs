@@ -64,6 +64,13 @@ fn top_functions(b: &Block, out: &mut Vec<FunctionDef>) {
     }
 }
 
+/// Whether the runtime object defines every function in `fns`.
+pub fn defines<'a>(runtime: &Object, fns: impl IntoIterator<Item = &'a String>) -> bool {
+    let mut defs = Vec::new();
+    top_functions(&runtime.code, &mut defs);
+    fns.into_iter().all(|f| defs.iter().any(|d| &d.name.name == f))
+}
+
 /// The Yul object of an outline class holding `fns` (see the module doc).
 pub fn object(runtime: &Object, fns: &[String]) -> Result<Object> {
     let mut defs = Vec::new();
@@ -309,6 +316,9 @@ mod tests {
         let got = choose(&o, U256::from(0x11), load, 300).unwrap();
         assert_eq!(got, vec![vec!["big".to_string()]]);
         let oo = object(&o, &got[0]).unwrap();
+        // A saved plan applies only to Yul that has its functions.
+        assert!(defines(&o, &got[0]));
+        assert!(!defines(&o, &["big".to_string(), "gone".to_string()]));
         let text = format!("{:?}", oo.code);
         assert!(text.contains("\"big\""));
         // The original dispatcher (on shr(224, ..)) is gone.

@@ -266,7 +266,11 @@ pub fn split_path(u: &Unit) -> PathBuf {
 }
 
 fn split_plan(u: &Unit) -> hd_lower::split::Plan {
-    std::fs::read_to_string(split_path(u)).ok().and_then(|s| hd_lower::split::Plan::from_json(&s)).unwrap_or_default()
+    let plan = std::fs::read_to_string(split_path(u)).ok().and_then(|s| hd_lower::split::Plan::from_json(&s)).unwrap_or_default();
+    // The plan of another build (optimized Yul, where `test` also runs the
+    // unoptimized) can outline functions this Yul does not have.
+    let fits = u.yul.runtime().is_some_and(|r| hd_lower::outline::defines(r, plan.outline.iter().flatten()));
+    if fits { plan } else { Default::default() }
 }
 
 /// Check one contract, printing the full report and failing if it is unclean.
