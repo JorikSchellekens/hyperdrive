@@ -90,7 +90,7 @@ deploy ActionStorageV4
 deploy PendleRouterV4 --args "\$deployer, $(addr ActionStorageV4)"
 ROUTER=$(addr PendleRouterV4)
 for f in ActionSimple ActionMiscV3 ActionAddRemoveLiqV3 ActionSwapPTV3 ActionSwapYTV3 ActionCallbackV3; do deploy $f; done
-SELS=$(python3 -I "$DIR/selectors.py" "$(addr ActionStorageV4)" "$(addr ActionSimple)" "$(addr ActionMiscV3)" "$(addr ActionAddRemoveLiqV3)" "$(addr ActionSwapPTV3)" "$(addr ActionSwapYTV3)" "$(addr ActionCallbackV3)")
+SELS=$(python3 -I "$DIR/facet-selectors.py" "$(addr ActionStorageV4)" "$(addr ActionSimple)" "$(addr ActionMiscV3)" "$(addr ActionAddRemoveLiqV3)" "$(addr ActionSwapPTV3)" "$(addr ActionSwapYTV3)" "$(addr ActionCallbackV3)")
 if [ "$(call ActionStorageV4 "$ROUTER" "owner()")" != "($TL_EVM)" ]; then
   invoke ActionStorageV4 "$ROUTER" "setSelectorToFacets($SELS)"
   invoke ActionStorageV4 "$ROUTER" "transferOwnership($TL, true, false)"
