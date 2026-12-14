@@ -68,6 +68,11 @@ call() { local c=$1 at=$2; shift 2; $H call "$SOL" -c "$c" --at "$at" --network 
 TL_EVM=$(rpc starknet_call "{\"request\":{\"contract_address\":\"$REG\",\"entry_point_selector\":\"$(python3 -c "print(hex(int('$(cast keccak contract_alias_of)',16)&((1<<250)-1)))")\",\"calldata\":[\"$TL\"]},\"block_id\":\"latest\"}" | python3 -I -c 'import json,sys; r=json.load(sys.stdin)["result"]; print("0x%040x" % ((int(r[1],16)<<128)|int(r[0],16)))')
 echo "GovTimelock alias $TL_EVM"
 
+# `--vault test`: a plain ERC4626 over tUSD. Over the live Vault V2 the
+# first addLiquidity counts 2.44e9 sierra gas with the code of every class it
+# runs, over devnet 0.12.0's fixed block capacity of 2e9 (the sequencer's
+# published configuration allows 5e9).
+if [ "$VAULT" = test ]; then deploy TestVault --args "$TUSD"; VAULT=$(addr TestVault); fi
 deploy PendleERC4626SYV2 --args "\"SY hdtUSDv2\", \"SY-hdtUSDv2\", $VAULT"
 SY=$(addr PendleERC4626SYV2)
 deploy PendleGaugeControllerUpg --args "0x0000000000000000000000000000000000000000"

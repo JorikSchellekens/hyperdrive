@@ -32,7 +32,7 @@ jobs:
           ./dn/starknet-devnet --seed 0 --port 5093 --fork-network http://127.0.0.1:5099 > devnet.log 2>&1 &
           for i in $(seq 60); do curl -sf http://127.0.0.1:5093/is_alive && break; sleep 2; done
           set -o pipefail
-          zsh registry/pendle/devnet.sh --network http://127.0.0.1:5093/rpc 2>&1 | tee flow.log
+          zsh registry/pendle/devnet.sh --vault test --network http://127.0.0.1:5093/rpc 2>&1 | tee flow.log
       - name: Logs
         if: always()
         run: tail -15 proxy.log; grep -vE 'received method' devnet.log | tail -20
