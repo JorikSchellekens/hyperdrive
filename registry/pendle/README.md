@@ -103,7 +103,10 @@ Measured:
   GovTimelock, PT, YT and a market created, mint, add and remove liquidity,
   PT swaps in both directions, the reserve fee to the GovTimelock, the PT
   oracle, redemption after expiry. Two steps did not run: the YT swaps
-  (below). 19 deployments, 158.9 STRK in fees at the fork's gas prices.
+  (below). 19 deployments, 158.9 STRK in fees at
+  the fork's gas price (1 gfri per L2 gas). At Sepolia's L2 gas price on
+  2026-12-14 (21.99 gfri) the same transactions cost 3,551 STRK, 98% of it
+  class declarations.
 - `devnet.sh` over the live Vault V2: deposit, PT, YT and market creation,
   mint and redemption. addLiquidity did not run (below).
 
