@@ -1,0 +1,32 @@
+# Temporary: the long Pendle v2 checks, on the pendle branch only.
+name: Pendle
+on:
+  push:
+    branches: [pendle]
+concurrency:
+  group: pendle
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: never
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: scenario
+            run: ./target/debug/hyperdrive test registry/pendle/Pendle.scenario
+          - name: splitcode
+            run: ./target/debug/hyperdrive test tests/rt/splitcode/SplitCode.scenario
+          - name: workspace
+            run: cargo test --workspace --locked -- --test-threads 2
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build -p hyperdrive --locked
+      - run: ./target/debug/hyperdrive doctor
+      - run: ${{ matrix.run }}
