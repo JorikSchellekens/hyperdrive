@@ -1,6 +1,7 @@
 #!/bin/zsh
 # Pendle v2 on a starknet-devnet fork of Starknet Sepolia, over the live
-# ERC4626 vault of tUSD (MetaMorpho "hyperdrive Test USD Vault" by default),
+# ERC4626 vault of tUSD ("hyperdrive tUSD Vault V2" by default; the
+# MetaMorpho vault takes no deposits until its supply queue is set),
 # with the fees and ownership on the live GovTimelock.
 #
 #   ~/.hyperdrive/bin/starknet-devnet --seed 0 --port 5093 \
@@ -24,7 +25,7 @@
 #   GovTimelock 0x0609174890e576e66c1f170185618a666b6c1542864862cf49e225dcdbe4cce5 (alias 0xbe4b...3e)
 set -e
 NET=""
-VAULT=0x04d531430e04e32ea5a6e1cb8760312bc21ad46296ed5a78d8413a0fba00de53
+VAULT=0x03cf8b6c04d8b0f2d57c923f6474d237228ffcec7f3a035dc671a0e74b258fc7
 while [ $# -gt 0 ]; do
   case "$1" in
     --network) NET=$2; shift ;;
@@ -67,7 +68,7 @@ call() { local c=$1 at=$2; shift 2; $H call "$SOL" -c "$c" --at "$at" --network 
 TL_EVM=$(rpc starknet_call "{\"request\":{\"contract_address\":\"$REG\",\"entry_point_selector\":\"$(python3 -c "print(hex(int('$(cast keccak contract_alias_of)',16)&((1<<250)-1)))")\",\"calldata\":[\"$TL\"]},\"block_id\":\"latest\"}" | python3 -I -c 'import json,sys; r=json.load(sys.stdin)["result"]; print("0x%040x" % ((int(r[1],16)<<128)|int(r[0],16)))')
 echo "GovTimelock alias $TL_EVM"
 
-deploy PendleERC4626SYV2 --args "\"SY hdtUSD\", \"SY-hdtUSD\", $VAULT"
+deploy PendleERC4626SYV2 --args "\"SY hdtUSDv2\", \"SY-hdtUSDv2\", $VAULT"
 SY=$(addr PendleERC4626SYV2)
 deploy PendleGaugeControllerUpg --args "0x0000000000000000000000000000000000000000"
 GAUGE=$(addr PendleGaugeControllerUpg)
@@ -111,10 +112,14 @@ ME=$(python3 -c "print('0x%040x' % (int('$ADMIN',16) & ((1<<160)-1)))")
 NOW=$(rpc starknet_getBlockWithTxHashes '["latest"]' | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["result"]["timestamp"])')
 EXP=$(( (NOW / 86400 + 30) * 86400 ))
 echo "== now $NOW, expiry $EXP"
+# From here a failed step is counted and the flow goes on, so one run shows
+# every step that fails; the script then exits 1.
+FAILED=()
+step() { local c=$1 at=$2; shift 2; echo "== $c at $at: $*"; $H invoke "$SOL" -c "$c" --at "$at" "${AS[@]}" "$@" || FAILED+=("$c $1"); }
 echo "== tUSD mint"; $H invoke "$ORACLES" -c TestToken --at "$TUSD" "${AS[@]}" "mint($ME, 1000000000000000000000000)"
 echo "== tUSD approve"; $H invoke "$ORACLES" -c TestToken --at "$TUSD" "${AS[@]}" "approve($SY, 1000000000000000000000000)"
-invoke PendleERC4626SYV2 "$SY" "deposit($ME, $TUSD, 100000000000000000000000, 0)"
-invoke PendleYieldContractFactoryUpg "$YF" "createYieldContract($SY, $EXP, false)"
+step PendleERC4626SYV2 "$SY" "deposit($ME, $TUSD, 100000000000000000000000, 0)"
+step PendleYieldContractFactoryUpg "$YF" "createYieldContract($SY, $EXP, false)"
 PT=$(sn "$(call PendleYieldContractFactoryUpg "$YF" "getPT($SY, $EXP)" | tr -d '()')")
 YT=$(sn "$(call PendleYieldContractFactoryUpg "$YF" "getYT($SY, $EXP)" | tr -d '()')")
 echo "== PT $PT ($(call PendlePrincipalToken "$PT" "name()")), YT $YT ($(call PendleYieldToken "$YT" "symbol()"))"
@@ -122,26 +127,26 @@ OUT=$($H invoke "$SOL" -c PendleMarketFactoryV7Upg --at "$MF" "${AS[@]}" "create
 MKT=$(sn "$(echo "$OUT" | grep -m1 'createNewMarket' | sed 's/.*->[[:space:]]*//' | tr -d '()')")
 echo "== market $MKT ($(call PendleMarketV7 "$MKT" "symbol()")), valid $(call PendleMarketFactoryV7Upg "$MF" "isValidMarket($MKT)")"
 for t in "PendleERC4626SYV2 $SY" "PendlePrincipalToken $PT" "PendleYieldToken $YT" "PendleMarketV7 $MKT"; do
-  invoke ${=t} "approve($ROUTER, 1000000000000000000000000)"
+  step ${=t} "approve($ROUTER, 1000000000000000000000000)"
 done
-invoke ActionMiscV3 "$ROUTER" "mintPyFromSy($ME, $YT, 50000000000000000000000, 0)"
-invoke ActionAddRemoveLiqV3 "$ROUTER" "addLiquidityDualSyAndPt($ME, $MKT, 20000000000000000000000, 20000000000000000000000, 0)"
-invoke ActionSimple "$ROUTER" "swapExactSyForPtSimple($ME, $MKT, 1000000000000000000000, 0)"
-invoke ActionSimple "$ROUTER" "swapExactSyForYtSimple($ME, $MKT, 100000000000000000000, 0)"
-invoke ActionSwapPTV3 "$ROUTER" "swapExactPtForSy($ME, $MKT, 500000000000000000000, 0, (0x0000000000000000000000000000000000000000, 0, [], [], 0x))"
-invoke ActionSwapYTV3 "$ROUTER" "swapExactYtForSy($ME, $MKT, 50000000000000000000, 0, (0x0000000000000000000000000000000000000000, 0, [], [], 0x))"
+step ActionMiscV3 "$ROUTER" "mintPyFromSy($ME, $YT, 50000000000000000000000, 0)"
+step ActionAddRemoveLiqV3 "$ROUTER" "addLiquidityDualSyAndPt($ME, $MKT, 20000000000000000000000, 20000000000000000000000, 0)"
+step ActionSimple "$ROUTER" "swapExactSyForPtSimple($ME, $MKT, 1000000000000000000000, 0)"
+step ActionSimple "$ROUTER" "swapExactSyForYtSimple($ME, $MKT, 100000000000000000000, 0)"
+step ActionSwapPTV3 "$ROUTER" "swapExactPtForSy($ME, $MKT, 500000000000000000000, 0, (0x0000000000000000000000000000000000000000, 0, [], [], 0x))"
+step ActionSwapYTV3 "$ROUTER" "swapExactYtForSy($ME, $MKT, 50000000000000000000, 0, (0x0000000000000000000000000000000000000000, 0, [], [], 0x))"
 echo "== PT $(call PendlePrincipalToken "$PT" "balanceOf($ME)"), YT $(call PendleYieldToken "$YT" "balanceOf($ME)"), LP $(call PendleMarketV7 "$MKT" "balanceOf($ME)")"
 echo "== GovTimelock SY (reserve fee) $(call PendleERC4626SYV2 "$SY" "balanceOf($TL)")"
 deploy PendlePYLpOracle
 echo "== oracle PT/SY $(call PendlePYLpOracle "$(addr PendlePYLpOracle)" "getPtToSyRate($MKT, 0)")"
-# MetaMorpho's assets earn in Morpho Blue (tUSD sent to the vault is not
-# counted), so YT interest here is what the live vault earns; the revm
+# The vault's assets earn in Morpho Blue, so YT interest here is what the live vault earns; the revm
 # scenario covers interest and its fee. Expiry: move the devnet clock.
 rpc devnet_setTime "{\"time\": $((EXP + 1)), \"generate_block\": true}" > /dev/null
 echo "== expired $(call PendlePrincipalToken "$PT" "isExpired()")"
-invoke ActionMiscV3 "$ROUTER" "redeemPyToSy($ME, $YT, 10000000000000000000000, 0)"
-invoke ActionAddRemoveLiqV3 "$ROUTER" "removeLiquidityDualSyAndPt($ME, $MKT, 5000000000000000000000, 0, 0)"
-invoke PendleYieldToken "$YT" "redeemInterestAndRewardsPostExpiryForTreasury()"
+step ActionMiscV3 "$ROUTER" "redeemPyToSy($ME, $YT, 10000000000000000000000, 0)"
+step ActionAddRemoveLiqV3 "$ROUTER" "removeLiquidityDualSyAndPt($ME, $MKT, 5000000000000000000000, 0, 0)"
+step PendleYieldToken "$YT" "redeemInterestAndRewardsPostExpiryForTreasury()"
 echo "== GovTimelock SY $(call PendleERC4626SYV2 "$SY" "balanceOf($TL)")"
-invoke PendleERC4626SYV2 "$SY" "redeem($ME, 20000000000000000000000, $TUSD, 0, false)"
+step PendleERC4626SYV2 "$SY" "redeem($ME, 20000000000000000000000, $TUSD, 0, false)"
+if [ ${#FAILED} -gt 0 ]; then echo "== ${#FAILED} steps failed:"; printf '   %s\n' "${FAILED[@]}"; exit 1; fi
 echo "== done"
