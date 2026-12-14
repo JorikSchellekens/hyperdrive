@@ -10,7 +10,7 @@ Pendle.sol         helpers written for hyperdrive: TestUSD and TestVault (the sc
                    MarketFactoryProxy (the factories behind a TransparentUpgradeableProxy,
                    initialized in the deployment)
 Pendle.scenario    the whole flow on Cairo and revm
-devnet.sh          deploys and wires the set on a starknet-devnet fork of Sepolia (unfinished, see Status)
+devnet.sh          deploys and wires the set on a starknet-devnet fork of Sepolia and runs the flow (see Status)
 facet-selectors.py the router's selector table, as setSelectorToFacets' argument
 hyperdrive.toml    acknowledgements, `[create] stored`, `[storage] slots`
 remappings.txt
@@ -91,27 +91,42 @@ MarketCode from this project.
 hyperdrive test registry/pendle/Pendle.scenario
 ```
 
-## Status (2026-12-13, unfinished)
+## Status (2026-12-14)
 
 Measured:
 
-- `hyperdrive test registry/pendle/Pendle.scenario`: 55 calls, 522 storage
-  slots, identical to revm. Optimized Yul: 8,020,887 Cairo steps;
-  unoptimized: 8,559,688. This ran with `[storage] slots = "auto"`.
-- devnet.sh on a fork of Sepolia, `slots = "auto"`: every contract
-  deployed, with SY over the live MetaMorpho tUSD vault and both factories
-  owned by the live GovTimelock by constructor argument. The router's
-  `setSelectorToFacets` then reverted with "hyperdrive: storage slot mode
-  mismatch": built one by one, ActionStorageV4 gets Poseidon slots and the
-  router keccak256 slots. hyperdrive.toml now sets `slots = "keccak"`.
+- `hyperdrive test registry/pendle/Pendle.scenario`, `slots = "keccak"`:
+  55 calls, 522 storage slots, identical to revm. Optimized Yul: 8,020,887
+  Cairo steps; unoptimized: 8,559,688.
+- `devnet.sh --vault test` on a fork of Sepolia (starknet-devnet 0.12.0):
+  every contract deployed, the factories and the router owned by the live
+  GovTimelock, PT, YT and a market created, mint, add and remove liquidity,
+  PT swaps in both directions, the reserve fee to the GovTimelock, the PT
+  oracle, redemption after expiry. Two steps did not run: the YT swaps
+  (below). 19 deployments, 158.9 STRK in fees at the fork's gas prices.
+- `devnet.sh` over the live Vault V2: deposit, PT, YT and market creation,
+  mint and redemption. addLiquidity did not run (below).
 
-Not verified:
+Block capacity: the sequencer counts the code of every class a transaction
+runs. devnet 0.12.0 has a fixed capacity of 2,000,000,000 sierra gas and
+refused
 
-- the scenario with `slots = "keccak"`;
-- the router's wiring, and any mint, market creation, swap or redemption
-  on devnet: the rerun with `slots = "keccak"` stopped at ActionSimple;
+| Call | Vault | Sierra gas counted |
+|---|---|---|
+| swapExactSyForYtSimple | test | 2,063,458,220 |
+| swapExactYtForSy | test | 2,016,789,488 |
+| addLiquidityDualSyAndPt (first) | Vault V2 | 2,442,208,343 |
 
-Why the local run passed with `slots = "auto"`: it builds all contracts
-together, and the market links OracleLib, so pipeline::link_libraries puts
-every contract on keccak256 slots. `deploy` builds each contract alone, and
-ActionStorageV4 then picks Poseidon. A joint build now names such contracts.
+The sequencer's published configuration (starkware-libs/sequencer, main,
+2026-12-14) allows 5,000,000,000 sierra gas and 5,000,000,000 proving gas.
+devnet's proving gas count is not usable, so whether these calls fit a
+Starknet block needs a transaction on Sepolia. The YT swaps over the Vault
+V2 are not measured.
+
+The MetaMorpho tUSD vault on Sepolia has no supply queue and takes no
+deposits (AllCapsReached) until its owner, the GovTimelock, sets one.
+
+Why `slots = "keccak"`: `test` builds all contracts together, and the market
+links OracleLib, so every contract is on keccak256 slots. `deploy` builds
+each contract alone, and with `auto` ActionStorageV4 picks Poseidon and the
+router refuses its storage. A joint build names such contracts.

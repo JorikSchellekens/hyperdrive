@@ -206,7 +206,7 @@ after = [
   "$pendle-router-v4 as $pendle-action-storage-v4: setSelectorToFacets([($pendle-action-storage-v4, [0x4e71e0c8, 0x8da5cb5b, 0xe30c3978, 0xae7473ac, 0xa47dbf82, 0x078dfbe7]), ($pendle-action-simple, [0xf2f6eae5, 0x252f9db3, 0x4cc30915, 0x0af8a5cf, 0x40a169f9, 0x6afe6998, 0xfeb9d1d2, 0x22bfddd0]), ($pendle-action-misc-v3, [0x2d8f9d8d, 0x327b32b8, 0x9fa02c86, 0xc2d6d65d, 0xf06a07a0, 0x8354a5e5, 0x7036e052, 0x1a8631b2, 0xd0f42385, 0x2e071dc6, 0x60fc8466, 0xf7e375e8, 0x0741a803, 0x339748cb, 0x47f1de22, 0x339a5572, 0x4eafc716, 0xbd61951d, 0xa89eba4a, 0xa373cf1a]), ($pendle-action-add-remove-liq-v3, [0x97ee279e, 0x2756ce06, 0x4e390267, 0x58bda475, 0x844384aa, 0x12599ac6, 0x3dbe1c55, 0xb7d75b8b, 0xb00f09d7, 0x6b77ac9e, 0xd13b4fdc, 0x60da0860]), ($pendle-action-swap-pt-v3, [0x3346d3a3, 0x594a88cc, 0x2a50917c, 0xc81f847a]), ($pendle-action-swap-yt-v3, [0x7b8b4b95, 0xed48907e, 0x80c4d566, 0x05eb5327]), ($pendle-action-callback-v3, [0xeb3a7d47, 0xfa483e72])])",
   "$pendle-router-v4 as $pendle-action-storage-v4: transferOwnership($gov-timelock, true, false)",
 ]
-not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = auto`); the devnet fork run is unfinished: the contracts deploy, the trading flow has not run there"
+not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = keccak`); on a devnet fork of Sepolia the set deploys and trades, except the YT swaps, which exceed devnet's block capacity (registry/pendle/README.md, Status)"
 [contract.survey]
 name = "PendleRouterV4"
 contract = "PendleRouterV4"
@@ -225,7 +225,7 @@ chain = 1
 address = "0x6a0Ed0A9193FCBe7ae9B0F3D90F88e365Cca64fC"
 featured = false
 notes = "Runs by delegatecall from pendle-router-v4 (its `after` maps the selectors); called directly it has no router storage."
-not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = auto`); the devnet fork run is unfinished: the contracts deploy, the trading flow has not run there"
+not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = keccak`); on a devnet fork of Sepolia the set deploys and trades, except the YT swaps, which exceed devnet's block capacity (registry/pendle/README.md, Status)"
 
 [[contract]]
 slug = "pendle-action-simple"
@@ -237,7 +237,7 @@ chain = 1
 address = "0xF475964Cb5235641f23E99C8D7828996C4289aC4"
 featured = false
 notes = "Runs by delegatecall from pendle-router-v4 (its `after` maps the selectors); called directly it has no router storage."
-not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = auto`); the devnet fork run is unfinished: the contracts deploy, the trading flow has not run there"
+not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = keccak`); on a devnet fork of Sepolia the set deploys and trades, except the YT swaps, which exceed devnet's block capacity (registry/pendle/README.md, Status)"
 [contract.acknowledge]
 HD0151 = "expiries, rate-oracle windows and deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
 
@@ -251,7 +251,7 @@ chain = 1
 address = "0x1266261289d815650A6bcdb308766BE36efA8149"
 featured = false
 notes = "Runs by delegatecall from pendle-router-v4 (its `after` maps the selectors); called directly it has no router storage."
-not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = auto`); the devnet fork run is unfinished: the contracts deploy, the trading flow has not run there"
+not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = keccak`); on a devnet fork of Sepolia the set deploys and trades, except the YT swaps, which exceed devnet's block capacity (registry/pendle/README.md, Status)"
 
 [[contract]]
 slug = "pendle-action-add-remove-liq-v3"
@@ -263,7 +263,7 @@ chain = 1
 address = "0x664AafE2bD40E581Aa4F8C5A594c9Ee168B92d4f"
 featured = false
 notes = "Runs by delegatecall from pendle-router-v4 (its `after` maps the selectors); called directly it has no router storage."
-not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = auto`); the devnet fork run is unfinished: the contracts deploy, the trading flow has not run there"
+not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = keccak`); on a devnet fork of Sepolia the set deploys and trades, except the YT swaps, which exceed devnet's block capacity (registry/pendle/README.md, Status)"
 [contract.acknowledge]
 HD0151 = "expiries, rate-oracle windows and deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
 
@@ -277,7 +277,7 @@ chain = 1
 address = "0x9D215290f43366BBcEFF40A79FBAC9Dd23325379"
 featured = false
 notes = "Runs by delegatecall from pendle-router-v4 (its `after` maps the selectors); called directly it has no router storage."
-not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = auto`); the devnet fork run is unfinished: the contracts deploy, the trading flow has not run there"
+not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = keccak`); on a devnet fork of Sepolia the set deploys and trades, except the YT swaps, which exceed devnet's block capacity (registry/pendle/README.md, Status)"
 [contract.acknowledge]
 HD0151 = "expiries, rate-oracle windows and deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
 
@@ -291,7 +291,7 @@ chain = 1
 address = "0xA685FC7CEf9Eb4c1E8337f11019Aeba111E48c31"
 featured = false
 notes = "Runs by delegatecall from pendle-router-v4 (its `after` maps the selectors); called directly it has no router storage."
-not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = auto`); the devnet fork run is unfinished: the contracts deploy, the trading flow has not run there"
+not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = keccak`); on a devnet fork of Sepolia the set deploys and trades, except the YT swaps, which exceed devnet's block capacity (registry/pendle/README.md, Status)"
 [contract.acknowledge]
 HD0151 = "expiries, rate-oracle windows and deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
 
@@ -305,7 +305,7 @@ chain = 1
 address = "0x997FBC511a8Ad11F84a400feACD66E2A3fa805d2"
 featured = false
 notes = "Runs by delegatecall from pendle-router-v4 (its `after` maps the selectors); called directly it has no router storage."
-not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = auto`); the devnet fork run is unfinished: the contracts deploy, the trading flow has not run there"
+not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = keccak`); on a devnet fork of Sepolia the set deploys and trades, except the YT swaps, which exceed devnet's block capacity (registry/pendle/README.md, Status)"
 
 [[contract]]
 slug = "pendle-yield-contract-factory"
@@ -319,7 +319,7 @@ proxy = "0xBA814Bf6E27A6d6baE4a8aC65c8Bc3d8e9B0aaCF"
 featured = false
 notes = "Arbitrum's verified implementation (Ethereum's, 0x2141...3087 behind 0x3E6E...4637, is not on Sourcify; same VERSION 6 code). Creates PT with type(PendlePrincipalToken).creationCode (a child) and YT from the creation code it reads back from two code-data contracts (BaseSplitCodeFactory; HD0176, HD0177): `[create] stored` names PendleYieldToken. Its constructor takes those code-data contracts and disables initializers, so it runs behind a proxy initialized with initialize(86400, 3%, 3%, treasury, owner); treasury and owner are the GovTimelock (registry/pendle: YieldFactoryProxy). The registry does not deploy proxies or code-data contracts, hence the set's own deployment."
 args = "0x000000000000000000000000000000000000dEaD, 0, 0x000000000000000000000000000000000000dEaD, 0"
-not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = auto`); the devnet fork run is unfinished: the contracts deploy, the trading flow has not run there"
+not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = keccak`); on a devnet fork of Sepolia the set deploys and trades, except the YT swaps, which exceed devnet's block capacity (registry/pendle/README.md, Status)"
 config = """
 [create]
 stored = ["PendleYieldToken"]
@@ -340,7 +340,7 @@ proxy = "0x6d247b1c044fA1E22e6B04fA9F71Baf99EB29A9f"
 featured = false
 notes = "Creates PendleMarketV7 from the creation code it reads back from two code-data contracts (BaseSplitCodeFactory). Sourcify's sources for it do not include PendleMarketV7, so this entry alone cannot name it in `[create] stored` and its create stays HD0173 (blocked); registry/pendle builds it with PendleMarketV7 in the same project. Behind a proxy initialized with initialize(owner, treasury, 80): owner and treasury the GovTimelock, reserve fee 80% of swap fees (mainnet's)."
 args = "0x000000000000000000000000000000000000dEaD, 0x000000000000000000000000000000000000dEaD, 0, 0x000000000000000000000000000000000000dEaD, 0, $pendle-gauge-controller"
-not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = auto`); the devnet fork run is unfinished: the contracts deploy, the trading flow has not run there"
+not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = keccak`); on a devnet fork of Sepolia the set deploys and trades, except the YT swaps, which exceed devnet's block capacity (registry/pendle/README.md, Status)"
 [contract.acknowledge]
 HD0151 = "expiries, rate-oracle windows and deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
 HD0142 = "extcodecopy reads the two code-data contracts that hold PendleMarketV7's creation code (HD0176), which hold their EVM bytes"
@@ -355,7 +355,7 @@ chain = 1
 address = "0x30ee7618E0eF0682f0f354d6f84be87DE6B8878c"
 featured = false
 notes = "One of the markets PendleMarketFactoryV7 creates (here WOUSD, Dec 2026); a market is created by the factory, not deployed on its own: its constructor reads PT, SY, YT and the gauge controller. Links OracleLib."
-not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = auto`); the devnet fork run is unfinished: the contracts deploy, the trading flow has not run there"
+not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = keccak`); on a devnet fork of Sepolia the set deploys and trades, except the YT swaps, which exceed devnet's block capacity (registry/pendle/README.md, Status)"
 [contract.acknowledge]
 HD0151 = "expiries, rate-oracle windows and deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
 
@@ -370,7 +370,7 @@ address = "0xEf5579F4e7b0063a414a42A65DfD86a1562466E1"
 featured = false
 notes = "Constructor: the PENDLE token, address(0) here (hyperdrive does not launch PENDLE or vePENDLE). Never initialized: no owner, so no market can be given rewards; redeemMarketReward pays nothing. Markets read pendle() in their constructor."
 args = "0x0000000000000000000000000000000000000000"
-not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = auto`); the devnet fork run is unfinished: the contracts deploy, the trading flow has not run there"
+not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = keccak`); on a devnet fork of Sepolia the set deploys and trades, except the YT swaps, which exceed devnet's block capacity (registry/pendle/README.md, Status)"
 [contract.acknowledge]
 HD0151 = "expiries, rate-oracle windows and deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
 
@@ -384,7 +384,7 @@ chain = 1
 address = "0x93e832Ee15a9b00448292373531c16c5398E2dA1"
 featured = false
 notes = "Implementation behind a proxy (its constructor disables initializers); the rate getters read only the market, so it answers them uninitialized."
-not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = auto`); the devnet fork run is unfinished: the contracts deploy, the trading flow has not run there"
+not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = keccak`); on a devnet fork of Sepolia the set deploys and trades, except the YT swaps, which exceed devnet's block capacity (registry/pendle/README.md, Status)"
 [contract.acknowledge]
 HD0151 = "expiries, rate-oracle windows and deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
 
@@ -398,7 +398,7 @@ chain = 1
 address = "0x2cB6155ab14c557f9C9CeaeFA31a24FD0e7C7014"
 featured = false
 notes = "Implementation behind a proxy. registry/pendle uses the non-upgradeable PendleERC4626SYV2 (Pendle-SY-Public 557c0dd) over the MetaMorpho tUSD vault instead."
-not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = auto`); the devnet fork run is unfinished: the contracts deploy, the trading flow has not run there"
+not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = keccak`); on a devnet fork of Sepolia the set deploys and trades, except the YT swaps, which exceed devnet's block capacity (registry/pendle/README.md, Status)"
 [contract.acknowledge]
 HD0151 = "expiries, rate-oracle windows and deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs"
 
@@ -412,7 +412,7 @@ chain = 1
 address = "0x35878C2Cff38cC4032E85283183428170BA618A2"
 featured = false
 notes = "deploy(name, creationCode) creates two CodeDeployer contracts (HD0176, HdClone kind 2 holding the bytes). The deployer is the owner."
-not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = auto`); the devnet fork run is unfinished: the contracts deploy, the trading flow has not run there"
+not_launched = "candidate: Pendle v2 deploys as a set (registry/pendle: the factories behind proxies, YT and market creation codes stored by BaseSplitCodeFactoryContract, the router wired to its facets); not launched until the owner decides. The whole flow matches revm (registry/pendle/Pendle.scenario, run with `[storage] slots = keccak`); on a devnet fork of Sepolia the set deploys and trades, except the YT swaps, which exceed devnet's block capacity (registry/pendle/README.md, Status)"
 
 [[contract]]
 slug = "aave-v3-pool"

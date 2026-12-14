@@ -2213,9 +2213,12 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       ERC20PoolFactory 0x6146...C625 builds with HD0151 acknowledged
       (block.timestamp in its libraries, unrelated to clones).
       Clones.lean: 18 theorems (see Calls).
-- [ ] M15 stored creation code and Pendle v2 (unfinished): code-data
-      contracts and `[create] stored` (see Calls, "Stored creation code").
-      registry/pendle/Pendle.scenario: 55 calls, 522 slots identical to
-      revm, optimized and unoptimized, with `slots = "auto"`. Open: the
-      scenario under `slots = "keccak"`, which the router needs on chain,
-      and the flow on a devnet fork (registry/pendle/README.md, Status).
+- [ ] M15 stored creation code and Pendle v2: code-data contracts and
+      `[create] stored` (see Calls, "Stored creation code"). A build records
+      a stored code with its libraries linked, also when the built contract
+      does not link them. `hyperdrive test registry/pendle/Pendle.scenario`:
+      55 calls, 522 slots identical to revm, optimized and unoptimized,
+      `slots = "keccak"`. registry/pendle/devnet.sh on a fork of Sepolia:
+      deploys, trades and redeems. Open: the two YT swaps, and addLiquidity
+      over the Vault V2, exceed devnet's block capacity and need a Sepolia
+      transaction (registry/pendle/README.md, Status).
