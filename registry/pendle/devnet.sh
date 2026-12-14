@@ -105,8 +105,12 @@ echo "market factory: owner $(call PendleMarketFactoryV7Upg "$MF" "owner()"), co
 # days out, a market, liquidity, swaps through the router, yield, expiry.
 [ "${FLOW:-1}" = 1 ] || exit 0
 sel() { python3 -c "print(hex(int('$(cast keccak "$1")',16)&((1<<250)-1)))"; }
-# Starknet address of a 160-bit alias (HdRegistry.resolve).
-sn() { rpc starknet_call "{\"request\":{\"contract_address\":\"$REG\",\"entry_point_selector\":\"$(sel resolve)\",\"calldata\":[\"$(python3 -c "print(hex(int('$1',16)))")\",\"0x0\"]},\"block_id\":\"latest\"}" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["result"][0])'; }
+# Starknet address of a 160-bit alias (HdRegistry.resolve; a u256 is two
+# felts, low and high 128 bits).
+sn() {
+  local out; out=$(rpc starknet_call "{\"request\":{\"contract_address\":\"$REG\",\"entry_point_selector\":\"$(sel resolve)\",\"calldata\":$(python3 -c "a=int('$1',16); print('[\"%#x\",\"%#x\"]' % (a & ((1<<128)-1), a >> 128))")},\"block_id\":\"latest\"}")
+  python3 -I -c 'import json,sys; r=json.loads(sys.argv[1]); a=r.get("result",["0x0"])[0]; int(a,16) or sys.exit("no Starknet address for alias %s: %s" % (sys.argv[2], r)); print(a)' "$out" "$1"
+}
 ORACLES=$ROOT/registry/oracles/src/TestToken.sol
 ME=$(python3 -c "print('0x%040x' % (int('$ADMIN',16) & ((1<<160)-1)))")
 NOW=$(rpc starknet_getBlockWithTxHashes '["latest"]' | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["result"]["timestamp"])')
@@ -123,7 +127,7 @@ step PendleYieldContractFactoryUpg "$YF" "createYieldContract($SY, $EXP, false)"
 PT=$(sn "$(call PendleYieldContractFactoryUpg "$YF" "getPT($SY, $EXP)" | tr -d '()')")
 YT=$(sn "$(call PendleYieldContractFactoryUpg "$YF" "getYT($SY, $EXP)" | tr -d '()')")
 echo "== PT $PT ($(call PendlePrincipalToken "$PT" "name()")), YT $YT ($(call PendleYieldToken "$YT" "symbol()"))"
-OUT=$($H invoke "$SOL" -c PendleMarketFactoryV7Upg --at "$MF" "${AS[@]}" "createNewMarket($PT, 30000000000000000000, 1050000000000000000, 1000000000000000)" 2>&1); echo "$OUT" | grep -E "createNewMarket|event|tx"
+OUT=$($H invoke "$SOL" -c PendleMarketFactoryV7Upg --at "$MF" "${AS[@]}" "createNewMarket($PT, 30000000000000000000, 1050000000000000000, 1000000000000000)" 2>&1) || { echo "$OUT"; exit 1; }; echo "$OUT" | grep -E "createNewMarket|event|tx"
 MKT=$(sn "$(echo "$OUT" | grep -m1 'createNewMarket' | sed 's/.*->[[:space:]]*//' | tr -d '()')")
 echo "== market $MKT ($(call PendleMarketV7 "$MKT" "symbol()")), valid $(call PendleMarketFactoryV7Upg "$MF" "isValidMarket($MKT)")"
 for t in "PendleERC4626SYV2 $SY" "PendlePrincipalToken $PT" "PendleYieldToken $YT" "PendleMarketV7 $MKT"; do
