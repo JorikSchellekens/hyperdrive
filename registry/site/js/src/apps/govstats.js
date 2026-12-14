@@ -112,3 +112,20 @@ export function fillNumbers(box, n) {
   }
   box.classList.toggle("filled", !!box.querySelector("[data-k]:not([hidden])"));
 }
+
+/// The home page's three steps (build.py home_flow): the [data-flow] numbers of steps 2 and 3,
+/// each shown only once it is above 0.
+export function fillFlow(box, n) {
+  if (!box) return;
+  const v = {
+    governed: n.governed ? [group(n.governed), `contract${n.governed === 1 ? "" : "s"} owned by the timelock`] : null,
+    proposals: n.proposals && n.proposals.total ? [group(n.proposals.total), `proposal${n.proposals.total === 1 ? "" : "s"}${n.proposals.active ? `, ${group(n.proposals.active)} open for voting` : ""}`] : null,
+  };
+  for (const el of box.querySelectorAll("[data-flow]")) {
+    const x = v[el.dataset.flow];
+    if (!x) continue;
+    el.querySelector("b").textContent = x[0];
+    el.querySelector("span").textContent = x[1];
+    el.hidden = false;
+  }
+}

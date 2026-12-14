@@ -133,8 +133,20 @@ export function knownTargets(g) {
   add(g.timelock, "Timelock", "timelock", TIMELOCK_ABI);
   add(g.governor, "Governor", "governor", GOVERNOR_ABI);
   for (const t of g.tokens || []) add(t.address, t.symbol, "token", TOKEN_ABI);
+  // The protocol directory's contracts (build.py protocol_cfg): their names, the read an
+  // "Accept protocol" action calls, and the fee recipient setters.
+  for (const p of g.protocols || []) {
+    for (const c of p.contracts || []) {
+      if (!c.evm || m.has(c.evm.toLowerCase())) continue;
+      const fee = (p.fees || []).find((f) => f.slug === c.slug);
+      add(c.evm, c.name, "protocol", [...(c.noop ? [`function ${c.noop} view`] : []), ...(fee ? [`function ${fee.fn}`] : [])]);
+    }
+  }
   return m;
 }
+
+/// The 4-byte calldata of a no-argument read, as an "Accept protocol" action sends it.
+export const isRead = (p) => p && p.fragment && p.fragment.inputs.length === 0 && (p.fragment.constant || p.name === "owner");
 
 const FALLBACK = [
   ["morpho", new Interface(MORPHO_OWNER_ABI)], ["poolManager", new Interface(POOL_MANAGER_OWNER_ABI)], ["streams", new Interface(STREAMS_ABI)],
@@ -160,7 +172,7 @@ export function decodeAction(known, tokens, target, value, data, ctx = {}) {
   out.name = parsed.name;
   const names = parsed.fragment.inputs.map((i) => i.name || i.type);
   out.args = parsed.args.map((a, i) => [names[i], argText(a, parsed.fragment.inputs[i])]);
-  out.note = annotate(kind, parsed, tok, tokens, ctx);
+  out.note = annotate(kind, parsed, tok, tokens, { ...ctx, targetName: out.targetName || short(out.target) });
   return out;
 }
 
@@ -194,7 +206,7 @@ function annotate(kind, p, tok, tokens, ctx) {
       const m = ctx.marketName ? ctx.marketName(a[0]) : null;
       return `Set the protocol fee of the Morpho Blue market ${m || ""} to ${pct(a[1], 2)} of interest.`.replace("  ", " ");
     }
-    case "setFeeRecipient": return `Send Morpho Blue protocol fees to ${short(a[0])}.`;
+    case "setFeeRecipient": return kind === "morpho" ? `Send Morpho Blue protocol fees to ${short(a[0])}.` : `Send the fees of ${ctx.targetName} to ${short(a[0])}.`;
     case "setOwner": return `Make ${short(a[0])} the owner of Morpho Blue.`;
     case "setProtocolFeeController": return `Make ${short(a[0])} the PoolManager's protocol fee controller (it may then set protocol fees on pools).`;
     case "transferOwnership": return `Make ${short(a[0])} the owner of the PoolManager.`;
@@ -211,7 +223,10 @@ function annotate(kind, p, tok, tokens, ctx) {
     case "setVotingPeriod": return `Set the voting period to ${duration(a[0])}.`;
     case "setProposalThreshold": return `Require ${fmt(a[0], 18)} votes to make a proposal.`;
     case "updateQuorumNumerator": return `Set the quorum to ${a[0]}% of the vSTRK supply.`;
-    default: return null;
+    default:
+      // "Accept protocol": a read that changes nothing; the target links the proposal to the protocol.
+      if (isRead(p)) return `Read ${p.name}() of ${ctx.targetName}: changes nothing; records this contract as the proposal's protocol.`;
+      return null;
   }
 }
 

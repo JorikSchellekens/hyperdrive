@@ -28,6 +28,8 @@ async function main() {
   if (idx) return indexCounts(JSON.parse(idx.textContent));
   const band = document.getElementById("hd-gov-band");
   if (band) return govBand(JSON.parse(band.textContent));
+  const dir = document.getElementById("hd-protocols");
+  if (dir) return protocols(JSON.parse(dir.textContent));
   const el = document.getElementById("hd-app");
   if (!el) return;
   const cfg = JSON.parse(el.textContent);
@@ -93,8 +95,20 @@ async function govBand(cfg) {
   const net = cfg.network;
   if (!net || !net.rpc || !net.rpc.length) return;
   const shim = new StarknetEip1193({ rpc: new Rpc(net.rpc), registry: net.registry, chainId: net.chain_id, valueToken: net.value_token });
-  const { govNumbers, fillNumbers } = await import("./apps/govstats.js");
-  fillNumbers(document.getElementById("gov-numbers"), await govNumbers(shim, cfg));
+  const { govNumbers, fillNumbers, fillFlow } = await import("./apps/govstats.js");
+  const n = await govNumbers(shim, cfg);
+  fillNumbers(document.getElementById("gov-numbers"), n);
+  fillFlow(document.querySelector(".pflow"), n);
+}
+
+// /protocols/: each contract's owner() and the proposals that target a
+// protocol's contracts, read live (apps/protocols.js).
+async function protocols(cfg) {
+  const net = cfg.network;
+  if (!net || !net.rpc || !net.rpc.length) return;
+  const shim = new StarknetEip1193({ rpc: new Rpc(net.rpc), registry: net.registry, chainId: net.chain_id, valueToken: net.value_token });
+  const { mountDirectory } = await import("./apps/protocols.js");
+  await mountDirectory(cfg, shim);
 }
 
 // localStorage key: "controller" while a Cartridge Controller account is

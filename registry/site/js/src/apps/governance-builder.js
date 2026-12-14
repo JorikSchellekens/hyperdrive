@@ -1,11 +1,14 @@
 // Proposal builder: a title, a description and a list of actions made
-// from templates (Morpho Blue owner calls, the PoolManager's protocol fee
-// controller, token streams paid by the timelock, a treasury transfer, or
-// any call). Each action is encoded with ethers and shown decoded the way
+// from templates, bundled in one proposal: accepting a protocol of the
+// directory (a read on one of its contracts that links the proposal to it),
+// a fee recipient, token streams paid by the timelock, Morpho Blue owner
+// calls, the PoolManager's protocol fee controller, a treasury transfer, or
+// any call. Each action is encoded with ethers and shown decoded the way
 // the proposal page will show it; "Submit proposal" sends Governor.propose
-// in one wallet transaction.
+// in one wallet transaction. #/new?protocol=<key> starts a plan for one
+// protocol (the directory's "Propose a plan").
 
-import { Interface, getAddress } from "ethers";
+import { Interface, Contract, getAddress } from "ethers";
 import { h, fmt, panel, input, select, addressInput, parseAmount, runBatch, callOf, action, errText, short, duration } from "./common.js";
 import { MORPHO_OWNER_ABI, POOL_MANAGER_OWNER_ABI, STREAMS_ABI, TOKEN_ABI } from "./governance-abi.js";
 import { actionItem, myVotes, marketNames, proposalIdOf, votesText, ERR_ABI } from "./governance.js";
@@ -39,8 +42,106 @@ function pctWad(f, max) {
   return v;
 }
 
+/// The directory's protocols (build.py protocol_cfg) and their fee recipient setters.
+const protos = (ctx) => (ctx.env.cfg.protocols || []).filter((p) => (p.contracts || []).some((c) => c.noop));
+const feeSetters = (ctx) => (ctx.env.cfg.protocols || []).flatMap((p) => (p.fees || []).map((f) => ({ ...f, key: p.key })));
+const netName = (ctx) => (ctx.env.net && ctx.env.net.name) || "this network";
+
+/// The description outline of a plan; a business-licensed protocol gets a license line.
+export function planOutline(p) {
+  const lines = [
+    "Proposer: who you are (the original team or an independent builder) and how to reach you.",
+    "Plan: what you will run, build or grow, and when.",
+    "Terms: the revenue share (a fee recipient or a 0xSplits split), the TokenStreams you ask for, other conditions.",
+  ];
+  if (p && p.license) lines.push(`License: ${p.license.name} is ${p.license.spdx}${p.license.licensor ? ` (licensor: ${p.license.licensor})` : ""}. Production use on mainnet needs the licensor's permission${p.license.converts_by ? ` until ${p.license.converts_by}` : ""}.`);
+  lines.push("Discussion: a link to the GitHub issue for this plan.");
+  return lines.join("\n");
+}
+
 /// The templates: { key, title, needs (ctx -> reason it is unavailable or null), form(ctx, params) -> { el, build() -> [{ target, value, data }] } }.
 const TEMPLATES = [
+  {
+    key: "accept", title: "Accept a protocol",
+    needs: (ctx) => (protos(ctx).length ? null : "no protocol in the directory"),
+    form(ctx, params) {
+      const ps = protos(ctx);
+      const p = select("Protocol", ps.map((x) => [x.key, x.name]));
+      const c = select("Contract", []);
+      const lic = h("p", { class: "lnote sm" });
+      const how = h("p", { class: "faint sm" });
+      const cur = () => ps.find((x) => x.key === p.el.value) || ps[0];
+      const contract = () => cur().contracts.find((k) => k.slug === c.el.value);
+      const fill = () => {
+        const x = cur();
+        c.el.replaceChildren(...x.contracts.filter((k) => k.noop).map((k) => h("option", { value: k.slug }, k.name)));
+        lic.replaceChildren(x.license ? x.license.note + (x.license.licensor ? ` Licensor: ${x.license.licensor.replace(/\.$/, "")}.` : "") : "");
+        lic.hidden = !x.license;
+        explain();
+      };
+      const explain = () => {
+        const k = contract();
+        how.replaceChildren(k ? `The timelock calls ${k.name}.${k.noop}: a read that changes nothing. It puts the contract in the proposal's targets, which links the proposal to ${cur().name} in the protocol directory. Write your terms in the description.` : "");
+      };
+      if (params && params.get("protocol") && ps.some((x) => x.key === params.get("protocol"))) p.el.value = params.get("protocol");
+      fill();
+      p.el.addEventListener("change", fill);
+      c.el.addEventListener("change", explain);
+      return {
+        el: [p.wrap, c.wrap, how, lic],
+        protocol: cur,
+        build: async () => {
+          const k = contract();
+          if (!k) throw new Error("contract: choose a contract");
+          const iface = new Interface([`function ${k.noop} view`]);
+          return [{ target: getAddress(k.evm), value: 0n, data: iface.encodeFunctionData(iface.fragments[0], []) }];
+        },
+      };
+    },
+  },
+  {
+    key: "feeTo", title: "Set a fee recipient",
+    needs: (ctx) => (feeSetters(ctx).length ? null : "no contract with a fee recipient is deployed"),
+    form(ctx, params) {
+      const fs = feeSetters(ctx);
+      const c = select("Contract", fs.map((f, i) => [String(i), `${f.name}: ${f.fn.replace(/\(.*$/, "")}`]));
+      const want = params && params.get("protocol");
+      if (want && fs.some((f) => f.key === want)) c.el.value = String(fs.findIndex((f) => f.key === want));
+      const splits = ctx.env.cfg.splits;
+      const kind = select("Recipient type", [["address", "An address"], ["split", splits ? "A 0xSplits split (paste its address)" : `A 0xSplits split (not deployed on ${netName(ctx)})`]]);
+      if (!splits) kind.el.querySelector("option[value=split]").disabled = true;
+      const a = addressInput(ctx.env, "recipient");
+      const use = h("button", { type: "button", class: "lnk sm", onclick: () => { a.value = ctx.timelockEvm; a.el.dispatchEvent(new Event("input", { bubbles: true })); } }, "Use the timelock");
+      a.wrap.querySelector("label").append(use);
+      const what = h("p", { class: "faint sm" });
+      const owner = h("p", { class: "sm" });
+      const split = h("p", { class: "faint sm" }, splits
+        ? "A revenue share: create a 0xSplits v2 split at PullSplitFactory (createSplit) with the recipients and their shares, then paste the split's address."
+        : `A revenue share through a 0xSplits v2 split needs 0xSplits deployed on ${netName(ctx)}. It is a catalog candidate and not deployed yet, so the recipient is a plain address for now.`);
+      const f = () => fs[Number(c.el.value)] || fs[0];
+      const show = () => {
+        const x = f();
+        what.replaceChildren(`${x.name}.${x.fn}: the address ${x.what}.`);
+        owner.replaceChildren();
+        owner.hidden = true;
+        new Contract(x.evm, ["function owner() view returns (address)"], ctx.provider).owner().then((o) => {
+          if (getAddress(o) === ctx.timelockEvm) return;
+          owner.hidden = false;
+          owner.replaceChildren(h("span", { class: "vbad sm" }, `The owner of ${x.name} is ${short(o)}, not the timelock: the call reverts unless the timelock owns it when the proposal executes.`));
+        }, () => {});
+      };
+      c.el.addEventListener("change", show);
+      show();
+      return {
+        el: [c.wrap, kind.wrap, a.wrap, what, owner, split],
+        build: async () => {
+          const x = f();
+          const iface = new Interface([`function ${x.fn}`]);
+          return [{ target: getAddress(x.evm), value: 0n, data: iface.encodeFunctionData(iface.fragments[0], [await a.get()]) }];
+        },
+      };
+    },
+  },
   {
     key: "lltv", title: "Enable an LLTV on Morpho Blue",
     needs: (ctx) => (ctx.morpho ? null : "Morpho Blue is not deployed"),
@@ -106,7 +207,7 @@ const TEMPLATES = [
     },
   },
   {
-    key: "stream", title: "Start a token stream from the treasury",
+    key: "stream", title: "Create a TokenStream from the treasury",
     needs: (ctx) => (ctx.streamsC ? (ctx.treasury.length ? null : "no treasury token") : "TokenStreams is not deployed"),
     form(ctx) {
       const tok = select("Token", ctx.treasury.map((t, i) => [String(i), t.symbol]));
@@ -234,6 +335,14 @@ export async function builderView(ctx, params, rerender) {
   const env = ctx.env;
   const title = input({ label: "Title", placeholder: "Enable LLTV 91.5% on Morpho Blue" });
   const desc = textArea("description", 7, "What the proposal does and why. Plain text; the first line above is the title.");
+  // A plan's terms: the outline, for the protocol of the first "Accept a protocol" action if there is one.
+  const outline = h("button", { type: "button", class: "lnk sm", onclick: () => {
+    const acc = items.find((it) => it.tpl.key === "accept");
+    const text = planOutline(acc ? acc.f.protocol() : null);
+    desc.el.value = desc.el.value.trim() ? `${desc.el.value.trim()}\n\n${text}` : text;
+    desc.el.focus();
+  } }, "Insert a plan outline");
+  desc.wrap.querySelector("label").append(outline);
   const actions = h("div", { class: "gbuild-actions" });
   const items = [];
   const empty = h("p", { class: "faint sm" }, "No actions yet: add one from a template.");
@@ -279,12 +388,18 @@ export async function builderView(ctx, params, rerender) {
   const addBtn = h("button", { type: "button", class: "btn sm" }, "Add action");
   addBtn.addEventListener("click", () => add(TEMPLATES.find((t) => t.key === pick.value)));
 
-  // Prefill from the link (#/new?template=cancel&stream=3).
+  // Prefill from the link (#/new?template=cancel&stream=3, #/new?protocol=morpho).
   const pre = params && params.get("template") ? TEMPLATES.find((t) => t.key === params.get("template") && !t.needs(ctx)) : null;
   if (pre) {
     add(pre);
     if (pre.key === "cancel" && params.get("stream")) title.value = `Cancel stream #${params.get("stream")}`;
     if (pre.key === "stream") title.value = "Start a token stream";
+  }
+  const plan = params && params.get("protocol") ? protos(ctx).find((p) => p.key === params.get("protocol")) : null;
+  if (plan && !pre) {
+    add(TEMPLATES.find((t) => t.key === "accept"));
+    title.value = `Plan for ${plan.name}`;
+    desc.el.value = planOutline(plan);
   }
 
   // Who may propose.

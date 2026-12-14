@@ -13,7 +13,7 @@
 // one wallet transaction an action sends.
 
 import { chromium } from "playwright-core";
-import { snap, compactLayouts } from "./layout.mjs";
+import { snap, compactLayouts, headerLayout } from "./layout.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, readdirSync, copyFileSync, rmSync, existsSync } from "node:fs";
@@ -184,6 +184,15 @@ assert.deepEqual(cfg.governable.filter((g) => g.known).map((g) => g.slug), ["mor
 assert.ok(cfg.governable.some((g) => g.slug === OWNED && !g.known && g.evm === VAULT));
 assert.match(readFileSync(join(out, "apps", "governance", "index.html"), "utf8"), /location\.replace\("\/governance\/" \+ location\.search \+ location\.hash\)/);
 assert.ok(!readFileSync(join(out, "sitemap.xml"), "utf8").includes("/apps/governance/"));
+// The protocol directory's protocols for the builder: Morpho with its contracts (the read an "Accept" calls) and fee setter; 0xSplits is not deployed.
+const morphoP = cfg.protocols.find((x) => x.key === "morpho");
+assert.ok(morphoP, "Morpho in cfg.protocols");
+assert.equal(morphoP.contracts[0].evm, MORPHO);
+assert.equal(morphoP.contracts[0].noop, "owner()");
+assert.deepEqual(morphoP.fees.map((f) => [f.slug, f.fn]).filter(([s]) => s === "morpho-blue"), [["morpho-blue", "setFeeRecipient(address)"]]);
+assert.equal(cfg.splits, null);
+for (const page of ["protocols", "teams"]) assert.ok(existsSync(join(out, page, "index.html")), `/${page}/ built`);
+assert.match(readFileSync(join(out, "sitemap.xml"), "utf8"), /\/protocols\/[\s\S]*\/teams\//);
 ok("build.py: /governance/ from registry state (Governor, timelock, votes, streams, Morpho Blue, PoolManager, tUSD); governable contracts (GOVERNED and every deployed owner()); /apps/ links it; /apps/governance/ is a redirect outside the sitemap");
 
 // ---------------------------------------------------------------- browser
@@ -479,6 +488,93 @@ assert.equal(appr.args[1], rate * 864000n);
 assert.deepEqual(lc([cr.args[0], cr.args[1], cr.args[2], cr.args[3]]), lc([OTHER, STRK, rate, 864000n]));
 ok("new proposal: the stream template is STRK.approve(TokenStreams, rate * duration) then TokenStreams.create(recipient, STRK, rate, 10 days)");
 await p.close();
+
+// A plan for a protocol: "Propose a plan" opens the builder with "Accept a protocol" for Morpho and the terms outline;
+// a fee recipient and a TokenStream are bundled into the same proposal.
+p = await open("#/new?protocol=morpho");
+await connect(p);
+await p.waitForSelector(".gaction-card .gaction:has-text('Read owner() of Morpho Blue')");
+assert.equal(await p.inputValue("input[placeholder='Enable LLTV 91.5% on Morpho Blue']"), "Plan for Morpho");
+assert.match(await p.inputValue("textarea.gta"), /^Proposer: [\s\S]*Terms: [\s\S]*Discussion: /);
+assert.match(await p.locator(".gaction-card").first().innerText(), /a read that changes nothing[\s\S]*links the proposal to Morpho/);
+await p.selectOption("select[aria-label='Template']", "feeTo");
+await p.click("button:has-text('Add action')");
+const feeCard = p.locator(".gaction-card").nth(1);
+assert.match(await feeCard.locator("select").first().locator("option:checked").innerText(), /Morpho Blue: setFeeRecipient/);
+assert.equal(await feeCard.locator("option[value=split]").isDisabled(), true);
+assert.match(await feeCard.innerText(), /0xSplits v2 split needs 0xSplits deployed[\s\S]*not deployed yet/);
+await feeCard.locator("input").first().fill(OTHER);
+await p.waitForSelector(".gaction-card .gaction:has-text('Send Morpho Blue protocol fees to')");
+await p.selectOption("select[aria-label='Template']", "stream");
+await p.click("button:has-text('Add action')");
+const streamCard = p.locator(".gaction-card").nth(2);
+await streamCard.locator("input").nth(0).fill(OTHER);
+await streamCard.locator("input").nth(1).fill("300");
+await streamCard.locator("input").nth(2).fill("30");
+await p.waitForSelector(".gaction-card .gaction:has-text('Stream')");
+await shot(p, "plan-desktop");
+before = chain.sent.length;
+await p.click("button:has-text('Submit proposal')");
+sent = await oneTx(p, before, 1);
+tx = govCall(sent[0]);
+assert.equal(tx.name, "propose");
+assert.deepEqual(lc(tx.args[0]), lc([MORPHO, MORPHO, STRK, STREAMS]));
+assert.equal(tx.args[2][0], mIface.encodeFunctionData("owner", []));
+assert.equal(tx.args[2][1], mIface.encodeFunctionData("setFeeRecipient", [OTHER]));
+assert.equal(tIface.parseTransaction({ data: tx.args[2][2] }).name, "approve");
+assert.equal(sIface.parseTransaction({ data: tx.args[2][3] }).name, "create");
+assert.match(tx.args[3], /^# Plan for Morpho\n\nProposer: /);
+ok("plan: #/new?protocol=morpho starts with Accept (Morpho Blue owner(), a read) and the terms outline; Set a fee recipient (0xSplits option disabled: not deployed) and a TokenStream bundle into one Governor.propose with 4 actions");
+await p.close();
+
+// The protocol directory: owners read live, proposals matched by their targets (active or passed listed, the rest counted).
+p = await open("", 1440, "/protocols/");
+await p.waitForSelector("[data-proposals='morpho'] .pplist");
+const mp = await p.locator("#p-morpho").innerText();
+assert.match(mp, /Active\s+Enable LLTV 91\.5% on Morpho Blue/);
+assert.match(mp, /Pending\s+Plan for Morpho/);
+assert.doesNotMatch(mp, /10% fee on the STRK/);
+assert.match(mp, /1 other canceled, defeated or expired/);
+assert.equal(await p.locator("#p-morpho a.btn:has-text('Propose a plan')").getAttribute("href"), "/governance/#/new?protocol=morpho");
+await p.waitForSelector("[data-owner='morpho-blue'] a");
+assert.equal(await p.locator("[data-owner='morpho-blue']").innerText(), "GovTimelock");
+assert.match(await p.locator("[data-owner-sum='morpho']").innerText(), /GovTimelock owns/);
+assert.match(await p.locator("#p-uniswap-v4").innerText(), /Queued\s+Set the Uniswap v4 protocol fee controller/);
+const plink = await p.locator("[data-proposals='morpho'] a", { hasText: "Plan for Morpho" }).getAttribute("href");
+assert.match(plink, /^\/governance\/#\/proposal\/\d+$/);
+if (index.contracts.some((c) => c.license)) {
+  // Licenses (hdreg site data): Uniswap v4's PoolManager is BUSL-1.1 until its change date.
+  assert.match(await p.locator("#p-uniswap-v4 dl.pfacts").innerText(), /BUSL-1\.1[\s\S]*non-production use \(Sepolia is a testnet\)\. Production use needs the licensor's grant or waits until 2027-06-15/);
+}
+await shot(p, "protocols-desktop");
+await headerLayout(p, "/protocols/");
+await p.close();
+ok("/protocols/: Morpho lists its Active and the new Pending proposal (targets include Morpho Blue), counts the Defeated one; Uniswap v4 its Queued one; owner() of Morpho Blue is GovTimelock; Propose a plan links the builder");
+
+// Home: the three steps under the hero, with the timelock's contracts and the proposals read live.
+p = await open("", 1440, "/");
+await p.waitForSelector(".pflow [data-flow='governed']:not([hidden])");
+const flow = await p.locator(".pflow").innerText();
+assert.match(flow, /Ported[\s\S]*Owned by STRK[\s\S]*3 contracts owned by the timelock[\s\S]*Open for proposals[\s\S]*\d+ proposals, 1 open for voting/);
+assert.equal(await p.locator(".pflow a[href='/teams/']").count(), 1);
+await p.close();
+ok("home: Ported, Owned by STRK (3 contracts owned by the timelock, live), Open for proposals (proposal count, live) with links to /protocols/ and /teams/");
+
+if (index.contracts.some((c) => c.license)) {
+  p = await open("", 1440, "/contracts/uniswap-v4-pool-manager/");
+  const lr = await p.locator("#license").innerText();
+  assert.match(lr, /License\s+BUSL-1\.1/);
+  assert.match(lr, /Business Source License 1\.1: non-production use \(Sepolia is a testnet\)\. Production use needs the licensor's grant or waits until 2027-06-15\./);
+  assert.match(lr, /Universal Navigation Inc\./);
+  assert.equal(await p.locator("#license a:has-text('License text')").getAttribute("href"), "https://github.com/Uniswap/v4-core/blob/main/licenses/BUSL_LICENSE");
+  await p.close();
+  p = await open("", 1440, "/teams/");
+  assert.match(await p.locator("main").innerText(), /needs the licensor's permission until the change date[\s\S]*it is the licensor/);
+  assert.ok(await p.locator(".lictable tr", { hasText: "PoolManager" }).count() >= 1);
+  await headerLayout(p, "/teams/");
+  await p.close();
+  ok("licenses: the PoolManager page's license row (BUSL-1.1, the one-line note, licensor, license text); /teams/ lists the business-licensed contracts");
+}
 
 // Old URLs: /apps/governance/ with a hash route lands on the same route under /governance/.
 p = await open(`#/proposal/${ids[0]}`, 1440, "/apps/governance/");

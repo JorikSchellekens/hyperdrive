@@ -135,3 +135,38 @@ reproduced and matched, not deployed), `builds` (compiles, not verified),
 - `starknet.classes[0]` is the deployed (main) class; split part classes
   follow. The Overview compares `classes[0].class_hash` with
   `starknet_getClassHashAt(address)`.
+
+## Additions (2026-12-11, licenses and the protocol directory)
+
+- `license` (per contract, in `index.json` summaries and
+  `contracts/<slug>.json`): the licenses of the verified sources, measured
+  by `hdreg site` from the SPDX tags in `registry/work/<slug>/sourcify.json`
+  (the Sourcify sources `hdreg sync` laid out), plus the catalog's
+  `[contract.license]` details. `null` when the sources were never fetched.
+
+  ```json
+  "license": {
+    "spdx": "BUSL-1.1",                   // the core file's tag: the file that defines the deployed contract; null if untagged
+    "file": "lib/v4-core/src/PoolManager.sol",
+    "files": [ { "id": "MIT", "count": 147 }, { "id": "BUSL-1.1", "count": 28 } ],  // per SPDX expression, most files first
+    "untagged": 0,                        // source files without a tag
+    "total": 179,                         // source files
+    "business": true,                     // spdx is a business license (BUSL-*, LZBL-*): production use needs the licensor's grant
+    "text": "https://...",                // license text: the catalog's, else spdx.org for listed identifiers, else null
+    "licensor": "Universal Navigation Inc.",          // catalog; null when not given
+    "change_date": "the earlier of 2027-06-15 or ...", // catalog, as the license states it
+    "converts_by": "2027-06-15",          // catalog, YYYY-MM-DD: the latest date it converts
+    "change_license": "MIT",              // catalog
+    "grant": "Additional Use Grants listed at ...",   // catalog: how production use is granted before then
+    "repository": null,                   // catalog: the repository's license when the core file is untagged
+    "note": null                          // catalog
+  }
+  ```
+
+  An SPDX tag is the text after the first `SPDX-License-Identifier:` up to
+  the end of the line or `*/`, as solc reads it. Nothing here is enforced
+  on-chain. The site compares `converts_by` with `generated_at` to say
+  whether a business license has converted.
+- `index.protocols`: `[{ "name", "about" }]` from the catalog's
+  `[[protocol]]` tables (for protocols a shown contract uses): what each
+  protocol is on Ethereum, for the site's protocol directory.
