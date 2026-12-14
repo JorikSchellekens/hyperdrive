@@ -23,6 +23,9 @@ import sys
 import tomllib
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlparse
+
+from og_cards import OGBuilder
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -61,8 +64,7 @@ SITE_NETWORKS = [
      "note": "Everything on this site runs here. Tokens have no value."},
     {"key": "SN_MAIN", "name": "Starknet mainnet", "short": "Mainnet", "testnet": False, "status": "soon", "site": None},
     {"key": "SN_L1_TESTNET", "name": "Starknet L1 testnet", "short": "L1 testnet", "testnet": True, "status": "soon", "site": None,
-     "note": "StarkWare published the Starknet L1 node code on 2026-12-09 and targets a public testnet in about 40 to 45 days. "
-             "hyperdrive will deploy there when it is live.",
+     "note": "StarkWare published the Starknet L1 node code on 2026-12-09. hyperdrive will deploy there when the public testnet launches.",
      "link": ("StarkWare's announcement", "https://www.starknet.io/l1")},
 ]
 # The last line of the network menu.
@@ -244,6 +246,7 @@ ICON = {
     "vote": '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2.5" y="7" width="11" height="6.5" rx="1.5"/><path d="M5 7V3.5h6V7M6.5 5h3"/></svg>',
     "eth": '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" opacity=".55" d="M8 1 3.5 8.3 8 11l4.5-2.7z"/><path fill="currentColor" d="M8 12 3.5 9.3 8 15.5l4.5-6.2z"/></svg>',
     "stark": '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.5c.5 3.3 1.5 4.3 4.8 4.8-3.3.5-4.3 1.5-4.8 4.8-.5-3.3-1.5-4.3-4.8-4.8C6.5 5.8 7.5 4.8 8 1.5Z" transform="translate(0 1.2)"/></svg>',
+    "share": '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="3.5" r="2"/><circle cx="4" cy="8" r="2"/><circle cx="12" cy="12.5" r="2"/><path d="m5.8 7 4.4-2.5M5.8 9l4.4 2.5"/></svg>',
 }
 
 MARK = ('<svg viewBox="0 0 256 256" aria-hidden="true"><defs>'
@@ -257,6 +260,19 @@ MARK = ('<svg viewBox="0 0 256 256" aria-hidden="true"><defs>'
 
 def copy_btn(text, label):
     return f'<button class="copy" type="button" data-copy="{e(text)}" aria-label="Copy {e(label)}">{ICON["copy"]}</button>'
+
+
+def share_btn(url, title, label):
+    return (f'<button class="share" type="button" data-share-url="{e(url)}" data-share-title="{e(title)}" '
+            f'aria-label="Share {e(label)}">{ICON["share"]}<span>Share</span></button>')
+
+
+def trim_desc(text, limit=160):
+    t = " ".join((text or "").replace("\u2014", " - ").replace("\u2013", "-").split())
+    if len(t) <= limit:
+        return t
+    cut = t[: limit - 3].rsplit(" ", 1)[0].rstrip(" ,;:-")
+    return cut + "..."
 
 
 def addr(a, label):
@@ -413,6 +429,8 @@ class Site:
         js = (HERE / "static" / "site.js").read_bytes()
         xjs = b"".join(p.read_bytes() for p in sorted((HERE / "static" / "x").glob("*.js")))
         self.v = hashlib.sha256(css + js + xjs).hexdigest()[:10]
+        host = urlparse(self.base).netloc or "hyperdrive.mempoolsurfer.com"
+        self.og = OGBuilder(out, HERE / ".og-cache", HERE / "static" / "og.png", host=host)
 
     def logo_src(self, slug, size=96):
         lg = self.slug_logo.get(slug)
@@ -467,10 +485,9 @@ class Site:
         # Labels shorten on narrow screens (style.css "header fit"): "Trust model"
         # to "Trust", "Governance" to "Gov"; nav-trust and nav-dev hide on phones.
         gov = [(GOV_PATH, 'Gov<span class="hide-ph">ernance</span>', "")] if self.gov_ready() else []
-        protos = [("/protocols/", "Protocols", "nav-proto")] if self.protocol_list() else []
-        items = [("/apps/", "Apps", ""), *gov, *protos, ("/contracts/", "Contracts", ""),
-                 ("/how-it-works/", 'Trust<span class="hide-xs"> model</span>', "nav-trust"),
-                 ("/developers/", "Developers", "nav-dev")]
+        items = [("/apps/", "Apps", ""), ("/contracts/", "Registry", ""), *gov,
+                 ("/developers/", "Developers", "nav-dev"),
+                 ("/how-it-works/", 'Trust<span class="hide-xs"> model</span>', "nav-trust")]
         links = "".join(
             f'<a href="{h}" class="{c}"{" aria-current=page" if active == h else ""}>{t}</a>' for h, t, c in items)
         # GitHub is in the footer: the header's room goes to the search and the network switch.
@@ -517,9 +534,33 @@ class Site:
                 f'<p class="netfoot">{e(NETWORK_FOOT)}</p></div>')
         return button, menu
 
-    def page(self, path, title, desc, body, active="", scripts=""):
+    def ld_breadcrumbs(self, items):
+        """Schema.org BreadcrumbList from [(name, path_or_url), ...]."""
+        return {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {
+                    "@type": "ListItem",
+                    "position": i + 1,
+                    "name": name,
+                    "item": href if href.startswith("http") else self.base + href,
+                }
+                for i, (name, href) in enumerate(items)
+            ],
+        }
+
+    def page(self, path, title, desc, body, active="", scripts="", og_image="/og.png", og_alt="", jsonld=None,
+             robots="index, follow, max-image-preview:large"):
         url = self.base + path
-        full = title if title.startswith("hyperdrive") else f"{title} - hyperdrive registry"
+        full = title if title.startswith("hyperdrive") else f"{title} - hyperdrive"
+        desc = trim_desc(desc, 160)
+        og_url = og_image if og_image.startswith("http") else self.base + og_image
+        alt = og_alt or full
+        ld_html = "".join(
+            '<script type="application/ld+json">' + json.dumps(obj, separators=(",", ":")).replace("</", "<\\/") + "</script>\n"
+            for obj in (jsonld or [])
+        )
         gen = self.index.get("generated_at") or ""
         hd = self.index.get("hyperdrive") or {}
         ver = e(hd.get("version") or "")
@@ -544,30 +585,38 @@ class Site:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(full)}</title>
 <meta name="description" content="{e(desc)}">
+<meta name="robots" content="{e(robots)}">
 <link rel="canonical" href="{e(url)}">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="LLM summary">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#08081d" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="hyperdrive registry">
+<meta property="og:site_name" content="hyperdrive">
+<meta property="og:locale" content="en_US">
 <meta property="og:title" content="{e(full)}">
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:url" content="{e(url)}">
-<meta property="og:image" content="{self.base}/og.png">
+<meta property="og:image" content="{e(og_url)}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{e(alt)}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{e(full)}">
+<meta name="twitter:description" content="{e(desc)}">
+<meta name="twitter:image" content="{e(og_url)}">
+<meta name="twitter:image:alt" content="{e(alt)}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/style.css?v={self.v}">
 <script>(function(){{try{{var t=localStorage.getItem("theme")}}catch(e){{}}document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}})()</script>
 <script src="/site.js?v={self.v}" defer></script>
-{scripts}</head>
+{ld_html}{scripts}</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 {banner}
 <header class="top"><div class="wrap">
-<a class="brand" href="/" aria-label="hyperdrive registry">{MARK}<span>hyperdrive</span> <span class="sub">registry</span></a>
+<a class="brand" href="/" aria-label="hyperdrive">{MARK}<span>hyperdrive</span></a>
 {search}
 <nav class="main" aria-label="Main">{self.nav(active)}</nav>
 {net_btn}
@@ -693,61 +742,60 @@ class Site:
                 '<p class="onboard-more">First time with a wallet or a testnet? <a href="/start/">Read the guide for new users</a>: '
                 'what this site is, whether it is safe, what STRK and tUSD are. Terms: <a href="/glossary/">glossary</a>.</p>')
 
+    def registry_tabs(self, current):
+        """Sub-navigation shared by /contracts/ and /protocols/ under the Registry nav item."""
+        has_protos = bool(self.protocol_list())
+        has_integ = any(c.get("integration") for c in self.index["contracts"])
+        if not (has_protos or has_integ):
+            return ""
+        n_all = len(self.index["contracts"])
+        n_proto = len(self.protocol_list())
+        n_integ = sum(1 for c in self.index["contracts"] if c.get("integration"))
+        tabs = [("/contracts/", "All contracts", n_all, current == "contracts")]
+        if has_protos:
+            tabs.append(("/protocols/", "By protocol", n_proto, current == "protocols"))
+        if has_integ:
+            tabs.append(("/contracts/#integration", "Ready for integration", n_integ, False))
+        links = "".join(
+            f'<a href="{h}"{" aria-current=page" if act else ""}>{e(lbl)} <span class="c">{n}</span></a>'
+            for h, lbl, n, act in tabs)
+        return f'<nav class="xtabs" aria-label="Registry views">{links}</nav>'
+
+    def home_apps_cards(self):
+        """Compact 5-card grid of the live protocol apps for the home page."""
+        if not self.app_network():
+            return ""
+        # Show the 5 protocol apps (governance has its own band right below).
+        have = {}
+        if self.deployment(UNISWAP["poolManager"]):
+            have["dex"] = UNISWAP["poolManager"]
+        if self.deployment(MORPHO):
+            have["lending"] = MORPHO
+        if self.ens_ready():
+            have["names"] = ENS["controller"]
+        if self.seaport_path():
+            have["nft"] = SEAPORT
+        if self.eas_ready():
+            have["attest"] = EAS["eas"]
+        cards = []
+        for key, path, title, sub, verb, logo, _ in self.APP_CARDS:
+            if key not in have:
+                continue
+            slug = have[key]
+            extra = f'<a class="ac-x" href="/contracts/{e(slug)}/">Verified contract</a>' if slug in self.contracts else ""
+            cards.append(
+                f'<div class="appcard"><div class="ac-h">{self.logo(logo, title)}<div><a class="ac-l" href="{path}"><b>{e(title)}</b></a><small>{e(sub)}</small></div></div>'
+                f'<p>{e(verb)}</p><div class="ac-n">{extra}<span class="go">Open app</span></div></div>')
+        return f'<div class="appcards">{"".join(cards)}</div>' if cards else ""
+
     def home(self):
         cs = self.index["contracts"]
         fits = sum(1 for c in cs if c.get("fits"))
         # Live means running on the network (site data, else registry state), attested or not.
         live = [c["slug"] for c in cs if self.deployment(c["slug"])]
         attested = sum(1 for s in live if self.attested(s))
-        attesters = {a for s in live for a in self.attesters(s)}
         net = self.network(self.index.get("network"))["name"]
-        # A counter shows only once it is above zero.
-        n_att = f'{len(attesters)} attester{"" if len(attesters) == 1 else "s"}'
-        if attesters and all(a in ATTESTERS for a in attesters):
-            n_att += ": the " + " and ".join(sorted({ATTESTERS[a] for a in attesters}))
-        stats = [(f"{fits:,} / {len(cs):,}", fits, "Ethereum contracts build and fit Starknet"),
-                 (f"{len(live):,}", len(live), f"live on {net}"),
-                 (f"{attested:,}", attested, f"rebuilt and attested on-chain ({n_att})")]
-        stats_html = "".join(f"<div><b>{t}</b><span>{e(label)}</span></div>" for t, n, label in stats if n > 0)
         has_apps = bool(self.app_network()) and any(self.app_kinds(s) for s in self.contracts)
-        protos = self.protocol_list()
-        actions = (('<a class="btn primary" href="/apps/">Try live apps</a>' if has_apps else "")
-                   + (f'<a class="btn{"" if has_apps else " primary"}" href="/protocols/">{len(protos)} protocols</a>' if protos else "")
-                   + f'<a class="btn{"" if has_apps or protos else " primary"}" href="/contracts/">Browse {len(cs)} contracts</a>'
-                   + f'<a class="btn" href="{GITHUB}">{ICON["github"]}GitHub</a>')
-        trs = []
-        for protocol, contract, page, app, label, att in self.live_rows():
-            try_ = " · ".join(([f'<a href="{e(app)}">{e(label)}</a>'] if app and label else [])
-                              + ([f'<a href="/contracts/{e(page)}/">Contract</a>'] if page else []))
-            trs.append(f'<tr><td class="cname"><div class="cn">{self.logo(page or "hyperdrive", protocol)}<div><b>{e(protocol)}</b></div></div></td>'
-                       f'<td data-label="Contract">{e(contract)}</td>'
-                       f'<td data-label="Status">{"Live and attested" if att else "Live"}</td>'
-                       f'<td data-label="Try it">{try_}</td></tr>')
-        live_sec = ""
-        if trs:
-            live_sec = f"""
-<section class="block"><div class="wrap">
-<div class="section-head"><div><p class="kicker">Apps</p><h2>Live on {e(net)}</h2>
-<p>Unmodified Ethereum contracts, rebuilt from their Sourcify sources. Storage starts empty; use them with a Starknet wallet.</p></div>
-<a class="btn" href="/contracts/">View all {len(cs)} contracts</a></div>
-<div class="table rtable"><table><thead><tr><th scope="col">Protocol</th><th scope="col">Contract</th><th scope="col">Status</th><th scope="col">Try it</th></tr></thead>
-<tbody>{"".join(trs)}</tbody></table></div>
-</div></section>"""
-        integ = self.integration_section(net)
-        testnet = self.index.get("network") != "SN_MAIN"
-        eyebrow = (f"{net} testnet · test tokens, no value · MIT or Apache-2.0" if testnet
-                   else "Solidity to Starknet compiler, MIT or Apache-2.0")
-        gov = self.deployment(GOVERNANCE["governor"])
-        timelock = (f'<a href="{GOV_PATH}">STRK holders\' timelock</a>' if self.gov_ready()
-                    else "STRK holders' timelock")
-        ob = self.onboarding()
-        start = (f'<section class="block start"><div class="wrap"><div class="section-head"><div><p class="kicker">Start</p>'
-                 f'<h2>First transaction on {e(net)}</h2><p>Three steps from no wallet to a swap. The tokens are test tokens with no value.</p></div></div>{ob}</div></section>') if ob and has_apps else ""
-        quick = "\n".join([
-            "git clone https://github.com/JorikSchellekens/hyperdrive && cd hyperdrive",
-            "hyperdrive check examples/Token.sol",
-            "hyperdrive test examples",
-        ])
         bench = [("ERC20 <code>transfer</code>", "1.01M", "0.76M", "0.58M", False), ("ERC20 <code>approve</code>", "0.84M", "0.60M", "0.33M", False),
                  ("ERC20 <code>balanceOf</code>", "0.59M", "0.35M", "0.19M", False), ("ERC721 <code>transferFrom</code>", "2.13M", "1.67M", "1.98M", True),
                  ("ERC721 <code>safeTransferFrom</code>", "2.28M", "1.82M", "1.84M", True)]
@@ -757,21 +805,55 @@ class Site:
         ratio = float(erc20_raw.rstrip("M")) / float(erc20_native.rstrip("M"))
         thm = theorem_count()
         proved = f"{thm:,} Lean 4 theorems cover" if thm else "Lean 4 theorems cover"
+        # A counter shows only once it is above zero.
+        stats = [
+            ("44 / 50", 44, "top Ethereum contracts build unmodified"),
+            (f"{attested:,}", attested, f"contracts live and attested on {net}") if attested else (f"{len(live):,}", len(live), f"contracts live on {net}"),
+            (f"{thm:,}", thm or 0, "Lean 4 theorems (zero sorry)"),
+            (f"{ratio:.1f}x", 1, "native Cairo gas (ERC20 raw; ERC721 cheaper)"),
+        ]
+        stats_html = "".join(f"<div><b>{t}</b><span>{e(label)}</span></div>" for t, n, label in stats if n > 0)
+        actions = (('<a class="btn primary" href="/apps/">Try live apps</a>' if has_apps else "")
+                   + f'<a class="btn{"" if has_apps else " primary"}" href="/developers/">Install CLI</a>'
+                   + f'<a class="btn" href="{GITHUB}">{ICON["github"]}GitHub</a>')
+        app_cards = self.home_apps_cards()
+        live_sec = ""
+        if app_cards:
+            helper = (f'<p class="onboard-more">First time on {e(net)}? Connect a Starknet wallet (Ready, Braavos or Cartridge Controller), '
+                      f'get free test STRK from the <a href="{STRK_FAUCET}" rel="noopener">Starknet faucet</a>, and claim test tUSD in any app. '
+                      '<a href="/start/">Read the guide for new users</a>.</p>')
+            live_sec = f"""
+<section class="block"><div class="wrap">
+<div class="section-head"><div><p class="kicker">Live on {e(net)}</p><h2>Ethereum protocols, native on Starknet</h2>
+<p>Unmodified Ethereum contracts compiled from Sourcify sources and running with native STRK and Starknet wallets.</p></div>
+<a class="btn" href="/contracts/">Browse {len(cs)} contracts</a></div>
+{app_cards}
+{helper}
+</div></section>"""
+        testnet = self.index.get("network") != "SN_MAIN"
+        eyebrow = (f"{net} testnet · MIT or Apache-2.0" if testnet
+                   else "Solidity to Starknet compiler · MIT or Apache-2.0")
+        timelock = (f'<a href="{GOV_PATH}">STRK holders\' timelock</a>' if self.gov_ready()
+                    else "STRK holders' timelock")
+        quick = "\n".join([
+            "hyperdrive init my-token && cd my-token",
+            "hyperdrive check src/Counter.sol",
+            "hyperdrive test",
+        ])
         body = f"""
 <section class="hero"><div class="wrap">
 <div class="eyebrow"><span class="dot"></span>{e(eyebrow)}</div>
-<h1>Ethereum protocols on Starknet, owned by STRK holders.</h1>
-<p class="lead">Verified Ethereum contracts, compiled to Starknet by hyperdrive. Each deployment belongs to the {timelock} from day one and its fees go to the treasury. Anyone can propose how a protocol is run, grown or monetized; vSTRK holders vote.</p>
+<h1>Ethereum's ecosystem, native on Starknet.</h1>
+<p class="lead">hyperdrive compiles unmodified Ethereum Solidity to Starknet contract classes, proved in Lean 4 and diff-tested against revm. Live deployments run on native STRK and belong to the {timelock}.</p>
 <div class="actions">{actions}</div>
-{self.home_flow(live, attested, fits, len(cs), net) or f'<div class="stats" aria-label="Registry status">{stats_html}</div>'}
+<div class="stats" aria-label="Measured status">{stats_html}</div>
 </div></section>
-{self.gov_band()}
-{start}
 {live_sec}
-{integ}
+{self.gov_band()}
 <section class="block"><div class="wrap">
 <div class="section-head"><div><p class="kicker">Trust model</p><h2>Verification</h2>
-<p>Builds are deterministic. Anyone can rebuild a contract from its Sourcify source, compare the class hashes with the ones on Starknet, and attest the result on-chain:</p></div></div>
+<p>Builds are deterministic. Anyone can rebuild a contract from its Sourcify source, compare the class hashes with Starknet, and attest the result on-chain:</p></div>
+<a class="btn" href="/how-it-works/">Trust model</a></div>
 {cmd("hyperdrive verify <eth-addr> --starknet <sn-addr> --network sepolia")}
 <ul class="checks">
 <li><strong>Diagnostics.</strong> <code>hyperdrive check</code> reports every EVM difference at its Solidity line.</li>
@@ -790,41 +872,57 @@ class Site:
 
 <section class="block"><div class="wrap">
 <div id="quickstart"><p class="kicker">CLI</p><h2>For developers</h2>
-<p class="muted">Compile, test (including existing Foundry <code>*.t.sol</code> suites) and deploy unmodified Solidity. The installer puts <code>hyperdrive</code> in <code>~/.hyperdrive/bin</code> and runs <code>hyperdrive doctor</code>, which downloads solc and the Cairo corelib. Prebuilt for macOS and Linux on x86_64 and arm64; otherwise it builds from source with cargo (Rust 1.85 or later).</p>
+<p class="muted">Compile, test (including existing Foundry <code>*.t.sol</code> suites) and deploy unmodified Solidity. The installer puts <code>hyperdrive</code> in <code>~/.hyperdrive/bin</code> and runs <code>hyperdrive doctor</code>, which fetches solc and the Cairo corelib once.</p>
 {cmd(INSTALL)}
-<p class="muted">Then try the examples:</p>
+<p class="muted">Start a project (or run <code>hyperdrive init</code> in an existing Foundry repo):</p>
 <div class="cmd multi"><pre tabindex="0"><code>{e(quick)}</code></pre>{copy_btn(quick, "commands")}</div>
-<div class="actions"><a class="btn" href="{DOCS}/guide.md">Read the guide</a><a class="btn" href="/developers/">Developers</a></div>
+<div class="actions"><a class="btn primary" href="/developers/">Developer workflow</a><a class="btn" href="{DOCS}/guide.md">Read the guide</a></div>
 </div>
 </div></section>
 """
-        self.page("/", "hyperdrive: Ethereum protocols on Starknet, owned by STRK holders",
-                  "hyperdrive compiles verified Ethereum contracts to Starknet and checks them against revm. The deployments belong to the STRK holders' timelock; anyone can propose a plan to run a protocol, and vSTRK holders vote.",
-                  body, "/", f'<script type="module" src="/x/apps.js?v={self.v}"></script>\n' if self.gov_ready() else "")
-
-    def home_flow(self, live, attested, fits, total, net):
-        """The home page's three steps: Ported, Owned by STRK, Open for proposals. Step 1 counts from
-        the data; steps 2 and 3 read the timelock's contracts and the proposals live (apps.js), each
-        number hidden until it is above 0. Empty without the Governor."""
-        if not self.gov_ready():
-            return ""
-        n_live = len(live)
-        ported = (f'<p class="pf-v"><b>{attested:,}</b> contract{"" if attested == 1 else "s"} live and attested on {e(net)}</p>') if attested else (
-                  f'<p class="pf-v"><b>{n_live:,}</b> live on {e(net)}</p>' if n_live else "")
-        steps = [
-            ("Ported", "AI ports verified Ethereum contracts to Starknet with hyperdrive, checks each call against revm and attests the build on-chain.",
-             ported, '<a href="/contracts/">Contracts</a> · <a href="/how-it-works/">Trust model</a>'),
-            ("Owned by STRK", "Deployments are assigned to the governance timelock from day one, and their fees go to the treasury. Changing an owner or a fee takes a passed proposal.",
-             '<p class="pf-v" data-flow="governed" hidden><b></b> <span></span></p>', f'<a href="{GOV_PATH}#/controls">What governance controls</a>'),
-            ("Open for proposals", "Anyone, the original team or an independent builder, can propose to run, grow or monetize a protocol on their own terms. STRK holders vote on which pass.",
-             '<p class="pf-v" data-flow="proposals" hidden><b></b> <span></span></p>', '<a href="/protocols/">Protocols</a> · <a href="/teams/">For teams and builders</a>'),
+        home_desc = ("Compile unmodified Ethereum Solidity to Starknet Cairo classes. "
+                     "Proved in Lean 4, diff-tested against revm, with live apps on native STRK.")
+        hd_ver = (self.index.get("hyperdrive") or {}).get("version") or ""
+        home_ld = [
+            {
+                "@context": "https://schema.org",
+                "@type": "WebSite",
+                "name": "hyperdrive",
+                "url": self.base + "/",
+                "description": home_desc,
+                "potentialAction": {
+                    "@type": "SearchAction",
+                    "target": {
+                        "@type": "EntryPoint",
+                        "urlTemplate": self.base + "/contracts/?q={search_term_string}",
+                    },
+                    "query-input": "required name=search_term_string",
+                },
+            },
+            {
+                "@context": "https://schema.org",
+                "@type": "SoftwareApplication",
+                "name": "hyperdrive",
+                "applicationCategory": "DeveloperApplication",
+                "operatingSystem": "macOS, Linux",
+                "url": self.base + "/",
+                "downloadUrl": self.base + "/install.sh",
+                **({"softwareVersion": hd_ver} if hd_ver else {}),
+                "license": "MIT OR Apache-2.0",
+                "isAccessibleForFree": True,
+                "description": home_desc,
+                "codeRepository": GITHUB,
+            },
         ]
-        lis = "".join(f'<li><h3><span class="pf-n" aria-hidden="true">{i}</span>{e(t)}</h3><p>{d}</p>{v}<p class="pf-l">{l}</p></li>'
-                      for i, (t, d, v, l) in enumerate(steps, 1))
-        return f'<ol class="pflow" aria-label="How a protocol gets here">{lis}</ol>'
+        self.page("/", "hyperdrive: Solidity to Starknet Compiler & Live Apps",
+                  home_desc, body, "/",
+                  f'<script type="module" src="/x/apps.js?v={self.v}"></script>\n' if self.gov_ready() else "",
+                  og_image="/og.png",
+                  og_alt="hyperdrive: Ethereum's ecosystem, native on Starknet. Unmodified Solidity, verified against revm, proved in Lean 4.",
+                  jsonld=home_ld)
 
     def gov_band(self):
-        """The home page's governance band (after the hero): what it is, live numbers (apps.js), Vote and Delegate."""
+        """The home page's governance band: STRK-holder ownership, live numbers (apps.js), Vote and Delegate."""
         if not self.gov_ready():
             return ""
         net = self.app_network()
@@ -832,16 +930,16 @@ class Site:
         cfg = {"network": {k: net.get(k) for k in ["key", "name", "chain_id", "rpc", "explorer", "registry", "value_token", "dev"]}, **self.gov_cfg()}
         cfg_json = json.dumps(cfg, separators=(",", ":")).replace("</", "<\\/")
         return f"""<section class="block govband" aria-labelledby="govband-h"><div class="wrap"><div class="gband">
-<div class="gb-text"><p class="kicker">Governance</p><h2 id="govband-h">Governed by STRK holders</h2>
-<p>Lock STRK into vSTRK, Starknet's voting token, delegate it and vote. A passed proposal runs through the timelock, which owns the deployments that have an owner, receives their fees, holds the treasury and pays token streams. Plans to run a protocol come in as proposals: see the <a href="/protocols/">protocol directory</a>.</p>
-<div class="actions"><a class="btn primary" href="{GOV_PATH}#/proposals">Vote</a><a class="btn" href="{GOV_PATH}#/delegate">Delegate STRK</a><a class="btn" href="{GOV_PATH}">How governance works</a></div></div>
+<div class="gb-text"><p class="kicker">Governance</p><h2 id="govband-h">Owned by STRK holders</h2>
+<p>No new token, no deployer keys. Deployments with an owner belong to the vSTRK timelock from day one and their fees flow to the treasury. Any original team or Starknet builder can propose a plan to run and grow a protocol; STRK holders vote.</p>
+<div class="actions"><a class="btn primary" href="{GOV_PATH}#/proposals">Vote</a><a class="btn" href="{GOV_PATH}#/delegate">Delegate STRK</a><a class="btn" href="/teams/">Run a protocol</a></div></div>
 <div class="stats gstats" id="gov-numbers" aria-live="polite">{stats}</div>
 </div></div>
 <script type="application/json" id="hd-gov-band">{cfg_json}</script>
 </section>"""
 
     def integration_section(self, net):
-        """The home page's "Ready for integration" table: contracts with an `integration` text."""
+        """Ready for integration table (on /contracts/#integration): contracts with an `integration` text."""
         rows = [c for c in self.index["contracts"] if c.get("integration")]
         if not rows:
             return ""
@@ -856,16 +954,17 @@ class Site:
                        f'<td data-label="Needs" class="integ-needs wide">{inline(cap(needs_line(d.get("integration") or c.get("integration") or "")))}</td>'
                        f'<td data-label="Status" class="faint sm tag">{where}</td></tr>')
         return f"""
-<section class="block"><div class="wrap">
+<section class="block" id="integration">
 <div class="section-head"><div><p class="kicker">Bridges and oracles</p><h2>Ready for integration</h2>
 <p>The on-chain contracts are rebuilt from Ethereum and work once their off-chain network is connected. Each row says what is missing; the contract page has the setup calls.</p></div>
 <a class="btn" href="{e(integration_issue("bridge or oracle network"))}">{e(INTEGRATION_CTA)}</a></div>
 <div class="table rtable"><table><thead><tr><th scope="col">Contract</th><th scope="col">Needs</th><th scope="col">Status</th></tr></thead>
 <tbody>{"".join(trs)}</tbody></table></div>
-</div></section>"""
+</section>"""
 
     def catalog(self):
         cs = self.index["contracts"]
+        net = self.network(self.index.get("network"))["name"]
         kinds = sorted({c.get("kind", "") for c in cs})
         chips = '<button class="chip" type="button" data-kind="" aria-pressed="true">All</button>' + "".join(
             f'<button class="chip" type="button" data-kind="{e(k)}" aria-pressed="false">{e(k)}</button>' for k in kinds)
@@ -879,9 +978,11 @@ class Site:
         body = f"""
 <div class="wrap">
 <section class="block" style="padding-top:56px">
+<p class="kicker">Registry</p>
 <h1>Contracts</h1>
-<p class="lead">{len(cs)} Ethereum contracts compiled by hyperdrive, sorted by status. Each page lists the check findings, the differential runs against revm, L2 gas and the command that reproduces the build. Failing contracts are at the bottom with the reason.</p>
-<div class="filters" role="search">
+<p class="lead">{len(cs)} Ethereum contracts compiled by hyperdrive, sorted by status. Each page lists the check findings, the differential runs against revm, L2 gas and the command that reproduces the build.</p>
+{self.registry_tabs("contracts")}
+<div class="filters" role="search" style="margin-top:24px">
 <label class="search"><span class="sr">Search contracts</span>{ICON["search"]}<input id="q" type="search" placeholder="Search name, protocol or address" autocomplete="off"></label>
 <div class="chips" role="group" aria-label="Kind">{chips}</div>
 <label><span class="sr">Status</span><select id="status">{opts}</select></label>
@@ -890,8 +991,19 @@ class Site:
 {self.catalog_table(cs)}
 <p class="faint" style="font-size:13px;margin-top:16px;line-height:2">{legend}</p>
 </section>
+{self.integration_section(net)}
 </div>"""
-        self.page("/contracts/", "Contracts", "All contracts in the hyperdrive registry, with status, addresses and gas.", body, "/contracts/")
+        cat_desc = (f"Browse {len(cs)} Ethereum Solidity contracts compiled to Starknet by hyperdrive, "
+                    "with check diagnostics, revm diff tests, L2 gas, and reproducible builds.")
+        cat_og = self.og.add(
+            "contracts", "Registry", f"{len(cs)} Ethereum contracts on Starknet",
+            "Check diagnostics, revm differential tests, L2 gas, and deterministic Sourcify rebuilds.",
+            badge_text=f"{sum(1 for c in cs if c.get('status') == 'deployed')} live",
+            footer="Unmodified Solidity. Verified against revm. Proved in Lean 4.",
+        )
+        self.page("/contracts/", "Ethereum Contracts Compiled to Starknet", cat_desc, body, "/contracts/",
+                  og_image=cat_og, og_alt=f"hyperdrive registry: {len(cs)} Ethereum contracts compiled to Starknet",
+                  jsonld=[self.ld_breadcrumbs([("Home", "/"), ("Registry", "/contracts/")])])
 
     def contract(self, s, d):
         slug = s["slug"]
@@ -954,10 +1066,14 @@ class Site:
                 return '<div class="addr"><span class="faint">Not deployed yet</span></div>'
             return f'<div class="addr"><span title="{e(a)}">{e(a)}</span>{copy_btn(a, label)}</div>'
 
+        cname = METAMORPHO.get(slug) or d.get("name") or slug
+        proto = d.get("protocol") or ""
+        page_title = f"{cname} ({proto}) on Starknet" if proto else f"{cname} on Starknet"
+        share_title = f"{page_title} - hyperdrive"
         header = f"""
-<nav class="crumbs" aria-label="Breadcrumb"><a href="/contracts/">Contracts</a> / {e(d.get("protocol") or "")}</nav>
-<p class="kicker">{e(d.get("protocol") or "")}</p>
-<div class="chead">{self.logo(slug, d.get("protocol") or d.get("name"), "lg")}<h1>{e(METAMORPHO.get(slug) or d.get("name") or slug)}</h1>{badge(status)}{integration_badge() if d.get("integration") else ""}{self.gov_badge(slug)}<span class="kind">{e(d.get("kind") or "")}</span></div>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/contracts/">Contracts</a> / {e(proto)}</nav>
+<p class="kicker">{e(proto)}</p>
+<div class="chead">{self.logo(slug, proto or d.get("name"), "lg")}<h1>{e(cname)}</h1>{badge(status)}{integration_badge() if d.get("integration") else ""}{self.gov_badge(slug)}<span class="kind">{e(d.get("kind") or "")}</span>{share_btn(f"/contracts/{slug}/", share_title, cname)}</div>
 {f'<p class="cdesc">{inline(cap(d["description"]))}</p>' if d.get("description") else ""}
 {self.built_from(slug, d)}
 {self.summary_bar(slug, d)}
@@ -993,8 +1109,47 @@ class Site:
 {body_main}
 {self.siblings(slug, d)}
 </div>"""
-        desc = f'{d.get("protocol") or ""} {d.get("name") or slug} on Starknet: status {status}. ' + (d.get("description") or "")
-        self.page(f"/contracts/{slug}/", f'{d.get("name") or slug} ({d.get("protocol") or ""})', desc.strip(), body, "/contracts/", scripts)
+        c_desc = trim_desc(
+            f"{proto + ' ' if proto else ''}{cname} compiled from Ethereum Solidity to Starknet: "
+            f"{STATUS_TEXT.get(status, status)}. " + (d.get("description") or "")
+        )
+        c_status_badge = ("Live and attested on Starknet" if status == "deployed" and self.attested(slug)
+                          else "Live on Starknet" if status == "deployed"
+                          else cap(STATUS_TEXT.get(status, status)))
+        if status == "deployed":
+            c_og = self.og.add(
+                f"contract-{slug}",
+                proto or "Deployed contract",
+                cname,
+                d.get("description") or f"Unmodified {proto or cname} Solidity contract compiled to Starknet.",
+                badge_text=c_status_badge,
+                footer="Ethereum Solidity -> Native Starknet",
+            )
+        else:
+            c_og = "/og/contracts.png" if self.og.bin else "/og.png"
+        proto_key = re.sub(r"[^a-z0-9]+", "-", proto.lower()).strip("-") if proto else ""
+        proto_in_list = any(p["key"] == proto_key for p in self.protocol_list())
+        crumbs = [("Home", "/"), ("Registry", "/contracts/")]
+        if proto:
+            crumbs.append((proto, f"/protocols/#p-{proto_key}" if proto_in_list else f"/contracts/?q={proto}"))
+        crumbs.append((cname, f"/contracts/{slug}/"))
+        lic_obj = d.get("license") or self.lic(slug) or {}
+        src_ld = {
+            "@context": "https://schema.org",
+            "@type": "SoftwareSourceCode",
+            "name": cname,
+            "description": c_desc,
+            "programmingLanguage": "Solidity",
+            "runtimePlatform": "Starknet / Cairo",
+            "codeRepository": eth.get("source_url") or GITHUB,
+            "url": self.base + f"/contracts/{slug}/",
+        }
+        if lic_obj.get("spdx"):
+            src_ld["license"] = lic_obj.get("text") or lic_obj["spdx"]
+        self.page(f"/contracts/{slug}/", page_title, c_desc, body, "/contracts/", scripts,
+                  og_image=c_og,
+                  og_alt=f"{cname} ({proto or 'Ethereum'}) - {c_status_badge}. Ethereum Solidity -> Native Starknet.",
+                  jsonld=[self.ld_breadcrumbs(crumbs), src_ld])
 
     def governed(self, slug):
         """Is this one of the GOVERNED contracts, deployed, with the Governor deployed?"""
@@ -1387,9 +1542,17 @@ class Site:
 {self.licenses_section()}
 {self.trademarks()}
 </div>"""
-        self.page("/how-it-works/", "Trust model",
-                  "What is proved in Lean, tested against revm, assumed and trusted when hyperdrive compiles an Ethereum contract to Starknet.",
-                  body, "/how-it-works/")
+        trust_desc = ("How hyperdrive verifies Solidity-to-Starknet builds: deterministic Sourcify rebuilds, "
+                      "Lean 4 proofs, revm differential tests, assumptions, and diagnostic codes.")
+        trust_og = self.og.add(
+            "how-it-works", "Trust model", "Lean 4 proofs, revm tests & diagnostics",
+            "Deterministic Sourcify rebuilds, on-chain class-hash attestations, and every EVM difference.",
+            badge_text="Trust model",
+            footer="Unmodified Solidity. Verified against revm. Proved in Lean 4.",
+        )
+        self.page("/how-it-works/", "Trust Model, Lean 4 Proofs & Diagnostics", trust_desc, body, "/how-it-works/",
+                  og_image=trust_og, og_alt="hyperdrive trust model: Lean 4 proofs, revm differential tests, and diagnostic codes",
+                  jsonld=[self.ld_breadcrumbs([("Home", "/"), ("Trust model", "/how-it-works/")])])
 
     def developers(self):
         steps = [
@@ -1431,8 +1594,17 @@ class Site:
 </section>
 {provider}
 </div>"""
-        self.page("/developers/", "Developers",
-                  "Compile your Solidity protocol to Starknet with hyperdrive: check, test on Cairo, deploy and verify.", body, "/developers/")
+        dev_desc = ("Install the hyperdrive CLI to compile Foundry Solidity projects to Starknet, "
+                    "check EVM differences, run Foundry tests on Cairo, benchmark gas, and verify.")
+        dev_og = self.og.add(
+            "developers", "Developers & CLI", "Solidity to Starknet Compiler & CLI",
+            "Compile Foundry projects, run *.t.sol tests on Cairo, benchmark L2 gas, deploy and verify.",
+            badge_text="CLI",
+            footer="Ethereum Solidity -> Native Starknet",
+        )
+        self.page("/developers/", "Solidity to Starknet Compiler & CLI", dev_desc, body, "/developers/",
+                  og_image=dev_og, og_alt="hyperdrive Solidity to Starknet Compiler and CLI for Foundry projects",
+                  jsonld=[self.ld_breadcrumbs([("Home", "/"), ("Developers", "/developers/")])])
 
     def provider_reference(self):
         """The EIP-1193 provider the apps use: how each Ethereum JSON-RPC method maps to Starknet."""
@@ -1544,11 +1716,14 @@ class Site:
                 known[dep["evm"].lower()] = {"slug": slug, "name": METAMORPHO.get(slug, dep["name"]), "app": apps[0] if apps else None, "url": url}
         return known
 
-    def app_page(self, path, title, kicker, kind, slug, desc, cfg, logo_slug=None, contract_link=None, active="/apps/", hero="", page_title=None):
+    def app_page(self, path, title, kicker, kind, slug, desc, cfg, logo_slug=None, contract_link=None, active="/apps/", hero="",
+                 page_title=None, meta_desc=None, og_key=None, og_sub=None, og_badge="Live on Starknet", app_category="FinanceApplication"):
         net = self.app_network()
         cfg = {**cfg, "network": {k: net.get(k) for k in ["key", "name", "chain_id", "rpc", "explorer", "registry", "value_token", "dev"]},
                "known": self.known_tokens()}
         cfg_json = json.dumps(cfg, separators=(",", ":")).replace("</", "<\\/")
+        full_title = page_title or f"{title} on Starknet"
+        share_title = full_title if full_title.startswith("hyperdrive") else f"{full_title} - hyperdrive"
         # One header row (logo, name, wallet; the site header shows the network) so the app's first
         # control is above the fold; the description is one line under it.
         meta = ['<a class="ah-new" href="/start/">New here? Read the guide</a>']
@@ -1558,6 +1733,7 @@ class Site:
             meta.append(f'<a href="/contracts/{e(slug)}/">{"View verified contract" if self.attested(slug) else "View contract"}</a>')
         elif contract_link:
             meta.append(contract_link)
+        meta.append(share_btn(path, share_title, title))
         body = f"""<div class="wrap app">
 <div class="apphead">
 <div class="ah-id">{self.logo(logo_slug or slug or "", kicker, "lg")}<h1>{e(title)}</h1></div>
@@ -1571,7 +1747,37 @@ class Site:
         scripts = f'<script type="module" src="/x/apps.js?v={self.v}"></script>\n'
         if self.dev_signer and net["dev"]:
             scripts += f'<script src="/devsigner.js?v={self.v}" defer></script>\n'
-        self.page(path, page_title or f"{title} app", re.sub(r"<[^>]+>", "", desc), body, active, scripts)
+        plain_desc = meta_desc or re.sub(r"<[^>]+>", "", desc)
+        if og_key:
+            og_img = self.og.add(
+                og_key,
+                f"Live on {net['name']}" if og_key != "governance" else "Governance",
+                f"{title} on Starknet" if og_key != "governance" else "Protocol Governance (vSTRK)",
+                og_sub or plain_desc,
+                badge_text=og_badge,
+                footer="Unmodified Solidity on Starknet - Verified against revm",
+            )
+        elif slug and slug in self.contracts and self.deployment(slug) and self.og.bin:
+            og_img = f"/og/contract-{slug}.png"
+        else:
+            og_img = "/og/apps.png" if self.og.bin else "/og.png"
+        crumbs = [("Home", "/"), (title, path)] if path == GOV_PATH else [("Home", "/"), ("Apps", "/apps/"), (title, path)]
+        app_ld = [
+            self.ld_breadcrumbs(crumbs),
+            {
+                "@context": "https://schema.org",
+                "@type": "WebApplication",
+                "name": full_title,
+                "url": self.base + path,
+                "applicationCategory": app_category,
+                "operatingSystem": "Web",
+                "isAccessibleForFree": True,
+                "description": trim_desc(plain_desc, 160),
+            },
+        ]
+        self.page(path, full_title, plain_desc, body, active, scripts,
+                  og_image=og_img, og_alt=f"{full_title} - Unmodified Solidity on Starknet, verified against revm",
+                  jsonld=app_ld)
 
     def faucets(self, token_slug=None):
         """Deployed faucets (FAUCETS), all or those of one token: [{ slug, evm, token }]."""
@@ -1637,7 +1843,11 @@ class Site:
             self.app_page("/apps/morpho/", "Morpho", "Morpho", "lending", MORPHO,
                           "Lend tUSD to earn interest, or borrow tUSD against STRK. Connect a wallet and claim free tUSD below, then deposit in Earn or pick a market in Borrow."
                           + (" Curate creates and sets up a Vault V2." if self.vault_v2_ready() else "") + " Unmodified Morpho contracts.",
-                          {"app": "morpho", "contract": self.contract_cfg(morpho), "vaults": self.metamorpho_vaults(), "v2": self.vault_v2(), "faucets": self.faucets()})
+                          {"app": "morpho", "contract": self.contract_cfg(morpho), "vaults": self.metamorpho_vaults(), "v2": self.vault_v2(), "faucets": self.faucets()},
+                          page_title="Morpho Blue on Starknet",
+                          meta_desc="Lend tUSD to earn interest, borrow against STRK, or curate Vault V2 on unmodified Morpho Blue contracts compiled from Ethereum Solidity to Starknet.",
+                          og_key="app-morpho",
+                          og_sub="Earn in MetaMorpho vaults, supply and borrow on Morpho Blue markets, or curate Vault V2.")
         names = []
         if self.ens_ready():
             names.append(ENS["controller"])
@@ -1650,7 +1860,12 @@ class Site:
                           + (f" Not deployed yet: {e(', '.join(ENS[k] for k in missing))}." if missing else ""),
                           {"app": "ens", "value_symbol": self.value_symbol(), "seaport": self.seaport_path(),
                            "ens": {k: ({"slug": v["slug"] if v["in_registry"] else None, "evm": v["evm"], "deploy_block": v["deploy_block"]} if v and v["evm"] else None)
-                                   for k, v in ens.items()}})
+                                   for k, v in ens.items()}},
+                          page_title="ENS .eth Names on Starknet",
+                          meta_desc=f"Search, register, renew, and set records for .eth names on unmodified ENS contracts compiled from Ethereum Solidity to Starknet. Rent paid in {self.value_symbol()}.",
+                          og_key="app-ens",
+                          og_sub=f"Search, register, renew, and set records for .eth names on Starknet. Rent paid in {self.value_symbol()}.",
+                          app_category="UtilitiesApplication")
         dex = []
         parts = {k: self.deployment(v) for k, v in UNISWAP.items()}
         if parts["poolManager"]:
@@ -1665,7 +1880,11 @@ class Site:
             self.app_page("/apps/uniswap/", "Uniswap v4", "Uniswap v4", "dex", UNISWAP["poolManager"],
                           "Swap STRK and tUSD, or add liquidity to earn swap fees. Connect a wallet and claim free tUSD below, then enter an amount. Unmodified Uniswap v4 contracts."
                           + (f" {len(missing)} of {len(parts)} contracts are not deployed yet; their parts of the page stay off." if missing else ""),
-                          {"app": "uniswap", "uniswap": u, "faucets": self.faucets(), "seaport": self.seaport_path()})
+                          {"app": "uniswap", "uniswap": u, "faucets": self.faucets(), "seaport": self.seaport_path()},
+                          page_title="Uniswap v4 on Starknet",
+                          meta_desc="Swap STRK and tUSD or provide liquidity on unmodified Uniswap v4 contracts compiled from Ethereum Solidity to Starknet. Claim free test tUSD to try.",
+                          og_key="app-uniswap",
+                          og_sub="Swap STRK and tUSD, explore pools, and manage concentrated liquidity positions.")
         gov = self.governance_app(morpho, parts["poolManager"])
         market = self.seaport_app()
         attest = self.eas_app()
@@ -1682,7 +1901,12 @@ class Site:
                       "Register a schema, attest to an address or a piece of data under it, revoke, and timestamp data. "
                       "Attestations are made on-chain from your Starknet account. Unmodified EAS contracts.",
                       {"app": "eas", "eas": part(dep), "registry": part(reg),
-                       "ens": ens if ens["registry"] else None, "ensApp": "/apps/ens/" if self.ens_ready() else None})
+                       "ens": ens if ens["registry"] else None, "ensApp": "/apps/ens/" if self.ens_ready() else None},
+                      page_title="EAS Attestations on Starknet",
+                      meta_desc="Register schemas, create and revoke on-chain attestations, and timestamp data on unmodified Ethereum Attestation Service contracts on Starknet.",
+                      og_key="app-eas",
+                      og_sub="Register schemas, make and revoke on-chain attestations, and timestamp data.",
+                      app_category="UtilitiesApplication")
         return [EAS["eas"]]
 
     def governed_names(self):
@@ -1742,7 +1966,7 @@ class Site:
         stats = "".join(f'<div data-k="{k}" hidden><b></b><span>{e(t)}</span></div>' for k, t in GOV_NUMBERS)
         hero = f"""<section class="ghero" aria-label="Governance in numbers">
 <div class="stats gstats" id="gov-numbers" aria-live="polite">{stats}</div>
-<div class="actions gh-acts"><a class="btn primary" href="#/delegate">Lock STRK and delegate</a><a class="btn" href="#/proposals">Vote on proposals</a><a class="btn gh-more" href="#/new">New proposal</a><a class="btn gh-more" href="#/controls">What governance controls</a></div>
+<div class="actions gh-acts"><a class="btn primary" href="#/delegate">Lock STRK and delegate</a><a class="btn" href="#/proposals">Vote on proposals</a><a class="btn gh-more" href="#/new">New proposal</a><a class="btn gh-more" href="#/controls">What governance controls</a>{f'<a class="btn gh-more" href="/teams/">Run a protocol</a>' if self.protocol_list() else ''}</div>
 </section>
 """
         self.app_page(GOV_PATH, "Governance", "Governance", "governance", GOVERNANCE["governor"],
@@ -1750,7 +1974,12 @@ class Site:
                       f"A passed proposal runs through the timelock after its delay.{owns}"
                       + (' Plans for a protocol: <a href="/protocols/">protocols</a>, <a href="/teams/">for teams</a>.' if self.protocol_list() else ""), cfg,
                       logo_slug="hyperdrive", contract_link=link, active=GOV_PATH, hero=hero,
-                      page_title="Governance: STRK holders govern the deployed protocols")
+                      page_title="Starknet Protocol Governance (vSTRK)",
+                      meta_desc="Lock STRK into vSTRK, delegate voting power, and vote on proposals governing deployed Ethereum protocols on Starknet through an on-chain timelock.",
+                      og_key="governance",
+                      og_sub="Lock STRK into vSTRK, delegate, and vote on proposals governing Ethereum protocols on Starknet.",
+                      og_badge="vSTRK Timelock",
+                      app_category="UtilitiesApplication")
         self.redirect("/apps/governance/", GOV_PATH)
         return gov
 
@@ -1791,7 +2020,11 @@ class Site:
                       {"app": "seaport", "contract": self.contract_cfg(dep), "collections": cols,
                        "ensController": {"evm": ctl["evm"], "deploy_block": ctl["deploy_block"]} if ctl and ctl["evm"] else None,
                        "tusd": {"evm": tusd["evm"]} if tusd and tusd["evm"] else None,
-                       "valueSymbol": "STRK", "faucets": self.faucets(TUSD)})
+                       "valueSymbol": "STRK", "faucets": self.faucets(TUSD)},
+                      page_title="Seaport NFT Marketplace on Starknet",
+                      meta_desc="Buy, sell, and make offers on ENS names and Uniswap v4 positions on unmodified Seaport 1.6 contracts compiled from Ethereum Solidity to Starknet.",
+                      og_key="app-seaport",
+                      og_sub="List, buy, and make offers on ENS .eth names and Uniswap v4 liquidity positions.")
         return [SEAPORT]
 
     def value_symbol(self):
@@ -1894,7 +2127,17 @@ class Site:
 <script type="application/json" id="hd-apps-index">{cfg_json}</script>
 </div>"""
         scripts = f'<script type="module" src="/x/apps.js?v={self.v}"></script>\n'
-        self.page("/apps/", "Apps", f"Uniswap v4, Morpho, ENS, Seaport, EAS and governance on {net['name']}: the unmodified Ethereum contracts with their apps.", body, "/apps/", scripts)
+        apps_desc = (f"Use unmodified Uniswap v4, Morpho, ENS, Seaport, and EAS on {net['name']} from a Starknet wallet. "
+                     "Standard ethers.js frontends over EIP-1193.")
+        apps_og = self.og.add(
+            "apps", f"Live on {net['name']}", "Ethereum Apps on Starknet",
+            "Uniswap v4, Morpho Blue, ENS, Seaport 1.6, and EAS running unmodified Solidity with native STRK.",
+            badge_text=f"{len(cards)} live apps",
+            footer="Unmodified Solidity on Starknet - Verified against revm",
+        )
+        self.page("/apps/", "Ethereum Apps on Starknet: Uniswap, Morpho, ENS", apps_desc, body, "/apps/", scripts,
+                  og_image=apps_og, og_alt=f"Live Ethereum apps on {net['name']}: Uniswap v4, Morpho, ENS, Seaport, and EAS",
+                  jsonld=[self.ld_breadcrumbs([("Home", "/"), ("Apps", "/apps/")])])
 
     # ------------------------------------------------------------ licenses, protocols, teams
 
@@ -2107,7 +2350,7 @@ class Site:
                      else '<p class="faint sm">Governance is not deployed on this network.</p>')
             cards.append(f"""<section class="pcard" id="p-{e(p["key"])}" aria-labelledby="p-{e(p["key"])}-h">
 <div class="ph">{self.logo(p["slugs"][0], p["name"], "lg")}<h2 id="p-{e(p["key"])}-h">{e(p["name"])}</h2>
-{f'<a class="btn primary sm" href="{plan}">Propose a plan</a>' if gov else ""}</div>
+<div class="ph-acts">{share_btn(f"/protocols/#p-{p['key']}", f"{p['name']} on Starknet - hyperdrive", p["name"])}{f'<a class="btn primary sm" href="{plan}">Propose a plan</a>' if gov else ""}</div></div>
 {about}
 <dl class="pfacts">
 <div><dt>Verification</dt><dd>{e("; ".join(ver))}.</dd></div>
@@ -2130,17 +2373,28 @@ class Site:
         body = f"""
 <div class="wrap">
 <section class="block narrow" style="padding-top:56px;padding-bottom:16px">
-<p class="kicker">Protocol directory</p>
+<p class="kicker">Registry</p>
 <h1>Protocols on {e(net)}</h1>
 <p class="lead">{len(plist)} Ethereum protocols, {n_contracts} contracts, each rebuilt from its verified Sourcify source and attested on-chain. Contracts with an owner are assigned to the STRK holders' timelock; the owner column is read live. Anyone, the original team or an independent builder, can propose a plan to run, grow or monetize a protocol; vSTRK holders vote.</p>
-<div class="actions"><a class="btn primary" href="/teams/">For teams and builders</a>{f'<a class="btn" href="{GOV_PATH}#/proposals">Proposals</a>' if gov else ""}<a class="btn" href="/contracts/">All contracts</a></div>
+{self.registry_tabs("protocols")}
+<div class="actions" style="margin-top:20px"><a class="btn primary" href="/teams/">Run a protocol</a>{f'<a class="btn" href="{GOV_PATH}#/proposals">Proposals</a>' if gov else ""}</div>
 <nav class="ptoc" aria-label="Protocols">{toc}</nav>
 </section>
 <div class="plist">{"".join(cards)}</div>
 {f'<script type="application/json" id="hd-protocols">{cfg_json}</script>' if cfg else ""}
 </div>"""
-        self.page("/protocols/", "Protocols", f"The Ethereum protocols live and attested on {net}: verification, contracts, owner, license and governance proposals for each.",
-                  body, "/protocols/", f'<script type="module" src="/x/apps.js?v={self.v}"></script>\n' if cfg else "")
+        proto_desc = (f"{len(plist)} Ethereum protocols ({n_contracts} contracts) rebuilt from Sourcify and attested on {net}. "
+                      "Live owner(), licenses, and governance proposals.")
+        proto_og = self.og.add(
+            "protocols", "Registry", f"{len(plist)} Ethereum Protocols on {net}",
+            f"{n_contracts} verified contracts rebuilt from Sourcify, with live owner(), licenses, and governance proposals.",
+            badge_text=f"{len(plist)} protocols",
+            footer="Ethereum Solidity -> Native Starknet",
+        )
+        self.page("/protocols/", f"Ethereum Protocols Live on {net}", proto_desc,
+                  body, "/contracts/", f'<script type="module" src="/x/apps.js?v={self.v}"></script>\n' if cfg else "",
+                  og_image=proto_og, og_alt=f"{len(plist)} Ethereum protocols live and attested on {net}",
+                  jsonld=[self.ld_breadcrumbs([("Home", "/"), ("Registry", "/contracts/"), ("Protocols", "/protocols/")])])
 
     def teams(self):
         """/teams/: for the original teams and independent builders: how to propose a plan for a protocol."""
@@ -2164,13 +2418,17 @@ class Site:
         ]
         act_rows = "".join(f'<tr><td class="pri">{e(t)}</td><td class="wide" data-label="On-chain">{d}</td></tr>' for t, d in actions)
         lic_tab = self.license_table(slugs, "Business-licensed contracts")
+        gov_tabs = (f'<nav class="xtabs" aria-label="Governance views">'
+                    f'<a href="{GOV_PATH}">Proposals and voting</a>'
+                    f'<a href="/teams/" aria-current="page">Run a protocol</a></nav>') if gov else ""
         body = f"""
 <div class="wrap guide">
 <section class="block narrow" style="padding-top:56px;padding-bottom:8px">
-<p class="kicker">For teams and builders</p>
+<p class="kicker">Governance</p>
 <h1>Run a protocol on Starknet</h1>
 <p class="lead">{len(slugs)} contracts of {len(plist)} Ethereum protocols are live on {e(net)}, rebuilt from their verified sources and attested. The original team or an independent builder can put up a governance proposal with their terms to launch and grow one; vSTRK holders vote.</p>
-<div class="actions"><a class="btn primary" href="/protocols/">Browse protocols</a>{f'<a class="btn" href="{new}">Write a proposal</a>' if gov else ""}<a class="btn" href="{GITHUB}/issues">GitHub issues</a></div>
+{gov_tabs}
+<div class="actions" style="margin-top:20px"><a class="btn primary" href="/protocols/">Browse protocols</a>{f'<a class="btn" href="{new}">Write a proposal</a>' if gov else ""}<a class="btn" href="{GITHUB}/issues">GitHub issues</a></div>
 </section>
 <section class="block narrow prose" style="padding-top:8px">
 <h2 id="status">Status of the ports</h2>
@@ -2195,9 +2453,19 @@ class Site:
 </section>
 <section class="block">{lic_tab}</section>
 </div>"""
-        self.page("/teams/", "For teams and builders",
-                  f"The Ethereum protocols on {net} are compiled, verified and owned by STRK holders. The original team or a new builder can propose a plan with their terms; vSTRK holders vote.",
-                  body)
+        teams_desc = (f"Propose a governance plan to run, grow, or monetize verified Ethereum protocols on {net}. "
+                      "Open to original teams and independent builders; vSTRK holders vote.")
+        teams_og = self.og.add(
+            "teams", "For teams & builders", "Run an Ethereum Protocol on Starknet",
+            f"Propose a governance plan for any of {len(plist)} verified Ethereum protocols on {net}. vSTRK holders vote.",
+            badge_text="Governance",
+            footer="Unmodified Solidity. Owned by STRK holders.",
+        )
+        teams_crumbs = [("Home", "/"), ("Governance", GOV_PATH), ("For teams", "/teams/")] if gov else [("Home", "/"), ("For teams", "/teams/")]
+        self.page("/teams/", "Run an Ethereum Protocol on Starknet", teams_desc,
+                  body, GOV_PATH if gov else "",
+                  og_image=teams_og, og_alt=f"Run an Ethereum protocol on {net} through vSTRK governance",
+                  jsonld=[self.ld_breadcrumbs(teams_crumbs)])
 
     def licenses_section(self):
         """/how-it-works/#licenses: how the site reads licenses, and the business-licensed contracts."""
@@ -2273,9 +2541,32 @@ class Site:
 <p>Each app marks protocol terms (LLTV, health factor, slippage, quorum and more) with a ? button that explains them in one or two sentences. All of them are on the <a href="/glossary/">glossary</a> page.</p>
 </section>
 </div>"""
-        self.page("/start/", "Guide for new users",
-                  f"New to Starknet, testnets or DeFi apps? What this site is, whether it is safe, what STRK and tUSD are, and the first steps on {name}.",
-                  body)
+        start_desc = (f"First-time guide to hyperdrive apps on {name}: connect a Starknet wallet, "
+                      "get free test STRK and tUSD, send your first transaction, and fix common issues.")
+        start_og = self.og.add(
+            "start", "Guide for new users", f"Getting Started on {name}",
+            "Connect Ready, Braavos, or Cartridge Controller, claim free test STRK and tUSD, and try live Ethereum apps.",
+            badge_text="Guide",
+            footer="Ethereum Solidity -> Native Starknet",
+        )
+        faq_ld = {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": [
+                {
+                    "@type": "Question",
+                    "name": q,
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": re.sub(r"<[^>]+>", "", a),
+                    },
+                }
+                for q, a in problems
+            ],
+        }
+        self.page("/start/", f"Getting Started on {name}", start_desc, body,
+                  og_image=start_og, og_alt=f"Getting started with hyperdrive Ethereum apps on {name}",
+                  jsonld=[self.ld_breadcrumbs([("Home", "/"), ("Guide for new users", "/start/")]), faq_ld])
 
     def glossary_page(self):
         """/glossary/: every term the apps explain with a ? popover (glossary.json)."""
@@ -2297,12 +2588,76 @@ class Site:
 </section>
 <section class="block narrow">{"".join(secs)}</section>
 </div>"""
-        self.page("/glossary/", "Glossary", "Plain-language definitions of the terms the hyperdrive apps use: testnet, STRK, tUSD, LLTV, health factor, slippage, quorum and more.", body)
+        gloss_desc = ("Plain-language definitions for hyperdrive apps on Starknet: "
+                      "testnet, STRK, tUSD, LLTV, health factor, slippage, tick range, vSTRK, quorum, and timelock.")
+        gloss_og = self.og.add(
+            "glossary", "Reference", "DeFi, Starknet & Governance Glossary",
+            f"Plain-language definitions for {len(self.glossary)} terms used across Uniswap v4, Morpho, ENS, Seaport, and governance.",
+            badge_text=f"{len(self.glossary)} terms",
+            footer="Ethereum Solidity -> Native Starknet",
+        )
+        self.page("/glossary/", "DeFi, Starknet & Governance Glossary", gloss_desc, body,
+                  og_image=gloss_og, og_alt="Plain-language DeFi, Starknet, and governance glossary for hyperdrive",
+                  jsonld=[self.ld_breadcrumbs([("Home", "/"), ("Glossary", "/glossary/")])])
 
     def not_found(self):
         body = """<div class="wrap big404"><h1>404</h1><p>This page is not in the registry. The contract may have been renamed.</p>
 <div class="actions"><a class="btn primary" href="/contracts/">Browse contracts</a><a class="btn" href="/">Home</a></div></div>"""
-        self.page("/404.html", "Not found", "Page not found.", body)
+        self.page("/404.html", "Not found", "Page not found.", body, robots="noindex, follow")
+
+    def write_llms_txt(self):
+        """Write dist/llms.txt summarizing hyperdrive, live apps, registry, governance, and CLI."""
+        net = self.network(self.index.get("network"))["name"]
+        cs = self.index["contracts"]
+        deployed = [c for c in cs if c.get("status") == "deployed"]
+        thm = theorem_count()
+        built = set(self.pages)
+        lines = [
+            "# hyperdrive",
+            "",
+            f"> hyperdrive compiles unmodified Ethereum Solidity contracts to native Starknet Cairo contract classes, "
+            f"proved in Lean 4 ({f'{thm:,} theorems, zero sorry' if thm else 'zero sorry'}) and differential-tested against revm. "
+            f"Live deployments on {net} run on native STRK and belong to STRK holders via an on-chain vSTRK timelock.",
+            "",
+            "## Live Apps",
+            "",
+            f"- [All live apps]({self.base}/apps/): Ethereum protocols running unmodified on {net} over an EIP-1193 provider.",
+        ]
+        for _, path, title, sub, verb, _, _ in self.APP_CARDS:
+            if path in built:
+                lines.append(f"- [{title}]({self.base}{path}): {sub}. {verb}")
+        lines += [
+            "",
+            "## Registry & Verification",
+            "",
+            f"- [Contract registry]({self.base}/contracts/): {len(cs)} Ethereum contracts ({len(deployed)} deployed on {net}) with check diagnostics, revm diff tests, L2 gas, and reproducible build commands.",
+        ]
+        if "/protocols/" in built:
+            lines.append(f"- [Protocols directory]({self.base}/protocols/): {len(self.protocol_list())} live, attested Ethereum protocols with live owner(), licenses, and governance proposals.")
+        if "/teams/" in built:
+            lines.append(f"- [For teams and builders]({self.base}/teams/): How original protocol teams or independent builders can propose a governance plan to run and grow a protocol.")
+        lines += [
+            f"- [Trust model]({self.base}/how-it-works/): Reproducible Sourcify builds, Lean 4 proofs, revm differential tests, assumptions, diagnostic codes, and licenses.",
+            "",
+            "## Developers & CLI",
+            "",
+            f"- [Developer workflow]({self.base}/developers/): Install CLI (`{INSTALL}`), `hyperdrive init`, `check`, `test`, `bench`, `deploy`, `verify`, `prove`, and EIP-1193 provider reference.",
+            f"- [GitHub repository]({GITHUB}): Open source (MIT or Apache-2.0).",
+            f"- [Guide]({DOCS}/guide.md) | [Proofs]({DOCS}/proofs.md) | [Costs]({DOCS}/costs.md) | [Diagnostics]({DOCS}/diagnostics.md)",
+            "",
+            "## Guides",
+            "",
+            f"- [Getting started]({self.base}/start/): First-time user guide for wallets, Sepolia STRK, test tUSD, transactions, and common issues.",
+            f"- [Glossary]({self.base}/glossary/): Plain-language definitions of {len(self.glossary)} DeFi, Starknet, and governance terms.",
+        ]
+        if deployed:
+            lines += ["", f"## Deployed Contracts ({len(deployed)})", ""]
+            for c in self.ordered(deployed):
+                cname = METAMORPHO.get(c["slug"]) or c["name"]
+                proto = c.get("protocol") or ""
+                prefix = f"{proto} - " if proto else ""
+                lines.append(f"- [{prefix}{cname}]({self.base}/contracts/{c['slug']}/): {c.get('kind') or 'contract'}, {STATUS_TEXT.get(c.get('status'), c.get('status'))}.")
+        (self.out / "llms.txt").write_text("\n".join(lines) + "\n")
 
     def finish(self):
         for name in ["style.css", "site.js", "og.png", "favicon-32.png", "apple-touch-icon.png", "install.sh"]:
@@ -2340,6 +2695,8 @@ class Site:
         (self.out / "sitemap.xml").write_text(
             f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n')
         (self.out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {self.base}/sitemap.xml\n")
+        self.write_llms_txt()
+        self.og_stats = self.og.flush()
 
 
 def main():
@@ -2376,7 +2733,9 @@ def main():
     site.not_found()
     site.finish()
     size = sum(p.stat().st_size for p in args.out.rglob("*") if p.is_file())
-    print(f"built {len(site.pages)} pages into {args.out} ({size / 1024:.0f} KiB){' from SAMPLE data' if sample else ''}")
+    og_total, og_hits, og_rendered = getattr(site, "og_stats", (0, 0, 0))
+    og_note = f", {og_total} OG cards ({og_hits} cached, {og_rendered} rendered)" if og_total else ""
+    print(f"built {len(site.pages)} pages into {args.out} ({size / 1024:.0f} KiB{og_note}){' from SAMPLE data' if sample else ''}")
 
 
 if __name__ == "__main__":

@@ -10,7 +10,8 @@
 
 <p align="center">
   <a href="https://hyperdrive.mempoolsurfer.com/apps/"><b>Live apps</b></a> ·
-  <a href="https://hyperdrive.mempoolsurfer.com"><b>Contract registry</b></a> ·
+  <a href="https://hyperdrive.mempoolsurfer.com/contracts/"><b>Registry</b></a> ·
+  <a href="https://hyperdrive.mempoolsurfer.com/governance/"><b>Governance</b></a> ·
   <a href="docs/guide.md"><b>Developer guide</b></a>
 </p>
 
@@ -23,19 +24,15 @@
 ---
 
 hyperdrive compiles unmodified Ethereum Solidity (solc's Yul output) to
-Starknet contract classes. As Ethereum ships new protocols, the same
-compiler brings them to Starknet.
+native Starknet contract classes, proved in Lean 4 and diff-tested against
+revm. Live deployments run on native STRK with typed Starknet ABIs and
+belong to STRK holders.
 
-- **Compatibility:** 44 of 50 widely used Ethereum mainnet contracts
-  (Uniswap v4, Aave v3, Morpho Blue, Permit2, Seaport, EigenLayer, ...)
-  build and fit unmodified from their Sourcify-verified sources
-  ([survey](scripts/survey/results/README.md)). Uniswap v4, Morpho Blue
-  and a MetaMorpho vault run on Starknet Sepolia against a test token
-  (tUSD) and native STRK, with apps at
-  [hyperdrive.mempoolsurfer.com/apps/](https://hyperdrive.mempoolsurfer.com/apps/).
-  Tokens other projects issue (USDe, USDS, PEPE, ...) build and are tested
-  against revm; launching them on Starknet is their issuers' decision, so
-  hyperdrive does not deploy them.
+- **Compatibility:** 44 of 50 surveyed Ethereum mainnet contracts (Uniswap
+  v4, Aave v3, Morpho Blue, Permit2, Seaport, EigenLayer, ...) build and
+  fit unmodified from their Sourcify-verified sources
+  ([survey](scripts/survey/results/README.md)). 32 contracts across 11
+  protocols are live and attested on Starknet Sepolia.
 - **Gas:** through the raw `__evm_call` entry point, ERC721 transfers cost
   less than native OpenZeppelin Cairo and an ERC20 transfer is 1.3x native
   ([Performance](#performance)).
@@ -43,6 +40,28 @@ compiler brings them to Starknet.
   every call can be diffed against revm, and 486 Lean 4 theorems cover the
   lowering, the Cairo printer, class splitting, library linking, the
   runtime and the precompiles ([docs/proofs.md](docs/proofs.md)).
+
+## Live on Starknet Sepolia
+
+Compiled from Sourcify-verified Ethereum sources, running with native STRK
+as `msg.value`, Starknet wallets (Ready, Braavos, Cartridge Controller) and
+a test stablecoin faucet (tUSD):
+
+| Protocol | What is live | App |
+|---|---|---|
+| Uniswap v4 | PoolManager, PositionManager, UniversalRouter, Permit2 | [Swap and LP](https://hyperdrive.mempoolsurfer.com/apps/uniswap/) |
+| Morpho | Morpho Blue, MetaMorpho vault, Vault V2 factories | [Lend, borrow, curate](https://hyperdrive.mempoolsurfer.com/apps/morpho/) |
+| ENS | Registry, BaseRegistrar, NameWrapper, ETHRegistrarController | [Register .eth names](https://hyperdrive.mempoolsurfer.com/apps/ens/) |
+| Seaport 1.6 | NFT marketplace over ENS names and Uniswap v4 positions | [Marketplace](https://hyperdrive.mempoolsurfer.com/apps/seaport/) |
+| EAS | Ethereum Attestation Service and SchemaRegistry | [Attest](https://hyperdrive.mempoolsurfer.com/apps/eas/) |
+| Governance | OpenZeppelin Governor, TimelockController, vSTRK voting | [Vote and propose](https://hyperdrive.mempoolsurfer.com/governance/) |
+
+Governable deployments belong to the vSTRK timelock from day one and their
+protocol fees go to it. Any original team or Starknet builder can propose a
+plan to run and grow a protocol; STRK holders vote
+([hyperdrive.mempoolsurfer.com/teams/](https://hyperdrive.mempoolsurfer.com/teams/)).
+Tokens other projects issue (USDe, USDS, PEPE, ...) build and are tested
+against revm in the registry, and are left to their issuers to launch.
 
 ## Quick start
 
@@ -52,11 +71,23 @@ curl -fsSL https://hyperdrive.mempoolsurfer.com/install.sh | sh
 
 The [installer](registry/site/static/install.sh) puts `hyperdrive` in
 `~/.hyperdrive/bin` and runs `hyperdrive doctor`, which fetches solc and the
-Cairo corelib once. It uses a prebuilt binary from the GitHub release for
-macOS and Linux on x86_64 and arm64, verified against the release's
-`SHA256SUMS`, and otherwise builds from source with cargo. `sh -s -- --help`
-lists the options (`--version`, `--from-source`, `--modify-path`). Rerun it
-to upgrade.
+Cairo corelib once (prebuilt for macOS and Linux on x86_64 and arm64,
+verified against `SHA256SUMS`; otherwise builds from source with cargo).
+
+Start a project, or run `hyperdrive init` in an existing Foundry repo:
+
+```sh
+hyperdrive init my-token && cd my-token
+hyperdrive check src/Counter.sol        # EVM dependencies at their Solidity lines
+hyperdrive test                         # Foundry tests (*.t.sol) and scenarios on Cairo
+hyperdrive deploy src/Counter.sol --network devnet --account devnet --args 5
+```
+
+Every compiled class has typed entry points (`transfer(to: ContractAddress, amount: u256)`),
+so starknet.js, sncast, wallets and Cairo contracts can call it from its ABI.
+
+<details>
+<summary>Build from source or run the repository examples</summary>
 
 From source (Rust 1.85 or later):
 
@@ -65,27 +96,17 @@ cargo install --locked --git https://github.com/JorikSchellekens/hyperdrive hype
 hyperdrive doctor
 ```
 
-Then, in a clone of this repository:
+Run the examples in a clone of this repository:
 
 ```sh
 git clone https://github.com/JorikSchellekens/hyperdrive && cd hyperdrive
-hyperdrive check examples/Token.sol        # what the contract depends on
+hyperdrive check examples/Token.sol
 hyperdrive run   examples/Token.sol --args '"Hyper", "HYP", 1000' "transfer(bob, 10)"
-hyperdrive test  examples                  # scenarios on Cairo and the EVM, Foundry tests on Cairo
-hyperdrive build examples/Token.sol        # deployable classes in examples/out/Token/
+hyperdrive test  examples
+hyperdrive build examples/Token.sol
 ```
 
-In a Foundry project, `hyperdrive init` adds a `hyperdrive.toml` and
-`hyperdrive test` runs your existing `*.t.sol` tests against the compiled
-Cairo. Deploying is one command:
-
-```sh
-hyperdrive deploy examples/Token.sol --network devnet --account devnet --args '"Hyper", "HYP", 1000'
-hyperdrive invoke examples/Token.sol "transfer(0x49d3..., 5)" --network devnet --account devnet
-```
-
-Every class has typed entry points (`transfer(to: ContractAddress, amount: u256)`),
-so starknet.js, sncast and explorers can call it from its ABI.
+</details>
 
 ## How it works
 
