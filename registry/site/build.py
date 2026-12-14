@@ -931,8 +931,8 @@ class Site:
         cfg_json = json.dumps(cfg, separators=(",", ":")).replace("</", "<\\/")
         return f"""<section class="block govband" aria-labelledby="govband-h"><div class="wrap"><div class="gband">
 <div class="gb-text"><p class="kicker">Governance</p><h2 id="govband-h">Owned by STRK holders</h2>
-<p>No new token, no deployer keys. Deployments with an owner belong to the vSTRK timelock from day one and their fees flow to the treasury. Any original team or Starknet builder can propose a plan to run and grow a protocol; STRK holders vote.</p>
-<div class="actions"><a class="btn primary" href="{GOV_PATH}#/proposals">Vote</a><a class="btn" href="{GOV_PATH}#/delegate">Delegate STRK</a><a class="btn" href="/teams/">Run a protocol</a></div></div>
+<p>No new token, no single operator. Deployments with an owner belong to the vSTRK timelock from day one and their fees flow to the treasury. STRK holders govern each protocol together and can delegate any piece needed to make it succeed (frontends, liquidity, risk, ops or fees) through proposals.</p>
+<div class="actions"><a class="btn primary" href="{GOV_PATH}#/proposals">Vote</a><a class="btn" href="{GOV_PATH}#/delegate">Delegate STRK</a><a class="btn" href="/teams/">Contribute or propose</a></div></div>
 <div class="stats gstats" id="gov-numbers" aria-live="polite">{stats}</div>
 </div></div>
 <script type="application/json" id="hd-gov-band">{cfg_json}</script>
@@ -1966,7 +1966,7 @@ class Site:
         stats = "".join(f'<div data-k="{k}" hidden><b></b><span>{e(t)}</span></div>' for k, t in GOV_NUMBERS)
         hero = f"""<section class="ghero" aria-label="Governance in numbers">
 <div class="stats gstats" id="gov-numbers" aria-live="polite">{stats}</div>
-<div class="actions gh-acts"><a class="btn primary" href="#/delegate">Lock STRK and delegate</a><a class="btn" href="#/proposals">Vote on proposals</a><a class="btn gh-more" href="#/new">New proposal</a><a class="btn gh-more" href="#/controls">What governance controls</a>{f'<a class="btn gh-more" href="/teams/">Run a protocol</a>' if self.protocol_list() else ''}</div>
+<div class="actions gh-acts"><a class="btn primary" href="#/delegate">Lock STRK and delegate</a><a class="btn" href="#/proposals">Vote on proposals</a><a class="btn gh-more" href="#/new">New proposal</a><a class="btn gh-more" href="#/controls">What governance controls</a>{f'<a class="btn gh-more" href="/teams/">For builders</a>' if self.protocol_list() else ''}</div>
 </section>
 """
         self.app_page(GOV_PATH, "Governance", "Governance", "governance", GOVERNANCE["governor"],
@@ -2375,9 +2375,9 @@ class Site:
 <section class="block narrow" style="padding-top:56px;padding-bottom:16px">
 <p class="kicker">Registry</p>
 <h1>Protocols on {e(net)}</h1>
-<p class="lead">{len(plist)} Ethereum protocols, {n_contracts} contracts, each rebuilt from its verified Sourcify source and attested on-chain. Contracts with an owner are assigned to the STRK holders' timelock; the owner column is read live. Anyone, the original team or an independent builder, can propose a plan to run, grow or monetize a protocol; vSTRK holders vote.</p>
+<p class="lead">{len(plist)} Ethereum protocols, {n_contracts} contracts, each rebuilt from its verified Sourcify source and attested on-chain. Contracts with an owner belong to the STRK holders' timelock; the owner column is read live. STRK holders govern each protocol together and can delegate any piece it needs (frontends, liquidity, risk, ops or fees) through proposals.</p>
 {self.registry_tabs("protocols")}
-<div class="actions" style="margin-top:20px"><a class="btn primary" href="/teams/">Run a protocol</a>{f'<a class="btn" href="{GOV_PATH}#/proposals">Proposals</a>' if gov else ""}</div>
+<div class="actions" style="margin-top:20px"><a class="btn primary" href="/teams/">Contribute or propose</a>{f'<a class="btn" href="{GOV_PATH}#/proposals">Proposals</a>' if gov else ""}</div>
 <nav class="ptoc" aria-label="Protocols">{toc}</nav>
 </section>
 <div class="plist">{"".join(cards)}</div>
@@ -2420,13 +2420,13 @@ class Site:
         lic_tab = self.license_table(slugs, "Business-licensed contracts")
         gov_tabs = (f'<nav class="xtabs" aria-label="Governance views">'
                     f'<a href="{GOV_PATH}">Proposals and voting</a>'
-                    f'<a href="/teams/" aria-current="page">Run a protocol</a></nav>') if gov else ""
+                    f'<a href="/teams/" aria-current="page">For builders and teams</a></nav>') if gov else ""
         body = f"""
 <div class="wrap guide">
 <section class="block narrow" style="padding-top:56px;padding-bottom:8px">
 <p class="kicker">Governance</p>
-<h1>Run a protocol on Starknet</h1>
-<p class="lead">{len(slugs)} contracts of {len(plist)} Ethereum protocols are live on {e(net)}, rebuilt from their verified sources and attested. The original team or an independent builder can put up a governance proposal with their terms to launch and grow one; vSTRK holders vote.</p>
+<h1>Build and govern protocols on Starknet</h1>
+<p class="lead">{len(slugs)} contracts of {len(plist)} Ethereum protocols are live on {e(net)}, rebuilt from their verified sources and attested. A protocol does not need a single operator: STRK holders govern each deployment together, and any team or builder can propose to take on any piece it needs (frontends, liquidity, risk curation, ops or full stewardship) until the protocol runs itself.</p>
 {gov_tabs}
 <div class="actions" style="margin-top:20px"><a class="btn primary" href="/protocols/">Browse protocols</a>{f'<a class="btn" href="{new}">Write a proposal</a>' if gov else ""}<a class="btn" href="{GITHUB}/issues">GitHub issues</a></div>
 </section>

@@ -57,8 +57,9 @@ a test stablecoin faucet (tUSD):
 | Governance | OpenZeppelin Governor, TimelockController, vSTRK voting | [Vote and propose](https://hyperdrive.mempoolsurfer.com/governance/) |
 
 Governable deployments belong to the vSTRK timelock from day one and their
-protocol fees go to it. Any original team or Starknet builder can propose a
-plan to run and grow a protocol; STRK holders vote
+protocol fees go to it. A protocol does not need a single operator: STRK
+holders govern each deployment together and can delegate any piece it needs
+(frontends, liquidity, risk, ops) through proposals until it runs itself
 ([hyperdrive.mempoolsurfer.com/teams/](https://hyperdrive.mempoolsurfer.com/teams/)).
 Tokens other projects issue (USDe, USDS, PEPE, ...) build and are tested
 against revm in the registry, and are left to their issuers to launch.
