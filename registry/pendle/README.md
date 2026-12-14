@@ -22,9 +22,11 @@ lib/               the files these import, unmodified:
   openzeppelin-contracts-upgradeable/  4.9.3
 ```
 
-Pendle's files carry `GPL-3.0-or-later` headers; the repository's LICENSE
-is BUSL-1.1 with a change date of 2023-07-01, after which the code is under
-GPL-2.0-or-later. `lib/` holds only the 119 files the contracts below
+License: GPL. Pendle's files (core and SY) carry `GPL-3.0-or-later`
+headers. The core repository's LICENSE is BUSL-1.1, licensor Pendle Labs,
+with a change date of 2023-07-01, after which the code is under
+GPL-2.0-or-later. The README and package.json of Pendle-SY-Public, and
+core's package.json, still say BUSL-1.1. `lib/` holds only the 119 files the contracts below
 import (`hyperdrive check registry/pendle/Pendle.sol` compiles them).
 
 ## Contracts
