@@ -395,7 +395,13 @@ pub fn deploy(file: &Path, opts: &Options, a: DeployArgs) -> Result<()> {
     let kids: Vec<(PathBuf, String)> = crate::cmd::forge::closure(&unit, std::slice::from_ref(&unit.contract))?
         .into_iter()
         .skip(1)
-        .map(|u| (unit.root.join(&u.contract.file), u.contract.name))
+        .map(|u| {
+            // A stored contract is always built from this file: from its own
+            // file it sees fewer `[create] stored` codes and would be a
+            // second class of the same contract to declare.
+            let stored = unit.config.create.stored.contains(&u.contract.name);
+            (if stored { file.to_path_buf() } else { unit.root.join(&u.contract.file) }, u.contract.name)
+        })
         .collect();
     // Contracts it creates from stored creation code (`[create] stored`,
     // rt::create::stored_of): declared the same way.

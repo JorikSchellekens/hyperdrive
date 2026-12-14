@@ -102,6 +102,10 @@ fn link_libraries(unit: &Unit, contracts: &[Unit], analyses: &mut [hd_lower::slo
         let mut u = unit.focus(&find(&fq)?)?;
         // Reached only by delegatecall: no typed Starknet entry points.
         u.config.abi.typed = false;
+        // A stored creation code that links a library has that library's
+        // class in it: a library class cannot record it (its own hash would
+        // depend on itself), and creating from it reverts there.
+        u.config.create.stored.retain(|n| unit.deployable.iter().any(|c| &c.name == n && c.libraries().is_empty()));
         let mode = if u.config.storage.slots == hd_check::config::SlotsSetting::Keccak {
             hd_lower::slots::analyze_off(&u.yul).mode
         } else {
@@ -339,10 +343,25 @@ pub fn lower_unit(unit: Unit, with_harness: bool, all: bool, write: bool, trace:
         libraries.iter().map(|l| (l.fq.clone(), l.alias, l.class_hash.to_bytes_be())).collect();
     hd_lower::link::check_table(&entries).map_err(anyhow::Error::msg)?;
     let addresses: std::collections::BTreeMap<String, [u8; 20]> = libraries.iter().map(|l| (l.fq.clone(), l.alias)).collect();
+    // Libraries only a `[create] stored` contract links. The contract that
+    // stores the creation code embeds it and links it above; a factory that
+    // reads it back does not, and must record the same linked bytes.
+    let mut evm_addresses = addresses.clone();
+    for name in &unit.config.create.stored {
+        let Some(c) = unit.deployable.iter().find(|c| &c.name == name) else { continue };
+        if c.libraries().iter().all(|l| evm_addresses.contains_key(l)) {
+            continue;
+        }
+        let u = unit.focus(c)?;
+        let mut a = vec![check(&u)?.slots.expect("check runs the slot analysis")];
+        for l in link_libraries(&unit, std::slice::from_ref(&u), &mut a)? {
+            evm_addresses.entry(l.fq).or_insert(l.alias);
+        }
+    }
     // solc's linker writes the library addresses into the EVM code too
     // (revm runs it; `new` embeds a child's creation code).
     let mut unit = unit;
-    let link_code = |c: &mut hd_solc::Contract| c.link(&|n: &str| addresses.get(n).copied());
+    let link_code = |c: &mut hd_solc::Contract| c.link(&|n: &str| evm_addresses.get(n).copied());
     link_code(&mut unit.contract);
     unit.deployable.iter_mut().for_each(link_code);
     for u in &mut contracts {
@@ -562,4 +581,38 @@ pub fn abi_class_declared(sierra_json: &str) -> Result<String> {
     let mut v: serde_json::Value = serde_json::from_str(sierra_json)?;
     v["abi"] = serde_json::json!([]);
     Ok(serde_json::to_string_pretty(&v)?)
+}
+
+#[cfg(test)]
+mod tests {
+    /// `deploy` builds each contract alone: the factory must record the
+    /// stored creation code its storer holds, linked library included.
+    /// (Pendle's market links OracleLib: createNewMarket reverted on chain
+    /// while the joint build of `test` passed.)
+    #[test]
+    fn stored_creation_code_is_the_same_in_every_build() {
+        let dir = std::env::temp_dir().join(format!("hd-stored-lib-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("hyperdrive.toml"), "[create]\nstored = [\"Pool\"]\n[storage]\nslots = \"keccak\"\n").unwrap();
+        let file = dir.join("S.sol");
+        std::fs::write(
+            &file,
+            "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n\
+             library Lib { function bump(mapping(uint256 => uint256) storage m, uint256 k) external { m[k] += 1; } }\n\
+             contract Pool { mapping(uint256 => uint256) public m; function go(uint256 k) external { Lib.bump(m, k); } }\n\
+             contract Storer { bytes public code; constructor() { code = type(Pool).creationCode; } }\n\
+             contract Factory { uint256 public n; function add() external { n += 1; } }\n",
+        )
+        .unwrap();
+        let record = |contract: &str| {
+            let o = crate::project::Options { solc: hd_solc::DEFAULT_VERSION, contract: Some(contract), unoptimized: false };
+            let b = super::lower_to(&file, &o, false, false, false, false).unwrap();
+            let libs = b.project.files.iter().find(|(p, _)| p == "libs.cairo").unwrap().1.clone();
+            libs.lines().find(|l| l.contains("selector!(\"Pool\")")).expect("Pool is recorded").to_string()
+        };
+        let storer = record("Storer");
+        assert_eq!(storer, record("Factory"));
+        assert_eq!(storer, record("Pool"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }
