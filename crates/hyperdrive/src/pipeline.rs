@@ -117,6 +117,24 @@ fn link_libraries(unit: &Unit, contracts: &[Unit], analyses: &mut [hd_lower::slo
     let modes: BTreeSet<u8> = analyses.iter().map(|a| a.mode).chain(libs.values().map(|l| l.1)).filter(|m| *m != Mode::Neutral).map(Mode::marker).collect();
     if modes.len() > 1 {
         ui::step("Storage", "keccak256 slots for the contract and its libraries: they share storage by delegatecall and a library is given storage slots");
+        // Built alone (`deploy`), a contract that links none of these
+        // libraries picks its own mode: contracts this joint build runs
+        // together can then refuse each other's storage on chain.
+        let alone: Vec<&str> = analyses
+            .iter()
+            .zip(contracts)
+            .filter(|(a, u)| a.mode == Mode::Poseidon && linked(u).is_empty())
+            .map(|(_, u)| u.contract.name.as_str())
+            .collect();
+        if contracts.len() > 1 && !alone.is_empty() {
+            ui::step(
+                "Storage",
+                &format!(
+                    "{} would get Poseidon slots when deployed alone; if it shares storage by delegatecall with the others, set `slots = \"keccak\"` under [storage] in hyperdrive.toml before `deploy`",
+                    alone.join(", ")
+                ),
+            );
+        }
         for (a, u) in analyses.iter_mut().zip(contracts) {
             *a = hd_lower::slots::analyze_off(&u.yul);
         }

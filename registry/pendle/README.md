@@ -108,4 +108,8 @@ Not verified:
 - the scenario with `slots = "keccak"`;
 - the router's wiring, and any mint, market creation, swap or redemption
   on devnet: the rerun with `slots = "keccak"` stopped at ActionSimple;
-- why the local runner accepts the slot modes that revert on devnet.
+
+Why the local run passed with `slots = "auto"`: it builds all contracts
+together, and the market links OracleLib, so pipeline::link_libraries puts
+every contract on keccak256 slots. `deploy` builds each contract alone, and
+ActionStorageV4 then picks Poseidon. A joint build now names such contracts.

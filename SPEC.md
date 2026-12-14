@@ -997,15 +997,14 @@ still build and run their scenarios against revm, `hdreg deploy` skips
 them and the site does not offer them as deployed contracts. Their
 compile, diff and gas results stay valid.
 
-STRK-value redeploy (in progress). The live demo is being redeployed on a
-fresh registry whose value token is STRK (the default; see Value). Its
-stablecoin is hyperdrive Test USD (tUSD, registry/oracles/src/TestToken.sol,
-a test token with no value) with a faucet (1,000 tUSD per claim, once per
-24 h). Planned on it: a Uniswap v4 tUSD/STRK pool with native STRK
-(currency `address(0)`), a Morpho Blue market lending tUSD against native
-STRK collateral priced by Pragma's STRK/USD feed, and a MetaMorpho vault
-"hyperdrive Test USD Vault" (hdtUSD) over that market. Registry, token,
-pool, market and vault addresses: TODO(redeploy). Governance
+STRK-value redeploy (done 2026-12-09). The live demo runs on a registry
+whose value token is STRK (the default; see Value). Its stablecoin is
+hyperdrive Test USD (tUSD, registry/oracles/src/TestToken.sol, a test token
+with no value) with a faucet (1,000 tUSD per claim, once per 24 h). On it: a
+Uniswap v4 tUSD/STRK pool with native STRK (currency `address(0)`), a
+Morpho Blue market lending tUSD against native STRK collateral priced by
+Pragma's STRK/USD feed, and a MetaMorpho vault "hyperdrive Test USD Vault"
+(hdtUSD) over that market. Addresses: registry/state/sepolia.json. Governance
 (registry/governance, M13) owns Morpho Blue and the PoolManager on it;
 registry/governance/handover-sepolia.sh routes every fee to its timelock
 and gives it live timings (M13, fees to governance).
