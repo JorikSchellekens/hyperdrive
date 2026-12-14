@@ -1,0 +1,2094 @@
+{
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "contract IPoolManager",
+          "name": "_poolManager",
+          "type": "address"
+        },
+        {
+          "internalType": "contract IAllowanceTransfer",
+          "name": "_permit2",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "_unsubscribeGasLimit",
+          "type": "uint256"
+        },
+        {
+          "internalType": "contract IPositionDescriptor",
+          "name": "_tokenDescriptor",
+          "type": "address"
+        },
+        {
+          "internalType": "contract IWETH9",
+          "name": "_weth9",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "tokenId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "subscriber",
+          "type": "address"
+        }
+      ],
+      "name": "AlreadySubscribed",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "subscriber",
+          "type": "address"
+        },
+        {
+          "internalType": "bytes",
+          "name": "reason",
+          "type": "bytes"
+        }
+      ],
+      "name": "BurnNotificationReverted",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ContractLocked",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "deadline",
+          "type": "uint256"
+        }
+      ],
+      "name": "DeadlinePassed",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "Currency",
+          "name": "currency",
+          "type": "address"
+        }
+      ],
+      "name": "DeltaNotNegative",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "Currency",
+          "name": "currency",
+          "type": "address"
+        }
+      ],
+      "name": "DeltaNotPositive",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "GasLimitTooLow",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InputLengthMismatch",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InsufficientBalance",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidContractSignature",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidEthSender",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidSignature",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidSignatureLength",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidSigner",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint128",
+          "name": "maximumAmount",
+          "type": "uint128"
+        },
+        {
+          "internalType": "uint128",
+          "name": "amountRequested",
+          "type": "uint128"
+        }
+      ],
+      "name": "MaximumAmountExceeded",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint128",
+          "name": "minimumAmount",
+          "type": "uint128"
+        },
+        {
+          "internalType": "uint128",
+          "name": "amountReceived",
+          "type": "uint128"
+        }
+      ],
+      "name": "MinimumAmountInsufficient",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "subscriber",
+          "type": "address"
+        },
+        {
+          "internalType": "bytes",
+          "name": "reason",
+          "type": "bytes"
+        }
+      ],
+      "name": "ModifyLiquidityNotificationReverted",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NoCodeSubscriber",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NoSelfPermit",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NonceAlreadyUsed",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        }
+      ],
+      "name": "NotApproved",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NotPoolManager",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NotSubscribed",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "PoolManagerMustBeLocked",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "SignatureDeadlineExpired",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "subscriber",
+          "type": "address"
+        },
+        {
+          "internalType": "bytes",
+          "name": "reason",
+          "type": "bytes"
+        }
+      ],
+      "name": "SubscriptionReverted",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "Unauthorized",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "action",
+          "type": "uint256"
+        }
+      ],
+      "name": "UnsupportedAction",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "spender",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        }
+      ],
+      "name": "Approval",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "operator",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "bool",
+          "name": "approved",
+          "type": "bool"
+        }
+      ],
+      "name": "ApprovalForAll",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "tokenId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "subscriber",
+          "type": "address"
+        }
+      ],
+      "name": "Subscription",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "from",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "to",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        }
+      ],
+      "name": "Transfer",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "tokenId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "subscriber",
+          "type": "address"
+        }
+      ],
+      "name": "Unsubscription",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "DOMAIN_SEPARATOR",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "WETH9",
+      "outputs": [
+        {
+          "internalType": "contract IWETH9",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "spender",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        }
+      ],
+      "name": "approve",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        }
+      ],
+      "name": "balanceOf",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "name": "getApproved",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "tokenId",
+          "type": "uint256"
+        }
+      ],
+      "name": "getPoolAndPositionInfo",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "Currency",
+              "name": "currency0",
+              "type": "address"
+            },
+            {
+              "internalType": "Currency",
+              "name": "currency1",
+              "type": "address"
+            },
+            {
+              "internalType": "uint24",
+              "name": "fee",
+              "type": "uint24"
+            },
+            {
+              "internalType": "int24",
+              "name": "tickSpacing",
+              "type": "int24"
+            },
+            {
+              "internalType": "contract IHooks",
+              "name": "hooks",
+              "type": "address"
+            }
+          ],
+          "internalType": "struct PoolKey",
+          "name": "poolKey",
+          "type": "tuple"
+        },
+        {
+          "internalType": "PositionInfo",
+          "name": "info",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "tokenId",
+          "type": "uint256"
+        }
+      ],
+      "name": "getPositionLiquidity",
+      "outputs": [
+        {
+          "internalType": "uint128",
+          "name": "liquidity",
+          "type": "uint128"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "Currency",
+              "name": "currency0",
+              "type": "address"
+            },
+            {
+              "internalType": "Currency",
+              "name": "currency1",
+              "type": "address"
+            },
+            {
+              "internalType": "uint24",
+              "name": "fee",
+              "type": "uint24"
+            },
+            {
+              "internalType": "int24",
+              "name": "tickSpacing",
+              "type": "int24"
+            },
+            {
+              "internalType": "contract IHooks",
+              "name": "hooks",
+              "type": "address"
+            }
+          ],
+          "internalType": "struct PoolKey",
+          "name": "key",
+          "type": "tuple"
+        },
+        {
+          "internalType": "uint160",
+          "name": "sqrtPriceX96",
+          "type": "uint160"
+        }
+      ],
+      "name": "initializePool",
+      "outputs": [
+        {
+          "internalType": "int24",
+          "name": "",
+          "type": "int24"
+        }
+      ],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "isApprovedForAll",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes",
+          "name": "unlockData",
+          "type": "bytes"
+        },
+        {
+          "internalType": "uint256",
+          "name": "deadline",
+          "type": "uint256"
+        }
+      ],
+      "name": "modifyLiquidities",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes",
+          "name": "actions",
+          "type": "bytes"
+        },
+        {
+          "internalType": "bytes[]",
+          "name": "params",
+          "type": "bytes[]"
+        }
+      ],
+      "name": "modifyLiquiditiesWithoutUnlock",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "msgSender",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes[]",
+          "name": "data",
+          "type": "bytes[]"
+        }
+      ],
+      "name": "multicall",
+      "outputs": [
+        {
+          "internalType": "bytes[]",
+          "name": "results",
+          "type": "bytes[]"
+        }
+      ],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "name",
+      "outputs": [
+        {
+          "internalType": "string",
+          "name": "",
+          "type": "string"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "nextTokenId",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "word",
+          "type": "uint256"
+        }
+      ],
+      "name": "nonces",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "bitmap",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        }
+      ],
+      "name": "ownerOf",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "spender",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "tokenId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "deadline",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "nonce",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes",
+          "name": "signature",
+          "type": "bytes"
+        }
+      ],
+      "name": "permit",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "components": [
+            {
+              "components": [
+                {
+                  "internalType": "address",
+                  "name": "token",
+                  "type": "address"
+                },
+                {
+                  "internalType": "uint160",
+                  "name": "amount",
+                  "type": "uint160"
+                },
+                {
+                  "internalType": "uint48",
+                  "name": "expiration",
+                  "type": "uint48"
+                },
+                {
+                  "internalType": "uint48",
+                  "name": "nonce",
+                  "type": "uint48"
+                }
+              ],
+              "internalType": "struct IAllowanceTransfer.PermitDetails",
+              "name": "details",
+              "type": "tuple"
+            },
+            {
+              "internalType": "address",
+              "name": "spender",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "sigDeadline",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct IAllowanceTransfer.PermitSingle",
+          "name": "permitSingle",
+          "type": "tuple"
+        },
+        {
+          "internalType": "bytes",
+          "name": "signature",
+          "type": "bytes"
+        }
+      ],
+      "name": "permit",
+      "outputs": [
+        {
+          "internalType": "bytes",
+          "name": "err",
+          "type": "bytes"
+        }
+      ],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "permit2",
+      "outputs": [
+        {
+          "internalType": "contract IAllowanceTransfer",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "components": [
+            {
+              "components": [
+                {
+                  "internalType": "address",
+                  "name": "token",
+                  "type": "address"
+                },
+                {
+                  "internalType": "uint160",
+                  "name": "amount",
+                  "type": "uint160"
+                },
+                {
+                  "internalType": "uint48",
+                  "name": "expiration",
+                  "type": "uint48"
+                },
+                {
+                  "internalType": "uint48",
+                  "name": "nonce",
+                  "type": "uint48"
+                }
+              ],
+              "internalType": "struct IAllowanceTransfer.PermitDetails[]",
+              "name": "details",
+              "type": "tuple[]"
+            },
+            {
+              "internalType": "address",
+              "name": "spender",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "sigDeadline",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct IAllowanceTransfer.PermitBatch",
+          "name": "_permitBatch",
+          "type": "tuple"
+        },
+        {
+          "internalType": "bytes",
+          "name": "signature",
+          "type": "bytes"
+        }
+      ],
+      "name": "permitBatch",
+      "outputs": [
+        {
+          "internalType": "bytes",
+          "name": "err",
+          "type": "bytes"
+        }
+      ],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "operator",
+          "type": "address"
+        },
+        {
+          "internalType": "bool",
+          "name": "approved",
+          "type": "bool"
+        },
+        {
+          "internalType": "uint256",
+          "name": "deadline",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "nonce",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes",
+          "name": "signature",
+          "type": "bytes"
+        }
+      ],
+      "name": "permitForAll",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes25",
+          "name": "poolId",
+          "type": "bytes25"
+        }
+      ],
+      "name": "poolKeys",
+      "outputs": [
+        {
+          "internalType": "Currency",
+          "name": "currency0",
+          "type": "address"
+        },
+        {
+          "internalType": "Currency",
+          "name": "currency1",
+          "type": "address"
+        },
+        {
+          "internalType": "uint24",
+          "name": "fee",
+          "type": "uint24"
+        },
+        {
+          "internalType": "int24",
+          "name": "tickSpacing",
+          "type": "int24"
+        },
+        {
+          "internalType": "contract IHooks",
+          "name": "hooks",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "poolManager",
+      "outputs": [
+        {
+          "internalType": "contract IPoolManager",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "tokenId",
+          "type": "uint256"
+        }
+      ],
+      "name": "positionInfo",
+      "outputs": [
+        {
+          "internalType": "PositionInfo",
+          "name": "info",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "nonce",
+          "type": "uint256"
+        }
+      ],
+      "name": "revokeNonce",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "from",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "to",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        }
+      ],
+      "name": "safeTransferFrom",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "from",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "to",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes",
+          "name": "data",
+          "type": "bytes"
+        }
+      ],
+      "name": "safeTransferFrom",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "operator",
+          "type": "address"
+        },
+        {
+          "internalType": "bool",
+          "name": "approved",
+          "type": "bool"
+        }
+      ],
+      "name": "setApprovalForAll",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "tokenId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "newSubscriber",
+          "type": "address"
+        },
+        {
+          "internalType": "bytes",
+          "name": "data",
+          "type": "bytes"
+        }
+      ],
+      "name": "subscribe",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "tokenId",
+          "type": "uint256"
+        }
+      ],
+      "name": "subscriber",
+      "outputs": [
+        {
+          "internalType": "contract ISubscriber",
+          "name": "subscriber",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes4",
+          "name": "interfaceId",
+          "type": "bytes4"
+        }
+      ],
+      "name": "supportsInterface",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "symbol",
+      "outputs": [
+        {
+          "internalType": "string",
+          "name": "",
+          "type": "string"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "tokenDescriptor",
+      "outputs": [
+        {
+          "internalType": "contract IPositionDescriptor",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "tokenId",
+          "type": "uint256"
+        }
+      ],
+      "name": "tokenURI",
+      "outputs": [
+        {
+          "internalType": "string",
+          "name": "",
+          "type": "string"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "from",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "to",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        }
+      ],
+      "name": "transferFrom",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes",
+          "name": "data",
+          "type": "bytes"
+        }
+      ],
+      "name": "unlockCallback",
+      "outputs": [
+        {
+          "internalType": "bytes",
+          "name": "",
+          "type": "bytes"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "tokenId",
+          "type": "uint256"
+        }
+      ],
+      "name": "unsubscribe",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "unsubscribeGasLimit",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "stateMutability": "payable",
+      "type": "receive"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-TX-ACCOUNT",
+      "text": "every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = { native = ... }`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+    },
+    {
+      "id": "Storage",
+      "text": "solc's keccak256 slots, as on the EVM (slot mode `keccak`)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "A-SPLIT-HASH",
+      "text": "the contract is split into several classes (split.json). Routing is proved (Lean `SplitProof.split_correct`, `ctor_correct`, `merge_wf`): every call and the constructor have the unsplit contract's outcomes. Assumed: the classes declared on the network are the ones whose class hashes are embedded here; the Starknet OS runs a library call with this contract's storage, caller and address and returns its result, or its panic data, unchanged (LC-CONTEXT, LC-RESULT, LC-PANIC). The dispatcher switches the split recognises, through variables, constants and one-line functions, are proved to compute the selector wherever the code reaches them (Lean `SplitProof.sel_correct`)."
+    },
+    {
+      "id": "HD0140",
+      "text": "code size check means 'is a hyperdrive contract' on Starknet"
+    },
+    {
+      "id": "HD0160",
+      "text": "external call routed through the alias registry"
+    },
+    {
+      "id": "HD0101",
+      "text": "msg.sender is the caller's 160-bit alias"
+    },
+    {
+      "id": "HD0130",
+      "text": "EVM log emitted as a Starknet event"
+    },
+    {
+      "id": "HD0112",
+      "text": "value is paid only to a contract or a known Starknet account"
+    },
+    {
+      "id": "HD0161",
+      "text": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+    },
+    {
+      "id": "HD0111",
+      "text": "balance reads the value token balance"
+    },
+    {
+      "id": "HD0102",
+      "text": "address(this) is this contract's 160-bit alias"
+    },
+    {
+      "id": "HD0152",
+      "text": "block.chainid is the Starknet chain id"
+    },
+    {
+      "id": "HD0162",
+      "text": "delegatecall runs the target's class on this contract's storage (library call)"
+    },
+    {
+      "id": "HD0121",
+      "text": "transient storage is scoped by transaction hash"
+    },
+    {
+      "id": "HD0151",
+      "text": "block.timestamp / block.number follow Starknet block cadence - \"mint and permit deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs\""
+    },
+    {
+      "id": "HD0150",
+      "text": "gasleft() returns a fixed value (2^64 - 1), not remaining gas - \"the notifier only checks gasleft() against unsubscribeGasLimit before calling a subscriber; on Starknet that floor is in Starknet gas units\""
+    }
+  ],
+  "attestations": [
+    {
+      "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+      "id": 54,
+      "kind": "rebuild",
+      "time": "2026-12-09T04:35:29Z",
+      "tx": "0x04d04a56852911f67ad748c11e8b7150712e5097991bc687262418338cad9b6a"
+    }
+  ],
+  "build": {
+    "hyperdrive": {
+      "commit": "9476fb54b7a93149eca80ad0a1cb8a06ef7b3814",
+      "version": "0.1.0"
+    },
+    "inputs_hash": "0x402dbecd2b57fa7a09fa306a38bc6c719b97b8c80da1a923018ac8af53c0c125",
+    "solc": "0.8.26",
+    "synced_at": "2026-12-09T02:34:20Z"
+  },
+  "check": {
+    "findings": [
+      {
+        "acknowledged": "mint and permit deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs",
+        "code": "HD0151",
+        "column": 13,
+        "count": 1,
+        "file": "src/PositionManager.sol",
+        "line": 149,
+        "snippet": "if (block.timestamp > deadline) revert DeadlinePassed(deadline);",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence"
+      },
+      {
+        "acknowledged": "mint and permit deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs",
+        "code": "HD0151",
+        "column": 13,
+        "count": 1,
+        "file": "src/base/ERC721Permit_v4.sol",
+        "line": 22,
+        "snippet": "if (block.timestamp > deadline) revert SignatureDeadlineExpired();",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence"
+      },
+      {
+        "acknowledged": "the notifier only checks gasleft() against unsubscribeGasLimit before calling a subscriber; on Starknet that floor is in Starknet gas units",
+        "code": "HD0150",
+        "column": 17,
+        "count": 1,
+        "file": "src/base/Notifier.sol",
+        "line": 84,
+        "snippet": "if (gasleft() < unsubscribeGasLimit) GasLimitTooLow.selector.revertWith();",
+        "tier": "divergent",
+        "title": "gasleft() returns a fixed value (2^64 - 1), not remaining gas"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 13,
+        "count": 1,
+        "file": "lib/permit2/src/libraries/SignatureVerification.sol",
+        "line": 26,
+        "snippet": "if (claimedSigner.code.length == 0) {",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 33,
+        "count": 1,
+        "file": "lib/permit2/src/libraries/SignatureVerification.sol",
+        "line": 43,
+        "snippet": "bytes4 magicValue = IERC1271(claimedSigner).isValidSignature(hash, signature);",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 13,
+        "count": 1,
+        "file": "lib/v4-core/lib/solmate/src/tokens/ERC721.sol",
+        "line": 92,
+        "snippet": "msg.sender == from || isApprovedForAll[from][msg.sender] || msg.sender == getApproved[id],",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 3,
+        "file": "lib/v4-core/lib/solmate/src/tokens/ERC721.sol",
+        "line": 108,
+        "snippet": "emit Transfer(from, to, id);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 13,
+        "count": 2,
+        "file": "lib/v4-core/lib/solmate/src/tokens/ERC721.sol",
+        "line": 119,
+        "snippet": "to.code.length == 0 ||",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 17,
+        "count": 2,
+        "file": "lib/v4-core/lib/solmate/src/tokens/ERC721.sol",
+        "line": 120,
+        "snippet": "ERC721TokenReceiver(to).onERC721Received(msg.sender, from, id, \"\") ==",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 24,
+        "count": 2,
+        "file": "lib/v4-core/src/libraries/StateLibrary.sol",
+        "line": 48,
+        "snippet": "bytes32 data = manager.extsload(stateSlot);",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 31,
+        "count": 2,
+        "file": "lib/v4-core/src/libraries/TransientStateLibrary.sol",
+        "line": 42,
+        "snippet": "return int256(uint256(manager.exttload(key)));",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 13,
+        "count": 4,
+        "file": "lib/v4-core/src/types/Currency.sol",
+        "line": 46,
+        "snippet": "assembly (\"memory-safe\") {",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0112",
+        "column": 13,
+        "count": 1,
+        "file": "lib/v4-core/src/types/Currency.sol",
+        "line": 46,
+        "snippet": "assembly (\"memory-safe\") {",
+        "tier": "mapped",
+        "title": "value is paid only to a contract or a known Starknet account"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 13,
+        "count": 2,
+        "file": "lib/v4-core/src/types/Currency.sol",
+        "line": 46,
+        "snippet": "assembly (\"memory-safe\") {",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0111",
+        "column": 20,
+        "count": 2,
+        "file": "lib/v4-core/src/types/Currency.sol",
+        "line": 92,
+        "snippet": "return address(this).balance;",
+        "tier": "mapped",
+        "title": "balance reads the value token balance"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 79,
+        "count": 1,
+        "file": "lib/v4-core/src/types/Currency.sol",
+        "line": 94,
+        "snippet": "return IERC20Minimal(Currency.unwrap(currency)).balanceOf(address(this));",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 16,
+        "count": 5,
+        "file": "src/PositionManager.sol",
+        "line": 170,
+        "snippet": "return IPositionDescriptor(tokenDescriptor).tokenURI(this, tokenId);",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 62,
+        "count": 4,
+        "file": "src/PositionManager.sol",
+        "line": 170,
+        "snippet": "return IPositionDescriptor(tokenDescriptor).tokenURI(this, tokenId);",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 13,
+        "count": 2,
+        "file": "src/PositionManager.sol",
+        "line": 480,
+        "snippet": "poolManager.clear(currency, delta);",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 9,
+        "count": 1,
+        "file": "src/base/BaseActionsRouter.sol",
+        "line": 25,
+        "snippet": "poolManager.unlock(unlockData);",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 28,
+        "count": 2,
+        "file": "src/base/BaseActionsRouter.sol",
+        "line": 64,
+        "snippet": "return address(this);",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 9,
+        "count": 2,
+        "file": "src/base/DeltaResolver.sol",
+        "line": 29,
+        "snippet": "poolManager.take(currency, recipient, amount);",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 9,
+        "count": 4,
+        "file": "src/base/DeltaResolver.sol",
+        "line": 29,
+        "snippet": "poolManager.take(currency, recipient, amount);",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0112",
+        "column": 13,
+        "count": 1,
+        "file": "src/base/DeltaResolver.sol",
+        "line": 43,
+        "snippet": "poolManager.settle{value: amount}();",
+        "tier": "mapped",
+        "title": "value is paid only to a contract or a known Starknet account"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 60,
+        "count": 3,
+        "file": "src/base/DeltaResolver.sol",
+        "line": 61,
+        "snippet": "int256 _amount = poolManager.currencyDelta(address(this), currency);",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0152",
+        "column": 28,
+        "count": 2,
+        "file": "src/base/EIP712_v4.sol",
+        "line": 24,
+        "snippet": "_CACHED_CHAIN_ID = block.chainid;",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 86,
+        "count": 1,
+        "file": "src/base/EIP712_v4.sol",
+        "line": 36,
+        "snippet": "return keccak256(abi.encode(_TYPE_HASH, _HASHED_NAME, block.chainid, address(this)));",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 24,
+        "count": 2,
+        "file": "src/base/ERC721Permit_v4.sol",
+        "line": 66,
+        "snippet": "_approveForAll(msg.sender, operator, approved);",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 2,
+        "file": "src/base/ERC721Permit_v4.sol",
+        "line": 71,
+        "snippet": "emit ApprovalForAll(owner, operator, approved);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0162",
+        "column": 51,
+        "count": 1,
+        "file": "src/base/Multicall_v4.sol",
+        "line": 13,
+        "snippet": "(bool success, bytes memory result) = address(this).delegatecall(data[i]);",
+        "tier": "mapped",
+        "title": "delegatecall runs the target's class on this contract's storage (library call)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 59,
+        "count": 1,
+        "file": "src/base/Multicall_v4.sol",
+        "line": 13,
+        "snippet": "(bool success, bytes memory result) = address(this).delegatecall(data[i]);",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 25,
+        "count": 2,
+        "file": "src/base/NativeWrapper.sol",
+        "line": 23,
+        "snippet": "if (amount > 0) WETH9.deposit{value: amount}();",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 25,
+        "count": 2,
+        "file": "src/base/NativeWrapper.sol",
+        "line": 23,
+        "snippet": "if (amount > 0) WETH9.deposit{value: amount}();",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0112",
+        "column": 25,
+        "count": 1,
+        "file": "src/base/NativeWrapper.sol",
+        "line": 23,
+        "snippet": "if (amount > 0) WETH9.deposit{value: amount}();",
+        "tier": "mapped",
+        "title": "value is paid only to a contract or a known Starknet account"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 13,
+        "count": 1,
+        "file": "src/base/NativeWrapper.sol",
+        "line": 32,
+        "snippet": "if (msg.sender != address(WETH9) && msg.sender != address(poolManager)) revert InvalidEthSender();",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 24,
+        "count": 2,
+        "file": "src/base/Notifier.sol",
+        "line": 44,
+        "snippet": "onlyIfApproved(msg.sender, tokenId)",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 2,
+        "file": "src/base/Notifier.sol",
+        "line": 59,
+        "snippet": "emit Subscription(tokenId, newSubscriber);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 13,
+        "count": 3,
+        "file": "src/base/Notifier.sol",
+        "line": 80,
+        "snippet": "if (address(_subscriber).code.length > 0) {",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 17,
+        "count": 2,
+        "file": "src/base/Notifier.sol",
+        "line": 85,
+        "snippet": "try _subscriber.notifyUnsubscribe{gas: unsubscribeGasLimit}(tokenId) {} catch {}",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 17,
+        "count": 2,
+        "file": "src/base/Notifier.sol",
+        "line": 85,
+        "snippet": "try _subscriber.notifyUnsubscribe{gas: unsubscribeGasLimit}(tokenId) {} catch {}",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 13,
+        "count": 2,
+        "file": "src/base/Permit2Forwarder.sol",
+        "line": 23,
+        "snippet": "try permit2.permit(owner, permitSingle, signature) {}",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 13,
+        "count": 2,
+        "file": "src/base/Permit2Forwarder.sol",
+        "line": 23,
+        "snippet": "try permit2.permit(owner, permitSingle, signature) {}",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 13,
+        "count": 2,
+        "file": "src/base/Permit2Forwarder.sol",
+        "line": 23,
+        "snippet": "try permit2.permit(owner, permitSingle, signature) {}",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 13,
+        "count": 1,
+        "file": "src/base/PoolInitializer_v4.sol",
+        "line": 14,
+        "snippet": "try poolManager.initialize(key, sqrtPriceX96) returns (int24 tick) {",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 13,
+        "count": 1,
+        "file": "src/base/PoolInitializer_v4.sol",
+        "line": 14,
+        "snippet": "try poolManager.initialize(key, sqrtPriceX96) returns (int24 tick) {",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 20,
+        "count": 1,
+        "file": "src/base/ReentrancyLock.sol",
+        "line": 12,
+        "snippet": "Locker.set(msg.sender);",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 13,
+        "count": 1,
+        "file": "src/base/SafeCallback.sol",
+        "line": 18,
+        "snippet": "if (msg.sender != address(poolManager)) revert NotPoolManager();",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 28,
+        "count": 1,
+        "file": "src/base/UnorderedNonce.sol",
+        "line": 26,
+        "snippet": "_useUnorderedNonce(msg.sender, nonce);",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0121",
+        "column": 9,
+        "count": 2,
+        "file": "src/libraries/Locker.sol",
+        "line": 11,
+        "snippet": "assembly {",
+        "tier": "mapped",
+        "title": "transient storage is scoped by transaction hash"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0104",
+        "column": 30,
+        "count": 1,
+        "file": "lib/permit2/src/libraries/SignatureVerification.sol",
+        "line": 39,
+        "snippet": "address signer = ecrecover(hash, v, r, s);",
+        "tier": "info",
+        "title": "Ethereum-address claims are off: an account's msg.sender is not its Ethereum signer address"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0124",
+        "column": 1,
+        "count": 1,
+        "file": "src/PositionManager.sol",
+        "line": 100,
+        "snippet": "contract PositionManager is",
+        "tier": "info",
+        "title": "slot hashing off: a storage slot hash is used outside storage"
+      }
+    ],
+    "tiers": {
+      "blocked": 0,
+      "divergent": 3,
+      "exact": 3522,
+      "info": 2,
+      "mapped": 87
+    }
+  },
+  "description": "Mints Uniswap v4 liquidity positions as ERC-721 tokens and changes their liquidity in the PoolManager.",
+  "ethereum": {
+    "address": "0xbD216513d74C8cf14cf4747E6AaA6420FF64ee9e",
+    "chain_id": 1,
+    "code_hash": "0x77e36c08b19959a30dde46dec9abe6208e371ff2f56884a56fe1e1a53615528b",
+    "compilation_target": "src/PositionManager.sol:PositionManager",
+    "optimizer_runs": 30000,
+    "proxy": null,
+    "solc": "0.8.26",
+    "source_url": "https://repo.sourcify.dev/1/0xbD216513d74C8cf14cf4747E6AaA6420FF64ee9e",
+    "sourcify": "partial",
+    "via_ir": true
+  },
+  "failure": null,
+  "featured": false,
+  "gas": [],
+  "integration": null,
+  "kind": "dex",
+  "license": {
+    "business": false,
+    "change_date": null,
+    "change_license": null,
+    "converts_by": null,
+    "file": "src/PositionManager.sol",
+    "files": [
+      {
+        "count": 214,
+        "id": "MIT"
+      },
+      {
+        "count": 13,
+        "id": "BUSL-1.1"
+      },
+      {
+        "count": 4,
+        "id": "AGPL-3.0-only"
+      }
+    ],
+    "grant": null,
+    "licensor": null,
+    "note": null,
+    "repository": null,
+    "spdx": "MIT",
+    "text": "https://spdx.org/licenses/MIT.html",
+    "total": 231,
+    "untagged": 0
+  },
+  "name": "PositionManager",
+  "not_launched": null,
+  "notes": "Wired to the registry's PoolManager and Permit2; unsubscribe gas limit 300,000 as on Ethereum (call gas arguments are ignored on Starknet). WETH is 0: there is no WETH on a STRK-value registry, so the WRAP and UNWRAP actions revert; native-STRK pools use currency 0 and pay msg.value in STRK. No token descriptor (0: tokenURI reverts) because the PositionDescriptor does not fit the class size limit.",
+  "protocol": "Uniswap v4",
+  "reproduce": "hyperdrive verify 0xbD216513d74C8cf14cf4747E6AaA6420FF64ee9e --chain 1 --config registry/configs/uniswap-v4-position-manager.toml --starknet 0x04a48f310fd574112759645b7877d2a501d43461640b601f692c6979667bba50 --network sepolia",
+  "slug": "uniswap-v4-position-manager",
+  "starknet": {
+    "address": "0x04a48f310fd574112759645b7877d2a501d43461640b601f692c6979667bba50",
+    "alias": "0x1DabFEd719FE27C9b9d89f98f37Fa57B9948a85d",
+    "build_seconds": 30.9,
+    "classes": [
+      {
+        "casm_felts": 76639,
+        "class_hash": "0x07e97954e9c217e2b4078bd7ef8cb04015c8dc51000dd2187c6ee5438b085788",
+        "name": "PositionManager"
+      },
+      {
+        "casm_felts": 59639,
+        "class_hash": "0x0231ddbb23871adf86f8ea50e6bac3a33c8fa282da888f78b59a4eb36b12f65a",
+        "name": "PositionManager_P1"
+      },
+      {
+        "casm_felts": 72682,
+        "class_hash": "0x072a46d3717a425008bd17b922991c2f356a081f4b6f5a840b3e1bd35b31f417",
+        "name": "PositionManager_P2"
+      }
+    ],
+    "contract_aliases": "create",
+    "deploy_block": 19363476,
+    "deploy_tx": "0x02293f0825ac5f08573ea58c1d90bdc1a9d19af1dc27a3d0b30d07e132087a88",
+    "entry_points": {
+      "DOMAIN_SEPARATOR()": "domain_separator",
+      "WETH9()": "weth9",
+      "approve(address,uint256)": "approve",
+      "balanceOf(address)": "balance_of",
+      "getApproved(uint256)": "get_approved",
+      "getPoolAndPositionInfo(uint256)": "get_pool_and_position_info",
+      "getPositionLiquidity(uint256)": "get_position_liquidity",
+      "initializePool((address,address,uint24,int24,address),uint160)": "initialize_pool",
+      "isApprovedForAll(address,address)": "is_approved_for_all",
+      "modifyLiquidities(bytes,uint256)": "modify_liquidities",
+      "modifyLiquiditiesWithoutUnlock(bytes,bytes[])": "modify_liquidities_without_unlock",
+      "msgSender()": "msg_sender",
+      "multicall(bytes[])": "multicall",
+      "name()": "name",
+      "nextTokenId()": "next_token_id",
+      "nonces(address,uint256)": "nonces",
+      "ownerOf(uint256)": "owner_of",
+      "permit(address,((address,uint160,uint48,uint48),address,uint256),bytes)": "permit_address_permit_single_bytes",
+      "permit(address,uint256,uint256,uint256,bytes)": "permit_address_uint256_uint256_uint256_bytes",
+      "permit2()": "permit2",
+      "permitBatch(address,((address,uint160,uint48,uint48)[],address,uint256),bytes)": "permit_batch",
+      "permitForAll(address,address,bool,uint256,uint256,bytes)": "permit_for_all",
+      "poolKeys(bytes25)": "pool_keys",
+      "poolManager()": "pool_manager",
+      "positionInfo(uint256)": "position_info",
+      "revokeNonce(uint256)": "revoke_nonce",
+      "safeTransferFrom(address,address,uint256)": "safe_transfer_from_address_address_uint256",
+      "safeTransferFrom(address,address,uint256,bytes)": "safe_transfer_from_address_address_uint256_bytes",
+      "setApprovalForAll(address,bool)": "set_approval_for_all",
+      "subscribe(uint256,address,bytes)": "subscribe",
+      "subscriber(uint256)": "subscriber",
+      "supportsInterface(bytes4)": "supports_interface",
+      "symbol()": "symbol",
+      "tokenDescriptor()": "token_descriptor",
+      "tokenURI(uint256)": "token_uri",
+      "transferFrom(address,address,uint256)": "transfer_from",
+      "unlockCallback(bytes)": "unlock_callback",
+      "unsubscribe(uint256)": "unsubscribe",
+      "unsubscribeGasLimit()": "unsubscribe_gas_limit"
+    },
+    "ethereum_accounts": false,
+    "network": "SN_SEPOLIA"
+  },
+  "status": "deployed",
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "undeployable": null
+}

@@ -1,0 +1,562 @@
+{
+  "abi": [
+    {
+      "inputs": [],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "operator",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "bool",
+          "name": "approved",
+          "type": "bool"
+        }
+      ],
+      "name": "ApprovalForAll",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "node",
+          "type": "bytes32"
+        },
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "label",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        }
+      ],
+      "name": "NewOwner",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "node",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "resolver",
+          "type": "address"
+        }
+      ],
+      "name": "NewResolver",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "node",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint64",
+          "name": "ttl",
+          "type": "uint64"
+        }
+      ],
+      "name": "NewTTL",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "node",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        }
+      ],
+      "name": "Transfer",
+      "type": "event"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "operator",
+          "type": "address"
+        }
+      ],
+      "name": "isApprovedForAll",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "node",
+          "type": "bytes32"
+        }
+      ],
+      "name": "owner",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "node",
+          "type": "bytes32"
+        }
+      ],
+      "name": "recordExists",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "node",
+          "type": "bytes32"
+        }
+      ],
+      "name": "resolver",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "operator",
+          "type": "address"
+        },
+        {
+          "internalType": "bool",
+          "name": "approved",
+          "type": "bool"
+        }
+      ],
+      "name": "setApprovalForAll",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "node",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        }
+      ],
+      "name": "setOwner",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "node",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "resolver",
+          "type": "address"
+        },
+        {
+          "internalType": "uint64",
+          "name": "ttl",
+          "type": "uint64"
+        }
+      ],
+      "name": "setRecord",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "node",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "address",
+          "name": "resolver",
+          "type": "address"
+        }
+      ],
+      "name": "setResolver",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "node",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "label",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        }
+      ],
+      "name": "setSubnodeOwner",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "node",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "label",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "resolver",
+          "type": "address"
+        },
+        {
+          "internalType": "uint64",
+          "name": "ttl",
+          "type": "uint64"
+        }
+      ],
+      "name": "setSubnodeRecord",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "node",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint64",
+          "name": "ttl",
+          "type": "uint64"
+        }
+      ],
+      "name": "setTTL",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "node",
+          "type": "bytes32"
+        }
+      ],
+      "name": "ttl",
+      "outputs": [
+        {
+          "internalType": "uint64",
+          "name": "",
+          "type": "uint64"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-TX-ACCOUNT",
+      "text": "every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = { native = ... }`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+    },
+    {
+      "id": "Storage",
+      "text": "solc's keccak256 slots, as on the EVM (slot mode `keccak`)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "HD0101",
+      "text": "msg.sender is the caller's 160-bit alias"
+    },
+    {
+      "id": "HD0130",
+      "text": "EVM log emitted as a Starknet event"
+    },
+    {
+      "id": "HD0102",
+      "text": "address(this) is this contract's 160-bit alias"
+    }
+  ],
+  "attestations": [
+    {
+      "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+      "id": 61,
+      "kind": "rebuild",
+      "time": "2026-12-09T04:38:46Z",
+      "tx": "0x03827fcd6c794fbc8c25b65c60301962764752e5f283a1c97d8af00d72daea2b"
+    }
+  ],
+  "build": {
+    "hyperdrive": {
+      "commit": "9476fb54b7a93149eca80ad0a1cb8a06ef7b3814",
+      "version": "0.1.0"
+    },
+    "inputs_hash": "0x7d887486b195259df20697d6df53f729647b1cb94fff30220b503f28943fa32f",
+    "solc": "0.8.17",
+    "synced_at": "2026-12-09T02:37:07Z"
+  },
+  "check": {
+    "findings": [
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 26,
+        "count": 3,
+        "file": "contracts/registry/ENSRegistry.sol",
+        "line": 21,
+        "snippet": "require(owner == msg.sender || operators[owner][msg.sender]);",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 7,
+        "file": "contracts/registry/ENSRegistry.sol",
+        "line": 78,
+        "snippet": "emit Transfer(node, owner);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 29,
+        "count": 1,
+        "file": "contracts/registry/ENSRegistry.sol",
+        "line": 147,
+        "snippet": "if (addr == address(this)) {",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0124",
+        "column": 27,
+        "count": 1,
+        "file": "contracts/registry/ENSRegistry.sol",
+        "line": 92,
+        "snippet": "bytes32 subnode = keccak256(abi.encodePacked(node, label));",
+        "tier": "info",
+        "title": "slot hashing off: a storage slot hash is used outside storage"
+      }
+    ],
+    "tiers": {
+      "blocked": 0,
+      "divergent": 0,
+      "exact": 465,
+      "info": 1,
+      "mapped": 11
+    }
+  },
+  "description": "The original ENS registry: owner, resolver and TTL of every name node.",
+  "ethereum": {
+    "address": "0x94f523b8261B815b87EFfCf4d18E6aBeF18d6e4b",
+    "chain_id": 11155111,
+    "code_hash": "0x4a3706b775790bb304fc45d82e1e29d2550d954e157e4f7afd58321f63df781d",
+    "compilation_target": "contracts/registry/ENSRegistry.sol:ENSRegistry",
+    "optimizer_runs": 1300,
+    "proxy": null,
+    "solc": "0.8.17",
+    "source_url": "https://repo.sourcify.dev/11155111/0x94f523b8261B815b87EFfCf4d18E6aBeF18d6e4b",
+    "sourcify": "full",
+    "via_ir": false
+  },
+  "failure": null,
+  "featured": false,
+  "gas": [],
+  "integration": null,
+  "kind": "infra",
+  "license": {
+    "business": false,
+    "change_date": null,
+    "change_license": null,
+    "converts_by": null,
+    "file": "contracts/registry/ENSRegistry.sol",
+    "files": [],
+    "grant": null,
+    "licensor": null,
+    "note": "The deployed file carries no SPDX tag; ensdomains/ens-contracts is MIT licensed.",
+    "repository": "MIT",
+    "spdx": null,
+    "text": "https://github.com/ensdomains/ens-contracts/blob/staging/LICENSE.txt",
+    "total": 2,
+    "untagged": 2
+  },
+  "name": "ENSRegistry",
+  "not_launched": null,
+  "notes": "The Sepolia deployment (solc 0.8.17), the fallback of the Sepolia ENSRegistryWithFallback (ens-registry). The deployer owns the root node.",
+  "protocol": "ENS",
+  "reproduce": "hyperdrive verify 0x94f523b8261B815b87EFfCf4d18E6aBeF18d6e4b --chain 11155111 --starknet 0x0048784dd120474969089ff0d4c23b68b4b342201492afa1161bb90b6a407849 --network sepolia",
+  "slug": "ens-registry-old",
+  "starknet": {
+    "address": "0x0048784dd120474969089ff0d4c23b68b4b342201492afa1161bb90b6a407849",
+    "alias": "0xec9B1Dc57B55E082c74de4b6792Ad3E78206595C",
+    "build_seconds": 1.3,
+    "classes": [
+      {
+        "casm_felts": 34787,
+        "class_hash": "0x0161becba0c0caacd16c359eefa21add18aca82ee84ba9179147fe845e10ac31",
+        "name": "ENSRegistry"
+      }
+    ],
+    "contract_aliases": "create",
+    "deploy_block": 19363808,
+    "deploy_tx": "0x00bfc75df5c62de2d0b5d6db66cab73c2f65ba01779484b38dba2aaf3428e7c5",
+    "entry_points": {
+      "isApprovedForAll(address,address)": "is_approved_for_all",
+      "owner(bytes32)": "owner",
+      "recordExists(bytes32)": "record_exists",
+      "resolver(bytes32)": "resolver",
+      "setApprovalForAll(address,bool)": "set_approval_for_all",
+      "setOwner(bytes32,address)": "set_owner",
+      "setRecord(bytes32,address,address,uint64)": "set_record",
+      "setResolver(bytes32,address)": "set_resolver",
+      "setSubnodeOwner(bytes32,bytes32,address)": "set_subnode_owner",
+      "setSubnodeRecord(bytes32,bytes32,address,address,uint64)": "set_subnode_record",
+      "setTTL(bytes32,uint64)": "set_ttl",
+      "ttl(bytes32)": "ttl"
+    },
+    "ethereum_accounts": false,
+    "network": "SN_SEPOLIA"
+  },
+  "status": "deployed",
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "undeployable": null
+}

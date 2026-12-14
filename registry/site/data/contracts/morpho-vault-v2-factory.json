@@ -1,0 +1,335 @@
+{
+  "abi": [
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "asset",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "salt",
+          "type": "bytes32"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "newVaultV2",
+          "type": "address"
+        }
+      ],
+      "name": "CreateVaultV2",
+      "type": "event"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "asset",
+          "type": "address"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "salt",
+          "type": "bytes32"
+        }
+      ],
+      "name": "createVaultV2",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "account",
+          "type": "address"
+        }
+      ],
+      "name": "isVaultV2",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "asset",
+          "type": "address"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "salt",
+          "type": "bytes32"
+        }
+      ],
+      "name": "vaultV2",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-TX-ACCOUNT",
+      "text": "every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = { native = ... }`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+    },
+    {
+      "id": "A-SLOT-HASH",
+      "text": "8 keccak256 storage slot computation(s) use Poseidon (HD0123): neither keccak256 nor rt::ctx::slot_hash collides on reachable slot preimages, no constant slot of the contract lies within 2^64 slots above a hashed slot, and offsets added to a hashed slot stay below 2^64 (solc's layout: array lengths capped at 2^64, bounds-checked indices). Proved under it: SlotsProof.slot_hashing_preserves_storage. Storage holds the EVM's words at renamed slots, so off-chain tools that compute a mapping entry's EVM slot number must use hyperdrive's slot function."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `poseidon` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "HD0123",
+      "text": "mapping and array slots are hashed with Poseidon instead of keccak256"
+    },
+    {
+      "id": "HD0166",
+      "text": "`new Contract{salt: s}` deploys at the EVM's CREATE2 address"
+    },
+    {
+      "id": "HD0130",
+      "text": "EVM log emitted as a Starknet event"
+    }
+  ],
+  "attestations": [
+    {
+      "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+      "id": 83,
+      "kind": "rebuild",
+      "time": "2026-12-11T07:50:41Z",
+      "tx": "0x05b58dcd7d77caacac99053d70ec6871835ea0f016a2a6192a28becaa320963a"
+    }
+  ],
+  "build": {
+    "hyperdrive": {
+      "commit": "286e09184951cb08450126615c6eb3bd25a31457",
+      "version": "0.1.0"
+    },
+    "inputs_hash": "0x09fee66a3c7c6031a861fdc74d6763aa6cfdf7cde286df974a2800f3dbe7bfec",
+    "solc": "0.8.28",
+    "synced_at": "2026-12-11T07:28:42Z"
+  },
+  "check": {
+    "findings": [
+      {
+        "acknowledged": null,
+        "code": "HD0123",
+        "column": 1,
+        "count": 1,
+        "file": "lib/vault-v2/src/VaultV2Factory.sol",
+        "line": 8,
+        "snippet": "contract VaultV2Factory is IVaultV2Factory {",
+        "tier": "mapped",
+        "title": "mapping and array slots are hashed with Poseidon instead of keccak256"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0166",
+        "column": 38,
+        "count": 1,
+        "file": "lib/vault-v2/src/VaultV2Factory.sol",
+        "line": 14,
+        "snippet": "address newVaultV2 = address(new VaultV2{salt: salt}(owner, asset));",
+        "tier": "mapped",
+        "title": "`new Contract{salt: s}` deploys at the EVM's CREATE2 address"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 1,
+        "file": "lib/vault-v2/src/VaultV2Factory.sol",
+        "line": 18,
+        "snippet": "emit CreateVaultV2(owner, asset, salt, newVaultV2);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      }
+    ],
+    "tiers": {
+      "blocked": 0,
+      "divergent": 0,
+      "exact": 145,
+      "info": 0,
+      "mapped": 3
+    }
+  },
+  "description": "Creates Morpho Vault V2 vaults: ERC-4626 vaults whose curator caps and allocators route deposits to Morpho markets through adapters.",
+  "ethereum": {
+    "address": "0xA1D94F746dEfa1928926b84fB2596c06926C0405",
+    "chain_id": 1,
+    "code_hash": "0xba55eb73d42937607d7e3c77f68353c2517c4fad4df02f0c9bbd2e4248475503",
+    "compilation_target": "lib/vault-v2/src/VaultV2Factory.sol:VaultV2Factory",
+    "optimizer_runs": 100000,
+    "proxy": null,
+    "solc": "0.8.28",
+    "source_url": "https://repo.sourcify.dev/1/0xA1D94F746dEfa1928926b84fB2596c06926C0405",
+    "sourcify": "partial",
+    "via_ir": true
+  },
+  "failure": null,
+  "featured": false,
+  "gas": [
+    {
+      "call": "isVaultV2(alice)",
+      "evm_gas": 23601,
+      "l2_gas": 349067,
+      "l2_gas_typed": 578555,
+      "ok": true
+    },
+    {
+      "call": "vaultV2(alice, bob, 0x0000000000000000000000000000000000000000000000000000000000000000)",
+      "evm_gas": 24163,
+      "l2_gas": 462551,
+      "l2_gas_typed": 928137,
+      "ok": true
+    },
+    {
+      "call": "createVaultV2(alice, bob, 0x0000000000000000000000000000000000000000000000000000000000000000)",
+      "evm_gas": 110048,
+      "l2_gas": 47017450,
+      "l2_gas_typed": 47466156,
+      "ok": false
+    },
+    {
+      "call": "isVaultV2(alice)",
+      "evm_gas": 23601,
+      "l2_gas": 349067,
+      "l2_gas_typed": 578555,
+      "ok": true
+    }
+  ],
+  "integration": null,
+  "kind": "vault",
+  "license": {
+    "business": false,
+    "change_date": null,
+    "change_license": null,
+    "converts_by": null,
+    "file": "lib/vault-v2/src/VaultV2Factory.sol",
+    "files": [
+      {
+        "count": 30,
+        "id": "GPL-2.0-or-later"
+      }
+    ],
+    "grant": null,
+    "licensor": null,
+    "note": null,
+    "repository": null,
+    "spdx": "GPL-2.0-or-later",
+    "text": "https://spdx.org/licenses/GPL-2.0-or-later.html",
+    "total": 30,
+    "untagged": 0
+  },
+  "name": "VaultV2Factory",
+  "not_launched": null,
+  "notes": "Sourcify match, solc 0.8.28 (morpho-org/vault-v2). No constructor arguments. createVaultV2(owner, asset, salt) creates VaultV2 with `new VaultV2{salt}` (HD0166, a compiled-in child): `hyperdrive deploy` declares VaultV2 with the factory. VaultV2 builds in 3 classes (78,125 / 77,195 / 68,930 CASM felts, the largest 95% of the 81,920 limit) and has one divergence, HD0151 (timelocks and interest accrual in Unix seconds). Wiring for the demo, after launch: createVaultV2($deployer, $test-usd, 0), then on the vault setCurator, setIsAllocator, and an adapter from morpho-market-v1-adapter-v2-factory for the tUSD / STRK market (adapter, caps and allocation go through the vault's timelocked submit/execute). EIP-2612 permit on the vault needs an Ethereum signature, which a Starknet account cannot make; approve + deposit works. On a local starknet-devnet (2026-12-11): the factory deployed with VaultV2's classes declared, createVaultV2($deployer, $test-usd, 0) created the vault (its 3 classes), deposit 1,000 tUSD, withdraw 400, setCurator, and createMorphoMarketV1AdapterV2(vault) all succeeded; allocating to a Morpho market was not run. Scenario: lookups and a creation that reverts, identical to revm.",
+  "protocol": "Morpho",
+  "reproduce": "hyperdrive verify 0xA1D94F746dEfa1928926b84fB2596c06926C0405 --chain 1 --config registry/configs/morpho-vault-v2-factory.toml --starknet 0x01e0483e79e43ed1cab85b4870ddf4a4b4e419d0224e1be6ed86d56194cc9508 --network sepolia",
+  "slug": "morpho-vault-v2-factory",
+  "starknet": {
+    "address": "0x01e0483e79e43ed1cab85b4870ddf4a4b4e419d0224e1be6ed86d56194cc9508",
+    "alias": "0x249AA026Da371187C607b4a0Ec85944B314e5201",
+    "build_seconds": 2.3,
+    "classes": [
+      {
+        "casm_felts": 46248,
+        "class_hash": "0x05f28b135bb892141dc020e3e00a70b344788c0992136dab37504b2e5c92c17f",
+        "name": "VaultV2Factory"
+      }
+    ],
+    "contract_aliases": "create",
+    "deploy_block": 19474829,
+    "deploy_tx": "0x0548650b36b4a422da0c345c79b58c5a550db17fad90ae34fb6c37b5b919a572",
+    "entry_points": {
+      "createVaultV2(address,address,bytes32)": "create_vault_v2",
+      "isVaultV2(address)": "is_vault_v2",
+      "vaultV2(address,address,bytes32)": "vault_v2"
+    },
+    "ethereum_accounts": false,
+    "network": "SN_SEPOLIA"
+  },
+  "status": "deployed",
+  "tests": {
+    "diff_runs": [
+      {
+        "call": "isVaultV2(alice)",
+        "evm_gas": 23601,
+        "l2_gas": 349067,
+        "match": true
+      },
+      {
+        "call": "vaultV2(alice, bob, 0x0000000000000000000000000000000000000000000000000000000000000000)",
+        "evm_gas": 24163,
+        "l2_gas": 462551,
+        "match": true
+      },
+      {
+        "call": "createVaultV2(alice, bob, 0x0000000000000000000000000000000000000000000000000000000000000000)",
+        "evm_gas": 110048,
+        "l2_gas": 47017450,
+        "match": true
+      },
+      {
+        "call": "isVaultV2(alice)",
+        "evm_gas": 23601,
+        "l2_gas": 349067,
+        "match": true
+      }
+    ],
+    "summary": "4 calls match the EVM on return data, reverts, events and storage"
+  },
+  "undeployable": null
+}

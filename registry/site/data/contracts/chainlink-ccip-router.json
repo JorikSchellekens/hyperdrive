@@ -1,0 +1,1163 @@
+{
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "wrappedNative",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "armProxy",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [],
+      "name": "BadARMSignal",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "FailedToSendValue",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InsufficientFeeTokenAmount",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidMsgValue",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "to",
+          "type": "address"
+        }
+      ],
+      "name": "InvalidRecipientAddress",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint64",
+          "name": "chainSelector",
+          "type": "uint64"
+        },
+        {
+          "internalType": "address",
+          "name": "offRamp",
+          "type": "address"
+        }
+      ],
+      "name": "OffRampMismatch",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "OnlyOffRamp",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint64",
+          "name": "destChainSelector",
+          "type": "uint64"
+        }
+      ],
+      "name": "UnsupportedDestinationChain",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "messageId",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint64",
+          "name": "sourceChainSelector",
+          "type": "uint64"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "offRamp",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "calldataHash",
+          "type": "bytes32"
+        }
+      ],
+      "name": "MessageExecuted",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint64",
+          "name": "sourceChainSelector",
+          "type": "uint64"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "offRamp",
+          "type": "address"
+        }
+      ],
+      "name": "OffRampAdded",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint64",
+          "name": "sourceChainSelector",
+          "type": "uint64"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "offRamp",
+          "type": "address"
+        }
+      ],
+      "name": "OffRampRemoved",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint64",
+          "name": "destChainSelector",
+          "type": "uint64"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "onRamp",
+          "type": "address"
+        }
+      ],
+      "name": "OnRampSet",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "from",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "to",
+          "type": "address"
+        }
+      ],
+      "name": "OwnershipTransferRequested",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "from",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "to",
+          "type": "address"
+        }
+      ],
+      "name": "OwnershipTransferred",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "MAX_RET_BYTES",
+      "outputs": [
+        {
+          "internalType": "uint16",
+          "name": "",
+          "type": "uint16"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "acceptOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "uint64",
+              "name": "destChainSelector",
+              "type": "uint64"
+            },
+            {
+              "internalType": "address",
+              "name": "onRamp",
+              "type": "address"
+            }
+          ],
+          "internalType": "struct Router.OnRamp[]",
+          "name": "onRampUpdates",
+          "type": "tuple[]"
+        },
+        {
+          "components": [
+            {
+              "internalType": "uint64",
+              "name": "sourceChainSelector",
+              "type": "uint64"
+            },
+            {
+              "internalType": "address",
+              "name": "offRamp",
+              "type": "address"
+            }
+          ],
+          "internalType": "struct Router.OffRamp[]",
+          "name": "offRampRemoves",
+          "type": "tuple[]"
+        },
+        {
+          "components": [
+            {
+              "internalType": "uint64",
+              "name": "sourceChainSelector",
+              "type": "uint64"
+            },
+            {
+              "internalType": "address",
+              "name": "offRamp",
+              "type": "address"
+            }
+          ],
+          "internalType": "struct Router.OffRamp[]",
+          "name": "offRampAdds",
+          "type": "tuple[]"
+        }
+      ],
+      "name": "applyRampUpdates",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint64",
+          "name": "destinationChainSelector",
+          "type": "uint64"
+        },
+        {
+          "components": [
+            {
+              "internalType": "bytes",
+              "name": "receiver",
+              "type": "bytes"
+            },
+            {
+              "internalType": "bytes",
+              "name": "data",
+              "type": "bytes"
+            },
+            {
+              "components": [
+                {
+                  "internalType": "address",
+                  "name": "token",
+                  "type": "address"
+                },
+                {
+                  "internalType": "uint256",
+                  "name": "amount",
+                  "type": "uint256"
+                }
+              ],
+              "internalType": "struct Client.EVMTokenAmount[]",
+              "name": "tokenAmounts",
+              "type": "tuple[]"
+            },
+            {
+              "internalType": "address",
+              "name": "feeToken",
+              "type": "address"
+            },
+            {
+              "internalType": "bytes",
+              "name": "extraArgs",
+              "type": "bytes"
+            }
+          ],
+          "internalType": "struct Client.EVM2AnyMessage",
+          "name": "message",
+          "type": "tuple"
+        }
+      ],
+      "name": "ccipSend",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "getArmProxy",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint64",
+          "name": "destinationChainSelector",
+          "type": "uint64"
+        },
+        {
+          "components": [
+            {
+              "internalType": "bytes",
+              "name": "receiver",
+              "type": "bytes"
+            },
+            {
+              "internalType": "bytes",
+              "name": "data",
+              "type": "bytes"
+            },
+            {
+              "components": [
+                {
+                  "internalType": "address",
+                  "name": "token",
+                  "type": "address"
+                },
+                {
+                  "internalType": "uint256",
+                  "name": "amount",
+                  "type": "uint256"
+                }
+              ],
+              "internalType": "struct Client.EVMTokenAmount[]",
+              "name": "tokenAmounts",
+              "type": "tuple[]"
+            },
+            {
+              "internalType": "address",
+              "name": "feeToken",
+              "type": "address"
+            },
+            {
+              "internalType": "bytes",
+              "name": "extraArgs",
+              "type": "bytes"
+            }
+          ],
+          "internalType": "struct Client.EVM2AnyMessage",
+          "name": "message",
+          "type": "tuple"
+        }
+      ],
+      "name": "getFee",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "fee",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "getOffRamps",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "uint64",
+              "name": "sourceChainSelector",
+              "type": "uint64"
+            },
+            {
+              "internalType": "address",
+              "name": "offRamp",
+              "type": "address"
+            }
+          ],
+          "internalType": "struct Router.OffRamp[]",
+          "name": "",
+          "type": "tuple[]"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint64",
+          "name": "destChainSelector",
+          "type": "uint64"
+        }
+      ],
+      "name": "getOnRamp",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint64",
+          "name": "chainSelector",
+          "type": "uint64"
+        }
+      ],
+      "name": "getSupportedTokens",
+      "outputs": [
+        {
+          "internalType": "address[]",
+          "name": "",
+          "type": "address[]"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "getWrappedNative",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint64",
+          "name": "chainSelector",
+          "type": "uint64"
+        }
+      ],
+      "name": "isChainSupported",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint64",
+          "name": "sourceChainSelector",
+          "type": "uint64"
+        },
+        {
+          "internalType": "address",
+          "name": "offRamp",
+          "type": "address"
+        }
+      ],
+      "name": "isOffRamp",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "owner",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "tokenAddress",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "to",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "amount",
+          "type": "uint256"
+        }
+      ],
+      "name": "recoverTokens",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "bytes32",
+              "name": "messageId",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "uint64",
+              "name": "sourceChainSelector",
+              "type": "uint64"
+            },
+            {
+              "internalType": "bytes",
+              "name": "sender",
+              "type": "bytes"
+            },
+            {
+              "internalType": "bytes",
+              "name": "data",
+              "type": "bytes"
+            },
+            {
+              "components": [
+                {
+                  "internalType": "address",
+                  "name": "token",
+                  "type": "address"
+                },
+                {
+                  "internalType": "uint256",
+                  "name": "amount",
+                  "type": "uint256"
+                }
+              ],
+              "internalType": "struct Client.EVMTokenAmount[]",
+              "name": "destTokenAmounts",
+              "type": "tuple[]"
+            }
+          ],
+          "internalType": "struct Client.Any2EVMMessage",
+          "name": "message",
+          "type": "tuple"
+        },
+        {
+          "internalType": "uint16",
+          "name": "gasForCallExactCheck",
+          "type": "uint16"
+        },
+        {
+          "internalType": "uint256",
+          "name": "gasLimit",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        }
+      ],
+      "name": "routeMessage",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "success",
+          "type": "bool"
+        },
+        {
+          "internalType": "bytes",
+          "name": "retData",
+          "type": "bytes"
+        },
+        {
+          "internalType": "uint256",
+          "name": "gasUsed",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "wrappedNative",
+          "type": "address"
+        }
+      ],
+      "name": "setWrappedNative",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "to",
+          "type": "address"
+        }
+      ],
+      "name": "transferOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "typeAndVersion",
+      "outputs": [
+        {
+          "internalType": "string",
+          "name": "",
+          "type": "string"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-TX-ACCOUNT",
+      "text": "every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = { native = ... }`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+    },
+    {
+      "id": "Storage",
+      "text": "solc's keccak256 slots, as on the EVM (slot mode `keccak`)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "HD0160",
+      "text": "external call routed through the alias registry"
+    },
+    {
+      "id": "HD0110",
+      "text": "msg.value is an amount of the network's value token"
+    },
+    {
+      "id": "HD0140",
+      "text": "code size check means 'is a hyperdrive contract' on Starknet"
+    },
+    {
+      "id": "HD0112",
+      "text": "value is paid only to a contract or a known Starknet account"
+    },
+    {
+      "id": "HD0101",
+      "text": "msg.sender is the caller's 160-bit alias"
+    },
+    {
+      "id": "HD0130",
+      "text": "EVM log emitted as a Starknet event"
+    },
+    {
+      "id": "HD0161",
+      "text": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+    },
+    {
+      "id": "HD0150",
+      "text": "gasleft() returns a fixed value (2^64 - 1), not remaining gas - \"callWithExactGas checks gasleft() so a receiver gets the gas the message asked for; on Starknet that gas is Starknet gas\""
+    }
+  ],
+  "attestations": [
+    {
+      "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+      "id": 67,
+      "kind": "rebuild",
+      "time": "2026-12-09T04:41:51Z",
+      "tx": "0x01fd86620db14e2bdc523c1c711f52c294f050fbfe12061cb7b5643f0635d36f"
+    }
+  ],
+  "build": {
+    "hyperdrive": {
+      "commit": "9476fb54b7a93149eca80ad0a1cb8a06ef7b3814",
+      "version": "0.1.0"
+    },
+    "inputs_hash": "0x770b0bc4f3dc536cdea1f79bb2fab59af0ce1ee000a7eac7644f87a7afb542c2",
+    "solc": "0.8.19",
+    "synced_at": "2026-12-09T02:40:40Z"
+  },
+  "check": {
+    "findings": [
+      {
+        "acknowledged": "callWithExactGas checks gasleft() so a receiver gets the gas the message asked for; on Starknet that gas is Starknet gas",
+        "code": "HD0150",
+        "column": 5,
+        "count": 1,
+        "file": "src/v0.8/shared/call/CallWithExactGas.sol",
+        "line": 83,
+        "snippet": "assembly {",
+        "tier": "divergent",
+        "title": "gasleft() returns a fixed value (2^64 - 1), not remaining gas"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 12,
+        "count": 9,
+        "file": "src/v0.8/ccip/Router.sol",
+        "line": 89,
+        "snippet": "return IEVM2AnyOnRamp(onRamp).getFee(destinationChainSelector, message);",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0110",
+        "column": 11,
+        "count": 2,
+        "file": "src/v0.8/ccip/Router.sol",
+        "line": 121,
+        "snippet": "if (msg.value < feeTokenAmount) revert InsufficientFeeTokenAmount();",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 7,
+        "count": 1,
+        "file": "src/v0.8/ccip/Router.sol",
+        "line": 125,
+        "snippet": "IWrappedNative(message.feeToken).deposit{value: feeTokenAmount}();",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0112",
+        "column": 7,
+        "count": 2,
+        "file": "src/v0.8/ccip/Router.sol",
+        "line": 125,
+        "snippet": "IWrappedNative(message.feeToken).deposit{value: feeTokenAmount}();",
+        "tier": "mapped",
+        "title": "value is paid only to a contract or a known Starknet account"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 49,
+        "count": 3,
+        "file": "src/v0.8/ccip/Router.sol",
+        "line": 131,
+        "snippet": "IERC20(message.feeToken).safeTransferFrom(msg.sender, onRamp, feeTokenAmount);",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 10,
+        "count": 4,
+        "file": "src/v0.8/ccip/Router.sol",
+        "line": 175,
+        "snippet": "emit MessageExecuted(message.messageId, message.sourceChainSelector, msg.sender, keccak256(data));",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 13,
+        "count": 3,
+        "file": "src/v0.8/shared/access/ConfirmedOwnerWithProposal.sol",
+        "line": 33,
+        "snippet": "require(msg.sender == s_pendingOwner, \"Must be proposed owner\");",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 10,
+        "count": 2,
+        "file": "src/v0.8/shared/access/ConfirmedOwnerWithProposal.sol",
+        "line": 39,
+        "snippet": "emit OwnershipTransferred(oldOwner, msg.sender);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 32,
+        "count": 1,
+        "file": "src/v0.8/shared/access/OwnerIsCreator.sol",
+        "line": 9,
+        "snippet": "constructor() ConfirmedOwner(msg.sender) {}",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 5,
+        "count": 1,
+        "file": "src/v0.8/shared/call/CallWithExactGas.sol",
+        "line": 83,
+        "snippet": "assembly {",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 5,
+        "count": 1,
+        "file": "src/v0.8/shared/call/CallWithExactGas.sol",
+        "line": 83,
+        "snippet": "assembly {",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 5,
+        "count": 1,
+        "file": "src/v0.8/shared/call/CallWithExactGas.sol",
+        "line": 83,
+        "snippet": "assembly {",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 12,
+        "count": 1,
+        "file": "src/v0.8/vendor/openzeppelin-solidity/v4.8.3/contracts/utils/Address.sol",
+        "line": 41,
+        "snippet": "return account.code.length > 0;",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 47,
+        "count": 1,
+        "file": "src/v0.8/vendor/openzeppelin-solidity/v4.8.3/contracts/utils/Address.sol",
+        "line": 127,
+        "snippet": "(bool success, bytes memory returndata) = target.call{value: value}(data);",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 47,
+        "count": 1,
+        "file": "src/v0.8/vendor/openzeppelin-solidity/v4.8.3/contracts/utils/Address.sol",
+        "line": 127,
+        "snippet": "(bool success, bytes memory returndata) = target.call{value: value}(data);",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0124",
+        "column": null,
+        "count": 1,
+        "file": null,
+        "line": null,
+        "snippet": null,
+        "tier": "info",
+        "title": "slot hashing off: a storage slot hash is used outside storage"
+      }
+    ],
+    "tiers": {
+      "blocked": 0,
+      "divergent": 1,
+      "exact": 1378,
+      "info": 1,
+      "mapped": 33
+    }
+  },
+  "description": "Chainlink CCIP's entry point on Ethereum: sends cross-chain messages and routes received ones.",
+  "ethereum": {
+    "address": "0x80226fc0Ee2b096224EeAc085Bb9a8cba1146f7D",
+    "chain_id": 1,
+    "code_hash": "0x4159f4241b169f7b37152c6b1ea572bd7463e6a75eb8aa0aebdcf4553e1642f9",
+    "compilation_target": "src/v0.8/ccip/Router.sol:Router",
+    "optimizer_runs": 26000,
+    "proxy": null,
+    "solc": "0.8.19",
+    "source_url": "https://repo.sourcify.dev/1/0x80226fc0Ee2b096224EeAc085Bb9a8cba1146f7D",
+    "sourcify": "partial",
+    "via_ir": false
+  },
+  "failure": null,
+  "featured": false,
+  "gas": [
+    {
+      "call": "owner()",
+      "evm_gas": 23548,
+      "l2_gas": 285648,
+      "l2_gas_typed": 297748,
+      "ok": true
+    },
+    {
+      "call": "getWrappedNative()",
+      "evm_gas": 23680,
+      "l2_gas": 289048,
+      "l2_gas_typed": 301148,
+      "ok": true
+    },
+    {
+      "call": "typeAndVersion()",
+      "evm_gas": 21598,
+      "l2_gas": 503252,
+      "l2_gas_typed": 1611859,
+      "ok": true
+    },
+    {
+      "call": "isChainSupported(1)",
+      "evm_gas": 23929,
+      "l2_gas": 679988,
+      "l2_gas_typed": 699768,
+      "ok": true
+    },
+    {
+      "call": "setWrappedNative(dave)",
+      "evm_gas": 23757,
+      "l2_gas": 554090,
+      "l2_gas_typed": 768078,
+      "ok": false
+    },
+    {
+      "call": "setWrappedNative(dave)",
+      "evm_gas": 28741,
+      "l2_gas": 422512,
+      "l2_gas_typed": 645780,
+      "ok": true
+    },
+    {
+      "call": "getWrappedNative()",
+      "evm_gas": 23680,
+      "l2_gas": 289048,
+      "l2_gas_typed": 301148,
+      "ok": true
+    }
+  ],
+  "integration": "Chainlink CCIP's commit and execute oracle networks and RMN nodes, with CCIP's OnRamp, OffRamp, FeeQuoter, ARMProxy and RMN contracts on this chain. The owner calls applyRampUpdates(onRamps, offRamps) for each lane.",
+  "kind": "bridge",
+  "license": {
+    "business": true,
+    "change_date": "2027-05-23",
+    "change_license": "MIT",
+    "converts_by": "2027-05-23",
+    "file": "src/v0.8/ccip/Router.sol",
+    "files": [
+      {
+        "count": 26,
+        "id": "MIT"
+      },
+      {
+        "count": 2,
+        "id": "BUSL-1.1"
+      },
+      {
+        "count": 2,
+        "id": "BUSL-1.1 AND MIT"
+      }
+    ],
+    "grant": "v1.2-CCIP-License-grants: importing client-side libraries or example clients only",
+    "licensor": "SmartContract Chainlink Limited SEZC",
+    "note": "Router 1.2.0 (its typeAndVersion) is CCIP v1.2; later CCIP versions carry later change dates.",
+    "repository": null,
+    "spdx": "BUSL-1.1",
+    "text": "https://github.com/smartcontractkit/ccip/blob/ff6a38d5b9705df795eb05c415b034a0809c004f/contracts/src/v0.8/ccip/LICENSE.md",
+    "total": 30,
+    "untagged": 0
+  },
+  "name": "CCIP Router",
+  "not_launched": null,
+  "notes": "Wrapped native is 0 (no WETH; fees in a fee token only) and the RMN proxy a placeholder (0x...dEaD): ccipSend reverts until an ARMProxy and an RMN contract exist, and no OnRamp, OffRamp or FeeQuoter is in the catalog. The deployer is the owner.",
+  "protocol": "Chainlink",
+  "reproduce": "hyperdrive verify 0x80226fc0Ee2b096224EeAc085Bb9a8cba1146f7D --chain 1 --config registry/configs/chainlink-ccip-router.toml --starknet 0x05de66ce5f44d86a6d6c038cef59c3912ebf28d148f4b7be93a9b472f1b9060a --network sepolia",
+  "slug": "chainlink-ccip-router",
+  "starknet": {
+    "address": "0x05de66ce5f44d86a6d6c038cef59c3912ebf28d148f4b7be93a9b472f1b9060a",
+    "alias": "0x6873Ee31a9D042714669a1FA112b81Ab0086e0fA",
+    "build_seconds": 1.9,
+    "classes": [
+      {
+        "casm_felts": 74102,
+        "class_hash": "0x0677faab07c67a9772ba3222f704a2c512c8192ec7291878adb1d5303bc78cb8",
+        "name": "Router"
+      }
+    ],
+    "contract_aliases": "create",
+    "deploy_block": 19364372,
+    "deploy_tx": "0x05f06ec195107d0d18d9e14034c6238efe0c3eaba49433f03cde1e186416b183",
+    "entry_points": {
+      "MAX_RET_BYTES()": "max_ret_bytes",
+      "acceptOwnership()": "accept_ownership",
+      "applyRampUpdates((uint64,address)[],(uint64,address)[],(uint64,address)[])": "apply_ramp_updates",
+      "ccipSend(uint64,(bytes,bytes,(address,uint256)[],address,bytes))": "ccip_send",
+      "getArmProxy()": "get_arm_proxy",
+      "getFee(uint64,(bytes,bytes,(address,uint256)[],address,bytes))": "get_fee",
+      "getOffRamps()": "get_off_ramps",
+      "getOnRamp(uint64)": "get_on_ramp",
+      "getSupportedTokens(uint64)": "get_supported_tokens",
+      "getWrappedNative()": "get_wrapped_native",
+      "isChainSupported(uint64)": "is_chain_supported",
+      "isOffRamp(uint64,address)": "is_off_ramp",
+      "owner()": "owner",
+      "recoverTokens(address,address,uint256)": "recover_tokens",
+      "routeMessage((bytes32,uint64,bytes,bytes,(address,uint256)[]),uint16,uint256,address)": "route_message",
+      "setWrappedNative(address)": "set_wrapped_native",
+      "transferOwnership(address)": "transfer_ownership",
+      "typeAndVersion()": "type_and_version"
+    },
+    "ethereum_accounts": false,
+    "network": "SN_SEPOLIA"
+  },
+  "status": "deployed",
+  "tests": {
+    "diff_runs": [
+      {
+        "call": "owner()",
+        "evm_gas": 23548,
+        "l2_gas": 285648,
+        "match": true
+      },
+      {
+        "call": "getWrappedNative()",
+        "evm_gas": 23680,
+        "l2_gas": 289048,
+        "match": true
+      },
+      {
+        "call": "typeAndVersion()",
+        "evm_gas": 21598,
+        "l2_gas": 503252,
+        "match": true
+      },
+      {
+        "call": "isChainSupported(1)",
+        "evm_gas": 23929,
+        "l2_gas": 679988,
+        "match": true
+      },
+      {
+        "call": "setWrappedNative(dave)",
+        "evm_gas": 23757,
+        "l2_gas": 554090,
+        "match": true
+      },
+      {
+        "call": "setWrappedNative(dave)",
+        "evm_gas": 28741,
+        "l2_gas": 422512,
+        "match": true
+      },
+      {
+        "call": "getWrappedNative()",
+        "evm_gas": 23680,
+        "l2_gas": 289048,
+        "match": true
+      }
+    ],
+    "summary": "7 calls match the EVM on return data, reverts, events and storage"
+  },
+  "undeployable": null
+}

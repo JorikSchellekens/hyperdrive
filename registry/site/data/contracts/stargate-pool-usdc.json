@@ -1,0 +1,2495 @@
+{
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "string",
+          "name": "_lpTokenName",
+          "type": "string"
+        },
+        {
+          "internalType": "string",
+          "name": "_lpTokenSymbol",
+          "type": "string"
+        },
+        {
+          "internalType": "address",
+          "name": "_token",
+          "type": "address"
+        },
+        {
+          "internalType": "uint8",
+          "name": "_tokenDecimals",
+          "type": "uint8"
+        },
+        {
+          "internalType": "uint8",
+          "name": "_sharedDecimals",
+          "type": "uint8"
+        },
+        {
+          "internalType": "address",
+          "name": "_endpoint",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "_owner",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidLocalDecimals",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "Path_AlreadyHasCredit",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "Path_InsufficientCredit",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "Path_UnlimitedCredit",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "amountLD",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "minAmountLD",
+          "type": "uint256"
+        }
+      ],
+      "name": "SlippageExceeded",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "StargatePoolUSDC_BurnAmountExceedsBalance",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "Stargate_InsufficientFare",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "Stargate_InvalidAmount",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "Stargate_InvalidPath",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "Stargate_InvalidTokenDecimals",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "Stargate_LzTokenUnavailable",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "Stargate_OnlyTaxi",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "Stargate_OutflowFailed",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "Stargate_Paused",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "Stargate_RecoverTokenUnsupported",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "Stargate_ReentrantCall",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "Stargate_SlippageTooHigh",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "Stargate_Unauthorized",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "Stargate_UnreceivedTokenNotFound",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "Transfer_ApproveFailed",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "Transfer_TransferFailed",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "feeLib",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "planner",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "treasurer",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "tokenMessaging",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "creditMessaging",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "lzToken",
+              "type": "address"
+            }
+          ],
+          "indexed": false,
+          "internalType": "struct StargateBase.AddressConfig",
+          "name": "config",
+          "type": "tuple"
+        }
+      ],
+      "name": "AddressConfigSet",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "srcEid",
+          "type": "uint32"
+        },
+        {
+          "components": [
+            {
+              "internalType": "uint32",
+              "name": "srcEid",
+              "type": "uint32"
+            },
+            {
+              "internalType": "uint64",
+              "name": "amount",
+              "type": "uint64"
+            }
+          ],
+          "indexed": false,
+          "internalType": "struct Credit[]",
+          "name": "credits",
+          "type": "tuple[]"
+        }
+      ],
+      "name": "CreditsReceived",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "dstEid",
+          "type": "uint32"
+        },
+        {
+          "components": [
+            {
+              "internalType": "uint32",
+              "name": "srcEid",
+              "type": "uint32"
+            },
+            {
+              "internalType": "uint64",
+              "name": "amount",
+              "type": "uint64"
+            }
+          ],
+          "indexed": false,
+          "internalType": "struct Credit[]",
+          "name": "credits",
+          "type": "tuple[]"
+        }
+      ],
+      "name": "CreditsSent",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "payer",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "amountLD",
+          "type": "uint256"
+        }
+      ],
+      "name": "Deposited",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "dstEid",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "bool",
+          "name": "oft",
+          "type": "bool"
+        }
+      ],
+      "name": "OFTPathSet",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "guid",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "srcEid",
+          "type": "uint32"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "toAddress",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "amountReceivedLD",
+          "type": "uint256"
+        }
+      ],
+      "name": "OFTReceived",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "guid",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "dstEid",
+          "type": "uint32"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "fromAddress",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "amountSentLD",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "amountReceivedLD",
+          "type": "uint256"
+        }
+      ],
+      "name": "OFTSent",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "previousOwner",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        }
+      ],
+      "name": "OwnershipTransferred",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint64",
+          "name": "amountSD",
+          "type": "uint64"
+        }
+      ],
+      "name": "Path_CreditBurned",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "bool",
+          "name": "paused",
+          "type": "bool"
+        }
+      ],
+      "name": "PauseSet",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "amount",
+          "type": "uint256"
+        }
+      ],
+      "name": "PlannerFeeWithdrawn",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "payer",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "amountLD",
+          "type": "uint256"
+        }
+      ],
+      "name": "Redeemed",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint64",
+          "name": "amountSD",
+          "type": "uint64"
+        }
+      ],
+      "name": "TreasuryFeeAdded",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "to",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint64",
+          "name": "amountSD",
+          "type": "uint64"
+        }
+      ],
+      "name": "TreasuryFeeWithdrawn",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "guid",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint8",
+          "name": "index",
+          "type": "uint8"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "srcEid",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "amountLD",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes",
+          "name": "composeMsg",
+          "type": "bytes"
+        }
+      ],
+      "name": "UnreceivedTokenCached",
+      "type": "event"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "_amountLD",
+          "type": "uint256"
+        }
+      ],
+      "name": "addTreasuryFee",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "_burnAdmin",
+          "type": "address"
+        },
+        {
+          "internalType": "uint64",
+          "name": "_burnAllowanceSD",
+          "type": "uint64"
+        }
+      ],
+      "name": "allowBurn",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "approvalRequired",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "pure",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "burnAdmin",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "burnAllowanceSD",
+      "outputs": [
+        {
+          "internalType": "uint64",
+          "name": "",
+          "type": "uint64"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "burnLockedUSDC",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "deficitOffset",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "_receiver",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "_amountLD",
+          "type": "uint256"
+        }
+      ],
+      "name": "deposit",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "amountLD",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "endpoint",
+      "outputs": [
+        {
+          "internalType": "contract ILayerZeroEndpointV2",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "getAddressConfig",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "feeLib",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "planner",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "treasurer",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "tokenMessaging",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "creditMessaging",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "lzToken",
+              "type": "address"
+            }
+          ],
+          "internalType": "struct StargateBase.AddressConfig",
+          "name": "",
+          "type": "tuple"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "getTransferGasLimit",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "localEid",
+      "outputs": [
+        {
+          "internalType": "uint32",
+          "name": "",
+          "type": "uint32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "lpToken",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "oftVersion",
+      "outputs": [
+        {
+          "internalType": "bytes4",
+          "name": "interfaceId",
+          "type": "bytes4"
+        },
+        {
+          "internalType": "uint64",
+          "name": "version",
+          "type": "uint64"
+        }
+      ],
+      "stateMutability": "pure",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "owner",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint32",
+          "name": "eid",
+          "type": "uint32"
+        }
+      ],
+      "name": "paths",
+      "outputs": [
+        {
+          "internalType": "uint64",
+          "name": "credit",
+          "type": "uint64"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "plannerFee",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "available",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "poolBalance",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "uint32",
+              "name": "dstEid",
+              "type": "uint32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "to",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "uint256",
+              "name": "amountLD",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "minAmountLD",
+              "type": "uint256"
+            },
+            {
+              "internalType": "bytes",
+              "name": "extraOptions",
+              "type": "bytes"
+            },
+            {
+              "internalType": "bytes",
+              "name": "composeMsg",
+              "type": "bytes"
+            },
+            {
+              "internalType": "bytes",
+              "name": "oftCmd",
+              "type": "bytes"
+            }
+          ],
+          "internalType": "struct SendParam",
+          "name": "_sendParam",
+          "type": "tuple"
+        }
+      ],
+      "name": "quoteOFT",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "uint256",
+              "name": "minAmountLD",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "maxAmountLD",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct OFTLimit",
+          "name": "limit",
+          "type": "tuple"
+        },
+        {
+          "components": [
+            {
+              "internalType": "int256",
+              "name": "feeAmountLD",
+              "type": "int256"
+            },
+            {
+              "internalType": "string",
+              "name": "description",
+              "type": "string"
+            }
+          ],
+          "internalType": "struct OFTFeeDetail[]",
+          "name": "oftFeeDetails",
+          "type": "tuple[]"
+        },
+        {
+          "components": [
+            {
+              "internalType": "uint256",
+              "name": "amountSentLD",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "amountReceivedLD",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct OFTReceipt",
+          "name": "receipt",
+          "type": "tuple"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "uint32",
+              "name": "dstEid",
+              "type": "uint32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "to",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "uint256",
+              "name": "amountLD",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "minAmountLD",
+              "type": "uint256"
+            },
+            {
+              "internalType": "bytes",
+              "name": "extraOptions",
+              "type": "bytes"
+            },
+            {
+              "internalType": "bytes",
+              "name": "composeMsg",
+              "type": "bytes"
+            },
+            {
+              "internalType": "bytes",
+              "name": "oftCmd",
+              "type": "bytes"
+            }
+          ],
+          "internalType": "struct SendParam",
+          "name": "_sendParam",
+          "type": "tuple"
+        },
+        {
+          "internalType": "bool",
+          "name": "_payInLzToken",
+          "type": "bool"
+        }
+      ],
+      "name": "quoteRedeemSend",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "uint256",
+              "name": "nativeFee",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "lzTokenFee",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct MessagingFee",
+          "name": "fee",
+          "type": "tuple"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "uint32",
+              "name": "dstEid",
+              "type": "uint32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "to",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "uint256",
+              "name": "amountLD",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "minAmountLD",
+              "type": "uint256"
+            },
+            {
+              "internalType": "bytes",
+              "name": "extraOptions",
+              "type": "bytes"
+            },
+            {
+              "internalType": "bytes",
+              "name": "composeMsg",
+              "type": "bytes"
+            },
+            {
+              "internalType": "bytes",
+              "name": "oftCmd",
+              "type": "bytes"
+            }
+          ],
+          "internalType": "struct SendParam",
+          "name": "_sendParam",
+          "type": "tuple"
+        },
+        {
+          "internalType": "bool",
+          "name": "_payInLzToken",
+          "type": "bool"
+        }
+      ],
+      "name": "quoteSend",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "uint256",
+              "name": "nativeFee",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "lzTokenFee",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct MessagingFee",
+          "name": "fee",
+          "type": "tuple"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint32",
+          "name": "_srcEid",
+          "type": "uint32"
+        },
+        {
+          "components": [
+            {
+              "internalType": "uint32",
+              "name": "srcEid",
+              "type": "uint32"
+            },
+            {
+              "internalType": "uint64",
+              "name": "amount",
+              "type": "uint64"
+            }
+          ],
+          "internalType": "struct Credit[]",
+          "name": "_credits",
+          "type": "tuple[]"
+        }
+      ],
+      "name": "receiveCredits",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "uint32",
+              "name": "srcEid",
+              "type": "uint32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "sender",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "uint64",
+              "name": "nonce",
+              "type": "uint64"
+            }
+          ],
+          "internalType": "struct Origin",
+          "name": "_origin",
+          "type": "tuple"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "_guid",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint8",
+          "name": "_seatNumber",
+          "type": "uint8"
+        },
+        {
+          "internalType": "address",
+          "name": "_receiver",
+          "type": "address"
+        },
+        {
+          "internalType": "uint64",
+          "name": "_amountSD",
+          "type": "uint64"
+        }
+      ],
+      "name": "receiveTokenBus",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "uint32",
+              "name": "srcEid",
+              "type": "uint32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "sender",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "uint64",
+              "name": "nonce",
+              "type": "uint64"
+            }
+          ],
+          "internalType": "struct Origin",
+          "name": "_origin",
+          "type": "tuple"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "_guid",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "address",
+          "name": "_receiver",
+          "type": "address"
+        },
+        {
+          "internalType": "uint64",
+          "name": "_amountSD",
+          "type": "uint64"
+        },
+        {
+          "internalType": "bytes",
+          "name": "_composeMsg",
+          "type": "bytes"
+        }
+      ],
+      "name": "receiveTokenTaxi",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "_token",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "_to",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "_amount",
+          "type": "uint256"
+        }
+      ],
+      "name": "recoverToken",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "_amountLD",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "_receiver",
+          "type": "address"
+        }
+      ],
+      "name": "redeem",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "amountLD",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "uint32",
+              "name": "dstEid",
+              "type": "uint32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "to",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "uint256",
+              "name": "amountLD",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "minAmountLD",
+              "type": "uint256"
+            },
+            {
+              "internalType": "bytes",
+              "name": "extraOptions",
+              "type": "bytes"
+            },
+            {
+              "internalType": "bytes",
+              "name": "composeMsg",
+              "type": "bytes"
+            },
+            {
+              "internalType": "bytes",
+              "name": "oftCmd",
+              "type": "bytes"
+            }
+          ],
+          "internalType": "struct SendParam",
+          "name": "_sendParam",
+          "type": "tuple"
+        },
+        {
+          "components": [
+            {
+              "internalType": "uint256",
+              "name": "nativeFee",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "lzTokenFee",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct MessagingFee",
+          "name": "_fee",
+          "type": "tuple"
+        },
+        {
+          "internalType": "address",
+          "name": "_refundAddress",
+          "type": "address"
+        }
+      ],
+      "name": "redeemSend",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "bytes32",
+              "name": "guid",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "uint64",
+              "name": "nonce",
+              "type": "uint64"
+            },
+            {
+              "components": [
+                {
+                  "internalType": "uint256",
+                  "name": "nativeFee",
+                  "type": "uint256"
+                },
+                {
+                  "internalType": "uint256",
+                  "name": "lzTokenFee",
+                  "type": "uint256"
+                }
+              ],
+              "internalType": "struct MessagingFee",
+              "name": "fee",
+              "type": "tuple"
+            }
+          ],
+          "internalType": "struct MessagingReceipt",
+          "name": "msgReceipt",
+          "type": "tuple"
+        },
+        {
+          "components": [
+            {
+              "internalType": "uint256",
+              "name": "amountSentLD",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "amountReceivedLD",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct OFTReceipt",
+          "name": "oftReceipt",
+          "type": "tuple"
+        }
+      ],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "_owner",
+          "type": "address"
+        }
+      ],
+      "name": "redeemable",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "amountLD",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "renounceOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "_guid",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint8",
+          "name": "_index",
+          "type": "uint8"
+        },
+        {
+          "internalType": "uint32",
+          "name": "_srcEid",
+          "type": "uint32"
+        },
+        {
+          "internalType": "address",
+          "name": "_receiver",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "_amountLD",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes",
+          "name": "_composeMsg",
+          "type": "bytes"
+        }
+      ],
+      "name": "retryReceiveToken",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "uint32",
+              "name": "dstEid",
+              "type": "uint32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "to",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "uint256",
+              "name": "amountLD",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "minAmountLD",
+              "type": "uint256"
+            },
+            {
+              "internalType": "bytes",
+              "name": "extraOptions",
+              "type": "bytes"
+            },
+            {
+              "internalType": "bytes",
+              "name": "composeMsg",
+              "type": "bytes"
+            },
+            {
+              "internalType": "bytes",
+              "name": "oftCmd",
+              "type": "bytes"
+            }
+          ],
+          "internalType": "struct SendParam",
+          "name": "_sendParam",
+          "type": "tuple"
+        },
+        {
+          "components": [
+            {
+              "internalType": "uint256",
+              "name": "nativeFee",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "lzTokenFee",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct MessagingFee",
+          "name": "_fee",
+          "type": "tuple"
+        },
+        {
+          "internalType": "address",
+          "name": "_refundAddress",
+          "type": "address"
+        }
+      ],
+      "name": "send",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "bytes32",
+              "name": "guid",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "uint64",
+              "name": "nonce",
+              "type": "uint64"
+            },
+            {
+              "components": [
+                {
+                  "internalType": "uint256",
+                  "name": "nativeFee",
+                  "type": "uint256"
+                },
+                {
+                  "internalType": "uint256",
+                  "name": "lzTokenFee",
+                  "type": "uint256"
+                }
+              ],
+              "internalType": "struct MessagingFee",
+              "name": "fee",
+              "type": "tuple"
+            }
+          ],
+          "internalType": "struct MessagingReceipt",
+          "name": "msgReceipt",
+          "type": "tuple"
+        },
+        {
+          "components": [
+            {
+              "internalType": "uint256",
+              "name": "amountSentLD",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "amountReceivedLD",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct OFTReceipt",
+          "name": "oftReceipt",
+          "type": "tuple"
+        }
+      ],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint32",
+          "name": "_dstEid",
+          "type": "uint32"
+        },
+        {
+          "components": [
+            {
+              "internalType": "uint32",
+              "name": "srcEid",
+              "type": "uint32"
+            },
+            {
+              "internalType": "uint64",
+              "name": "amount",
+              "type": "uint64"
+            },
+            {
+              "internalType": "uint64",
+              "name": "minAmount",
+              "type": "uint64"
+            }
+          ],
+          "internalType": "struct TargetCredit[]",
+          "name": "_credits",
+          "type": "tuple[]"
+        }
+      ],
+      "name": "sendCredits",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "uint32",
+              "name": "srcEid",
+              "type": "uint32"
+            },
+            {
+              "internalType": "uint64",
+              "name": "amount",
+              "type": "uint64"
+            }
+          ],
+          "internalType": "struct Credit[]",
+          "name": "",
+          "type": "tuple[]"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "uint32",
+              "name": "dstEid",
+              "type": "uint32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "to",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "uint256",
+              "name": "amountLD",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "minAmountLD",
+              "type": "uint256"
+            },
+            {
+              "internalType": "bytes",
+              "name": "extraOptions",
+              "type": "bytes"
+            },
+            {
+              "internalType": "bytes",
+              "name": "composeMsg",
+              "type": "bytes"
+            },
+            {
+              "internalType": "bytes",
+              "name": "oftCmd",
+              "type": "bytes"
+            }
+          ],
+          "internalType": "struct SendParam",
+          "name": "_sendParam",
+          "type": "tuple"
+        },
+        {
+          "components": [
+            {
+              "internalType": "uint256",
+              "name": "nativeFee",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "lzTokenFee",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct MessagingFee",
+          "name": "_fee",
+          "type": "tuple"
+        },
+        {
+          "internalType": "address",
+          "name": "_refundAddress",
+          "type": "address"
+        }
+      ],
+      "name": "sendToken",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "bytes32",
+              "name": "guid",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "uint64",
+              "name": "nonce",
+              "type": "uint64"
+            },
+            {
+              "components": [
+                {
+                  "internalType": "uint256",
+                  "name": "nativeFee",
+                  "type": "uint256"
+                },
+                {
+                  "internalType": "uint256",
+                  "name": "lzTokenFee",
+                  "type": "uint256"
+                }
+              ],
+              "internalType": "struct MessagingFee",
+              "name": "fee",
+              "type": "tuple"
+            }
+          ],
+          "internalType": "struct MessagingReceipt",
+          "name": "msgReceipt",
+          "type": "tuple"
+        },
+        {
+          "components": [
+            {
+              "internalType": "uint256",
+              "name": "amountSentLD",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "amountReceivedLD",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct OFTReceipt",
+          "name": "oftReceipt",
+          "type": "tuple"
+        },
+        {
+          "components": [
+            {
+              "internalType": "uint72",
+              "name": "ticketId",
+              "type": "uint72"
+            },
+            {
+              "internalType": "bytes",
+              "name": "passengerBytes",
+              "type": "bytes"
+            }
+          ],
+          "internalType": "struct Ticket",
+          "name": "ticket",
+          "type": "tuple"
+        }
+      ],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "feeLib",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "planner",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "treasurer",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "tokenMessaging",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "creditMessaging",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "lzToken",
+              "type": "address"
+            }
+          ],
+          "internalType": "struct StargateBase.AddressConfig",
+          "name": "_config",
+          "type": "tuple"
+        }
+      ],
+      "name": "setAddressConfig",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "_deficitOffsetLD",
+          "type": "uint256"
+        }
+      ],
+      "name": "setDeficitOffset",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint32",
+          "name": "_dstEid",
+          "type": "uint32"
+        },
+        {
+          "internalType": "bool",
+          "name": "_oft",
+          "type": "bool"
+        }
+      ],
+      "name": "setOFTPath",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bool",
+          "name": "_paused",
+          "type": "bool"
+        }
+      ],
+      "name": "setPause",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "_gasLimit",
+          "type": "uint256"
+        }
+      ],
+      "name": "setTransferGasLimit",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "sharedDecimals",
+      "outputs": [
+        {
+          "internalType": "uint8",
+          "name": "",
+          "type": "uint8"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "stargateType",
+      "outputs": [
+        {
+          "internalType": "enum StargateType",
+          "name": "",
+          "type": "uint8"
+        }
+      ],
+      "stateMutability": "pure",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "status",
+      "outputs": [
+        {
+          "internalType": "uint8",
+          "name": "",
+          "type": "uint8"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "token",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        }
+      ],
+      "name": "transferOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "treasuryFee",
+      "outputs": [
+        {
+          "internalType": "uint64",
+          "name": "",
+          "type": "uint64"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "tvl",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "guid",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint8",
+          "name": "index",
+          "type": "uint8"
+        }
+      ],
+      "name": "unreceivedTokens",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "hash",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "withdrawPlannerFee",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "_to",
+          "type": "address"
+        },
+        {
+          "internalType": "uint64",
+          "name": "_amountSD",
+          "type": "uint64"
+        }
+      ],
+      "name": "withdrawTreasuryFee",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-TX-ACCOUNT",
+      "text": "every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = { native = ... }`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+    },
+    {
+      "id": "Storage",
+      "text": "solc's keccak256 slots, as on the EVM (slot mode `keccak`)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "A-SPLIT-HASH",
+      "text": "the contract is split into several classes (split.json). Routing is proved (Lean `SplitProof.split_correct`, `ctor_correct`, `merge_wf`): every call and the constructor have the unsplit contract's outcomes. Assumed: the classes declared on the network are the ones whose class hashes are embedded here; the Starknet OS runs a library call with this contract's storage, caller and address and returns its result, or its panic data, unchanged (LC-CONTEXT, LC-RESULT, LC-PANIC). The dispatcher switches the split recognises, through variables, constants and one-line functions, are proved to compute the selector wherever the code reaches them (Lean `SplitProof.sel_correct`)."
+    },
+    {
+      "id": "HD0130",
+      "text": "EVM log emitted as a Starknet event"
+    },
+    {
+      "id": "HD0101",
+      "text": "msg.sender is the caller's 160-bit alias"
+    },
+    {
+      "id": "HD0160",
+      "text": "external call routed through the alias registry"
+    },
+    {
+      "id": "HD0111",
+      "text": "balance reads the value token balance"
+    },
+    {
+      "id": "HD0140",
+      "text": "code size check means 'is a hyperdrive contract' on Starknet"
+    },
+    {
+      "id": "HD0112",
+      "text": "value is paid only to a contract or a known Starknet account"
+    },
+    {
+      "id": "HD0110",
+      "text": "msg.value is an amount of the network's value token"
+    },
+    {
+      "id": "HD0163",
+      "text": "`new Contract` deploys the child's class declared in the alias registry"
+    },
+    {
+      "id": "HD0102",
+      "text": "address(this) is this contract's 160-bit alias"
+    },
+    {
+      "id": "HD0161",
+      "text": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+    }
+  ],
+  "attestations": [
+    {
+      "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+      "id": 80,
+      "kind": "rebuild",
+      "time": "2026-12-09T05:28:17Z",
+      "tx": "0x00630eecb41476aa3162e6bd9949e92a2bdf23bcda5b920bdb01a05ba3a015a7"
+    }
+  ],
+  "build": {
+    "hyperdrive": {
+      "commit": "2453fd9f78453de9157e1b382c5d7e14981e18f3-dirty",
+      "version": "0.1.0"
+    },
+    "inputs_hash": "0x4fa958c02170d009dd1ed46c833566e6cdc6b76bcdf8acb5feaf0f46e09839b0",
+    "solc": "0.8.22",
+    "synced_at": "2026-12-09T05:13:29Z"
+  },
+  "check": {
+    "findings": [
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 1,
+        "file": "@openzeppelin/contracts/access/Ownable.sol",
+        "line": 81,
+        "snippet": "emit OwnershipTransferred(oldOwner, newOwner);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 16,
+        "count": 1,
+        "file": "@openzeppelin/contracts/utils/Context.sol",
+        "line": 18,
+        "snippet": "return msg.sender;",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 13,
+        "count": 6,
+        "file": "src/StargateBase.sol",
+        "line": 63,
+        "snippet": "if (msg.sender != _caller) revert Stargate_Unauthorized();",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 20,
+        "count": 9,
+        "file": "src/StargateBase.sol",
+        "line": 132,
+        "snippet": "localEid = endpoint.eid();",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 14,
+        "file": "src/StargateBase.sol",
+        "line": 147,
+        "snippet": "emit AddressConfigSet(_config);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0111",
+        "column": 16,
+        "count": 1,
+        "file": "src/StargateBase.sol",
+        "line": 215,
+        "snippet": "return address(this).balance;",
+        "tier": "mapped",
+        "title": "balance reads the value token balance"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 13,
+        "count": 2,
+        "file": "src/StargateBase.sol",
+        "line": 309,
+        "snippet": "endpoint.sendCompose(_receiver, _guid, 0, _composeMsg);",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0112",
+        "column": 19,
+        "count": 2,
+        "file": "src/StargateBase.sol",
+        "line": 564,
+        "snippet": "receipt = ITokenMessaging(tokenMessaging).taxi{ value: _messagingFee.nativeFee }(",
+        "tier": "mapped",
+        "title": "value is paid only to a contract or a known Starknet account"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0110",
+        "column": 31,
+        "count": 2,
+        "file": "src/StargateBase.sol",
+        "line": 685,
+        "snippet": "if (_fee.nativeFee != msg.value) revert Stargate_InvalidAmount();",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0163",
+        "column": 14,
+        "count": 1,
+        "file": "src/StargatePool.sol",
+        "line": 45,
+        "snippet": "lp = new LPToken(_lpTokenName, _lpTokenSymbol, _tokenDecimals);",
+        "tier": "mapped",
+        "title": "`new Contract` deploys the child's class declared in the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 35,
+        "count": 5,
+        "file": "src/StargatePool.sol",
+        "line": 61,
+        "snippet": "uint64 amountSD = _inflow(msg.sender, _amountLD);",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 9,
+        "count": 3,
+        "file": "src/StargatePool.sol",
+        "line": 66,
+        "snippet": "lp.mint(_receiver, amountLD);",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 9,
+        "count": 6,
+        "file": "src/StargatePool.sol",
+        "line": 66,
+        "snippet": "lp.mint(_receiver, amountLD);",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 4,
+        "file": "src/StargatePool.sol",
+        "line": 68,
+        "snippet": "emit Deposited(msg.sender, _receiver, amountLD);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 62,
+        "count": 2,
+        "file": "src/StargatePool.sol",
+        "line": 262,
+        "snippet": "Transfer.safeTransferTokenFrom(token, _from, address(this), _sd2ld(amountSD)); // remove the dust and transfer",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 1,
+        "file": "src/libs/Path.sol",
+        "line": 104,
+        "snippet": "emit Path_CreditBurned(_amountSD);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 9,
+        "count": 2,
+        "file": "src/libs/Transfer.sol",
+        "line": 36,
+        "snippet": "assembly {",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0112",
+        "column": 9,
+        "count": 2,
+        "file": "src/libs/Transfer.sol",
+        "line": 36,
+        "snippet": "assembly {",
+        "tier": "mapped",
+        "title": "value is paid only to a contract or a known Starknet account"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 9,
+        "count": 2,
+        "file": "src/libs/Transfer.sol",
+        "line": 36,
+        "snippet": "assembly {",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 13,
+        "count": 1,
+        "file": "src/usdc/StargatePoolUSDC.sol",
+        "line": 40,
+        "snippet": "if (msg.sender != burnAdmin) revert Stargate_Unauthorized();",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 9,
+        "count": 1,
+        "file": "src/usdc/StargatePoolUSDC.sol",
+        "line": 48,
+        "snippet": "IBridgedUSDCMinter(token).burn(_sd2ld(previousBurnAllowanceSD));",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 9,
+        "count": 1,
+        "file": "src/usdc/StargatePoolUSDC.sol",
+        "line": 48,
+        "snippet": "IBridgedUSDCMinter(token).burn(_sd2ld(previousBurnAllowanceSD));",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0112",
+        "column": 9,
+        "count": 1,
+        "file": "src/usdc/StargatePoolUSDC.sol",
+        "line": 48,
+        "snippet": "IBridgedUSDCMinter(token).burn(_sd2ld(previousBurnAllowanceSD));",
+        "tier": "mapped",
+        "title": "value is paid only to a contract or a known Starknet account"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0124",
+        "column": 1,
+        "count": 1,
+        "file": "src/usdc/StargatePoolUSDC.sol",
+        "line": 11,
+        "snippet": "contract StargatePoolUSDC is StargatePool {",
+        "tier": "info",
+        "title": "slot hashing off: a storage slot hash is used outside storage"
+      }
+    ],
+    "tiers": {
+      "blocked": 0,
+      "divergent": 0,
+      "exact": 2910,
+      "info": 1,
+      "mapped": 70
+    }
+  },
+  "description": "Stargate v2's USDC pool: holds the USDC liquidity bridged through LayerZero.",
+  "ethereum": {
+    "address": "0xc026395860Db2d07ee33e05fE50ed7bD583189C7",
+    "chain_id": 1,
+    "code_hash": "0x576f02c4810c5e367e809a7bfcd31b649f3c4c5b6431c4982dc7c470687977b0",
+    "compilation_target": "src/usdc/StargatePoolUSDC.sol:StargatePoolUSDC",
+    "optimizer_runs": 5000,
+    "proxy": null,
+    "solc": "0.8.22",
+    "source_url": "https://repo.sourcify.dev/1/0xc026395860Db2d07ee33e05fE50ed7bD583189C7",
+    "sourcify": "partial",
+    "via_ir": false
+  },
+  "failure": null,
+  "featured": false,
+  "gas": [],
+  "integration": "Stargate's planner (credit rebalancing) and LayerZero DVNs and an Executor, with TokenMessaging, CreditMessaging and FeeLib on this chain. The owner calls setAddressConfig(feeLib, planner, treasurer, tokenMessaging, creditMessaging) and setOFTPath for each route.",
+  "kind": "bridge",
+  "license": {
+    "business": true,
+    "change_date": "2027-02-01",
+    "change_license": null,
+    "converts_by": "2027-02-01",
+    "file": "src/usdc/StargatePoolUSDC.sol",
+    "files": [
+      {
+        "count": 33,
+        "id": "MIT"
+      },
+      {
+        "count": 14,
+        "id": "BUSL-1.1"
+      }
+    ],
+    "grant": "none listed",
+    "licensor": "LayerZero Labs Ltd",
+    "note": "The LICENSE parameters name no Change License.",
+    "repository": null,
+    "spdx": "BUSL-1.1",
+    "text": "https://github.com/stargate-protocol/stargate-v2/blob/main/LICENSE",
+    "total": 47,
+    "untagged": 0
+  },
+  "name": "StargatePoolUSDC",
+  "not_launched": null,
+  "notes": "StargatePoolUSDC's code over hyperdrive Test USD (test-usd, 18 decimals, 6 shared decimals) instead of USDC, on the registry's LayerZero EndpointV2 (the constructor reads its eid); its LP token is \"hyperdrive tUSD Bridge LP\" (LP-tUSD), not Stargate's name. TokenMessaging, CreditMessaging and FeeLib are not in the catalog. The deployer is the owner.",
+  "protocol": "Stargate",
+  "reproduce": "hyperdrive verify 0xc026395860Db2d07ee33e05fE50ed7bD583189C7 --chain 1 --config registry/configs/stargate-pool-usdc.toml --starknet 0x051127ba314faf42a75400848549f046d32444bfac0a31223e4eb69a31db2ba7 --network sepolia",
+  "slug": "stargate-pool-usdc",
+  "starknet": {
+    "address": "0x051127ba314faf42a75400848549f046d32444bfac0a31223e4eb69a31db2ba7",
+    "alias": "0x6A465588d015072bDAA016F87F52550a4FB2B35e",
+    "build_seconds": 18.8,
+    "classes": [
+      {
+        "casm_felts": 73512,
+        "class_hash": "0x05b1b4eb8183c737f6f4d55f8d05e1e362db665c2c49726d95de4c29257ddf5e",
+        "name": "StargatePoolUSDC"
+      },
+      {
+        "casm_felts": 44880,
+        "class_hash": "0x068a626ed3190392e07c8a0d306760d2b1f48f6c7642e2cea212b44f4d3856f2",
+        "name": "StargatePoolUSDC_P1"
+      },
+      {
+        "casm_felts": 79764,
+        "class_hash": "0x02586e1584f35031cadd2214a5e908e5498afaf3dadaf01c8b278f2ff2a616d0",
+        "name": "StargatePoolUSDC_P2"
+      }
+    ],
+    "contract_aliases": "create",
+    "deploy_block": 19368303,
+    "deploy_tx": "0x071f6697ac001a3c368c503e5460c5858b65f071dc5a89711b24d3daabaa657c",
+    "entry_points": {
+      "addTreasuryFee(uint256)": "add_treasury_fee",
+      "allowBurn(address,uint64)": "allow_burn",
+      "approvalRequired()": "approval_required",
+      "burnAdmin()": "burn_admin",
+      "burnAllowanceSD()": "burn_allowance_sd",
+      "burnLockedUSDC()": "burn_locked_usdc",
+      "deficitOffset()": "deficit_offset",
+      "deposit(address,uint256)": "deposit",
+      "endpoint()": "endpoint",
+      "getAddressConfig()": "get_address_config",
+      "getTransferGasLimit()": "get_transfer_gas_limit",
+      "localEid()": "local_eid",
+      "lpToken()": "lp_token",
+      "oftVersion()": "oft_version",
+      "owner()": "owner",
+      "paths(uint32)": "paths",
+      "plannerFee()": "planner_fee",
+      "poolBalance()": "pool_balance",
+      "quoteOFT((uint32,bytes32,uint256,uint256,bytes,bytes,bytes))": "quote_oft",
+      "quoteRedeemSend((uint32,bytes32,uint256,uint256,bytes,bytes,bytes),bool)": "quote_redeem_send",
+      "quoteSend((uint32,bytes32,uint256,uint256,bytes,bytes,bytes),bool)": "quote_send",
+      "receiveCredits(uint32,(uint32,uint64)[])": "receive_credits",
+      "receiveTokenBus((uint32,bytes32,uint64),bytes32,uint8,address,uint64)": "receive_token_bus",
+      "receiveTokenTaxi((uint32,bytes32,uint64),bytes32,address,uint64,bytes)": "receive_token_taxi",
+      "recoverToken(address,address,uint256)": "recover_token",
+      "redeem(uint256,address)": "redeem",
+      "redeemSend((uint32,bytes32,uint256,uint256,bytes,bytes,bytes),(uint256,uint256),address)": "redeem_send",
+      "redeemable(address)": "redeemable",
+      "renounceOwnership()": "renounce_ownership",
+      "retryReceiveToken(bytes32,uint8,uint32,address,uint256,bytes)": "retry_receive_token",
+      "send((uint32,bytes32,uint256,uint256,bytes,bytes,bytes),(uint256,uint256),address)": "send",
+      "sendCredits(uint32,(uint32,uint64,uint64)[])": "send_credits",
+      "sendToken((uint32,bytes32,uint256,uint256,bytes,bytes,bytes),(uint256,uint256),address)": "send_token",
+      "setAddressConfig((address,address,address,address,address,address))": "set_address_config",
+      "setDeficitOffset(uint256)": "set_deficit_offset",
+      "setOFTPath(uint32,bool)": "set_oft_path",
+      "setPause(bool)": "set_pause",
+      "setTransferGasLimit(uint256)": "set_transfer_gas_limit",
+      "sharedDecimals()": "shared_decimals",
+      "stargateType()": "stargate_type",
+      "status()": "status",
+      "token()": "token",
+      "transferOwnership(address)": "transfer_ownership",
+      "treasuryFee()": "treasury_fee",
+      "tvl()": "tvl",
+      "unreceivedTokens(bytes32,uint8)": "unreceived_tokens",
+      "withdrawPlannerFee()": "withdraw_planner_fee",
+      "withdrawTreasuryFee(address,uint64)": "withdraw_treasury_fee"
+    },
+    "ethereum_accounts": false,
+    "network": "SN_SEPOLIA"
+  },
+  "status": "deployed",
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "undeployable": null
+}

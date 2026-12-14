@@ -1,0 +1,387 @@
+{
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "contract AggregatorInterface",
+          "name": "_usdOracle",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256[]",
+          "name": "_rentPrices",
+          "type": "uint256[]"
+        },
+        {
+          "internalType": "uint256",
+          "name": "_startPremium",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "totalDays",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint256[]",
+          "name": "prices",
+          "type": "uint256[]"
+        }
+      ],
+      "name": "RentPriceChanged",
+      "type": "event"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "startPremium",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "elapsed",
+          "type": "uint256"
+        }
+      ],
+      "name": "decayedPremium",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "pure",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "string",
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "internalType": "uint256",
+          "name": "expires",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "duration",
+          "type": "uint256"
+        }
+      ],
+      "name": "premium",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "string",
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "internalType": "uint256",
+          "name": "expires",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "duration",
+          "type": "uint256"
+        }
+      ],
+      "name": "price",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "uint256",
+              "name": "base",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "premium",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct IPriceOracle.Price",
+          "name": "",
+          "type": "tuple"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "price1Letter",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "price2Letter",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "price3Letter",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "price4Letter",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "price5Letter",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes4",
+          "name": "interfaceID",
+          "type": "bytes4"
+        }
+      ],
+      "name": "supportsInterface",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "usdOracle",
+      "outputs": [
+        {
+          "internalType": "contract AggregatorInterface",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-TX-ACCOUNT",
+      "text": "every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = { native = ... }`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+    },
+    {
+      "id": "HD0160",
+      "text": "external call routed through the alias registry"
+    },
+    {
+      "id": "HD0151",
+      "text": "block.timestamp / block.number follow Starknet block cadence - \"the premium decays over elapsed Unix seconds since expiry; Starknet block timestamps are Unix seconds too, only the block cadence differs\""
+    }
+  ],
+  "attestations": [
+    {
+      "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+      "id": 65,
+      "kind": "rebuild",
+      "time": "2026-12-09T04:39:16Z",
+      "tx": null
+    }
+  ],
+  "build": {
+    "hyperdrive": {
+      "commit": "9476fb54b7a93149eca80ad0a1cb8a06ef7b3814",
+      "version": "0.1.0"
+    },
+    "inputs_hash": "0xb514bcc473a0219c57b449adcb1a91a0910e57afa977deb3cc7f34e6c51c39fb",
+    "solc": "0.8.17",
+    "synced_at": "2026-12-09T02:37:21Z"
+  },
+  "check": {
+    "findings": [
+      {
+        "acknowledged": "the premium decays over elapsed Unix seconds since expiry; Starknet block timestamps are Unix seconds too, only the block cadence differs",
+        "code": "HD0151",
+        "column": 23,
+        "count": 1,
+        "file": "contracts/ethregistrar/ExponentialPremiumPriceOracle.sol",
+        "line": 48,
+        "snippet": "if (expires > block.timestamp) {",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 36,
+        "count": 1,
+        "file": "contracts/ethregistrar/StablePriceOracle.sol",
+        "line": 88,
+        "snippet": "uint256 ethPrice = uint256(usdOracle.latestAnswer());",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      }
+    ],
+    "tiers": {
+      "blocked": 0,
+      "divergent": 1,
+      "exact": 743,
+      "info": 0,
+      "mapped": 1
+    }
+  },
+  "description": "Prices .eth registrations in USD by name length, converted to the value token with a price feed, with a decaying premium for expired names.",
+  "ethereum": {
+    "address": "0x7542565191d074cE84fBfA92cAE13AcB84788CA9",
+    "chain_id": 1,
+    "code_hash": "0xdb4130271904b178f83e8582228661c814fa0b1fae9023078aa27bbc22769f53",
+    "compilation_target": "contracts/ethregistrar/ExponentialPremiumPriceOracle.sol:ExponentialPremiumPriceOracle",
+    "optimizer_runs": 1300,
+    "proxy": null,
+    "solc": "0.8.17",
+    "source_url": "https://repo.sourcify.dev/1/0x7542565191d074cE84fBfA92cAE13AcB84788CA9",
+    "sourcify": "full",
+    "via_ir": false
+  },
+  "failure": null,
+  "featured": false,
+  "gas": [],
+  "integration": null,
+  "kind": "oracle",
+  "license": {
+    "business": false,
+    "change_date": null,
+    "change_license": null,
+    "converts_by": null,
+    "file": "contracts/ethregistrar/ExponentialPremiumPriceOracle.sol",
+    "files": [
+      {
+        "count": 6,
+        "id": "MIT"
+      }
+    ],
+    "grant": null,
+    "licensor": null,
+    "note": null,
+    "repository": null,
+    "spdx": "MIT",
+    "text": "https://spdx.org/licenses/MIT.html",
+    "total": 7,
+    "untagged": 1
+  },
+  "name": "ExponentialPremiumPriceOracle",
+  "not_launched": null,
+  "notes": "The USD rate comes from pragma-strk-usd-aggregator, a Chainlink-shaped STRK/USD feed (8 decimals) over Pragma's median (registry/oracles/src/PragmaAggregatorV3.sol): registrations are paid in msg.value, which is STRK. Rent in attodollars per second by length (1, 2, 3, 4, 5+ characters); a 100,000,000 USD start premium decaying over 21 days.",
+  "protocol": "ENS",
+  "reproduce": "hyperdrive verify 0x7542565191d074cE84fBfA92cAE13AcB84788CA9 --chain 1 --config registry/configs/ens-price-oracle.toml --starknet 0x033fb97e5f6f4a67195054bb8858ccf2244c9068f9b58a159e53bcd4f8429c20 --network sepolia",
+  "slug": "ens-price-oracle",
+  "starknet": {
+    "address": "0x033fb97e5f6f4a67195054bb8858ccf2244c9068f9b58a159e53bcd4f8429c20",
+    "alias": "0x3B48DBE4dE89F9944Be58645C6F15881E6355cC3",
+    "build_seconds": 1.4,
+    "classes": [
+      {
+        "casm_felts": 45009,
+        "class_hash": "0x04b2988f56e62463bcb767873a0771ffbaddf4ad8d119a20a58f55a2113482a7",
+        "name": "ExponentialPremiumPriceOracle"
+      }
+    ],
+    "contract_aliases": "create",
+    "deploy_block": 19363909,
+    "deploy_tx": "0x018af517266507fc5be0e31fd20013e611d1aa2084e6aa2db37d513911a28b64",
+    "entry_points": {
+      "decayedPremium(uint256,uint256)": "decayed_premium",
+      "premium(string,uint256,uint256)": "premium",
+      "price(string,uint256,uint256)": "price",
+      "price1Letter()": "price1_letter",
+      "price2Letter()": "price2_letter",
+      "price3Letter()": "price3_letter",
+      "price4Letter()": "price4_letter",
+      "price5Letter()": "price5_letter",
+      "supportsInterface(bytes4)": "supports_interface",
+      "usdOracle()": "usd_oracle"
+    },
+    "ethereum_accounts": false,
+    "network": "SN_SEPOLIA"
+  },
+  "status": "deployed",
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "undeployable": null
+}

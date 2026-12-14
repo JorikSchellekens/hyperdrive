@@ -1,0 +1,1331 @@
+{
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "deadline",
+          "type": "uint256"
+        }
+      ],
+      "name": "AllowanceExpired",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ExcessiveInvalidation",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "amount",
+          "type": "uint256"
+        }
+      ],
+      "name": "InsufficientAllowance",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "maxAmount",
+          "type": "uint256"
+        }
+      ],
+      "name": "InvalidAmount",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidContractSignature",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidNonce",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidSignature",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidSignatureLength",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidSigner",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "LengthMismatch",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "signatureDeadline",
+          "type": "uint256"
+        }
+      ],
+      "name": "SignatureExpired",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "spender",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint160",
+          "name": "amount",
+          "type": "uint160"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint48",
+          "name": "expiration",
+          "type": "uint48"
+        }
+      ],
+      "name": "Approval",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "spender",
+          "type": "address"
+        }
+      ],
+      "name": "Lockdown",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "spender",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint48",
+          "name": "newNonce",
+          "type": "uint48"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint48",
+          "name": "oldNonce",
+          "type": "uint48"
+        }
+      ],
+      "name": "NonceInvalidation",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "spender",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint160",
+          "name": "amount",
+          "type": "uint160"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint48",
+          "name": "expiration",
+          "type": "uint48"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint48",
+          "name": "nonce",
+          "type": "uint48"
+        }
+      ],
+      "name": "Permit",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "word",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "mask",
+          "type": "uint256"
+        }
+      ],
+      "name": "UnorderedNonceInvalidation",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "DOMAIN_SEPARATOR",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "allowance",
+      "outputs": [
+        {
+          "internalType": "uint160",
+          "name": "amount",
+          "type": "uint160"
+        },
+        {
+          "internalType": "uint48",
+          "name": "expiration",
+          "type": "uint48"
+        },
+        {
+          "internalType": "uint48",
+          "name": "nonce",
+          "type": "uint48"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "spender",
+          "type": "address"
+        },
+        {
+          "internalType": "uint160",
+          "name": "amount",
+          "type": "uint160"
+        },
+        {
+          "internalType": "uint48",
+          "name": "expiration",
+          "type": "uint48"
+        }
+      ],
+      "name": "approve",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "spender",
+          "type": "address"
+        },
+        {
+          "internalType": "uint48",
+          "name": "newNonce",
+          "type": "uint48"
+        }
+      ],
+      "name": "invalidateNonces",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "wordPos",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "mask",
+          "type": "uint256"
+        }
+      ],
+      "name": "invalidateUnorderedNonces",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "token",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "spender",
+              "type": "address"
+            }
+          ],
+          "internalType": "struct IAllowanceTransfer.TokenSpenderPair[]",
+          "name": "approvals",
+          "type": "tuple[]"
+        }
+      ],
+      "name": "lockdown",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "name": "nonceBitmap",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "components": [
+            {
+              "components": [
+                {
+                  "internalType": "address",
+                  "name": "token",
+                  "type": "address"
+                },
+                {
+                  "internalType": "uint160",
+                  "name": "amount",
+                  "type": "uint160"
+                },
+                {
+                  "internalType": "uint48",
+                  "name": "expiration",
+                  "type": "uint48"
+                },
+                {
+                  "internalType": "uint48",
+                  "name": "nonce",
+                  "type": "uint48"
+                }
+              ],
+              "internalType": "struct IAllowanceTransfer.PermitDetails[]",
+              "name": "details",
+              "type": "tuple[]"
+            },
+            {
+              "internalType": "address",
+              "name": "spender",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "sigDeadline",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct IAllowanceTransfer.PermitBatch",
+          "name": "permitBatch",
+          "type": "tuple"
+        },
+        {
+          "internalType": "bytes",
+          "name": "signature",
+          "type": "bytes"
+        }
+      ],
+      "name": "permit",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "components": [
+            {
+              "components": [
+                {
+                  "internalType": "address",
+                  "name": "token",
+                  "type": "address"
+                },
+                {
+                  "internalType": "uint160",
+                  "name": "amount",
+                  "type": "uint160"
+                },
+                {
+                  "internalType": "uint48",
+                  "name": "expiration",
+                  "type": "uint48"
+                },
+                {
+                  "internalType": "uint48",
+                  "name": "nonce",
+                  "type": "uint48"
+                }
+              ],
+              "internalType": "struct IAllowanceTransfer.PermitDetails",
+              "name": "details",
+              "type": "tuple"
+            },
+            {
+              "internalType": "address",
+              "name": "spender",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "sigDeadline",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct IAllowanceTransfer.PermitSingle",
+          "name": "permitSingle",
+          "type": "tuple"
+        },
+        {
+          "internalType": "bytes",
+          "name": "signature",
+          "type": "bytes"
+        }
+      ],
+      "name": "permit",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "components": [
+                {
+                  "internalType": "address",
+                  "name": "token",
+                  "type": "address"
+                },
+                {
+                  "internalType": "uint256",
+                  "name": "amount",
+                  "type": "uint256"
+                }
+              ],
+              "internalType": "struct ISignatureTransfer.TokenPermissions",
+              "name": "permitted",
+              "type": "tuple"
+            },
+            {
+              "internalType": "uint256",
+              "name": "nonce",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "deadline",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct ISignatureTransfer.PermitTransferFrom",
+          "name": "permit",
+          "type": "tuple"
+        },
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "to",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "requestedAmount",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct ISignatureTransfer.SignatureTransferDetails",
+          "name": "transferDetails",
+          "type": "tuple"
+        },
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "internalType": "bytes",
+          "name": "signature",
+          "type": "bytes"
+        }
+      ],
+      "name": "permitTransferFrom",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "components": [
+                {
+                  "internalType": "address",
+                  "name": "token",
+                  "type": "address"
+                },
+                {
+                  "internalType": "uint256",
+                  "name": "amount",
+                  "type": "uint256"
+                }
+              ],
+              "internalType": "struct ISignatureTransfer.TokenPermissions[]",
+              "name": "permitted",
+              "type": "tuple[]"
+            },
+            {
+              "internalType": "uint256",
+              "name": "nonce",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "deadline",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct ISignatureTransfer.PermitBatchTransferFrom",
+          "name": "permit",
+          "type": "tuple"
+        },
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "to",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "requestedAmount",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct ISignatureTransfer.SignatureTransferDetails[]",
+          "name": "transferDetails",
+          "type": "tuple[]"
+        },
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "internalType": "bytes",
+          "name": "signature",
+          "type": "bytes"
+        }
+      ],
+      "name": "permitTransferFrom",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "components": [
+                {
+                  "internalType": "address",
+                  "name": "token",
+                  "type": "address"
+                },
+                {
+                  "internalType": "uint256",
+                  "name": "amount",
+                  "type": "uint256"
+                }
+              ],
+              "internalType": "struct ISignatureTransfer.TokenPermissions",
+              "name": "permitted",
+              "type": "tuple"
+            },
+            {
+              "internalType": "uint256",
+              "name": "nonce",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "deadline",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct ISignatureTransfer.PermitTransferFrom",
+          "name": "permit",
+          "type": "tuple"
+        },
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "to",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "requestedAmount",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct ISignatureTransfer.SignatureTransferDetails",
+          "name": "transferDetails",
+          "type": "tuple"
+        },
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "witness",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "string",
+          "name": "witnessTypeString",
+          "type": "string"
+        },
+        {
+          "internalType": "bytes",
+          "name": "signature",
+          "type": "bytes"
+        }
+      ],
+      "name": "permitWitnessTransferFrom",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "components": [
+                {
+                  "internalType": "address",
+                  "name": "token",
+                  "type": "address"
+                },
+                {
+                  "internalType": "uint256",
+                  "name": "amount",
+                  "type": "uint256"
+                }
+              ],
+              "internalType": "struct ISignatureTransfer.TokenPermissions[]",
+              "name": "permitted",
+              "type": "tuple[]"
+            },
+            {
+              "internalType": "uint256",
+              "name": "nonce",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "deadline",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct ISignatureTransfer.PermitBatchTransferFrom",
+          "name": "permit",
+          "type": "tuple"
+        },
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "to",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "requestedAmount",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct ISignatureTransfer.SignatureTransferDetails[]",
+          "name": "transferDetails",
+          "type": "tuple[]"
+        },
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "witness",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "string",
+          "name": "witnessTypeString",
+          "type": "string"
+        },
+        {
+          "internalType": "bytes",
+          "name": "signature",
+          "type": "bytes"
+        }
+      ],
+      "name": "permitWitnessTransferFrom",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "from",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "to",
+              "type": "address"
+            },
+            {
+              "internalType": "uint160",
+              "name": "amount",
+              "type": "uint160"
+            },
+            {
+              "internalType": "address",
+              "name": "token",
+              "type": "address"
+            }
+          ],
+          "internalType": "struct IAllowanceTransfer.AllowanceTransferDetails[]",
+          "name": "transferDetails",
+          "type": "tuple[]"
+        }
+      ],
+      "name": "transferFrom",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "from",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "to",
+          "type": "address"
+        },
+        {
+          "internalType": "uint160",
+          "name": "amount",
+          "type": "uint160"
+        },
+        {
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        }
+      ],
+      "name": "transferFrom",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-TX-ACCOUNT",
+      "text": "every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = { native = ... }`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+    },
+    {
+      "id": "Storage",
+      "text": "solc's keccak256 slots, as on the EVM (slot mode `keccak`)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "HD0160",
+      "text": "external call routed through the alias registry"
+    },
+    {
+      "id": "HD0161",
+      "text": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+    },
+    {
+      "id": "HD0101",
+      "text": "msg.sender is the caller's 160-bit alias"
+    },
+    {
+      "id": "HD0130",
+      "text": "EVM log emitted as a Starknet event"
+    },
+    {
+      "id": "HD0152",
+      "text": "block.chainid is the Starknet chain id"
+    },
+    {
+      "id": "HD0102",
+      "text": "address(this) is this contract's 160-bit alias"
+    },
+    {
+      "id": "HD0140",
+      "text": "code size check means 'is a hyperdrive contract' on Starknet"
+    },
+    {
+      "id": "HD0151",
+      "text": "block.timestamp / block.number follow Starknet block cadence - \"signature deadlines and allowance expirations are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs\""
+    }
+  ],
+  "attestations": [
+    {
+      "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+      "id": 56,
+      "kind": "rebuild",
+      "time": "2026-12-09T04:35:58Z",
+      "tx": "0x077f7792211f4d0eec41f33598d9d4b3e00469b1a3731f9969d636692f5ce33c"
+    }
+  ],
+  "build": {
+    "hyperdrive": {
+      "commit": "9476fb54b7a93149eca80ad0a1cb8a06ef7b3814",
+      "version": "0.1.0"
+    },
+    "inputs_hash": "0xcca4ef5f5738c297c1102dc47947033fa95ede4fb441fd0beeee2ad961cb4f1d",
+    "solc": "0.8.17",
+    "synced_at": "2026-12-09T02:30:26Z"
+  },
+  "check": {
+    "findings": [
+      {
+        "acknowledged": "signature deadlines and allowance expirations are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs",
+        "code": "HD0151",
+        "column": 13,
+        "count": 3,
+        "file": "src/AllowanceTransfer.sol",
+        "line": 34,
+        "snippet": "if (block.timestamp > permitSingle.sigDeadline) revert SignatureExpired(permitSingle.sigDeadline);",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence"
+      },
+      {
+        "acknowledged": "signature deadlines and allowance expirations are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs",
+        "code": "HD0151",
+        "column": 13,
+        "count": 2,
+        "file": "src/SignatureTransfer.sol",
+        "line": 60,
+        "snippet": "if (block.timestamp > permit.deadline) revert SignatureExpired(permit.deadline);",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence"
+      },
+      {
+        "acknowledged": "signature deadlines and allowance expirations are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs",
+        "code": "HD0151",
+        "column": 85,
+        "count": 2,
+        "file": "src/libraries/Allowance.sol",
+        "line": 24,
+        "snippet": "uint48 storedExpiration = expiration == BLOCK_TIMESTAMP_EXPIRATION ? uint48(block.timestamp) : expiration;",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 9,
+        "count": 1,
+        "file": "lib/solmate/src/utils/SafeTransferLib.sol",
+        "line": 40,
+        "snippet": "assembly {",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 9,
+        "count": 1,
+        "file": "lib/solmate/src/utils/SafeTransferLib.sol",
+        "line": 40,
+        "snippet": "assembly {",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 53,
+        "count": 4,
+        "file": "src/AllowanceTransfer.sol",
+        "line": 27,
+        "snippet": "PackedAllowance storage allowed = allowance[msg.sender][token][spender];",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 4,
+        "file": "src/AllowanceTransfer.sol",
+        "line": 29,
+        "snippet": "emit Approval(msg.sender, token, spender, amount, expiration);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0152",
+        "column": 28,
+        "count": 2,
+        "file": "src/EIP712.sol",
+        "line": 20,
+        "snippet": "_CACHED_CHAIN_ID = block.chainid;",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 80,
+        "count": 1,
+        "file": "src/EIP712.sol",
+        "line": 34,
+        "snippet": "return keccak256(abi.encode(typeHash, nameHash, block.chainid, address(this)));",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 21,
+        "count": 1,
+        "file": "src/SignatureTransfer.sol",
+        "line": 131,
+        "snippet": "nonceBitmap[msg.sender][wordPos] |= mask;",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 1,
+        "file": "src/SignatureTransfer.sol",
+        "line": 133,
+        "snippet": "emit UnorderedNonceInvalidation(msg.sender, wordPos, mask);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 78,
+        "count": 4,
+        "file": "src/libraries/PermitHash.sol",
+        "line": 62,
+        "snippet": "abi.encode(_PERMIT_TRANSFER_FROM_TYPEHASH, tokenPermissionsHash, msg.sender, permit.nonce, permit.deadline)",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 13,
+        "count": 1,
+        "file": "src/libraries/SignatureVerification.sol",
+        "line": 26,
+        "snippet": "if (claimedSigner.code.length == 0) {",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 33,
+        "count": 1,
+        "file": "src/libraries/SignatureVerification.sol",
+        "line": 43,
+        "snippet": "bytes4 magicValue = IERC1271(claimedSigner).isValidSignature(hash, signature);",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0124",
+        "column": 1,
+        "count": 1,
+        "file": "src/Permit2.sol",
+        "line": 9,
+        "snippet": "contract Permit2 is SignatureTransfer, AllowanceTransfer {",
+        "tier": "info",
+        "title": "slot hashing off: a storage slot hash is used outside storage"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0104",
+        "column": 30,
+        "count": 1,
+        "file": "src/libraries/SignatureVerification.sol",
+        "line": 39,
+        "snippet": "address signer = ecrecover(hash, v, r, s);",
+        "tier": "info",
+        "title": "Ethereum-address claims are off: an account's msg.sender is not its Ethereum signer address"
+      }
+    ],
+    "tiers": {
+      "blocked": 0,
+      "divergent": 7,
+      "exact": 1483,
+      "info": 2,
+      "mapped": 21
+    }
+  },
+  "description": "Signature-based token approvals and transfers shared by every app that integrates it.",
+  "ethereum": {
+    "address": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+    "chain_id": 1,
+    "code_hash": "0xc67d1657868aa5146eaf24fb879fb1fdec3d2d493b3683a61c9c2f4fb2851131",
+    "compilation_target": "src/Permit2.sol:Permit2",
+    "optimizer_runs": 1000000,
+    "proxy": null,
+    "solc": "0.8.17",
+    "source_url": "https://repo.sourcify.dev/1/0x000000000022D473030F116dDEE9F6B43aC78BA3",
+    "sourcify": "partial",
+    "via_ir": true
+  },
+  "failure": null,
+  "featured": true,
+  "gas": [
+    {
+      "call": "approve(bob, carol, 1000, 99999999999)",
+      "evm_gas": 47257,
+      "l2_gas": 1718480,
+      "l2_gas_typed": 2185526,
+      "ok": true
+    },
+    {
+      "call": "allowance(alice, bob, carol)",
+      "evm_gas": 24611,
+      "l2_gas": 1555592,
+      "l2_gas_typed": 2239866,
+      "ok": true
+    },
+    {
+      "call": "invalidateUnorderedNonces(0, 5)",
+      "evm_gas": 45568,
+      "l2_gas": 1244632,
+      "l2_gas_typed": 1281032,
+      "ok": true
+    },
+    {
+      "call": "nonceBitmap(alice, 0)",
+      "evm_gas": 24019,
+      "l2_gas": 1032870,
+      "l2_gas_typed": 1283118,
+      "ok": true
+    },
+    {
+      "call": "invalidateNonces(bob, carol, 3)",
+      "evm_gas": 30181,
+      "l2_gas": 1946378,
+      "l2_gas_typed": 2397474,
+      "ok": true
+    },
+    {
+      "call": "invalidateNonces(bob, carol, 1)",
+      "evm_gas": 24459,
+      "l2_gas": 1453062,
+      "l2_gas_typed": 1894878,
+      "ok": false
+    }
+  ],
+  "integration": null,
+  "kind": "infra",
+  "license": {
+    "business": false,
+    "change_date": null,
+    "change_license": null,
+    "converts_by": null,
+    "file": "src/Permit2.sol",
+    "files": [
+      {
+        "count": 24,
+        "id": "MIT"
+      },
+      {
+        "count": 6,
+        "id": "AGPL-3.0-only"
+      }
+    ],
+    "grant": null,
+    "licensor": null,
+    "note": null,
+    "repository": null,
+    "spdx": "MIT",
+    "text": "https://spdx.org/licenses/MIT.html",
+    "total": 30,
+    "untagged": 0
+  },
+  "name": "Permit2",
+  "not_launched": null,
+  "notes": "No constructor arguments. Allowance transfers (approve, then transferFrom) work for Starknet accounts; signature permits do not: an account is the low 160 bits of its Starknet address, which no secp256k1 key has, so ecrecover never matches (SignatureVerification).",
+  "protocol": "Uniswap",
+  "reproduce": "hyperdrive verify 0x000000000022D473030F116dDEE9F6B43aC78BA3 --chain 1 --config registry/configs/uniswap-permit2.toml --starknet 0x0279e9d19fed207ff47358a5424d27a7d19f827fc8500c447d8c781ce5c4f82b --network sepolia",
+  "slug": "uniswap-permit2",
+  "starknet": {
+    "address": "0x0279e9d19fed207ff47358a5424d27a7d19f827fc8500c447d8c781ce5c4f82b",
+    "alias": "0xc3b6e0E2481f57633f63711b58A556de54D0735d",
+    "build_seconds": 2.1,
+    "classes": [
+      {
+        "casm_felts": 74476,
+        "class_hash": "0x00025bf1162493ae4f169b49843fba6d57dcd5b22ea3a6173720f85b5dbfbf51",
+        "name": "Permit2"
+      }
+    ],
+    "contract_aliases": "create",
+    "deploy_block": 19363291,
+    "deploy_tx": "0x04a3725fb1fd8a995e874b22997953872441bf6052ab622e19140b40e663e121",
+    "entry_points": {
+      "DOMAIN_SEPARATOR()": "domain_separator",
+      "allowance(address,address,address)": "allowance",
+      "approve(address,address,uint160,uint48)": "approve",
+      "invalidateNonces(address,address,uint48)": "invalidate_nonces",
+      "invalidateUnorderedNonces(uint256,uint256)": "invalidate_unordered_nonces",
+      "lockdown((address,address)[])": "lockdown",
+      "nonceBitmap(address,uint256)": "nonce_bitmap",
+      "permit(address,((address,uint160,uint48,uint48),address,uint256),bytes)": "permit_address_permit_single_bytes",
+      "permit(address,((address,uint160,uint48,uint48)[],address,uint256),bytes)": "permit_address_permit_batch_bytes",
+      "permitTransferFrom(((address,uint256),uint256,uint256),(address,uint256),address,bytes)": "permit_transfer_from_permit_transfer_from_signature_transfer_details_address_bytes",
+      "permitTransferFrom(((address,uint256)[],uint256,uint256),(address,uint256)[],address,bytes)": "permit_transfer_from_permit_batch_transfer_from_signature_transfer_details_array_address_bytes",
+      "permitWitnessTransferFrom(((address,uint256),uint256,uint256),(address,uint256),address,bytes32,string,bytes)": "permit_witness_transfer_from_permit_transfer_from_signature_transfer_details_address_bytes32_string_bytes",
+      "permitWitnessTransferFrom(((address,uint256)[],uint256,uint256),(address,uint256)[],address,bytes32,string,bytes)": "permit_witness_transfer_from_permit_batch_transfer_from_signature_transfer_details_array_address_bytes32_string_bytes",
+      "transferFrom((address,address,uint160,address)[])": "transfer_from_allowance_transfer_details_array",
+      "transferFrom(address,address,uint160,address)": "transfer_from_address_address_uint160_address"
+    },
+    "ethereum_accounts": false,
+    "network": "SN_SEPOLIA"
+  },
+  "status": "deployed",
+  "tests": {
+    "diff_runs": [
+      {
+        "call": "approve(bob, carol, 1000, 99999999999)",
+        "evm_gas": 47257,
+        "l2_gas": 1718480,
+        "match": true
+      },
+      {
+        "call": "allowance(alice, bob, carol)",
+        "evm_gas": 24611,
+        "l2_gas": 1555592,
+        "match": true
+      },
+      {
+        "call": "invalidateUnorderedNonces(0, 5)",
+        "evm_gas": 45568,
+        "l2_gas": 1244632,
+        "match": true
+      },
+      {
+        "call": "nonceBitmap(alice, 0)",
+        "evm_gas": 24019,
+        "l2_gas": 1032870,
+        "match": true
+      },
+      {
+        "call": "invalidateNonces(bob, carol, 3)",
+        "evm_gas": 30181,
+        "l2_gas": 1946378,
+        "match": true
+      },
+      {
+        "call": "invalidateNonces(bob, carol, 1)",
+        "evm_gas": 24459,
+        "l2_gas": 1453062,
+        "match": true
+      }
+    ],
+    "summary": "6 calls match the EVM on return data, reverts, events and storage"
+  },
+  "undeployable": null
+}

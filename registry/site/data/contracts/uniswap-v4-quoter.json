@@ -1,0 +1,886 @@
+{
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "contract IPoolManager",
+          "name": "_poolManager",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "PoolId",
+          "name": "poolId",
+          "type": "bytes32"
+        }
+      ],
+      "name": "NotEnoughLiquidity",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NotPoolManager",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NotSelf",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "amount",
+          "type": "uint256"
+        }
+      ],
+      "name": "QuoteSwap",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "UnexpectedCallSuccess",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes",
+          "name": "revertData",
+          "type": "bytes"
+        }
+      ],
+      "name": "UnexpectedRevertBytes",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "Currency",
+              "name": "exactCurrency",
+              "type": "address"
+            },
+            {
+              "components": [
+                {
+                  "internalType": "Currency",
+                  "name": "intermediateCurrency",
+                  "type": "address"
+                },
+                {
+                  "internalType": "uint24",
+                  "name": "fee",
+                  "type": "uint24"
+                },
+                {
+                  "internalType": "int24",
+                  "name": "tickSpacing",
+                  "type": "int24"
+                },
+                {
+                  "internalType": "contract IHooks",
+                  "name": "hooks",
+                  "type": "address"
+                },
+                {
+                  "internalType": "bytes",
+                  "name": "hookData",
+                  "type": "bytes"
+                }
+              ],
+              "internalType": "struct PathKey[]",
+              "name": "path",
+              "type": "tuple[]"
+            },
+            {
+              "internalType": "uint128",
+              "name": "exactAmount",
+              "type": "uint128"
+            }
+          ],
+          "internalType": "struct IQuoter.QuoteExactParams",
+          "name": "params",
+          "type": "tuple"
+        }
+      ],
+      "name": "_quoteExactInput",
+      "outputs": [
+        {
+          "internalType": "bytes",
+          "name": "",
+          "type": "bytes"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "components": [
+                {
+                  "internalType": "Currency",
+                  "name": "currency0",
+                  "type": "address"
+                },
+                {
+                  "internalType": "Currency",
+                  "name": "currency1",
+                  "type": "address"
+                },
+                {
+                  "internalType": "uint24",
+                  "name": "fee",
+                  "type": "uint24"
+                },
+                {
+                  "internalType": "int24",
+                  "name": "tickSpacing",
+                  "type": "int24"
+                },
+                {
+                  "internalType": "contract IHooks",
+                  "name": "hooks",
+                  "type": "address"
+                }
+              ],
+              "internalType": "struct PoolKey",
+              "name": "poolKey",
+              "type": "tuple"
+            },
+            {
+              "internalType": "bool",
+              "name": "zeroForOne",
+              "type": "bool"
+            },
+            {
+              "internalType": "uint128",
+              "name": "exactAmount",
+              "type": "uint128"
+            },
+            {
+              "internalType": "bytes",
+              "name": "hookData",
+              "type": "bytes"
+            }
+          ],
+          "internalType": "struct IQuoter.QuoteExactSingleParams",
+          "name": "params",
+          "type": "tuple"
+        }
+      ],
+      "name": "_quoteExactInputSingle",
+      "outputs": [
+        {
+          "internalType": "bytes",
+          "name": "",
+          "type": "bytes"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "Currency",
+              "name": "exactCurrency",
+              "type": "address"
+            },
+            {
+              "components": [
+                {
+                  "internalType": "Currency",
+                  "name": "intermediateCurrency",
+                  "type": "address"
+                },
+                {
+                  "internalType": "uint24",
+                  "name": "fee",
+                  "type": "uint24"
+                },
+                {
+                  "internalType": "int24",
+                  "name": "tickSpacing",
+                  "type": "int24"
+                },
+                {
+                  "internalType": "contract IHooks",
+                  "name": "hooks",
+                  "type": "address"
+                },
+                {
+                  "internalType": "bytes",
+                  "name": "hookData",
+                  "type": "bytes"
+                }
+              ],
+              "internalType": "struct PathKey[]",
+              "name": "path",
+              "type": "tuple[]"
+            },
+            {
+              "internalType": "uint128",
+              "name": "exactAmount",
+              "type": "uint128"
+            }
+          ],
+          "internalType": "struct IQuoter.QuoteExactParams",
+          "name": "params",
+          "type": "tuple"
+        }
+      ],
+      "name": "_quoteExactOutput",
+      "outputs": [
+        {
+          "internalType": "bytes",
+          "name": "",
+          "type": "bytes"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "components": [
+                {
+                  "internalType": "Currency",
+                  "name": "currency0",
+                  "type": "address"
+                },
+                {
+                  "internalType": "Currency",
+                  "name": "currency1",
+                  "type": "address"
+                },
+                {
+                  "internalType": "uint24",
+                  "name": "fee",
+                  "type": "uint24"
+                },
+                {
+                  "internalType": "int24",
+                  "name": "tickSpacing",
+                  "type": "int24"
+                },
+                {
+                  "internalType": "contract IHooks",
+                  "name": "hooks",
+                  "type": "address"
+                }
+              ],
+              "internalType": "struct PoolKey",
+              "name": "poolKey",
+              "type": "tuple"
+            },
+            {
+              "internalType": "bool",
+              "name": "zeroForOne",
+              "type": "bool"
+            },
+            {
+              "internalType": "uint128",
+              "name": "exactAmount",
+              "type": "uint128"
+            },
+            {
+              "internalType": "bytes",
+              "name": "hookData",
+              "type": "bytes"
+            }
+          ],
+          "internalType": "struct IQuoter.QuoteExactSingleParams",
+          "name": "params",
+          "type": "tuple"
+        }
+      ],
+      "name": "_quoteExactOutputSingle",
+      "outputs": [
+        {
+          "internalType": "bytes",
+          "name": "",
+          "type": "bytes"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "poolManager",
+      "outputs": [
+        {
+          "internalType": "contract IPoolManager",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "Currency",
+              "name": "exactCurrency",
+              "type": "address"
+            },
+            {
+              "components": [
+                {
+                  "internalType": "Currency",
+                  "name": "intermediateCurrency",
+                  "type": "address"
+                },
+                {
+                  "internalType": "uint24",
+                  "name": "fee",
+                  "type": "uint24"
+                },
+                {
+                  "internalType": "int24",
+                  "name": "tickSpacing",
+                  "type": "int24"
+                },
+                {
+                  "internalType": "contract IHooks",
+                  "name": "hooks",
+                  "type": "address"
+                },
+                {
+                  "internalType": "bytes",
+                  "name": "hookData",
+                  "type": "bytes"
+                }
+              ],
+              "internalType": "struct PathKey[]",
+              "name": "path",
+              "type": "tuple[]"
+            },
+            {
+              "internalType": "uint128",
+              "name": "exactAmount",
+              "type": "uint128"
+            }
+          ],
+          "internalType": "struct IQuoter.QuoteExactParams",
+          "name": "params",
+          "type": "tuple"
+        }
+      ],
+      "name": "quoteExactInput",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "amountOut",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "gasEstimate",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "components": [
+                {
+                  "internalType": "Currency",
+                  "name": "currency0",
+                  "type": "address"
+                },
+                {
+                  "internalType": "Currency",
+                  "name": "currency1",
+                  "type": "address"
+                },
+                {
+                  "internalType": "uint24",
+                  "name": "fee",
+                  "type": "uint24"
+                },
+                {
+                  "internalType": "int24",
+                  "name": "tickSpacing",
+                  "type": "int24"
+                },
+                {
+                  "internalType": "contract IHooks",
+                  "name": "hooks",
+                  "type": "address"
+                }
+              ],
+              "internalType": "struct PoolKey",
+              "name": "poolKey",
+              "type": "tuple"
+            },
+            {
+              "internalType": "bool",
+              "name": "zeroForOne",
+              "type": "bool"
+            },
+            {
+              "internalType": "uint128",
+              "name": "exactAmount",
+              "type": "uint128"
+            },
+            {
+              "internalType": "bytes",
+              "name": "hookData",
+              "type": "bytes"
+            }
+          ],
+          "internalType": "struct IQuoter.QuoteExactSingleParams",
+          "name": "params",
+          "type": "tuple"
+        }
+      ],
+      "name": "quoteExactInputSingle",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "amountOut",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "gasEstimate",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "Currency",
+              "name": "exactCurrency",
+              "type": "address"
+            },
+            {
+              "components": [
+                {
+                  "internalType": "Currency",
+                  "name": "intermediateCurrency",
+                  "type": "address"
+                },
+                {
+                  "internalType": "uint24",
+                  "name": "fee",
+                  "type": "uint24"
+                },
+                {
+                  "internalType": "int24",
+                  "name": "tickSpacing",
+                  "type": "int24"
+                },
+                {
+                  "internalType": "contract IHooks",
+                  "name": "hooks",
+                  "type": "address"
+                },
+                {
+                  "internalType": "bytes",
+                  "name": "hookData",
+                  "type": "bytes"
+                }
+              ],
+              "internalType": "struct PathKey[]",
+              "name": "path",
+              "type": "tuple[]"
+            },
+            {
+              "internalType": "uint128",
+              "name": "exactAmount",
+              "type": "uint128"
+            }
+          ],
+          "internalType": "struct IQuoter.QuoteExactParams",
+          "name": "params",
+          "type": "tuple"
+        }
+      ],
+      "name": "quoteExactOutput",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "amountIn",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "gasEstimate",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "components": [
+                {
+                  "internalType": "Currency",
+                  "name": "currency0",
+                  "type": "address"
+                },
+                {
+                  "internalType": "Currency",
+                  "name": "currency1",
+                  "type": "address"
+                },
+                {
+                  "internalType": "uint24",
+                  "name": "fee",
+                  "type": "uint24"
+                },
+                {
+                  "internalType": "int24",
+                  "name": "tickSpacing",
+                  "type": "int24"
+                },
+                {
+                  "internalType": "contract IHooks",
+                  "name": "hooks",
+                  "type": "address"
+                }
+              ],
+              "internalType": "struct PoolKey",
+              "name": "poolKey",
+              "type": "tuple"
+            },
+            {
+              "internalType": "bool",
+              "name": "zeroForOne",
+              "type": "bool"
+            },
+            {
+              "internalType": "uint128",
+              "name": "exactAmount",
+              "type": "uint128"
+            },
+            {
+              "internalType": "bytes",
+              "name": "hookData",
+              "type": "bytes"
+            }
+          ],
+          "internalType": "struct IQuoter.QuoteExactSingleParams",
+          "name": "params",
+          "type": "tuple"
+        }
+      ],
+      "name": "quoteExactOutputSingle",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "amountIn",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "gasEstimate",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes",
+          "name": "data",
+          "type": "bytes"
+        }
+      ],
+      "name": "unlockCallback",
+      "outputs": [
+        {
+          "internalType": "bytes",
+          "name": "",
+          "type": "bytes"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-TX-ACCOUNT",
+      "text": "every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = { native = ... }`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+    },
+    {
+      "id": "HD0101",
+      "text": "msg.sender is the caller's 160-bit alias"
+    },
+    {
+      "id": "HD0102",
+      "text": "address(this) is this contract's 160-bit alias"
+    },
+    {
+      "id": "HD0160",
+      "text": "external call routed through the alias registry"
+    },
+    {
+      "id": "HD0161",
+      "text": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+    },
+    {
+      "id": "HD0150",
+      "text": "gasleft() returns a fixed value (2^64 - 1), not remaining gas - \"gasEstimate is gasleft() before minus after; gasleft() is a constant on Starknet, so gasEstimate is always 0 (informational only; the quoted amounts are unaffected)\""
+    }
+  ],
+  "attestations": [
+    {
+      "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+      "id": 73,
+      "kind": "rebuild",
+      "time": "2026-12-09T04:43:33Z",
+      "tx": "0x02fed7d81bff4b20ec824d02b75babf847644e7986b82f6e582c958fd3861be3"
+    }
+  ],
+  "build": {
+    "hyperdrive": {
+      "commit": "9476fb54b7a93149eca80ad0a1cb8a06ef7b3814",
+      "version": "0.1.0"
+    },
+    "inputs_hash": "0x81bc04b2f0a867f7257bf519cc842f39a1d6c64bee7a4c3debc78887ecad63b7",
+    "solc": "0.8.26",
+    "synced_at": "2026-12-09T02:33:46Z"
+  },
+  "check": {
+    "findings": [
+      {
+        "acknowledged": "gasEstimate is gasleft() before minus after; gasleft() is a constant on Starknet, so gasEstimate is always 0 (informational only; the quoted amounts are unaffected)",
+        "code": "HD0150",
+        "column": 29,
+        "count": 8,
+        "file": "src/lens/Quoter.sol",
+        "line": 25,
+        "snippet": "uint256 gasBefore = gasleft();",
+        "tier": "divergent",
+        "title": "gasleft() returns a fixed value (2^64 - 1), not remaining gas"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 13,
+        "count": 1,
+        "file": "src/base/BaseV4Quoter.sol",
+        "line": 24,
+        "snippet": "if (msg.sender != address(this)) revert NotSelf();",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 35,
+        "count": 2,
+        "file": "src/base/BaseV4Quoter.sol",
+        "line": 24,
+        "snippet": "if (msg.sender != address(this)) revert NotSelf();",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 51,
+        "count": 2,
+        "file": "src/base/BaseV4Quoter.sol",
+        "line": 29,
+        "snippet": "(bool success, bytes memory returnData) = address(this).call(data);",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 51,
+        "count": 1,
+        "file": "src/base/BaseV4Quoter.sol",
+        "line": 29,
+        "snippet": "(bool success, bytes memory returnData) = address(this).call(data);",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 13,
+        "count": 1,
+        "file": "src/base/SafeCallback.sol",
+        "line": 18,
+        "snippet": "if (msg.sender != address(poolManager)) revert NotPoolManager();",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 13,
+        "count": 4,
+        "file": "src/lens/Quoter.sol",
+        "line": 26,
+        "snippet": "try poolManager.unlock(abi.encodeCall(this._quoteExactInputSingle, (params))) {}",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 13,
+        "count": 4,
+        "file": "src/lens/Quoter.sol",
+        "line": 26,
+        "snippet": "try poolManager.unlock(abi.encodeCall(this._quoteExactInputSingle, (params))) {}",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      }
+    ],
+    "tiers": {
+      "blocked": 0,
+      "divergent": 8,
+      "exact": 978,
+      "info": 0,
+      "mapped": 15
+    }
+  },
+  "description": "Quotes Uniswap v4 swaps by simulating them in the PoolManager and reverting with the result.",
+  "ethereum": {
+    "address": "0x52F0E24D1c21C8A0cB1e5a5dD6198556BD9E1203",
+    "chain_id": 1,
+    "code_hash": "0x06de58fa119c5deaa7a667fb92d3894e25d9160e62fb82c8d86d43b47eefe441",
+    "compilation_target": "src/lens/Quoter.sol:Quoter",
+    "optimizer_runs": 44444444,
+    "proxy": null,
+    "solc": "0.8.26",
+    "source_url": "https://repo.sourcify.dev/1/0x52F0E24D1c21C8A0cB1e5a5dD6198556BD9E1203",
+    "sourcify": "partial",
+    "via_ir": true
+  },
+  "failure": null,
+  "featured": false,
+  "gas": [],
+  "integration": null,
+  "kind": "dex",
+  "license": {
+    "business": false,
+    "change_date": null,
+    "change_license": null,
+    "converts_by": null,
+    "file": "src/lens/Quoter.sol",
+    "files": [
+      {
+        "count": 54,
+        "id": "MIT"
+      },
+      {
+        "count": 4,
+        "id": "UNLICENSED"
+      },
+      {
+        "count": 3,
+        "id": "GPL-2.0-or-later"
+      },
+      {
+        "count": 2,
+        "id": "BUSL-1.1"
+      },
+      {
+        "count": 1,
+        "id": "GPL-3.0-or-later"
+      }
+    ],
+    "grant": null,
+    "licensor": null,
+    "note": null,
+    "repository": null,
+    "spdx": "GPL-2.0-or-later",
+    "text": "https://spdx.org/licenses/GPL-2.0-or-later.html",
+    "total": 64,
+    "untagged": 0
+  },
+  "name": "V4Quoter",
+  "not_launched": null,
+  "notes": "Quotes against the registry's PoolManager. Quotes revert inside unlock and are caught (Starknet v0.13.4 or later rolls back a failed call); gasEstimate is always 0.",
+  "protocol": "Uniswap v4",
+  "reproduce": "hyperdrive verify 0x52F0E24D1c21C8A0cB1e5a5dD6198556BD9E1203 --chain 1 --config registry/configs/uniswap-v4-quoter.toml --starknet 0x068fba47f2d703ebc1607d16b8b48b623086c99f4a5eb89643270d8ffecbf68e --network sepolia",
+  "slug": "uniswap-v4-quoter",
+  "starknet": {
+    "address": "0x068fba47f2d703ebc1607d16b8b48b623086c99f4a5eb89643270d8ffecbf68e",
+    "alias": "0xb3ba03A62Db4a550EC10758115d1250393E1a44b",
+    "build_seconds": 1.6,
+    "classes": [
+      {
+        "casm_felts": 52437,
+        "class_hash": "0x03654c3522abf91a6d617a138d6060dc66f69f5a11bad67ad30ce391ef8781b2",
+        "name": "Quoter"
+      }
+    ],
+    "contract_aliases": "create",
+    "deploy_block": 19363413,
+    "deploy_tx": "0x01676d931455a84d1b26f507ad2ab365e97f791e35bfb5ad648c4b527c33d9a2",
+    "entry_points": {
+      "_quoteExactInput((address,(address,uint24,int24,address,bytes)[],uint128))": "_quote_exact_input",
+      "_quoteExactInputSingle(((address,address,uint24,int24,address),bool,uint128,bytes))": "_quote_exact_input_single",
+      "_quoteExactOutput((address,(address,uint24,int24,address,bytes)[],uint128))": "_quote_exact_output",
+      "_quoteExactOutputSingle(((address,address,uint24,int24,address),bool,uint128,bytes))": "_quote_exact_output_single",
+      "poolManager()": "pool_manager",
+      "quoteExactInput((address,(address,uint24,int24,address,bytes)[],uint128))": "quote_exact_input",
+      "quoteExactInputSingle(((address,address,uint24,int24,address),bool,uint128,bytes))": "quote_exact_input_single",
+      "quoteExactOutput((address,(address,uint24,int24,address,bytes)[],uint128))": "quote_exact_output",
+      "quoteExactOutputSingle(((address,address,uint24,int24,address),bool,uint128,bytes))": "quote_exact_output_single",
+      "unlockCallback(bytes)": "unlock_callback"
+    },
+    "ethereum_accounts": false,
+    "network": "SN_SEPOLIA"
+  },
+  "status": "deployed",
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "undeployable": null
+}

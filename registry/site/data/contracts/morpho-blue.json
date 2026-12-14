@@ -1,0 +1,1424 @@
+{
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [],
+      "name": "DOMAIN_SEPARATOR",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "loanToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "collateralToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "oracle",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "irm",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "lltv",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct MarketParams",
+          "name": "marketParams",
+          "type": "tuple"
+        }
+      ],
+      "name": "accrueInterest",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "loanToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "collateralToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "oracle",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "irm",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "lltv",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct MarketParams",
+          "name": "marketParams",
+          "type": "tuple"
+        },
+        {
+          "internalType": "uint256",
+          "name": "assets",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "shares",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "onBehalf",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        }
+      ],
+      "name": "borrow",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "loanToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "collateralToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "oracle",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "irm",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "lltv",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct MarketParams",
+          "name": "marketParams",
+          "type": "tuple"
+        }
+      ],
+      "name": "createMarket",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "irm",
+          "type": "address"
+        }
+      ],
+      "name": "enableIrm",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "lltv",
+          "type": "uint256"
+        }
+      ],
+      "name": "enableLltv",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32[]",
+          "name": "slots",
+          "type": "bytes32[]"
+        }
+      ],
+      "name": "extSloads",
+      "outputs": [
+        {
+          "internalType": "bytes32[]",
+          "name": "res",
+          "type": "bytes32[]"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "feeRecipient",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "assets",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes",
+          "name": "data",
+          "type": "bytes"
+        }
+      ],
+      "name": "flashLoan",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "Id",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "name": "idToMarketParams",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "loanToken",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "collateralToken",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "oracle",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "irm",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "lltv",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "isAuthorized",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "isIrmEnabled",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "name": "isLltvEnabled",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "loanToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "collateralToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "oracle",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "irm",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "lltv",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct MarketParams",
+          "name": "marketParams",
+          "type": "tuple"
+        },
+        {
+          "internalType": "address",
+          "name": "borrower",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "seizedAssets",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "repaidShares",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes",
+          "name": "data",
+          "type": "bytes"
+        }
+      ],
+      "name": "liquidate",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "Id",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "name": "market",
+      "outputs": [
+        {
+          "internalType": "uint128",
+          "name": "totalSupplyAssets",
+          "type": "uint128"
+        },
+        {
+          "internalType": "uint128",
+          "name": "totalSupplyShares",
+          "type": "uint128"
+        },
+        {
+          "internalType": "uint128",
+          "name": "totalBorrowAssets",
+          "type": "uint128"
+        },
+        {
+          "internalType": "uint128",
+          "name": "totalBorrowShares",
+          "type": "uint128"
+        },
+        {
+          "internalType": "uint128",
+          "name": "lastUpdate",
+          "type": "uint128"
+        },
+        {
+          "internalType": "uint128",
+          "name": "fee",
+          "type": "uint128"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "nonce",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "owner",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "Id",
+          "name": "",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "position",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "supplyShares",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint128",
+          "name": "borrowShares",
+          "type": "uint128"
+        },
+        {
+          "internalType": "uint128",
+          "name": "collateral",
+          "type": "uint128"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "loanToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "collateralToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "oracle",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "irm",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "lltv",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct MarketParams",
+          "name": "marketParams",
+          "type": "tuple"
+        },
+        {
+          "internalType": "uint256",
+          "name": "assets",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "shares",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "onBehalf",
+          "type": "address"
+        },
+        {
+          "internalType": "bytes",
+          "name": "data",
+          "type": "bytes"
+        }
+      ],
+      "name": "repay",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "authorized",
+          "type": "address"
+        },
+        {
+          "internalType": "bool",
+          "name": "newIsAuthorized",
+          "type": "bool"
+        }
+      ],
+      "name": "setAuthorization",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "authorizer",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "authorized",
+              "type": "address"
+            },
+            {
+              "internalType": "bool",
+              "name": "isAuthorized",
+              "type": "bool"
+            },
+            {
+              "internalType": "uint256",
+              "name": "nonce",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "deadline",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct Authorization",
+          "name": "authorization",
+          "type": "tuple"
+        },
+        {
+          "components": [
+            {
+              "internalType": "uint8",
+              "name": "v",
+              "type": "uint8"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "r",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "s",
+              "type": "bytes32"
+            }
+          ],
+          "internalType": "struct Signature",
+          "name": "signature",
+          "type": "tuple"
+        }
+      ],
+      "name": "setAuthorizationWithSig",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "loanToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "collateralToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "oracle",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "irm",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "lltv",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct MarketParams",
+          "name": "marketParams",
+          "type": "tuple"
+        },
+        {
+          "internalType": "uint256",
+          "name": "newFee",
+          "type": "uint256"
+        }
+      ],
+      "name": "setFee",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "newFeeRecipient",
+          "type": "address"
+        }
+      ],
+      "name": "setFeeRecipient",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        }
+      ],
+      "name": "setOwner",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "loanToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "collateralToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "oracle",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "irm",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "lltv",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct MarketParams",
+          "name": "marketParams",
+          "type": "tuple"
+        },
+        {
+          "internalType": "uint256",
+          "name": "assets",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "shares",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "onBehalf",
+          "type": "address"
+        },
+        {
+          "internalType": "bytes",
+          "name": "data",
+          "type": "bytes"
+        }
+      ],
+      "name": "supply",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "loanToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "collateralToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "oracle",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "irm",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "lltv",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct MarketParams",
+          "name": "marketParams",
+          "type": "tuple"
+        },
+        {
+          "internalType": "uint256",
+          "name": "assets",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "onBehalf",
+          "type": "address"
+        },
+        {
+          "internalType": "bytes",
+          "name": "data",
+          "type": "bytes"
+        }
+      ],
+      "name": "supplyCollateral",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "loanToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "collateralToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "oracle",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "irm",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "lltv",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct MarketParams",
+          "name": "marketParams",
+          "type": "tuple"
+        },
+        {
+          "internalType": "uint256",
+          "name": "assets",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "shares",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "onBehalf",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        }
+      ],
+      "name": "withdraw",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "loanToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "collateralToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "oracle",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "irm",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "lltv",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct MarketParams",
+          "name": "marketParams",
+          "type": "tuple"
+        },
+        {
+          "internalType": "uint256",
+          "name": "assets",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "onBehalf",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        }
+      ],
+      "name": "withdrawCollateral",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-TX-ACCOUNT",
+      "text": "every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = { native = ... }`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+    },
+    {
+      "id": "Storage",
+      "text": "solc's keccak256 slots, as on the EVM (slot mode `keccak`)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "A-SPLIT-HASH",
+      "text": "the contract is split into several classes (split.json). Routing is proved (Lean `SplitProof.split_correct`, `ctor_correct`, `merge_wf`): every call and the constructor have the unsplit contract's outcomes. Assumed: the classes declared on the network are the ones whose class hashes are embedded here; the Starknet OS runs a library call with this contract's storage, caller and address and returns its result, or its panic data, unchanged (LC-CONTEXT, LC-RESULT, LC-PANIC). The dispatcher switches the split recognises, through variables, constants and one-line functions, are proved to compute the selector wherever the code reaches them (Lean `SplitProof.sel_correct`)."
+    },
+    {
+      "id": "HD0152",
+      "text": "block.chainid is the Starknet chain id"
+    },
+    {
+      "id": "HD0102",
+      "text": "address(this) is this contract's 160-bit alias"
+    },
+    {
+      "id": "HD0130",
+      "text": "EVM log emitted as a Starknet event"
+    },
+    {
+      "id": "HD0101",
+      "text": "msg.sender is the caller's 160-bit alias"
+    },
+    {
+      "id": "HD0160",
+      "text": "external call routed through the alias registry"
+    },
+    {
+      "id": "HD0112",
+      "text": "value is paid only to a contract or a known Starknet account"
+    },
+    {
+      "id": "HD0140",
+      "text": "code size check means 'is a hyperdrive contract' on Starknet"
+    },
+    {
+      "id": "HD0161",
+      "text": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+    },
+    {
+      "id": "HD0151",
+      "text": "block.timestamp / block.number follow Starknet block cadence - \"interest accrues over elapsed Unix seconds and authorization deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs\""
+    }
+  ],
+  "attestations": [
+    {
+      "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+      "id": 57,
+      "kind": "rebuild",
+      "time": "2026-12-09T04:36:15Z",
+      "tx": "0x05e213a3d8a4ccad8484af51dae6399cbbd7ce29fcfba9aea3e8c207e5b746a4"
+    }
+  ],
+  "build": {
+    "hyperdrive": {
+      "commit": "9476fb54b7a93149eca80ad0a1cb8a06ef7b3814",
+      "version": "0.1.0"
+    },
+    "inputs_hash": "0xa2ea3787d037ff1f677f4df894e092cdcf24281bcf8b84d508bd15d70a8ead45",
+    "solc": "0.8.19",
+    "synced_at": "2026-12-09T02:35:06Z"
+  },
+  "check": {
+    "findings": [
+      {
+        "acknowledged": "interest accrues over elapsed Unix seconds and authorization deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs",
+        "code": "HD0151",
+        "column": 41,
+        "count": 3,
+        "file": "src/Morpho.sol",
+        "line": 157,
+        "snippet": "market[id].lastUpdate = uint128(block.timestamp);",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0152",
+        "column": 66,
+        "count": 1,
+        "file": "src/Morpho.sol",
+        "line": 78,
+        "snippet": "DOMAIN_SEPARATOR = keccak256(abi.encode(DOMAIN_TYPEHASH, block.chainid, address(this)));",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 89,
+        "count": 6,
+        "file": "src/Morpho.sol",
+        "line": 78,
+        "snippet": "DOMAIN_SEPARATOR = keccak256(abi.encode(DOMAIN_TYPEHASH, block.chainid, address(this)));",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 19,
+        "file": "src/Morpho.sol",
+        "line": 81,
+        "snippet": "emit EventsLib.SetOwner(newOwner);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 17,
+        "count": 12,
+        "file": "src/Morpho.sol",
+        "line": 88,
+        "snippet": "require(msg.sender == owner, ErrorsLib.NOT_OWNER);",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 45,
+        "count": 9,
+        "file": "src/Morpho.sol",
+        "line": 163,
+        "snippet": "if (marketParams.irm != address(0)) IIrm(marketParams.irm).borrowRate(marketParams, market[id]);",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0112",
+        "column": 45,
+        "count": 7,
+        "file": "src/Morpho.sol",
+        "line": 163,
+        "snippet": "if (marketParams.irm != address(0)) IIrm(marketParams.irm).borrowRate(marketParams, market[id]);",
+        "tier": "mapped",
+        "title": "value is paid only to a contract or a known Starknet account"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 30,
+        "count": 5,
+        "file": "src/Morpho.sol",
+        "line": 192,
+        "snippet": "if (data.length > 0) IMorphoSupplyCallback(msg.sender).onMorphoSupply(assets, data);",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 17,
+        "count": 2,
+        "file": "src/libraries/SafeTransferLib.sol",
+        "line": 20,
+        "snippet": "require(address(token).code.length > 0, ErrorsLib.NO_CODE);",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 13,
+        "count": 2,
+        "file": "src/libraries/SafeTransferLib.sol",
+        "line": 23,
+        "snippet": "address(token).call(abi.encodeCall(IERC20Internal.transfer, (to, value)));",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 13,
+        "count": 2,
+        "file": "src/libraries/SafeTransferLib.sol",
+        "line": 23,
+        "snippet": "address(token).call(abi.encodeCall(IERC20Internal.transfer, (to, value)));",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0104",
+        "column": 29,
+        "count": 1,
+        "file": "src/Morpho.sol",
+        "line": 453,
+        "snippet": "address signatory = ecrecover(digest, signature.v, signature.r, signature.s);",
+        "tier": "info",
+        "title": "Ethereum-address claims are off: an account's msg.sender is not its Ethereum signer address"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0124",
+        "column": 18,
+        "count": 1,
+        "file": "src/Morpho.sol",
+        "line": 504,
+        "snippet": "emit EventsLib.AccrueInterest(id, borrowRate, interest, feeShares);",
+        "tier": "info",
+        "title": "slot hashing off: a storage slot hash is used outside storage"
+      }
+    ],
+    "tiers": {
+      "blocked": 0,
+      "divergent": 3,
+      "exact": 2439,
+      "info": 2,
+      "mapped": 65
+    }
+  },
+  "description": "One contract for many isolated lending markets, each set by a loan token, a collateral, an oracle, a rate model and a liquidation LTV.",
+  "ethereum": {
+    "address": "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb",
+    "chain_id": 1,
+    "code_hash": "0xfa259fa317198f88f5fa3c119f06c066295dbcd47d715e0a30e1bcf94c02ef8c",
+    "compilation_target": "src/Morpho.sol:Morpho",
+    "optimizer_runs": 999999,
+    "proxy": null,
+    "solc": "0.8.19",
+    "source_url": "https://repo.sourcify.dev/1/0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb",
+    "sourcify": "full",
+    "via_ir": true
+  },
+  "failure": null,
+  "featured": false,
+  "gas": [
+    {
+      "call": "owner()",
+      "evm_gas": 23758,
+      "l2_gas": 317958,
+      "l2_gas_typed": 330058,
+      "ok": true
+    },
+    {
+      "call": "enableIrm(bob)",
+      "evm_gas": 47684,
+      "l2_gas": 1139116,
+      "l2_gas_typed": 1362384,
+      "ok": true
+    },
+    {
+      "call": "isIrmEnabled(bob)",
+      "evm_gas": 24229,
+      "l2_gas": 740108,
+      "l2_gas_typed": 969596,
+      "ok": true
+    },
+    {
+      "call": "enableLltv(860000000000000000)",
+      "evm_gas": 47683,
+      "l2_gas": 1232350,
+      "l2_gas_typed": 1252800,
+      "ok": true
+    },
+    {
+      "call": "setFeeRecipient(dave)",
+      "evm_gas": 24570,
+      "l2_gas": 796592,
+      "l2_gas_typed": 1010580,
+      "ok": false
+    }
+  ],
+  "integration": null,
+  "kind": "lending",
+  "license": {
+    "business": true,
+    "change_date": "the earlier of 2026-01-01, a date set at morpho-blue-core-license-date.morpho.eth, or the activation of setFee in a production deployment",
+    "change_license": "GPL-2.0-or-later",
+    "converts_by": "2026-01-01",
+    "file": "src/Morpho.sol",
+    "files": [
+      {
+        "count": 13,
+        "id": "GPL-2.0-or-later"
+      },
+      {
+        "count": 1,
+        "id": "BUSL-1.1"
+      }
+    ],
+    "grant": "Additional Use Grants listed at morpho-blue-core-license-grants.morpho.eth",
+    "licensor": "Morpho Association",
+    "note": "src/Morpho.sol on morpho-org/morpho-blue main is tagged GPL-2.0-or-later since commit 792a3c9 (2026-01-15).",
+    "repository": null,
+    "spdx": "BUSL-1.1",
+    "text": "https://github.com/morpho-org/morpho-blue/blob/24b4d02071f15d55e399a1321a44a0d3e433b4a0/LICENSE",
+    "total": 14,
+    "untagged": 0
+  },
+  "name": "Morpho Blue",
+  "not_launched": null,
+  "notes": "The deployer is the owner: registry/launch/sepolia.sh enables the AdaptiveCurveIrm and LLTV 77% and creates the tUSD / native STRK market (oracle pragma-strk-usd), then hands ownership to the governance timelock. `after` makes the timelock the fee recipient from the start (market fees start at 0). Borrowing or withdrawing native STRK to a receiver other than the transaction's account reverts (native adapters pay only the transaction's account or registered contracts).",
+  "protocol": "Morpho",
+  "reproduce": "hyperdrive verify 0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb --chain 1 --config registry/configs/morpho-blue.toml --starknet 0x067ce2e6d6509889995e45a89b51272ef2753c20548e2dec4e4ebaa6fecff734 --network sepolia",
+  "slug": "morpho-blue",
+  "starknet": {
+    "address": "0x067ce2e6d6509889995e45a89b51272ef2753c20548e2dec4e4ebaa6fecff734",
+    "alias": "0xFc993366636f16f8c6165e5a93F9f1d3E3674764",
+    "build_seconds": 17.3,
+    "classes": [
+      {
+        "casm_felts": 77118,
+        "class_hash": "0x064e5d3ab42517603790f25c7eca11a0351163af1b81db667e76485726fdb255",
+        "name": "Morpho"
+      },
+      {
+        "casm_felts": 69079,
+        "class_hash": "0x03516433df6b75aba8bf5f92e26e209cad46fd0e45192b9385e1cdb0a2ed47de",
+        "name": "Morpho_P1"
+      }
+    ],
+    "contract_aliases": "create",
+    "deploy_block": 19363627,
+    "deploy_tx": "0x057bbf9f7d3af7a8a76a6bd42aa5eda4989ec76ca30d56abc31cd9cfef2dfdef",
+    "entry_points": {
+      "DOMAIN_SEPARATOR()": "domain_separator",
+      "accrueInterest((address,address,address,address,uint256))": "accrue_interest",
+      "borrow((address,address,address,address,uint256),uint256,uint256,address,address)": "borrow",
+      "createMarket((address,address,address,address,uint256))": "create_market",
+      "enableIrm(address)": "enable_irm",
+      "enableLltv(uint256)": "enable_lltv",
+      "extSloads(bytes32[])": "ext_sloads",
+      "feeRecipient()": "fee_recipient",
+      "flashLoan(address,uint256,bytes)": "flash_loan",
+      "idToMarketParams(bytes32)": "id_to_market_params",
+      "isAuthorized(address,address)": "is_authorized",
+      "isIrmEnabled(address)": "is_irm_enabled",
+      "isLltvEnabled(uint256)": "is_lltv_enabled",
+      "liquidate((address,address,address,address,uint256),address,uint256,uint256,bytes)": "liquidate",
+      "market(bytes32)": "market",
+      "nonce(address)": "nonce",
+      "owner()": "owner",
+      "position(bytes32,address)": "position",
+      "repay((address,address,address,address,uint256),uint256,uint256,address,bytes)": "repay",
+      "setAuthorization(address,bool)": "set_authorization",
+      "setAuthorizationWithSig((address,address,bool,uint256,uint256),(uint8,bytes32,bytes32))": "set_authorization_with_sig",
+      "setFee((address,address,address,address,uint256),uint256)": "set_fee",
+      "setFeeRecipient(address)": "set_fee_recipient",
+      "setOwner(address)": "set_owner",
+      "supply((address,address,address,address,uint256),uint256,uint256,address,bytes)": "supply",
+      "supplyCollateral((address,address,address,address,uint256),uint256,address,bytes)": "supply_collateral",
+      "withdraw((address,address,address,address,uint256),uint256,uint256,address,address)": "withdraw",
+      "withdrawCollateral((address,address,address,address,uint256),uint256,address,address)": "withdraw_collateral"
+    },
+    "ethereum_accounts": false,
+    "network": "SN_SEPOLIA"
+  },
+  "status": "deployed",
+  "tests": {
+    "diff_runs": [
+      {
+        "call": "owner()",
+        "evm_gas": 23758,
+        "l2_gas": 317958,
+        "match": true
+      },
+      {
+        "call": "enableIrm(bob)",
+        "evm_gas": 47684,
+        "l2_gas": 1139116,
+        "match": true
+      },
+      {
+        "call": "isIrmEnabled(bob)",
+        "evm_gas": 24229,
+        "l2_gas": 740108,
+        "match": true
+      },
+      {
+        "call": "enableLltv(860000000000000000)",
+        "evm_gas": 47683,
+        "l2_gas": 1232350,
+        "match": true
+      },
+      {
+        "call": "setFeeRecipient(dave)",
+        "evm_gas": 24570,
+        "l2_gas": 796592,
+        "match": true
+      }
+    ],
+    "summary": "5 calls match the EVM on return data, reverts, events and storage"
+  },
+  "undeployable": null
+}

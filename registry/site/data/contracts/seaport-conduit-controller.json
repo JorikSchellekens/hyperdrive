@@ -1,0 +1,694 @@
+{
+  "abi": [
+    {
+      "inputs": [],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "conduit",
+          "type": "address"
+        }
+      ],
+      "name": "CallerIsNotNewPotentialOwner",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "conduit",
+          "type": "address"
+        }
+      ],
+      "name": "CallerIsNotOwner",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "conduit",
+          "type": "address"
+        }
+      ],
+      "name": "ChannelOutOfRange",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "conduit",
+          "type": "address"
+        }
+      ],
+      "name": "ConduitAlreadyExists",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidCreator",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidInitialOwner",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "conduit",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "newPotentialOwner",
+          "type": "address"
+        }
+      ],
+      "name": "NewPotentialOwnerAlreadySet",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "conduit",
+          "type": "address"
+        }
+      ],
+      "name": "NewPotentialOwnerIsZeroAddress",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NoConduit",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "conduit",
+          "type": "address"
+        }
+      ],
+      "name": "NoPotentialOwnerCurrentlySet",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "conduit",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "conduitKey",
+          "type": "bytes32"
+        }
+      ],
+      "name": "NewConduit",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "conduit",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "previousOwner",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        }
+      ],
+      "name": "OwnershipTransferred",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "newPotentialOwner",
+          "type": "address"
+        }
+      ],
+      "name": "PotentialOwnerUpdated",
+      "type": "event"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "conduit",
+          "type": "address"
+        }
+      ],
+      "name": "acceptOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "conduit",
+          "type": "address"
+        }
+      ],
+      "name": "cancelOwnershipTransfer",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "conduitKey",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "address",
+          "name": "initialOwner",
+          "type": "address"
+        }
+      ],
+      "name": "createConduit",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "conduit",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "conduit",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "channelIndex",
+          "type": "uint256"
+        }
+      ],
+      "name": "getChannel",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "channel",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "conduit",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "channel",
+          "type": "address"
+        }
+      ],
+      "name": "getChannelStatus",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "isOpen",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "conduit",
+          "type": "address"
+        }
+      ],
+      "name": "getChannels",
+      "outputs": [
+        {
+          "internalType": "address[]",
+          "name": "channels",
+          "type": "address[]"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "conduitKey",
+          "type": "bytes32"
+        }
+      ],
+      "name": "getConduit",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "conduit",
+          "type": "address"
+        },
+        {
+          "internalType": "bool",
+          "name": "exists",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "getConduitCodeHashes",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "creationCodeHash",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "runtimeCodeHash",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "conduit",
+          "type": "address"
+        }
+      ],
+      "name": "getKey",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "conduitKey",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "conduit",
+          "type": "address"
+        }
+      ],
+      "name": "getPotentialOwner",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "potentialOwner",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "conduit",
+          "type": "address"
+        }
+      ],
+      "name": "getTotalChannels",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "totalChannels",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "conduit",
+          "type": "address"
+        }
+      ],
+      "name": "ownerOf",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "conduit",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "newPotentialOwner",
+          "type": "address"
+        }
+      ],
+      "name": "transferOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "conduit",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "channel",
+          "type": "address"
+        },
+        {
+          "internalType": "bool",
+          "name": "isOpen",
+          "type": "bool"
+        }
+      ],
+      "name": "updateChannel",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-TX-ACCOUNT",
+      "text": "every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = { native = ... }`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+    },
+    {
+      "id": "A-SLOT-HASH",
+      "text": "16 keccak256 storage slot computation(s) use Poseidon (HD0123): neither keccak256 nor rt::ctx::slot_hash collides on reachable slot preimages, no constant slot of the contract lies within 2^64 slots above a hashed slot, and offsets added to a hashed slot stay below 2^64 (solc's layout: array lengths capped at 2^64, bounds-checked indices). Proved under it: SlotsProof.slot_hashing_preserves_storage. Storage holds the EVM's words at renamed slots, so off-chain tools that compute a mapping entry's EVM slot number must use hyperdrive's slot function."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `poseidon` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "HD0123",
+      "text": "mapping and array slots are hashed with Poseidon instead of keccak256"
+    },
+    {
+      "id": "HD0166",
+      "text": "`new Contract{salt: s}` deploys at the EVM's CREATE2 address"
+    },
+    {
+      "id": "HD0101",
+      "text": "msg.sender is the caller's 160-bit alias"
+    },
+    {
+      "id": "HD0102",
+      "text": "address(this) is this contract's 160-bit alias"
+    },
+    {
+      "id": "HD0130",
+      "text": "EVM log emitted as a Starknet event"
+    },
+    {
+      "id": "HD0140",
+      "text": "code size check means 'is a hyperdrive contract' on Starknet"
+    },
+    {
+      "id": "HD0160",
+      "text": "external call routed through the alias registry"
+    },
+    {
+      "id": "HD0141",
+      "text": "extcodehash returns a Starknet class hash for a contract, keccak256(\"\") otherwise - \"codehash is only compared with the codehash of a Conduit this contract created (on Starknet both are the Conduit's class hash), to tell whether a conduit exists\""
+    }
+  ],
+  "attestations": [
+    {
+      "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+      "id": 75,
+      "kind": "rebuild",
+      "time": "2026-12-09T04:43:53Z",
+      "tx": "0x06ff4f6b53fa587587cabb39a881778e16001bdf61c3e068c6ec068e5f6e1147"
+    }
+  ],
+  "build": {
+    "hyperdrive": {
+      "commit": "9476fb54b7a93149eca80ad0a1cb8a06ef7b3814",
+      "version": "0.1.0"
+    },
+    "inputs_hash": "0x5a1a753366a65698036fb4f611b422e63a31b63119f65f09cee5fc8ec5c7d8a4",
+    "solc": "0.8.14",
+    "synced_at": "2026-12-09T02:38:23Z"
+  },
+  "check": {
+    "findings": [
+      {
+        "acknowledged": "codehash is only compared with the codehash of a Conduit this contract created (on Starknet both are the Conduit's class hash), to tell whether a conduit exists",
+        "code": "HD0141",
+        "column": 38,
+        "count": 3,
+        "file": "contracts/conduit/ConduitController.sol",
+        "line": 39,
+        "snippet": "_CONDUIT_RUNTIME_CODE_HASH = address(zeroConduit).codehash;",
+        "tier": "divergent",
+        "title": "extcodehash returns a Starknet class hash for a contract, keccak256(\"\") otherwise"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0123",
+        "column": 1,
+        "count": 1,
+        "file": "contracts/conduit/ConduitController.sol",
+        "line": 19,
+        "snippet": "contract ConduitController is ConduitControllerInterface {",
+        "tier": "mapped",
+        "title": "mapping and array slots are hashed with Poseidon instead of keccak256"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0166",
+        "column": 31,
+        "count": 2,
+        "file": "contracts/conduit/ConduitController.sol",
+        "line": 36,
+        "snippet": "Conduit zeroConduit = new Conduit{ salt: bytes32(0) }();",
+        "tier": "mapped",
+        "title": "`new Contract{salt: s}` deploys at the EVM's CREATE2 address"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 54,
+        "count": 3,
+        "file": "contracts/conduit/ConduitController.sol",
+        "line": 67,
+        "snippet": "if (address(uint160(bytes20(conduitKey))) != msg.sender) {",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 37,
+        "count": 2,
+        "file": "contracts/conduit/ConduitController.sol",
+        "line": 79,
+        "snippet": "address(this),",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 6,
+        "file": "contracts/conduit/ConduitController.sol",
+        "line": 107,
+        "snippet": "emit NewConduit(conduit, conduitKey);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 9,
+        "count": 1,
+        "file": "contracts/conduit/ConduitController.sol",
+        "line": 134,
+        "snippet": "ConduitInterface(conduit).updateChannel(channel, isOpen);",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 9,
+        "count": 1,
+        "file": "contracts/conduit/ConduitController.sol",
+        "line": 134,
+        "snippet": "ConduitInterface(conduit).updateChannel(channel, isOpen);",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      }
+    ],
+    "tiers": {
+      "blocked": 0,
+      "divergent": 3,
+      "exact": 668,
+      "info": 0,
+      "mapped": 16
+    }
+  },
+  "description": "Creates and manages Seaport conduits, the contracts that move approved tokens for Seaport orders.",
+  "ethereum": {
+    "address": "0x00000000F9490004C11Cef243f5400493c00Ad63",
+    "chain_id": 1,
+    "code_hash": "0x880348b652e7cce91216153a4d0107e70c77b92192f3d7a127ff1f1351961948",
+    "compilation_target": "contracts/conduit/ConduitController.sol:ConduitController",
+    "optimizer_runs": 1000000,
+    "proxy": null,
+    "solc": "0.8.14",
+    "source_url": "https://repo.sourcify.dev/1/0x00000000F9490004C11Cef243f5400493c00Ad63",
+    "sourcify": "partial",
+    "via_ir": true
+  },
+  "failure": null,
+  "featured": false,
+  "gas": [],
+  "integration": null,
+  "kind": "nft-market",
+  "license": {
+    "business": false,
+    "change_date": null,
+    "change_license": null,
+    "converts_by": null,
+    "file": "contracts/conduit/ConduitController.sol",
+    "files": [
+      {
+        "count": 10,
+        "id": "MIT"
+      }
+    ],
+    "grant": null,
+    "licensor": null,
+    "note": null,
+    "repository": null,
+    "spdx": "MIT",
+    "text": "https://spdx.org/licenses/MIT.html",
+    "total": 10,
+    "untagged": 0
+  },
+  "name": "ConduitController",
+  "not_launched": null,
+  "notes": "Sourcify match, solc 0.8.14 (via IR), contracts/conduit/ConduitController.sol:ConduitController. No constructor arguments: it creates the zero-salt Conduit (`new Conduit{salt: 0}()`, a compiled-in child) and records its code hash, which Seaport reads. solc binds the Conduit's code offset to a variable (hd-lower dataprop.rs follows it). Deployed on a local starknet-devnet (2026-12-09): the constructor creates the Conduit, createConduit creates and registers a second one. Conduit addresses are derived from an EVM CREATE2 preimage (HD0169), so Seaport is used with conduit key 0.",
+  "protocol": "OpenSea",
+  "reproduce": "hyperdrive verify 0x00000000F9490004C11Cef243f5400493c00Ad63 --chain 1 --config registry/configs/seaport-conduit-controller.toml --starknet 0x0267c98ac8ef348c915bdeb5375e678ea60d2f01919909f478cf84f44fd94b96 --network sepolia",
+  "slug": "seaport-conduit-controller",
+  "starknet": {
+    "address": "0x0267c98ac8ef348c915bdeb5375e678ea60d2f01919909f478cf84f44fd94b96",
+    "alias": "0xCda499C5F76F764408392Aca7c820fAC17333f88",
+    "build_seconds": 1.5,
+    "classes": [
+      {
+        "casm_felts": 51069,
+        "class_hash": "0x03cb6fab68c561ea1d50f6524cbfae65ce797dd8fd5b5779cfaa80c62c4cc158",
+        "name": "ConduitController"
+      }
+    ],
+    "contract_aliases": "create",
+    "deploy_block": 19364133,
+    "deploy_tx": "0x0718c820d9ad87012f345a5da33f109d46c41e46a4a86d700765929861a69013",
+    "entry_points": {
+      "acceptOwnership(address)": "accept_ownership",
+      "cancelOwnershipTransfer(address)": "cancel_ownership_transfer",
+      "createConduit(bytes32,address)": "create_conduit",
+      "getChannel(address,uint256)": "get_channel",
+      "getChannelStatus(address,address)": "get_channel_status",
+      "getChannels(address)": "get_channels",
+      "getConduit(bytes32)": "get_conduit",
+      "getConduitCodeHashes()": "get_conduit_code_hashes",
+      "getKey(address)": "get_key",
+      "getPotentialOwner(address)": "get_potential_owner",
+      "getTotalChannels(address)": "get_total_channels",
+      "ownerOf(address)": "owner_of",
+      "transferOwnership(address,address)": "transfer_ownership",
+      "updateChannel(address,address,bool)": "update_channel"
+    },
+    "ethereum_accounts": false,
+    "network": "SN_SEPOLIA"
+  },
+  "status": "deployed",
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "undeployable": null
+}

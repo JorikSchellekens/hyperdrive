@@ -1,0 +1,343 @@
+{
+  "abi": [
+    {
+      "inputs": [],
+      "name": "AlreadyExists",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "uid",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "registerer",
+          "type": "address"
+        }
+      ],
+      "name": "Registered",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "VERSION",
+      "outputs": [
+        {
+          "internalType": "string",
+          "name": "",
+          "type": "string"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "uid",
+          "type": "bytes32"
+        }
+      ],
+      "name": "getSchema",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "bytes32",
+              "name": "uid",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "contract ISchemaResolver",
+              "name": "resolver",
+              "type": "address"
+            },
+            {
+              "internalType": "bool",
+              "name": "revocable",
+              "type": "bool"
+            },
+            {
+              "internalType": "string",
+              "name": "schema",
+              "type": "string"
+            }
+          ],
+          "internalType": "struct SchemaRecord",
+          "name": "",
+          "type": "tuple"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "string",
+          "name": "schema",
+          "type": "string"
+        },
+        {
+          "internalType": "contract ISchemaResolver",
+          "name": "resolver",
+          "type": "address"
+        },
+        {
+          "internalType": "bool",
+          "name": "revocable",
+          "type": "bool"
+        }
+      ],
+      "name": "register",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-TX-ACCOUNT",
+      "text": "every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = { native = ... }`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+    },
+    {
+      "id": "Storage",
+      "text": "solc's keccak256 slots, as on the EVM (slot mode `keccak`)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "HD0130",
+      "text": "EVM log emitted as a Starknet event"
+    },
+    {
+      "id": "HD0101",
+      "text": "msg.sender is the caller's 160-bit alias"
+    }
+  ],
+  "attestations": [
+    {
+      "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+      "id": 81,
+      "kind": "rebuild",
+      "time": "2026-12-11T07:50:07Z",
+      "tx": "0x0126d66af4cb3e0b7d4176ae3872cd828ae2bb880cf6644fac65c4110059e0c3"
+    }
+  ],
+  "build": {
+    "hyperdrive": {
+      "commit": "286e09184951cb08450126615c6eb3bd25a31457",
+      "version": "0.1.0"
+    },
+    "inputs_hash": "0xd162aa250a3dfb142d4cb533092128fd0a2ce7394aa427f042639ffaad2b335b",
+    "solc": "0.8.18",
+    "synced_at": "2026-12-11T07:18:27Z"
+  },
+  "check": {
+    "findings": [
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 1,
+        "file": "contracts/SchemaRegistry.sol",
+        "line": 41,
+        "snippet": "emit Registered(uid, msg.sender);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 30,
+        "count": 1,
+        "file": "contracts/SchemaRegistry.sol",
+        "line": 41,
+        "snippet": "emit Registered(uid, msg.sender);",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0124",
+        "column": 30,
+        "count": 1,
+        "file": "contracts/Types.sol",
+        "line": 6,
+        "snippet": "bytes32 constant EMPTY_UID = 0;",
+        "tier": "info",
+        "title": "slot hashing off: a storage slot hash is used outside storage"
+      }
+    ],
+    "tiers": {
+      "blocked": 0,
+      "divergent": 0,
+      "exact": 342,
+      "info": 1,
+      "mapped": 2
+    }
+  },
+  "description": "Registers attestation schemas (a field layout, an optional resolver contract and whether attestations can be revoked) for EAS.",
+  "ethereum": {
+    "address": "0xA7b39296258348C78294F95B872b282326A97BDF",
+    "chain_id": 1,
+    "code_hash": "0x83414e120b375c7e50b483fc73b385e8bc3ea37565754160bd06d662d949513f",
+    "compilation_target": "contracts/SchemaRegistry.sol:SchemaRegistry",
+    "optimizer_runs": 1000000,
+    "proxy": null,
+    "solc": "0.8.18",
+    "source_url": "https://repo.sourcify.dev/1/0xA7b39296258348C78294F95B872b282326A97BDF",
+    "sourcify": "partial",
+    "via_ir": true
+  },
+  "failure": null,
+  "featured": false,
+  "gas": [
+    {
+      "call": "VERSION()",
+      "evm_gas": 21637,
+      "l2_gas": 524642,
+      "l2_gas_typed": 1633149,
+      "ok": true
+    },
+    {
+      "call": "register(\"uint256 score\", 0x0000000000000000000000000000000000000000, true)",
+      "evm_gas": 91391,
+      "l2_gas": 2977498,
+      "l2_gas_typed": 4685995,
+      "ok": true
+    },
+    {
+      "call": "register(\"string name, bool verified\", 0x0000000000000000000000000000000000000000, false)",
+      "evm_gas": 71635,
+      "l2_gas": 2890700,
+      "l2_gas_typed": 4597697,
+      "ok": true
+    },
+    {
+      "call": "register(\"uint256 score\", 0x0000000000000000000000000000000000000000, true)",
+      "evm_gas": 25299,
+      "l2_gas": 2206972,
+      "l2_gas_typed": 3458041,
+      "ok": false
+    },
+    {
+      "call": "getSchema(0x0000000000000000000000000000000000000000000000000000000000000001)",
+      "evm_gas": 28808,
+      "l2_gas": 1463366,
+      "l2_gas_typed": 3093503,
+      "ok": true
+    }
+  ],
+  "integration": null,
+  "kind": "infra",
+  "license": {
+    "business": false,
+    "change_date": null,
+    "change_license": null,
+    "converts_by": null,
+    "file": "contracts/SchemaRegistry.sol",
+    "files": [
+      {
+        "count": 5,
+        "id": "MIT"
+      }
+    ],
+    "grant": null,
+    "licensor": null,
+    "note": null,
+    "repository": null,
+    "spdx": "MIT",
+    "text": "https://spdx.org/licenses/MIT.html",
+    "total": 5,
+    "untagged": 0
+  },
+  "name": "SchemaRegistry",
+  "not_launched": null,
+  "notes": "Sourcify match, solc 0.8.18 (ethereum-attestation-service/eas-contracts v0.26). No constructor arguments; one class of 30,425 CASM felts; no divergences. On a local starknet-devnet (2026-12-11) register and getSchema succeeded; the scenario is identical to revm.",
+  "protocol": "Ethereum Attestation Service",
+  "reproduce": "hyperdrive verify 0xA7b39296258348C78294F95B872b282326A97BDF --chain 1 --starknet 0x029e925885e23c39668bace982b56b8c5d1a8e6132ba0dbedaadf20cca89ec05 --network sepolia",
+  "slug": "eas-schema-registry",
+  "starknet": {
+    "address": "0x029e925885e23c39668bace982b56b8c5d1a8e6132ba0dbedaadf20cca89ec05",
+    "alias": "0xD437EBd78c6331C6F3d1b19fbFC1fDccAd067Bdc",
+    "build_seconds": 86.1,
+    "classes": [
+      {
+        "casm_felts": 30425,
+        "class_hash": "0x03de899aa0d2a556766e0048cddb19dc82e10f5c9420bc95c36db7188fc2ba4c",
+        "name": "SchemaRegistry"
+      }
+    ],
+    "contract_aliases": "create",
+    "deploy_block": 19474293,
+    "deploy_tx": "0x06136df9f02fbc16d3958b86763e6bad5a0fe1720c7bd99d6559eec09d443d23",
+    "entry_points": {
+      "VERSION()": "version",
+      "getSchema(bytes32)": "get_schema",
+      "register(string,address,bool)": "register"
+    },
+    "ethereum_accounts": false,
+    "network": "SN_SEPOLIA"
+  },
+  "status": "deployed",
+  "tests": {
+    "diff_runs": [
+      {
+        "call": "VERSION()",
+        "evm_gas": 21637,
+        "l2_gas": 524642,
+        "match": true
+      },
+      {
+        "call": "register(\"uint256 score\", 0x0000000000000000000000000000000000000000, true)",
+        "evm_gas": 91391,
+        "l2_gas": 2977498,
+        "match": true
+      },
+      {
+        "call": "register(\"string name, bool verified\", 0x0000000000000000000000000000000000000000, false)",
+        "evm_gas": 71635,
+        "l2_gas": 2890700,
+        "match": true
+      },
+      {
+        "call": "register(\"uint256 score\", 0x0000000000000000000000000000000000000000, true)",
+        "evm_gas": 25299,
+        "l2_gas": 2206972,
+        "match": true
+      },
+      {
+        "call": "getSchema(0x0000000000000000000000000000000000000000000000000000000000000001)",
+        "evm_gas": 28808,
+        "l2_gas": 1463366,
+        "match": true
+      }
+    ],
+    "summary": "5 calls match the EVM on return data, reverts, events and storage"
+  },
+  "undeployable": null
+}

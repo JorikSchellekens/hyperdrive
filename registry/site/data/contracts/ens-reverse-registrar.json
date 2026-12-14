@@ -1,0 +1,607 @@
+{
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "contract ENS",
+          "name": "ensAddr",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "controller",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "bool",
+          "name": "enabled",
+          "type": "bool"
+        }
+      ],
+      "name": "ControllerChanged",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "contract NameResolver",
+          "name": "resolver",
+          "type": "address"
+        }
+      ],
+      "name": "DefaultResolverChanged",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "previousOwner",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        }
+      ],
+      "name": "OwnershipTransferred",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "addr",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "node",
+          "type": "bytes32"
+        }
+      ],
+      "name": "ReverseClaimed",
+      "type": "event"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        }
+      ],
+      "name": "claim",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "addr",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "resolver",
+          "type": "address"
+        }
+      ],
+      "name": "claimForAddr",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "resolver",
+          "type": "address"
+        }
+      ],
+      "name": "claimWithResolver",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "controllers",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "defaultResolver",
+      "outputs": [
+        {
+          "internalType": "contract NameResolver",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "ens",
+      "outputs": [
+        {
+          "internalType": "contract ENS",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "addr",
+          "type": "address"
+        }
+      ],
+      "name": "node",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "pure",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "owner",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "renounceOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "controller",
+          "type": "address"
+        },
+        {
+          "internalType": "bool",
+          "name": "enabled",
+          "type": "bool"
+        }
+      ],
+      "name": "setController",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "resolver",
+          "type": "address"
+        }
+      ],
+      "name": "setDefaultResolver",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "string",
+          "name": "name",
+          "type": "string"
+        }
+      ],
+      "name": "setName",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "addr",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "resolver",
+          "type": "address"
+        },
+        {
+          "internalType": "string",
+          "name": "name",
+          "type": "string"
+        }
+      ],
+      "name": "setNameForAddr",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        }
+      ],
+      "name": "transferOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-TX-ACCOUNT",
+      "text": "every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = { native = ... }`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+    },
+    {
+      "id": "Storage",
+      "text": "solc's keccak256 slots, as on the EVM (slot mode `keccak`)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "HD0130",
+      "text": "EVM log emitted as a Starknet event"
+    },
+    {
+      "id": "HD0101",
+      "text": "msg.sender is the caller's 160-bit alias"
+    },
+    {
+      "id": "HD0160",
+      "text": "external call routed through the alias registry"
+    },
+    {
+      "id": "HD0112",
+      "text": "value is paid only to a contract or a known Starknet account"
+    },
+    {
+      "id": "HD0140",
+      "text": "code size check means 'is a hyperdrive contract' on Starknet"
+    },
+    {
+      "id": "HD0161",
+      "text": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+    }
+  ],
+  "attestations": [
+    {
+      "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+      "id": 63,
+      "kind": "rebuild",
+      "time": "2026-12-09T04:38:59Z",
+      "tx": "0x05627516f32f2ed14994cbfcec7fbe35c6590ed0a77991eb8341c79369a18e2f"
+    }
+  ],
+  "build": {
+    "hyperdrive": {
+      "commit": "9476fb54b7a93149eca80ad0a1cb8a06ef7b3814",
+      "version": "0.1.0"
+    },
+    "inputs_hash": "0x27d69cfa454315e4e4575d40880a5e461b3c2faf520df3efd4c30b8ade0bd517",
+    "solc": "0.8.17",
+    "synced_at": "2026-12-09T02:37:12Z"
+  },
+  "check": {
+    "findings": [
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 1,
+        "file": "@openzeppelin/contracts/access/Ownable.sol",
+        "line": 81,
+        "snippet": "emit OwnershipTransferred(oldOwner, newOwner);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 16,
+        "count": 1,
+        "file": "@openzeppelin/contracts/utils/Context.sol",
+        "line": 18,
+        "snippet": "return msg.sender;",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 13,
+        "count": 6,
+        "file": "contracts/reverseRegistrar/ReverseRegistrar.sol",
+        "line": 34,
+        "snippet": "ensAddr.owner(ADDR_REVERSE_NODE)",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0112",
+        "column": 13,
+        "count": 2,
+        "file": "contracts/reverseRegistrar/ReverseRegistrar.sol",
+        "line": 37,
+        "snippet": "oldRegistrar.claim(msg.sender);",
+        "tier": "mapped",
+        "title": "value is paid only to a contract or a known Starknet account"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 21,
+        "count": 5,
+        "file": "contracts/reverseRegistrar/ReverseRegistrar.sol",
+        "line": 43,
+        "snippet": "addr == msg.sender ||",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 2,
+        "file": "contracts/reverseRegistrar/ReverseRegistrar.sol",
+        "line": 58,
+        "snippet": "emit DefaultResolverChanged(NameResolver(resolver));",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 9,
+        "count": 2,
+        "file": "contracts/reverseRegistrar/ReverseRegistrar.sol",
+        "line": 89,
+        "snippet": "ens.setSubnodeRecord(ADDR_REVERSE_NODE, labelHash, owner, resolver, 0);",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 13,
+        "count": 1,
+        "file": "contracts/reverseRegistrar/ReverseRegistrar.sol",
+        "line": 184,
+        "snippet": "try Ownable(addr).owner() returns (address owner) {",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 1,
+        "file": "contracts/root/Controllable.sol",
+        "line": 20,
+        "snippet": "emit ControllerChanged(controller, enabled);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0124",
+        "column": null,
+        "count": 1,
+        "file": null,
+        "line": null,
+        "snippet": null,
+        "tier": "info",
+        "title": "slot hashing off: a storage slot hash is used outside storage"
+      }
+    ],
+    "tiers": {
+      "blocked": 0,
+      "divergent": 0,
+      "exact": 596,
+      "info": 1,
+      "mapped": 21
+    }
+  },
+  "description": "Owns addr.reverse in the ENS registry and lets every address claim its reverse record.",
+  "ethereum": {
+    "address": "0xa58E81fe9b61B5c3fE2AFD33CF304c454AbFc7Cb",
+    "chain_id": 1,
+    "code_hash": "0x1773ca75e39aca7b32d32fea5e495d2b73da79a92a59f289978a6d935346d187",
+    "compilation_target": "contracts/reverseRegistrar/ReverseRegistrar.sol:ReverseRegistrar",
+    "optimizer_runs": 1300,
+    "proxy": null,
+    "solc": "0.8.17",
+    "source_url": "https://repo.sourcify.dev/1/0xa58E81fe9b61B5c3fE2AFD33CF304c454AbFc7Cb",
+    "sourcify": "full",
+    "via_ir": false
+  },
+  "failure": null,
+  "featured": false,
+  "gas": [],
+  "integration": null,
+  "kind": "infra",
+  "license": {
+    "business": false,
+    "change_date": null,
+    "change_license": null,
+    "converts_by": null,
+    "file": "contracts/reverseRegistrar/ReverseRegistrar.sol",
+    "files": [
+      {
+        "count": 2,
+        "id": "MIT"
+      }
+    ],
+    "grant": null,
+    "licensor": null,
+    "note": "The deployed file carries no SPDX tag; ensdomains/ens-contracts is MIT licensed.",
+    "repository": "MIT",
+    "spdx": null,
+    "text": "https://github.com/ensdomains/ens-contracts/blob/staging/LICENSE.txt",
+    "total": 6,
+    "untagged": 4
+  },
+  "name": "ReverseRegistrar",
+  "not_launched": null,
+  "notes": "Needs addr.reverse in ens-registry to claim records: ens-name-wrapper's and ens-eth-registrar-controller's `setup` hands it over.",
+  "protocol": "ENS",
+  "reproduce": "hyperdrive verify 0xa58E81fe9b61B5c3fE2AFD33CF304c454AbFc7Cb --chain 1 --starknet 0x0200aa7b3bdd438ec2cb65e80720167a99a5be0b1f9407e94d224dce15a557f2 --network sepolia",
+  "slug": "ens-reverse-registrar",
+  "starknet": {
+    "address": "0x0200aa7b3bdd438ec2cb65e80720167a99a5be0b1f9407e94d224dce15a557f2",
+    "alias": "0x32C7C926EB0f4d744b98e24769389caEA13E0ed1",
+    "build_seconds": 1.4,
+    "classes": [
+      {
+        "casm_felts": 47504,
+        "class_hash": "0x02474250d7316cecc20a9643aa8b3752298d83accbf2e3561f5e1e190143f1fd",
+        "name": "ReverseRegistrar"
+      }
+    ],
+    "contract_aliases": "create",
+    "deploy_block": 19363855,
+    "deploy_tx": "0x026969cdca6fbc890db764f9e9222735dd637274423844d86471d9122ff638ba",
+    "entry_points": {
+      "claim(address)": "claim",
+      "claimForAddr(address,address,address)": "claim_for_addr",
+      "claimWithResolver(address,address)": "claim_with_resolver",
+      "controllers(address)": "controllers",
+      "defaultResolver()": "default_resolver",
+      "ens()": "ens",
+      "node(address)": "node",
+      "owner()": "owner",
+      "renounceOwnership()": "renounce_ownership",
+      "setController(address,bool)": "set_controller",
+      "setDefaultResolver(address)": "set_default_resolver",
+      "setName(string)": "set_name",
+      "setNameForAddr(address,address,address,string)": "set_name_for_addr",
+      "transferOwnership(address)": "transfer_ownership"
+    },
+    "ethereum_accounts": false,
+    "network": "SN_SEPOLIA"
+  },
+  "status": "deployed",
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "undeployable": null
+}

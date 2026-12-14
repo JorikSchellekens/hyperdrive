@@ -1,0 +1,519 @@
+{
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "contract IPoolManager",
+          "name": "_poolManager",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "PoolId",
+          "name": "poolId",
+          "type": "bytes32"
+        }
+      ],
+      "name": "getFeeGrowthGlobals",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "feeGrowthGlobal0",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "feeGrowthGlobal1",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "PoolId",
+          "name": "poolId",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "int24",
+          "name": "tickLower",
+          "type": "int24"
+        },
+        {
+          "internalType": "int24",
+          "name": "tickUpper",
+          "type": "int24"
+        }
+      ],
+      "name": "getFeeGrowthInside",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "feeGrowthInside0X128",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "feeGrowthInside1X128",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "PoolId",
+          "name": "poolId",
+          "type": "bytes32"
+        }
+      ],
+      "name": "getLiquidity",
+      "outputs": [
+        {
+          "internalType": "uint128",
+          "name": "liquidity",
+          "type": "uint128"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "PoolId",
+          "name": "poolId",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "positionId",
+          "type": "bytes32"
+        }
+      ],
+      "name": "getPositionInfo",
+      "outputs": [
+        {
+          "internalType": "uint128",
+          "name": "liquidity",
+          "type": "uint128"
+        },
+        {
+          "internalType": "uint256",
+          "name": "feeGrowthInside0LastX128",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "feeGrowthInside1LastX128",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "PoolId",
+          "name": "poolId",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "internalType": "int24",
+          "name": "tickLower",
+          "type": "int24"
+        },
+        {
+          "internalType": "int24",
+          "name": "tickUpper",
+          "type": "int24"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "salt",
+          "type": "bytes32"
+        }
+      ],
+      "name": "getPositionInfo",
+      "outputs": [
+        {
+          "internalType": "uint128",
+          "name": "liquidity",
+          "type": "uint128"
+        },
+        {
+          "internalType": "uint256",
+          "name": "feeGrowthInside0LastX128",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "feeGrowthInside1LastX128",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "PoolId",
+          "name": "poolId",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "positionId",
+          "type": "bytes32"
+        }
+      ],
+      "name": "getPositionLiquidity",
+      "outputs": [
+        {
+          "internalType": "uint128",
+          "name": "liquidity",
+          "type": "uint128"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "PoolId",
+          "name": "poolId",
+          "type": "bytes32"
+        }
+      ],
+      "name": "getSlot0",
+      "outputs": [
+        {
+          "internalType": "uint160",
+          "name": "sqrtPriceX96",
+          "type": "uint160"
+        },
+        {
+          "internalType": "int24",
+          "name": "tick",
+          "type": "int24"
+        },
+        {
+          "internalType": "uint24",
+          "name": "protocolFee",
+          "type": "uint24"
+        },
+        {
+          "internalType": "uint24",
+          "name": "lpFee",
+          "type": "uint24"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "PoolId",
+          "name": "poolId",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "int16",
+          "name": "tick",
+          "type": "int16"
+        }
+      ],
+      "name": "getTickBitmap",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "tickBitmap",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "PoolId",
+          "name": "poolId",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "int24",
+          "name": "tick",
+          "type": "int24"
+        }
+      ],
+      "name": "getTickFeeGrowthOutside",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "feeGrowthOutside0X128",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "feeGrowthOutside1X128",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "PoolId",
+          "name": "poolId",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "int24",
+          "name": "tick",
+          "type": "int24"
+        }
+      ],
+      "name": "getTickInfo",
+      "outputs": [
+        {
+          "internalType": "uint128",
+          "name": "liquidityGross",
+          "type": "uint128"
+        },
+        {
+          "internalType": "int128",
+          "name": "liquidityNet",
+          "type": "int128"
+        },
+        {
+          "internalType": "uint256",
+          "name": "feeGrowthOutside0X128",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "feeGrowthOutside1X128",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "PoolId",
+          "name": "poolId",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "int24",
+          "name": "tick",
+          "type": "int24"
+        }
+      ],
+      "name": "getTickLiquidity",
+      "outputs": [
+        {
+          "internalType": "uint128",
+          "name": "liquidityGross",
+          "type": "uint128"
+        },
+        {
+          "internalType": "int128",
+          "name": "liquidityNet",
+          "type": "int128"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "poolManager",
+      "outputs": [
+        {
+          "internalType": "contract IPoolManager",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-TX-ACCOUNT",
+      "text": "every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = { native = ... }`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+    },
+    {
+      "id": "HD0160",
+      "text": "external call routed through the alias registry"
+    }
+  ],
+  "attestations": [
+    {
+      "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+      "id": 72,
+      "kind": "rebuild",
+      "time": "2026-12-09T04:43:26Z",
+      "tx": "0x022916791dc8998897ee288891c46e521cb8b283d132cdcfa2d130309857ea94"
+    }
+  ],
+  "build": {
+    "hyperdrive": {
+      "commit": "9476fb54b7a93149eca80ad0a1cb8a06ef7b3814",
+      "version": "0.1.0"
+    },
+    "inputs_hash": "0xee3765faa56647275f03ba47613957e9a1a69f2c29e22242b715b3f80c876672",
+    "solc": "0.8.26",
+    "synced_at": "2026-12-09T02:33:44Z"
+  },
+  "check": {
+    "findings": [
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 24,
+        "count": 9,
+        "file": "lib/v4-core/src/libraries/StateLibrary.sol",
+        "line": 48,
+        "snippet": "bytes32 data = manager.extsload(stateSlot);",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      }
+    ],
+    "tiers": {
+      "blocked": 0,
+      "divergent": 0,
+      "exact": 625,
+      "info": 0,
+      "mapped": 9
+    }
+  },
+  "description": "Reads Uniswap v4 pool state (prices, ticks, liquidity, fee growth) from the PoolManager's storage for off-chain clients.",
+  "ethereum": {
+    "address": "0x7fFE42C4a5DEeA5b0feC41C94C136Cf115597227",
+    "chain_id": 1,
+    "code_hash": "0xd7947778589cf4aac9a092a4451292a2056380941635ab7006d3c691d8dfd878",
+    "compilation_target": "src/lens/StateView.sol:StateView",
+    "optimizer_runs": 44444444,
+    "proxy": null,
+    "solc": "0.8.26",
+    "source_url": "https://repo.sourcify.dev/1/0x7fFE42C4a5DEeA5b0feC41C94C136Cf115597227",
+    "sourcify": "partial",
+    "via_ir": true
+  },
+  "failure": null,
+  "featured": false,
+  "gas": [],
+  "integration": null,
+  "kind": "dex",
+  "license": {
+    "business": false,
+    "change_date": null,
+    "change_license": null,
+    "converts_by": null,
+    "file": "src/lens/StateView.sol",
+    "files": [
+      {
+        "count": 46,
+        "id": "MIT"
+      },
+      {
+        "count": 3,
+        "id": "BUSL-1.1"
+      },
+      {
+        "count": 2,
+        "id": "GPL-2.0-or-later"
+      },
+      {
+        "count": 1,
+        "id": "UNLICENSED"
+      }
+    ],
+    "grant": null,
+    "licensor": null,
+    "note": null,
+    "repository": null,
+    "spdx": "GPL-2.0-or-later",
+    "text": "https://spdx.org/licenses/GPL-2.0-or-later.html",
+    "total": 52,
+    "untagged": 0
+  },
+  "name": "StateView",
+  "not_launched": null,
+  "notes": "Reads the registry's PoolManager.",
+  "protocol": "Uniswap v4",
+  "reproduce": "hyperdrive verify 0x7fFE42C4a5DEeA5b0feC41C94C136Cf115597227 --chain 1 --starknet 0x0203461bb5800b0f57b0b52a7d7142e0ccc80ab414be059d583c15972fe48afe --network sepolia",
+  "slug": "uniswap-v4-state-view",
+  "starknet": {
+    "address": "0x0203461bb5800b0f57b0b52a7d7142e0ccc80ab414be059d583c15972fe48afe",
+    "alias": "0x8d851A363F95Ccbe680e8EF751d96e169dC5922f",
+    "build_seconds": 1.4,
+    "classes": [
+      {
+        "casm_felts": 43675,
+        "class_hash": "0x0048dc8a9fac5d138ce2b50eec4250f944f747c867e4051339a951e76bb53257",
+        "name": "StateView"
+      }
+    ],
+    "contract_aliases": "create",
+    "deploy_block": 19363390,
+    "deploy_tx": "0x00c75cc3571e16e3d3a51e6f3387c32dab224b4331d85f04b584048cdad7bddc",
+    "entry_points": {
+      "getFeeGrowthGlobals(bytes32)": "get_fee_growth_globals",
+      "getFeeGrowthInside(bytes32,int24,int24)": "get_fee_growth_inside",
+      "getLiquidity(bytes32)": "get_liquidity",
+      "getPositionInfo(bytes32,address,int24,int24,bytes32)": "get_position_info_bytes32_address_int24_int24_bytes32",
+      "getPositionInfo(bytes32,bytes32)": "get_position_info_bytes32_bytes32",
+      "getPositionLiquidity(bytes32,bytes32)": "get_position_liquidity",
+      "getSlot0(bytes32)": "get_slot0",
+      "getTickBitmap(bytes32,int16)": "get_tick_bitmap",
+      "getTickFeeGrowthOutside(bytes32,int24)": "get_tick_fee_growth_outside",
+      "getTickInfo(bytes32,int24)": "get_tick_info",
+      "getTickLiquidity(bytes32,int24)": "get_tick_liquidity",
+      "poolManager()": "pool_manager"
+    },
+    "ethereum_accounts": false,
+    "network": "SN_SEPOLIA"
+  },
+  "status": "deployed",
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "undeployable": null
+}

@@ -1,0 +1,1813 @@
+{
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "contract LinkTokenInterface",
+          "name": "_link",
+          "type": "address"
+        },
+        {
+          "internalType": "int192",
+          "name": "_minAnswer",
+          "type": "int192"
+        },
+        {
+          "internalType": "int192",
+          "name": "_maxAnswer",
+          "type": "int192"
+        },
+        {
+          "internalType": "contract AccessControllerInterface",
+          "name": "_billingAccessController",
+          "type": "address"
+        },
+        {
+          "internalType": "contract AccessControllerInterface",
+          "name": "_requesterAccessController",
+          "type": "address"
+        },
+        {
+          "internalType": "uint8",
+          "name": "_decimals",
+          "type": "uint8"
+        },
+        {
+          "internalType": "string",
+          "name": "description",
+          "type": "string"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "user",
+          "type": "address"
+        }
+      ],
+      "name": "AddedAccess",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "int256",
+          "name": "current",
+          "type": "int256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "roundId",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "updatedAt",
+          "type": "uint256"
+        }
+      ],
+      "name": "AnswerUpdated",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "contract AccessControllerInterface",
+          "name": "old",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "contract AccessControllerInterface",
+          "name": "current",
+          "type": "address"
+        }
+      ],
+      "name": "BillingAccessControllerSet",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "maximumGasPriceGwei",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "reasonableGasPriceGwei",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "observationPaymentGjuels",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "transmissionPaymentGjuels",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint24",
+          "name": "accountingGas",
+          "type": "uint24"
+        }
+      ],
+      "name": "BillingSet",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [],
+      "name": "CheckAccessDisabled",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [],
+      "name": "CheckAccessEnabled",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "previousConfigBlockNumber",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "configDigest",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint64",
+          "name": "configCount",
+          "type": "uint64"
+        },
+        {
+          "indexed": false,
+          "internalType": "address[]",
+          "name": "signers",
+          "type": "address[]"
+        },
+        {
+          "indexed": false,
+          "internalType": "address[]",
+          "name": "transmitters",
+          "type": "address[]"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint8",
+          "name": "f",
+          "type": "uint8"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes",
+          "name": "onchainConfig",
+          "type": "bytes"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint64",
+          "name": "offchainConfigVersion",
+          "type": "uint64"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes",
+          "name": "offchainConfig",
+          "type": "bytes"
+        }
+      ],
+      "name": "ConfigSet",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "contract LinkTokenInterface",
+          "name": "oldLinkToken",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "contract LinkTokenInterface",
+          "name": "newLinkToken",
+          "type": "address"
+        }
+      ],
+      "name": "LinkTokenSet",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "roundId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "startedBy",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "startedAt",
+          "type": "uint256"
+        }
+      ],
+      "name": "NewRound",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint32",
+          "name": "aggregatorRoundId",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "int192",
+          "name": "answer",
+          "type": "int192"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "transmitter",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "observationsTimestamp",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "int192[]",
+          "name": "observations",
+          "type": "int192[]"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes",
+          "name": "observers",
+          "type": "bytes"
+        },
+        {
+          "indexed": false,
+          "internalType": "int192",
+          "name": "juelsPerFeeCoin",
+          "type": "int192"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "configDigest",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint40",
+          "name": "epochAndRound",
+          "type": "uint40"
+        }
+      ],
+      "name": "NewTransmission",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "transmitter",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "payee",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "amount",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "contract LinkTokenInterface",
+          "name": "linkToken",
+          "type": "address"
+        }
+      ],
+      "name": "OraclePaid",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "from",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "to",
+          "type": "address"
+        }
+      ],
+      "name": "OwnershipTransferRequested",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "from",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "to",
+          "type": "address"
+        }
+      ],
+      "name": "OwnershipTransferred",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "transmitter",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "current",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "proposed",
+          "type": "address"
+        }
+      ],
+      "name": "PayeeshipTransferRequested",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "transmitter",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "previous",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "current",
+          "type": "address"
+        }
+      ],
+      "name": "PayeeshipTransferred",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "user",
+          "type": "address"
+        }
+      ],
+      "name": "RemovedAccess",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "contract AccessControllerInterface",
+          "name": "old",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "contract AccessControllerInterface",
+          "name": "current",
+          "type": "address"
+        }
+      ],
+      "name": "RequesterAccessControllerSet",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "requester",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "configDigest",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "epoch",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint8",
+          "name": "round",
+          "type": "uint8"
+        }
+      ],
+      "name": "RoundRequested",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "configDigest",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "epoch",
+          "type": "uint32"
+        }
+      ],
+      "name": "Transmitted",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "contract AggregatorValidatorInterface",
+          "name": "previousValidator",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "previousGasLimit",
+          "type": "uint32"
+        },
+        {
+          "indexed": true,
+          "internalType": "contract AggregatorValidatorInterface",
+          "name": "currentValidator",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "currentGasLimit",
+          "type": "uint32"
+        }
+      ],
+      "name": "ValidatorConfigSet",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "acceptOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "transmitter",
+          "type": "address"
+        }
+      ],
+      "name": "acceptPayeeship",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "_user",
+          "type": "address"
+        }
+      ],
+      "name": "addAccess",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "checkEnabled",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "decimals",
+      "outputs": [
+        {
+          "internalType": "uint8",
+          "name": "",
+          "type": "uint8"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "description",
+      "outputs": [
+        {
+          "internalType": "string",
+          "name": "",
+          "type": "string"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "disableAccessCheck",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "enableAccessCheck",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "_roundId",
+          "type": "uint256"
+        }
+      ],
+      "name": "getAnswer",
+      "outputs": [
+        {
+          "internalType": "int256",
+          "name": "",
+          "type": "int256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "getBilling",
+      "outputs": [
+        {
+          "internalType": "uint32",
+          "name": "maximumGasPriceGwei",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "reasonableGasPriceGwei",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "observationPaymentGjuels",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "transmissionPaymentGjuels",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint24",
+          "name": "accountingGas",
+          "type": "uint24"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "getBillingAccessController",
+      "outputs": [
+        {
+          "internalType": "contract AccessControllerInterface",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "getLinkToken",
+      "outputs": [
+        {
+          "internalType": "contract LinkTokenInterface",
+          "name": "linkToken",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "getRequesterAccessController",
+      "outputs": [
+        {
+          "internalType": "contract AccessControllerInterface",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint80",
+          "name": "_roundId",
+          "type": "uint80"
+        }
+      ],
+      "name": "getRoundData",
+      "outputs": [
+        {
+          "internalType": "uint80",
+          "name": "roundId",
+          "type": "uint80"
+        },
+        {
+          "internalType": "int256",
+          "name": "answer",
+          "type": "int256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "startedAt",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "updatedAt",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint80",
+          "name": "answeredInRound",
+          "type": "uint80"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "_roundId",
+          "type": "uint256"
+        }
+      ],
+      "name": "getTimestamp",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "getTransmitters",
+      "outputs": [
+        {
+          "internalType": "address[]",
+          "name": "",
+          "type": "address[]"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "getValidatorConfig",
+      "outputs": [
+        {
+          "internalType": "contract AggregatorValidatorInterface",
+          "name": "validator",
+          "type": "address"
+        },
+        {
+          "internalType": "uint32",
+          "name": "gasLimit",
+          "type": "uint32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "_user",
+          "type": "address"
+        },
+        {
+          "internalType": "bytes",
+          "name": "_calldata",
+          "type": "bytes"
+        }
+      ],
+      "name": "hasAccess",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "latestAnswer",
+      "outputs": [
+        {
+          "internalType": "int256",
+          "name": "",
+          "type": "int256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "latestConfigDetails",
+      "outputs": [
+        {
+          "internalType": "uint32",
+          "name": "configCount",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "blockNumber",
+          "type": "uint32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "configDigest",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "latestConfigDigestAndEpoch",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "scanLogs",
+          "type": "bool"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "configDigest",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "epoch",
+          "type": "uint32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "latestRound",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "latestRoundData",
+      "outputs": [
+        {
+          "internalType": "uint80",
+          "name": "roundId",
+          "type": "uint80"
+        },
+        {
+          "internalType": "int256",
+          "name": "answer",
+          "type": "int256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "startedAt",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "updatedAt",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint80",
+          "name": "answeredInRound",
+          "type": "uint80"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "latestTimestamp",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "latestTransmissionDetails",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "configDigest",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "epoch",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint8",
+          "name": "round",
+          "type": "uint8"
+        },
+        {
+          "internalType": "int192",
+          "name": "latestAnswer_",
+          "type": "int192"
+        },
+        {
+          "internalType": "uint64",
+          "name": "latestTimestamp_",
+          "type": "uint64"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "linkAvailableForPayment",
+      "outputs": [
+        {
+          "internalType": "int256",
+          "name": "availableBalance",
+          "type": "int256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "maxAnswer",
+      "outputs": [
+        {
+          "internalType": "int192",
+          "name": "",
+          "type": "int192"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "minAnswer",
+      "outputs": [
+        {
+          "internalType": "int192",
+          "name": "",
+          "type": "int192"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "transmitterAddress",
+          "type": "address"
+        }
+      ],
+      "name": "oracleObservationCount",
+      "outputs": [
+        {
+          "internalType": "uint32",
+          "name": "",
+          "type": "uint32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "transmitterAddress",
+          "type": "address"
+        }
+      ],
+      "name": "owedPayment",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "owner",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "_user",
+          "type": "address"
+        }
+      ],
+      "name": "removeAccess",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "requestNewRound",
+      "outputs": [
+        {
+          "internalType": "uint80",
+          "name": "",
+          "type": "uint80"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint32",
+          "name": "maximumGasPriceGwei",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "reasonableGasPriceGwei",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "observationPaymentGjuels",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "transmissionPaymentGjuels",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint24",
+          "name": "accountingGas",
+          "type": "uint24"
+        }
+      ],
+      "name": "setBilling",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "contract AccessControllerInterface",
+          "name": "_billingAccessController",
+          "type": "address"
+        }
+      ],
+      "name": "setBillingAccessController",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address[]",
+          "name": "signers",
+          "type": "address[]"
+        },
+        {
+          "internalType": "address[]",
+          "name": "transmitters",
+          "type": "address[]"
+        },
+        {
+          "internalType": "uint8",
+          "name": "f",
+          "type": "uint8"
+        },
+        {
+          "internalType": "bytes",
+          "name": "onchainConfig",
+          "type": "bytes"
+        },
+        {
+          "internalType": "uint64",
+          "name": "offchainConfigVersion",
+          "type": "uint64"
+        },
+        {
+          "internalType": "bytes",
+          "name": "offchainConfig",
+          "type": "bytes"
+        }
+      ],
+      "name": "setConfig",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "contract LinkTokenInterface",
+          "name": "linkToken",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "recipient",
+          "type": "address"
+        }
+      ],
+      "name": "setLinkToken",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address[]",
+          "name": "transmitters",
+          "type": "address[]"
+        },
+        {
+          "internalType": "address[]",
+          "name": "payees",
+          "type": "address[]"
+        }
+      ],
+      "name": "setPayees",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "contract AccessControllerInterface",
+          "name": "requesterAccessController",
+          "type": "address"
+        }
+      ],
+      "name": "setRequesterAccessController",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "contract AggregatorValidatorInterface",
+          "name": "newValidator",
+          "type": "address"
+        },
+        {
+          "internalType": "uint32",
+          "name": "newGasLimit",
+          "type": "uint32"
+        }
+      ],
+      "name": "setValidatorConfig",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "to",
+          "type": "address"
+        }
+      ],
+      "name": "transferOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "transmitter",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "proposed",
+          "type": "address"
+        }
+      ],
+      "name": "transferPayeeship",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32[3]",
+          "name": "reportContext",
+          "type": "bytes32[3]"
+        },
+        {
+          "internalType": "bytes",
+          "name": "report",
+          "type": "bytes"
+        },
+        {
+          "internalType": "bytes32[]",
+          "name": "rs",
+          "type": "bytes32[]"
+        },
+        {
+          "internalType": "bytes32[]",
+          "name": "ss",
+          "type": "bytes32[]"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "rawVs",
+          "type": "bytes32"
+        }
+      ],
+      "name": "transmit",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "typeAndVersion",
+      "outputs": [
+        {
+          "internalType": "string",
+          "name": "",
+          "type": "string"
+        }
+      ],
+      "stateMutability": "pure",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "version",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "recipient",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "amount",
+          "type": "uint256"
+        }
+      ],
+      "name": "withdrawFunds",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "transmitter",
+          "type": "address"
+        }
+      ],
+      "name": "withdrawPayment",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-TX-ACCOUNT",
+      "text": "every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = { native = ... }`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+    },
+    {
+      "id": "Storage",
+      "text": "solc's keccak256 slots, as on the EVM (slot mode `keccak`)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "A-SPLIT-HASH",
+      "text": "the contract is split into several classes (split.json). Routing is proved (Lean `SplitProof.split_correct`, `ctor_correct`, `merge_wf`): every call and the constructor have the unsplit contract's outcomes. Assumed: the classes declared on the network are the ones whose class hashes are embedded here; the Starknet OS runs a library call with this contract's storage, caller and address and returns its result, or its panic data, unchanged (LC-CONTEXT, LC-RESULT, LC-PANIC). The dispatcher switches the split recognises, through variables, constants and one-line functions, are proved to compute the selector wherever the code reaches them (Lean `SplitProof.sel_correct`)."
+    },
+    {
+      "id": "HD0101",
+      "text": "msg.sender is the caller's 160-bit alias"
+    },
+    {
+      "id": "HD0130",
+      "text": "EVM log emitted as a Starknet event"
+    },
+    {
+      "id": "HD0152",
+      "text": "block.chainid is the Starknet chain id"
+    },
+    {
+      "id": "HD0102",
+      "text": "address(this) is this contract's 160-bit alias"
+    },
+    {
+      "id": "HD0160",
+      "text": "external call routed through the alias registry"
+    },
+    {
+      "id": "HD0161",
+      "text": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+    },
+    {
+      "id": "HD0103",
+      "text": "tx.origin is the alias of the transaction's account contract"
+    },
+    {
+      "id": "HD0112",
+      "text": "value is paid only to a contract or a known Starknet account"
+    },
+    {
+      "id": "HD0151",
+      "text": "block.timestamp / block.number follow Starknet block cadence - \"the config block number is a Starknet block number and round timestamps are Unix seconds\""
+    },
+    {
+      "id": "HD0150",
+      "text": "gasleft() returns a fixed value (2^64 - 1), not remaining gas - \"transmitter gas reimbursement is measured with gasleft(), in Starknet gas units on Starknet\""
+    },
+    {
+      "id": "HD0154",
+      "text": "fee and coinbase values have no Starknet equivalent - \"transmitter reimbursement reads tx.gasprice, which has no Starknet equivalent (a fixed value)\""
+    }
+  ],
+  "attestations": [
+    {
+      "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
+      "id": 68,
+      "kind": "rebuild",
+      "time": "2026-12-09T04:42:11Z",
+      "tx": "0x04a7a89c447812608efad83806f98eeabc25f0daebf86ccff36bb30a3dd12fa4"
+    }
+  ],
+  "build": {
+    "hyperdrive": {
+      "commit": "9476fb54b7a93149eca80ad0a1cb8a06ef7b3814",
+      "version": "0.1.0"
+    },
+    "inputs_hash": "0xf8ef4d24fa80dd6573637df393c80779574073a0830a6e62edb53d60a8e09236",
+    "solc": "0.8.19",
+    "synced_at": "2026-12-09T02:40:35Z"
+  },
+  "check": {
+    "findings": [
+      {
+        "acknowledged": "the config block number is a Starknet block number and round timestamps are Unix seconds",
+        "code": "HD0151",
+        "column": 40,
+        "count": 2,
+        "file": "src/OCR2Aggregator.sol",
+        "line": 270,
+        "snippet": "s_latestConfigBlockNumber = uint32(block.number);",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence"
+      },
+      {
+        "acknowledged": "transmitter gas reimbursement is measured with gasleft(), in Starknet gas units on Starknet",
+        "code": "HD0150",
+        "column": 5,
+        "count": 3,
+        "file": "src/OCR2Aggregator.sol",
+        "line": 438,
+        "snippet": "assembly {",
+        "tier": "divergent",
+        "title": "gasleft() returns a fixed value (2^64 - 1), not remaining gas"
+      },
+      {
+        "acknowledged": "transmitter reimbursement reads tx.gasprice, which has no Starknet equivalent (a fixed value)",
+        "code": "HD0154",
+        "column": 9,
+        "count": 1,
+        "file": "src/OCR2Aggregator.sol",
+        "line": 1447,
+        "snippet": "tx.gasprice / (1 gwei), // convert to ETH-gwei units",
+        "tier": "divergent",
+        "title": "fee and coinbase values have no Starknet equivalent"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 13,
+        "count": 3,
+        "file": "src/ConfirmedOwnerWithProposal.sol",
+        "line": 57,
+        "snippet": "require(msg.sender == s_pendingOwner, \"Must be proposed owner\");",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 10,
+        "count": 2,
+        "file": "src/ConfirmedOwnerWithProposal.sol",
+        "line": 63,
+        "snippet": "emit OwnershipTransferred(oldOwner, msg.sender);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 10,
+        "count": 16,
+        "file": "src/OCR2Aggregator.sol",
+        "line": 160,
+        "snippet": "emit LinkTokenSet(LinkTokenInterface(address(0)), link);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0152",
+        "column": 7,
+        "count": 1,
+        "file": "src/OCR2Aggregator.sol",
+        "line": 273,
+        "snippet": "block.chainid,",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 15,
+        "count": 4,
+        "file": "src/OCR2Aggregator.sol",
+        "line": 274,
+        "snippet": "address(this),",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 5,
+        "count": 12,
+        "file": "src/OCR2Aggregator.sol",
+        "line": 438,
+        "snippet": "assembly {",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 5,
+        "count": 1,
+        "file": "src/OCR2Aggregator.sol",
+        "line": 438,
+        "snippet": "assembly {",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 13,
+        "count": 9,
+        "file": "src/OCR2Aggregator.sol",
+        "line": 514,
+        "snippet": "require(msg.sender == owner() || s_requesterAccessController.hasAccess(msg.sender, msg.data),",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0103",
+        "column": 27,
+        "count": 1,
+        "file": "src/OCR2Aggregator.sol",
+        "line": 713,
+        "snippet": "require(msg.sender == tx.origin, \"Only callable by EOA\");",
+        "tier": "mapped",
+        "title": "tx.origin is the alias of the transaction's account contract"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0112",
+        "column": 21,
+        "count": 2,
+        "file": "src/OCR2Aggregator.sol",
+        "line": 1283,
+        "snippet": "require(linkToken.transfer(payee, juelsAmount), \"insufficient funds\");",
+        "tier": "mapped",
+        "title": "value is paid only to a contract or a known Starknet account"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 7,
+        "count": 1,
+        "file": "src/OwnerIsCreator.sol",
+        "line": 15,
+        "snippet": "msg.sender",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0103",
+        "column": 58,
+        "count": 1,
+        "file": "src/SimpleReadAccessController.sol",
+        "line": 33,
+        "snippet": "return super.hasAccess(_user, _calldata) || _user == tx.origin;",
+        "tier": "mapped",
+        "title": "tx.origin is the alias of the transaction's account contract"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 12,
+        "count": 4,
+        "file": "src/SimpleWriteAccessController.sol",
+        "line": 60,
+        "snippet": "emit AddedAccess(_user);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 23,
+        "count": 1,
+        "file": "src/SimpleWriteAccessController.sol",
+        "line": 111,
+        "snippet": "require(hasAccess(msg.sender, msg.data), \"No access\");",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0124",
+        "column": 1,
+        "count": 1,
+        "file": "src/AccessControlledOCR2Aggregator.sol",
+        "line": 10,
+        "snippet": "contract AccessControlledOCR2Aggregator is OCR2Aggregator, SimpleReadAccessController {",
+        "tier": "info",
+        "title": "slot hashing off: a storage slot hash is used outside storage"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0104",
+        "column": 33,
+        "count": 1,
+        "file": "src/OCR2Aggregator.sol",
+        "line": 677,
+        "snippet": "address signerAddress = ecrecover(h, uint8(rawVs[i])+27, rs[i], ss[i]);",
+        "tier": "info",
+        "title": "Ethereum-address claims are off: an account's msg.sender is not its Ethereum signer address"
+      }
+    ],
+    "tiers": {
+      "blocked": 0,
+      "divergent": 6,
+      "exact": 3328,
+      "info": 2,
+      "mapped": 58
+    }
+  },
+  "description": "The Chainlink OCR2 aggregator behind the ETH/USD price feed: stores the rounds the oracle network reports.",
+  "ethereum": {
+    "address": "0x7d4E742018fb52E48b08BE73d041C18B21de6Fb5",
+    "chain_id": 1,
+    "code_hash": "0x16f41184f797cb8f8918680df0ebf2a97cc3192aa6b104615f61096fc674f2aa",
+    "compilation_target": "src/AccessControlledOCR2Aggregator.sol:AccessControlledOCR2Aggregator",
+    "optimizer_runs": 10000,
+    "proxy": null,
+    "solc": "0.8.19",
+    "source_url": "https://repo.sourcify.dev/1/0x7d4E742018fb52E48b08BE73d041C18B21de6Fb5",
+    "sourcify": "full",
+    "via_ir": false
+  },
+  "failure": null,
+  "featured": false,
+  "gas": [],
+  "integration": "A Chainlink OCR2 oracle network (signers and transmitters) reporting ETH/USD. The owner calls setConfig(signers, transmitters, f, onchainConfig, offchainConfigVersion, offchainConfig) and setPayees; billing stays 0 (no LINK on Starknet).",
+  "kind": "oracle",
+  "license": {
+    "business": false,
+    "change_date": null,
+    "change_license": null,
+    "converts_by": null,
+    "file": "src/AccessControlledOCR2Aggregator.sol",
+    "files": [
+      {
+        "count": 18,
+        "id": "MIT"
+      }
+    ],
+    "grant": null,
+    "licensor": null,
+    "note": null,
+    "repository": null,
+    "spdx": "MIT",
+    "text": "https://spdx.org/licenses/MIT.html",
+    "total": 18,
+    "untagged": 0
+  },
+  "name": "ETH / USD Aggregator",
+  "not_launched": null,
+  "notes": "LINK is 0 (no LINK on Starknet) and billing stays 0, so the aggregator never pays transmitters (_payOracles transfers only what is owed); answers between 1 and 95780971304118053647396689196894323976171195136475135, 8 decimals; no billing or requester access controllers. The deployer is the owner; `after` turns off the read access check so any contract can read it. ENS prices with pragma-strk-usd-aggregator instead: this one has no answer until a DON reports.",
+  "protocol": "Chainlink",
+  "reproduce": "hyperdrive verify 0x7d4E742018fb52E48b08BE73d041C18B21de6Fb5 --chain 1 --config registry/configs/chainlink-eth-usd-aggregator.toml --starknet 0x053e651272478500b56da853962243f67a9db78f04b24c482465f6e10ad30401 --network sepolia",
+  "slug": "chainlink-eth-usd-aggregator",
+  "starknet": {
+    "address": "0x053e651272478500b56da853962243f67a9db78f04b24c482465f6e10ad30401",
+    "alias": "0x9e1031CA04bD850c1EC73b39805f3d1F71656ca7",
+    "build_seconds": 17.1,
+    "classes": [
+      {
+        "casm_felts": 74684,
+        "class_hash": "0x013a3ef6b519c78d090ee85f72b58f737dd5814e0660f85cb9694e05103d0c60",
+        "name": "AccessControlledOCR2Aggregator"
+      },
+      {
+        "casm_felts": 65434,
+        "class_hash": "0x05c8f81d9a1ef02c5f247d31dfb39ae80f0d8d0d7d4aaab4f1314f2bfd8a5f80",
+        "name": "AccessControlledOCR2Aggregator_P1"
+      },
+      {
+        "casm_felts": 57529,
+        "class_hash": "0x05cd91f662da2ec1616068aac27b942a43d399b13f698a4e0b80fd222dd51e9a",
+        "name": "AccessControlledOCR2Aggregator_P2"
+      }
+    ],
+    "contract_aliases": "create",
+    "deploy_block": 19364330,
+    "deploy_tx": "0x061bdceaf94fe5b2dc50e18dde78c549be9dee03bc020ca13025be8fe823a065",
+    "entry_points": {
+      "acceptOwnership()": "accept_ownership",
+      "acceptPayeeship(address)": "accept_payeeship",
+      "addAccess(address)": "add_access",
+      "checkEnabled()": "check_enabled",
+      "decimals()": "decimals",
+      "description()": "description",
+      "disableAccessCheck()": "disable_access_check",
+      "enableAccessCheck()": "enable_access_check",
+      "getAnswer(uint256)": "get_answer",
+      "getBilling()": "get_billing",
+      "getBillingAccessController()": "get_billing_access_controller",
+      "getLinkToken()": "get_link_token",
+      "getRequesterAccessController()": "get_requester_access_controller",
+      "getRoundData(uint80)": "get_round_data",
+      "getTimestamp(uint256)": "get_timestamp",
+      "getTransmitters()": "get_transmitters",
+      "getValidatorConfig()": "get_validator_config",
+      "hasAccess(address,bytes)": "has_access",
+      "latestAnswer()": "latest_answer",
+      "latestConfigDetails()": "latest_config_details",
+      "latestConfigDigestAndEpoch()": "latest_config_digest_and_epoch",
+      "latestRound()": "latest_round",
+      "latestRoundData()": "latest_round_data",
+      "latestTimestamp()": "latest_timestamp",
+      "latestTransmissionDetails()": "latest_transmission_details",
+      "linkAvailableForPayment()": "link_available_for_payment",
+      "maxAnswer()": "max_answer",
+      "minAnswer()": "min_answer",
+      "oracleObservationCount(address)": "oracle_observation_count",
+      "owedPayment(address)": "owed_payment",
+      "owner()": "owner",
+      "removeAccess(address)": "remove_access",
+      "requestNewRound()": "request_new_round",
+      "setBilling(uint32,uint32,uint32,uint32,uint24)": "set_billing",
+      "setBillingAccessController(address)": "set_billing_access_controller",
+      "setConfig(address[],address[],uint8,bytes,uint64,bytes)": "set_config",
+      "setLinkToken(address,address)": "set_link_token",
+      "setPayees(address[],address[])": "set_payees",
+      "setRequesterAccessController(address)": "set_requester_access_controller",
+      "setValidatorConfig(address,uint32)": "set_validator_config",
+      "transferOwnership(address)": "transfer_ownership",
+      "transferPayeeship(address,address)": "transfer_payeeship",
+      "transmit(bytes32[3],bytes,bytes32[],bytes32[],bytes32)": "transmit",
+      "typeAndVersion()": "type_and_version",
+      "version()": "version",
+      "withdrawFunds(address,uint256)": "withdraw_funds",
+      "withdrawPayment(address)": "withdraw_payment"
+    },
+    "ethereum_accounts": false,
+    "network": "SN_SEPOLIA"
+  },
+  "status": "deployed",
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "undeployable": null
+}

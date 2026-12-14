@@ -1,0 +1,3792 @@
+{
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "_wrappedNativeTokenAddress",
+          "type": "address"
+        },
+        {
+          "internalType": "uint32",
+          "name": "_depositQuoteTimeBuffer",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "_fillDeadlineBuffer",
+          "type": "uint32"
+        },
+        {
+          "internalType": "address",
+          "name": "_gateway",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [],
+      "name": "ClaimedMerkleLeaf",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "DepositsArePaused",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "DisabledRoute",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ExpiredFillDeadline",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ExternalCallExecutionFailed",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "FillsArePaused",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InsufficientSpokePoolBalanceToExecuteLeaf",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidBytes32",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidChainId",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidCrossDomainAdmin",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidDepositorSignature",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidExclusiveRelayer",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidFillDeadline",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidMerkleLeaf",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidMerkleProof",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidOutputToken",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidPayoutAdjustmentPct",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidQuoteTimestamp",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidSlowFillRequest",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidWithdrawalRecipient",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes",
+          "name": "data",
+          "type": "bytes"
+        }
+      ],
+      "name": "LowLevelCallFailed",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "MessageTooShort",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "MsgValueDoesNotMatchInputAmount",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NoRelayerRefundToClaim",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NoSlowFillsInExclusivityWindow",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NotEOA",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NotExclusiveRelayer",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "OFTFeeUnderpaid",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "OFTTokenMismatch",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "OftFeeCapExceeded",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "OftIncorrectAmountReceivedLD",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "OftIncorrectAmountSentLD",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "OftInsufficientBalanceForFee",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "OftLzFeeNotZero",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "RelayFilled",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "RemovedFunction",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        }
+      ],
+      "name": "SafeERC20FailedOperation",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "V5CallbackNotAllowed",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "V5CommitmentMismatch",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "V5FillOnly",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "V5NotCurrentExecutor",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "V5NotGateway",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "V5OutputAmountTooLow",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "V5UnusedMsgValue",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "WrongERC7683OrderId",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ZeroAddressTarget",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "previousAdmin",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "newAdmin",
+          "type": "address"
+        }
+      ],
+      "name": "AdminChanged",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "target",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes",
+          "name": "data",
+          "type": "bytes"
+        }
+      ],
+      "name": "AdminExternalCallExecuted",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "beacon",
+          "type": "address"
+        }
+      ],
+      "name": "BeaconUpgraded",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "l2TokenAddress",
+          "type": "bytes32"
+        },
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "refundAddress",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "amount",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        }
+      ],
+      "name": "ClaimedRelayerRefund",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "rootBundleId",
+          "type": "uint256"
+        }
+      ],
+      "name": "EmergencyDeletedRootBundle",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "originToken",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "destinationChainId",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "bool",
+          "name": "enabled",
+          "type": "bool"
+        }
+      ],
+      "name": "EnabledDepositRoute",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "amountToReturn",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "chainId",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256[]",
+          "name": "refundAmounts",
+          "type": "uint256[]"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint32",
+          "name": "rootBundleId",
+          "type": "uint32"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint32",
+          "name": "leafId",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "l2TokenAddress",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address[]",
+          "name": "refundAddresses",
+          "type": "address[]"
+        },
+        {
+          "indexed": false,
+          "internalType": "bool",
+          "name": "deferredRefunds",
+          "type": "bool"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        }
+      ],
+      "name": "ExecutedRelayerRefundRoot",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "inputToken",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "outputToken",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "inputAmount",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "outputAmount",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "repaymentChainId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "originChainId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "depositId",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "fillDeadline",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "exclusivityDeadline",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "exclusiveRelayer",
+          "type": "bytes32"
+        },
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "relayer",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "depositor",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "recipient",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "messageHash",
+          "type": "bytes32"
+        },
+        {
+          "components": [
+            {
+              "internalType": "bytes32",
+              "name": "updatedRecipient",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "updatedMessageHash",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "uint256",
+              "name": "updatedOutputAmount",
+              "type": "uint256"
+            },
+            {
+              "internalType": "enum V3SpokePoolInterface.FillType",
+              "name": "fillType",
+              "type": "uint8"
+            }
+          ],
+          "indexed": false,
+          "internalType": "struct V3SpokePoolInterface.V3RelayExecutionEventInfo",
+          "name": "relayExecutionInfo",
+          "type": "tuple"
+        }
+      ],
+      "name": "FilledRelay",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "inputToken",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "outputToken",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "inputAmount",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "outputAmount",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "repaymentChainId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "originChainId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint32",
+          "name": "depositId",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "fillDeadline",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "exclusivityDeadline",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "exclusiveRelayer",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "relayer",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "depositor",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "recipient",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes",
+          "name": "message",
+          "type": "bytes"
+        },
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "updatedRecipient",
+              "type": "address"
+            },
+            {
+              "internalType": "bytes",
+              "name": "updatedMessage",
+              "type": "bytes"
+            },
+            {
+              "internalType": "uint256",
+              "name": "updatedOutputAmount",
+              "type": "uint256"
+            },
+            {
+              "internalType": "enum V3SpokePoolInterface.FillType",
+              "name": "fillType",
+              "type": "uint8"
+            }
+          ],
+          "indexed": false,
+          "internalType": "struct V3SpokePoolInterface.LegacyV3RelayExecutionEventInfo",
+          "name": "relayExecutionInfo",
+          "type": "tuple"
+        }
+      ],
+      "name": "FilledV3Relay",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "inputToken",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "outputToken",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "inputAmount",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "outputAmount",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "destinationChainId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "depositId",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "quoteTimestamp",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "fillDeadline",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "exclusivityDeadline",
+          "type": "uint32"
+        },
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "depositor",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "recipient",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "exclusiveRelayer",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes",
+          "name": "message",
+          "type": "bytes"
+        }
+      ],
+      "name": "FundsDeposited",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint8",
+          "name": "version",
+          "type": "uint8"
+        }
+      ],
+      "name": "Initialized",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "previousOwner",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        }
+      ],
+      "name": "OwnershipTransferred",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "bool",
+          "name": "isPaused",
+          "type": "bool"
+        }
+      ],
+      "name": "PausedDeposits",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "bool",
+          "name": "isPaused",
+          "type": "bool"
+        }
+      ],
+      "name": "PausedFills",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint32",
+          "name": "rootBundleId",
+          "type": "uint32"
+        },
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "relayerRefundRoot",
+          "type": "bytes32"
+        },
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "slowRelayRoot",
+          "type": "bytes32"
+        }
+      ],
+      "name": "RelayedRootBundle",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "inputToken",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "outputToken",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "inputAmount",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "outputAmount",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "originChainId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "depositId",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "fillDeadline",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "exclusivityDeadline",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "exclusiveRelayer",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "depositor",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "recipient",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "messageHash",
+          "type": "bytes32"
+        }
+      ],
+      "name": "RequestedSlowFill",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "updatedOutputAmount",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "depositId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "depositor",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "updatedRecipient",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes",
+          "name": "updatedMessage",
+          "type": "bytes"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes",
+          "name": "depositorSignature",
+          "type": "bytes"
+        }
+      ],
+      "name": "RequestedSpeedUpDeposit",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "updatedOutputAmount",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint32",
+          "name": "depositId",
+          "type": "uint32"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "depositor",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "updatedRecipient",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes",
+          "name": "updatedMessage",
+          "type": "bytes"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes",
+          "name": "depositorSignature",
+          "type": "bytes"
+        }
+      ],
+      "name": "RequestedSpeedUpV3Deposit",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "inputToken",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "outputToken",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "inputAmount",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "outputAmount",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "originChainId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint32",
+          "name": "depositId",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "fillDeadline",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "exclusivityDeadline",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "exclusiveRelayer",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "depositor",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "recipient",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes",
+          "name": "message",
+          "type": "bytes"
+        }
+      ],
+      "name": "RequestedV3SlowFill",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "messenger",
+          "type": "address"
+        }
+      ],
+      "name": "SetOFTMessenger",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "newWithdrawalRecipient",
+          "type": "address"
+        }
+      ],
+      "name": "SetWithdrawalRecipient",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "newAdmin",
+          "type": "address"
+        }
+      ],
+      "name": "SetXDomainAdmin",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "amountToReturn",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "chainId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint32",
+          "name": "leafId",
+          "type": "uint32"
+        },
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "l2TokenAddress",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        }
+      ],
+      "name": "TokensBridged",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "implementation",
+          "type": "address"
+        }
+      ],
+      "name": "Upgraded",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "inputToken",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "outputToken",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "inputAmount",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "outputAmount",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "destinationChainId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint32",
+          "name": "depositId",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "quoteTimestamp",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "fillDeadline",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "exclusivityDeadline",
+          "type": "uint32"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "depositor",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "recipient",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "exclusiveRelayer",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes",
+          "name": "message",
+          "type": "bytes"
+        }
+      ],
+      "name": "V3FundsDeposited",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "EMPTY_MSG_BYTES",
+      "outputs": [
+        {
+          "internalType": "bytes",
+          "name": "",
+          "type": "bytes"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "EMPTY_RELAYER",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "EMPTY_REPAYMENT_CHAIN_ID",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "INFINITE_FILL_DEADLINE",
+      "outputs": [
+        {
+          "internalType": "uint32",
+          "name": "",
+          "type": "uint32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "MAX_EXCLUSIVITY_PERIOD_SECONDS",
+      "outputs": [
+        {
+          "internalType": "uint32",
+          "name": "",
+          "type": "uint32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "MAX_TRANSFER_SIZE",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "OFT_DST_EID",
+      "outputs": [
+        {
+          "internalType": "uint32",
+          "name": "",
+          "type": "uint32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "OFT_FEE_CAP",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "UPDATE_BYTES32_DEPOSIT_DETAILS_HASH",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "V5_MAGIC_PREFIX",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint32",
+          "name": "_initialDepositId",
+          "type": "uint32"
+        },
+        {
+          "internalType": "address",
+          "name": "_crossDomainAdmin",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "_withdrawalRecipient",
+          "type": "address"
+        }
+      ],
+      "name": "__SpokePool_init",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes",
+          "name": "input",
+          "type": "bytes"
+        },
+        {
+          "internalType": "bytes",
+          "name": "jitData",
+          "type": "bytes"
+        }
+      ],
+      "name": "adapterExecuteAcrossV5",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "chainId",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "l2TokenAddress",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "refundAddress",
+          "type": "bytes32"
+        }
+      ],
+      "name": "claimRelayerRefund",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "crossDomainAdmin",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "depositor",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "recipient",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "inputToken",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "outputToken",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint256",
+          "name": "inputAmount",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "outputAmount",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "destinationChainId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "exclusiveRelayer",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "quoteTimestamp",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "fillDeadline",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "exclusivityParameter",
+          "type": "uint32"
+        },
+        {
+          "internalType": "bytes",
+          "name": "message",
+          "type": "bytes"
+        }
+      ],
+      "name": "deposit",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        },
+        {
+          "internalType": "int64",
+          "name": "",
+          "type": "int64"
+        },
+        {
+          "internalType": "uint32",
+          "name": "",
+          "type": "uint32"
+        },
+        {
+          "internalType": "bytes",
+          "name": "",
+          "type": "bytes"
+        },
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "name": "depositDeprecated_5947912356",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        },
+        {
+          "internalType": "int64",
+          "name": "",
+          "type": "int64"
+        },
+        {
+          "internalType": "uint32",
+          "name": "",
+          "type": "uint32"
+        },
+        {
+          "internalType": "bytes",
+          "name": "",
+          "type": "bytes"
+        },
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "name": "depositFor",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "depositor",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "recipient",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "inputToken",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "outputToken",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint256",
+          "name": "inputAmount",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "outputAmount",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "destinationChainId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "exclusiveRelayer",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "fillDeadlineOffset",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "exclusivityParameter",
+          "type": "uint32"
+        },
+        {
+          "internalType": "bytes",
+          "name": "message",
+          "type": "bytes"
+        }
+      ],
+      "name": "depositNow",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "depositQuoteTimeBuffer",
+      "outputs": [
+        {
+          "internalType": "uint32",
+          "name": "",
+          "type": "uint32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "depositor",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "recipient",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "inputToken",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "outputToken",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "inputAmount",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "outputAmount",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "destinationChainId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "exclusiveRelayer",
+          "type": "address"
+        },
+        {
+          "internalType": "uint32",
+          "name": "quoteTimestamp",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "fillDeadline",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "exclusivityParameter",
+          "type": "uint32"
+        },
+        {
+          "internalType": "bytes",
+          "name": "message",
+          "type": "bytes"
+        }
+      ],
+      "name": "depositV3",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "depositor",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "recipient",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "inputToken",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "outputToken",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "inputAmount",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "outputAmount",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "destinationChainId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "exclusiveRelayer",
+          "type": "address"
+        },
+        {
+          "internalType": "uint32",
+          "name": "fillDeadlineOffset",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "exclusivityParameter",
+          "type": "uint32"
+        },
+        {
+          "internalType": "bytes",
+          "name": "message",
+          "type": "bytes"
+        }
+      ],
+      "name": "depositV3Now",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "rootBundleId",
+          "type": "uint256"
+        }
+      ],
+      "name": "emergencyDeleteRootBundle",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes",
+          "name": "message",
+          "type": "bytes"
+        },
+        {
+          "internalType": "bytes",
+          "name": "executorMessage",
+          "type": "bytes"
+        }
+      ],
+      "name": "executeAcrossV5",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes",
+          "name": "message",
+          "type": "bytes"
+        }
+      ],
+      "name": "executeExternalCall",
+      "outputs": [
+        {
+          "internalType": "bytes",
+          "name": "returnData",
+          "type": "bytes"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint32",
+          "name": "rootBundleId",
+          "type": "uint32"
+        },
+        {
+          "components": [
+            {
+              "internalType": "uint256",
+              "name": "amountToReturn",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "chainId",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256[]",
+              "name": "refundAmounts",
+              "type": "uint256[]"
+            },
+            {
+              "internalType": "uint32",
+              "name": "leafId",
+              "type": "uint32"
+            },
+            {
+              "internalType": "address",
+              "name": "l2TokenAddress",
+              "type": "address"
+            },
+            {
+              "internalType": "address[]",
+              "name": "refundAddresses",
+              "type": "address[]"
+            }
+          ],
+          "internalType": "struct SpokePoolInterface.RelayerRefundLeaf",
+          "name": "relayerRefundLeaf",
+          "type": "tuple"
+        },
+        {
+          "internalType": "bytes32[]",
+          "name": "proof",
+          "type": "bytes32[]"
+        }
+      ],
+      "name": "executeRelayerRefundLeaf",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "components": [
+                {
+                  "internalType": "bytes32",
+                  "name": "depositor",
+                  "type": "bytes32"
+                },
+                {
+                  "internalType": "bytes32",
+                  "name": "recipient",
+                  "type": "bytes32"
+                },
+                {
+                  "internalType": "bytes32",
+                  "name": "exclusiveRelayer",
+                  "type": "bytes32"
+                },
+                {
+                  "internalType": "bytes32",
+                  "name": "inputToken",
+                  "type": "bytes32"
+                },
+                {
+                  "internalType": "bytes32",
+                  "name": "outputToken",
+                  "type": "bytes32"
+                },
+                {
+                  "internalType": "uint256",
+                  "name": "inputAmount",
+                  "type": "uint256"
+                },
+                {
+                  "internalType": "uint256",
+                  "name": "outputAmount",
+                  "type": "uint256"
+                },
+                {
+                  "internalType": "uint256",
+                  "name": "originChainId",
+                  "type": "uint256"
+                },
+                {
+                  "internalType": "uint256",
+                  "name": "depositId",
+                  "type": "uint256"
+                },
+                {
+                  "internalType": "uint32",
+                  "name": "fillDeadline",
+                  "type": "uint32"
+                },
+                {
+                  "internalType": "uint32",
+                  "name": "exclusivityDeadline",
+                  "type": "uint32"
+                },
+                {
+                  "internalType": "bytes",
+                  "name": "message",
+                  "type": "bytes"
+                }
+              ],
+              "internalType": "struct V3SpokePoolInterface.V3RelayData",
+              "name": "relayData",
+              "type": "tuple"
+            },
+            {
+              "internalType": "uint256",
+              "name": "chainId",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "updatedOutputAmount",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct V3SpokePoolInterface.V3SlowFill",
+          "name": "slowFillLeaf",
+          "type": "tuple"
+        },
+        {
+          "internalType": "uint32",
+          "name": "rootBundleId",
+          "type": "uint32"
+        },
+        {
+          "internalType": "bytes32[]",
+          "name": "proof",
+          "type": "bytes32[]"
+        }
+      ],
+      "name": "executeSlowRelayLeaf",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "orderId",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes",
+          "name": "originData",
+          "type": "bytes"
+        },
+        {
+          "internalType": "bytes",
+          "name": "fillerData",
+          "type": "bytes"
+        }
+      ],
+      "name": "fill",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "fillDeadlineBuffer",
+      "outputs": [
+        {
+          "internalType": "uint32",
+          "name": "",
+          "type": "uint32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "bytes32",
+              "name": "depositor",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "recipient",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "exclusiveRelayer",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "inputToken",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "outputToken",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "uint256",
+              "name": "inputAmount",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "outputAmount",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "originChainId",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "depositId",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint32",
+              "name": "fillDeadline",
+              "type": "uint32"
+            },
+            {
+              "internalType": "uint32",
+              "name": "exclusivityDeadline",
+              "type": "uint32"
+            },
+            {
+              "internalType": "bytes",
+              "name": "message",
+              "type": "bytes"
+            }
+          ],
+          "internalType": "struct V3SpokePoolInterface.V3RelayData",
+          "name": "relayData",
+          "type": "tuple"
+        },
+        {
+          "internalType": "uint256",
+          "name": "repaymentChainId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "repaymentAddress",
+          "type": "bytes32"
+        }
+      ],
+      "name": "fillRelay",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "bytes32",
+              "name": "depositor",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "recipient",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "exclusiveRelayer",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "inputToken",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "outputToken",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "uint256",
+              "name": "inputAmount",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "outputAmount",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "originChainId",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "depositId",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint32",
+              "name": "fillDeadline",
+              "type": "uint32"
+            },
+            {
+              "internalType": "uint32",
+              "name": "exclusivityDeadline",
+              "type": "uint32"
+            },
+            {
+              "internalType": "bytes",
+              "name": "message",
+              "type": "bytes"
+            }
+          ],
+          "internalType": "struct V3SpokePoolInterface.V3RelayData",
+          "name": "relayData",
+          "type": "tuple"
+        },
+        {
+          "internalType": "uint256",
+          "name": "repaymentChainId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "repaymentAddress",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint256",
+          "name": "updatedOutputAmount",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "updatedRecipient",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes",
+          "name": "updatedMessage",
+          "type": "bytes"
+        },
+        {
+          "internalType": "bytes",
+          "name": "depositorSignature",
+          "type": "bytes"
+        }
+      ],
+      "name": "fillRelayWithUpdatedDeposit",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "name": "fillStatuses",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "depositor",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "recipient",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "exclusiveRelayer",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "inputToken",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "outputToken",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "inputAmount",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "outputAmount",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "originChainId",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint32",
+              "name": "depositId",
+              "type": "uint32"
+            },
+            {
+              "internalType": "uint32",
+              "name": "fillDeadline",
+              "type": "uint32"
+            },
+            {
+              "internalType": "uint32",
+              "name": "exclusivityDeadline",
+              "type": "uint32"
+            },
+            {
+              "internalType": "bytes",
+              "name": "message",
+              "type": "bytes"
+            }
+          ],
+          "internalType": "struct V3SpokePoolInterface.V3RelayDataLegacy",
+          "name": "relayData",
+          "type": "tuple"
+        },
+        {
+          "internalType": "uint256",
+          "name": "repaymentChainId",
+          "type": "uint256"
+        }
+      ],
+      "name": "fillV3Relay",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "gateway",
+      "outputs": [
+        {
+          "internalType": "contract IGateway",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "getCurrentTime",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "l2TokenAddress",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "refundAddress",
+          "type": "address"
+        }
+      ],
+      "name": "getRelayerRefund",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "msgSender",
+          "type": "address"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "depositor",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint256",
+          "name": "depositNonce",
+          "type": "uint256"
+        }
+      ],
+      "name": "getUnsafeDepositId",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "pure",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "bytes32",
+              "name": "depositor",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "recipient",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "exclusiveRelayer",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "inputToken",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "outputToken",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "uint256",
+              "name": "inputAmount",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "outputAmount",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "originChainId",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "depositId",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint32",
+              "name": "fillDeadline",
+              "type": "uint32"
+            },
+            {
+              "internalType": "uint32",
+              "name": "exclusivityDeadline",
+              "type": "uint32"
+            },
+            {
+              "internalType": "bytes",
+              "name": "message",
+              "type": "bytes"
+            }
+          ],
+          "internalType": "struct V3SpokePoolInterface.V3RelayData",
+          "name": "relayData",
+          "type": "tuple"
+        }
+      ],
+      "name": "getV3RelayHash",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint32",
+          "name": "_initialDepositId",
+          "type": "uint32"
+        },
+        {
+          "internalType": "address",
+          "name": "_withdrawalRecipient",
+          "type": "address"
+        }
+      ],
+      "name": "initialize",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes[]",
+          "name": "data",
+          "type": "bytes[]"
+        }
+      ],
+      "name": "multicall",
+      "outputs": [
+        {
+          "internalType": "bytes[]",
+          "name": "results",
+          "type": "bytes[]"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "numberOfDeposits",
+      "outputs": [
+        {
+          "internalType": "uint32",
+          "name": "",
+          "type": "uint32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "l2TokenAddress",
+          "type": "address"
+        }
+      ],
+      "name": "oftMessengers",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "l2OftMessenger",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "owner",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bool",
+          "name": "pause",
+          "type": "bool"
+        }
+      ],
+      "name": "pauseDeposits",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bool",
+          "name": "pause",
+          "type": "bool"
+        }
+      ],
+      "name": "pauseFills",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "pausedDeposits",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "pausedFills",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "proxiableUUID",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "relayerRefundRoot",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "slowRelayRoot",
+          "type": "bytes32"
+        }
+      ],
+      "name": "relayRootBundle",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "relayerRefund",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "renounceOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "bytes32",
+              "name": "depositor",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "recipient",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "exclusiveRelayer",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "inputToken",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "outputToken",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "uint256",
+              "name": "inputAmount",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "outputAmount",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "originChainId",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "depositId",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint32",
+              "name": "fillDeadline",
+              "type": "uint32"
+            },
+            {
+              "internalType": "uint32",
+              "name": "exclusivityDeadline",
+              "type": "uint32"
+            },
+            {
+              "internalType": "bytes",
+              "name": "message",
+              "type": "bytes"
+            }
+          ],
+          "internalType": "struct V3SpokePoolInterface.V3RelayData",
+          "name": "relayData",
+          "type": "tuple"
+        }
+      ],
+      "name": "requestSlowFill",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "name": "rootBundles",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "slowRelayRoot",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "relayerRefundRoot",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "newCrossDomainAdmin",
+          "type": "address"
+        }
+      ],
+      "name": "setCrossDomainAdmin",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "messenger",
+          "type": "address"
+        }
+      ],
+      "name": "setOftMessenger",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "newWithdrawalRecipient",
+          "type": "address"
+        }
+      ],
+      "name": "setWithdrawalRecipient",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "depositor",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint256",
+          "name": "depositId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "updatedOutputAmount",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "updatedRecipient",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes",
+          "name": "updatedMessage",
+          "type": "bytes"
+        },
+        {
+          "internalType": "bytes",
+          "name": "depositorSignature",
+          "type": "bytes"
+        }
+      ],
+      "name": "speedUpDeposit",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "depositor",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "depositId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "updatedOutputAmount",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "updatedRecipient",
+          "type": "address"
+        },
+        {
+          "internalType": "bytes",
+          "name": "updatedMessage",
+          "type": "bytes"
+        },
+        {
+          "internalType": "bytes",
+          "name": "depositorSignature",
+          "type": "bytes"
+        }
+      ],
+      "name": "speedUpV3Deposit",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        }
+      ],
+      "name": "transferOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes[]",
+          "name": "data",
+          "type": "bytes[]"
+        }
+      ],
+      "name": "tryMulticall",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "bool",
+              "name": "success",
+              "type": "bool"
+            },
+            {
+              "internalType": "bytes",
+              "name": "returnData",
+              "type": "bytes"
+            }
+          ],
+          "internalType": "struct MultiCallerUpgradeable.Result[]",
+          "name": "results",
+          "type": "tuple[]"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "depositor",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "recipient",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "inputToken",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "outputToken",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint256",
+          "name": "inputAmount",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "outputAmount",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "destinationChainId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "exclusiveRelayer",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint256",
+          "name": "depositNonce",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint32",
+          "name": "quoteTimestamp",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "fillDeadline",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "exclusivityParameter",
+          "type": "uint32"
+        },
+        {
+          "internalType": "bytes",
+          "name": "message",
+          "type": "bytes"
+        }
+      ],
+      "name": "unsafeDeposit",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "newImplementation",
+          "type": "address"
+        }
+      ],
+      "name": "upgradeTo",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "newImplementation",
+          "type": "address"
+        },
+        {
+          "internalType": "bytes",
+          "name": "data",
+          "type": "bytes"
+        }
+      ],
+      "name": "upgradeToAndCall",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "withdrawalRecipient",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "wrappedNativeToken",
+      "outputs": [
+        {
+          "internalType": "contract WETH9Interface",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "stateMutability": "payable",
+      "type": "receive"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-TX-ACCOUNT",
+      "text": "every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = { native = ... }`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+    },
+    {
+      "id": "Storage",
+      "text": "solc's keccak256 slots, as on the EVM (slot mode `keccak`)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "A-SPLIT-HASH",
+      "text": "the contract is split into several classes (split.json). Routing is proved (Lean `SplitProof.split_correct`, `ctor_correct`, `merge_wf`): every call and the constructor have the unsplit contract's outcomes. Assumed: the classes declared on the network are the ones whose class hashes are embedded here; the Starknet OS runs a library call with this contract's storage, caller and address and returns its result, or its panic data, unchanged (LC-CONTEXT, LC-RESULT, LC-PANIC). The dispatcher switches the split recognises, through variables, constants and one-line functions, are proved to compute the selector wherever the code reaches them (Lean `SplitProof.sel_correct`)."
+    },
+    {
+      "id": "HD0140",
+      "text": "code size check means 'is a hyperdrive contract' on Starknet"
+    },
+    {
+      "id": "HD0130",
+      "text": "EVM log emitted as a Starknet event"
+    },
+    {
+      "id": "HD0160",
+      "text": "external call routed through the alias registry"
+    },
+    {
+      "id": "HD0101",
+      "text": "msg.sender is the caller's 160-bit alias"
+    },
+    {
+      "id": "HD0110",
+      "text": "msg.value is an amount of the network's value token"
+    },
+    {
+      "id": "HD0162",
+      "text": "delegatecall runs the target's class on this contract's storage (library call)"
+    },
+    {
+      "id": "HD0102",
+      "text": "address(this) is this contract's 160-bit alias"
+    },
+    {
+      "id": "HD0152",
+      "text": "block.chainid is the Starknet chain id"
+    },
+    {
+      "id": "HD0161",
+      "text": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+    },
+    {
+      "id": "HD0111",
+      "text": "balance reads the value token balance"
+    },
+    {
+      "id": "HD0142",
+      "text": "extcodecopy reads zero bytes: hyperdrive contracts have no EVM bytecode - \"only bytes3(account.code) == EIP7702_PREFIX and code-length checks read code: an account without a hyperdrive contract has empty code on both chains, and a hyperdrive contract never starts with the EIP-7702 prefix\""
+    },
+    {
+      "id": "HD0151",
+      "text": "block.timestamp / block.number follow Starknet block cadence - \"deposit quote times and fill deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs\""
+    }
+  ],
+  "attestations": [],
+  "build": {
+    "hyperdrive": {
+      "commit": "3826c8d91f3c77ee2f0796b5b44ec2a98e1ff82c",
+      "version": "0.1.0"
+    },
+    "inputs_hash": "0x8f23ad5a077ebe1a48ab16091b40a9cafc43fb767db231456896733167f536df",
+    "solc": "0.8.30",
+    "synced_at": "2026-12-07T08:05:10Z"
+  },
+  "check": {
+    "findings": [
+      {
+        "acknowledged": "only bytes3(account.code) == EIP7702_PREFIX and code-length checks read code: an account without a hyperdrive contract has empty code on both chains, and a hyperdrive contract never starts with the EIP-7702 prefix",
+        "code": "HD0142",
+        "column": 1,
+        "count": 1,
+        "file": "contracts/spoke-pools/Ethereum_SpokePool.sol",
+        "line": 11,
+        "snippet": "contract Ethereum_SpokePool is SpokePool, OwnableUpgradeable {",
+        "tier": "divergent",
+        "title": "extcodecopy reads zero bytes: hyperdrive contracts have no EVM bytecode"
+      },
+      {
+        "acknowledged": "deposit quote times and fill deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs",
+        "code": "HD0151",
+        "column": 16,
+        "count": 1,
+        "file": "contracts/spoke-pools/SpokePool.sol",
+        "line": 1350,
+        "snippet": "return block.timestamp; // solhint-disable-line not-rely-on-time",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 1,
+        "count": 1,
+        "file": "contracts/spoke-pools/Ethereum_SpokePool.sol",
+        "line": 11,
+        "snippet": "contract Ethereum_SpokePool is SpokePool, OwnableUpgradeable {",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 16,
+        "file": "contracts/spoke-pools/SpokePool.sol",
+        "line": 336,
+        "snippet": "emit PausedDeposits(pause);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 33,
+        "count": 11,
+        "file": "contracts/spoke-pools/SpokePool.sol",
+        "line": 423,
+        "snippet": "(success, returnData) = target.call(data);",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 48,
+        "count": 12,
+        "file": "contracts/spoke-pools/SpokePool.sol",
+        "line": 695,
+        "snippet": "uint256 depositId = getUnsafeDepositId(msg.sender, depositor, depositNonce);",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0110",
+        "column": 13,
+        "count": 5,
+        "file": "contracts/spoke-pools/SpokePool.sol",
+        "line": 1048,
+        "snippet": "if (msg.value > 0) revert V5UnusedMsgValue();",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0162",
+        "column": 45,
+        "count": 1,
+        "file": "contracts/spoke-pools/SpokePool.sol",
+        "line": 1210,
+        "snippet": "(bool success, bytes memory data) = address(this).delegatecall(",
+        "tier": "mapped",
+        "title": "delegatecall runs the target's class on this contract's storage (library call)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 53,
+        "count": 4,
+        "file": "contracts/spoke-pools/SpokePool.sol",
+        "line": 1210,
+        "snippet": "(bool success, bytes memory data) = address(this).delegatecall(",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0152",
+        "column": 16,
+        "count": 1,
+        "file": "contracts/spoke-pools/SpokePool.sol",
+        "line": 1342,
+        "snippet": "return block.chainid;",
+        "tier": "mapped",
+        "title": "block.chainid is the Starknet chain id"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 13,
+        "count": 4,
+        "file": "contracts/spoke-pools/SpokePool.sol",
+        "line": 1434,
+        "snippet": "wrappedNativeToken.deposit{ value: msg.value }();",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 9,
+        "count": 1,
+        "file": "contracts/spoke-pools/SpokePool.sol",
+        "line": 1521,
+        "snippet": "assembly {",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0111",
+        "column": 17,
+        "count": 1,
+        "file": "contracts/upgradeable/AddressLibUpgradeable.sol",
+        "line": 71,
+        "snippet": "require(address(this).balance >= amount, \"Address: insufficient balance\");",
+        "tier": "mapped",
+        "title": "balance reads the value token balance"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 28,
+        "count": 1,
+        "file": "contracts/upgradeable/AddressLibUpgradeable.sol",
+        "line": 73,
+        "snippet": "(bool success, ) = recipient.call{ value: amount }(\"\");",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0162",
+        "column": 51,
+        "count": 2,
+        "file": "contracts/upgradeable/MultiCallerUpgradeable.sol",
+        "line": 38,
+        "snippet": "(bool success, bytes memory result) = address(this).delegatecall(data[i]);",
+        "tier": "mapped",
+        "title": "delegatecall runs the target's class on this contract's storage (library call)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 59,
+        "count": 2,
+        "file": "contracts/upgradeable/MultiCallerUpgradeable.sol",
+        "line": 38,
+        "snippet": "(bool success, bytes memory result) = address(this).delegatecall(data[i]);",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts-upgradeable-v4/access/OwnableUpgradeable.sol",
+        "line": 86,
+        "snippet": "emit OwnershipTransferred(oldOwner, newOwner);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts-upgradeable-v4/proxy/ERC1967/ERC1967UpgradeUpgradeable.sol",
+        "line": 57,
+        "snippet": "emit Upgraded(newImplementation);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 17,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts-upgradeable-v4/proxy/ERC1967/ERC1967UpgradeUpgradeable.sol",
+        "line": 84,
+        "snippet": "try IERC1822ProxiableUpgradeable(newImplementation).proxiableUUID() returns (bytes32 slot) {",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 17,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts-upgradeable-v4/proxy/ERC1967/ERC1967UpgradeUpgradeable.sol",
+        "line": 84,
+        "snippet": "try IERC1822ProxiableUpgradeable(newImplementation).proxiableUUID() returns (bytes32 slot) {",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 93,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts-upgradeable-v4/proxy/utils/Initializable.sol",
+        "line": 87,
+        "snippet": "(isTopLevelCall && _initialized < 1) || (!AddressUpgradeable.isContract(address(this)) && _initialized == 1),",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 18,
+        "count": 2,
+        "file": "node_modules/@openzeppelin/contracts-upgradeable-v4/proxy/utils/Initializable.sol",
+        "line": 97,
+        "snippet": "emit Initialized(1);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 48,
+        "count": 3,
+        "file": "node_modules/@openzeppelin/contracts-upgradeable-v4/proxy/utils/UUPSUpgradeable.sol",
+        "line": 24,
+        "snippet": "address private immutable __self = address(this);",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 16,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts-upgradeable-v4/utils/AddressUpgradeable.sol",
+        "line": 45,
+        "snippet": "return account.code.length > 0;",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 51,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts-upgradeable-v4/utils/AddressUpgradeable.sol",
+        "line": 135,
+        "snippet": "(bool success, bytes memory returndata) = target.call{value: value}(data);",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 51,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts-upgradeable-v4/utils/AddressUpgradeable.sol",
+        "line": 135,
+        "snippet": "(bool success, bytes memory returndata) = target.call{value: value}(data);",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0162",
+        "column": 51,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts-upgradeable-v4/utils/AddressUpgradeable.sol",
+        "line": 185,
+        "snippet": "(bool success, bytes memory returndata) = target.delegatecall(data);",
+        "tier": "mapped",
+        "title": "delegatecall runs the target's class on this contract's storage (library call)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 16,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts-upgradeable-v4/utils/ContextUpgradeable.sol",
+        "line": 24,
+        "snippet": "return msg.sender;",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 47,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts-v4/utils/cryptography/SignatureChecker.sol",
+        "line": 43,
+        "snippet": "(bool success, bytes memory result) = signer.staticcall(",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 47,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts-v4/utils/cryptography/SignatureChecker.sol",
+        "line": 43,
+        "snippet": "(bool success, bytes memory result) = signer.staticcall(",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 9,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol",
+        "line": 179,
+        "snippet": "assembly (\"memory-safe\") {",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 9,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol",
+        "line": 179,
+        "snippet": "assembly (\"memory-safe\") {",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 9,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol",
+        "line": 179,
+        "snippet": "assembly (\"memory-safe\") {",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0124",
+        "column": 1,
+        "count": 1,
+        "file": "contracts/spoke-pools/Ethereum_SpokePool.sol",
+        "line": 11,
+        "snippet": "contract Ethereum_SpokePool is SpokePool, OwnableUpgradeable {",
+        "tier": "info",
+        "title": "slot hashing off: a storage slot hash is used outside storage"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0104",
+        "column": 26,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts-v4/utils/cryptography/ECDSA.sol",
+        "line": 139,
+        "snippet": "address signer = ecrecover(hash, v, r, s);",
+        "tier": "info",
+        "title": "Ethereum-address claims are off: an account's msg.sender is not its Ethereum signer address"
+      }
+    ],
+    "tiers": {
+      "blocked": 0,
+      "divergent": 2,
+      "exact": 3661,
+      "info": 2,
+      "mapped": 82
+    }
+  },
+  "description": "Across's Ethereum spoke pool: takes bridge deposits and repays the relayers who fill them.",
+  "ethereum": {
+    "address": "0x456Ac26E5ec083EE9889eBa0d1a0A582502B8e84",
+    "chain_id": 1,
+    "code_hash": "0x94cc890a705ae8f4b973b6531b201fcd53c6bcbefba7caa12d1812f6fcede5bf",
+    "compilation_target": "contracts/spoke-pools/Ethereum_SpokePool.sol:Ethereum_SpokePool",
+    "optimizer_runs": 800,
+    "proxy": "0x5c7BCd6E7De5423a257D81B442095A1a6ced35C5",
+    "solc": "0.8.30",
+    "source_url": "https://repo.sourcify.dev/1/0x456Ac26E5ec083EE9889eBa0d1a0A582502B8e84",
+    "sourcify": "full",
+    "via_ir": true
+  },
+  "failure": null,
+  "featured": false,
+  "gas": [],
+  "integration": "Across relayers to fill deposits and a dataworker that proposes root bundles through Across's HubPool and UMA on Ethereum. An ERC1967 proxy is initialized with initialize(depositId, withdrawalRecipient); its owner relays root bundles (relayRootBundle) and enables routes (setEnableRoute).",
+  "kind": "bridge",
+  "license": {
+    "business": true,
+    "change_date": "the earlier of 2027-07-27, or earlier if Risk Labs modifies the license",
+    "change_license": "GPL-3.0-or-later",
+    "converts_by": "2027-07-27",
+    "file": "contracts/spoke-pools/Ethereum_SpokePool.sol",
+    "files": [
+      {
+        "count": 40,
+        "id": "MIT"
+      },
+      {
+        "count": 14,
+        "id": "BUSL-1.1"
+      },
+      {
+        "count": 1,
+        "id": "GPL-3.0-or-later"
+      }
+    ],
+    "grant": "none",
+    "licensor": "Risk Labs",
+    "note": null,
+    "repository": null,
+    "spdx": "BUSL-1.1",
+    "text": "https://github.com/across-protocol/contracts/blob/3634df5ec327326ce030629aa0a089f651f20bc0/LICENSE",
+    "total": 55,
+    "untagged": 0
+  },
+  "name": "SpokePool (Ethereum)",
+  "not_launched": null,
+  "notes": "Reads account code only to detect EIP-7702 delegated accounts (bytes3(account.code) == 0xef0100): on Starknet an account has no code and a hyperdrive contract's code reads as zero bytes, so neither is taken for a 7702 account (HD0142). Wrapped native token: native STRK (0xEe98...938d, deposits as an ERC20; deposits with msg.value revert), gateway 0; quote time buffer 3600 s, fill deadline buffer 21600 s. The implementation of a UUPS proxy: its constructor disables initializers.",
+  "protocol": "Across",
+  "reproduce": "hyperdrive verify 0x456Ac26E5ec083EE9889eBa0d1a0A582502B8e84 --chain 1 --config registry/configs/across-spoke-pool.toml",
+  "slug": "across-spoke-pool",
+  "starknet": {
+    "address": null,
+    "alias": null,
+    "build_seconds": 32.7,
+    "classes": [
+      {
+        "casm_felts": 81489,
+        "class_hash": "0x01e1651cb4cb90ec6718774adcb20789d9d4171ae2c078781117746823191f21",
+        "name": "Ethereum_SpokePool"
+      },
+      {
+        "casm_felts": 80592,
+        "class_hash": "0x0288d967ee3abbc95207c9b4c5f8dafa28fef637e8b48f443105e72c81d3ab8b",
+        "name": "Ethereum_SpokePool_P1"
+      },
+      {
+        "casm_felts": 75776,
+        "class_hash": "0x06b40a040006e32842f8981695d7cd55a9c67d78b275cdc8a53ea2af25af3fe5",
+        "name": "Ethereum_SpokePool_P2"
+      }
+    ],
+    "contract_aliases": "create",
+    "deploy_block": null,
+    "deploy_tx": null,
+    "entry_points": {
+      "EMPTY_MSG_BYTES()": "empty_msg_bytes",
+      "EMPTY_RELAYER()": "empty_relayer",
+      "EMPTY_REPAYMENT_CHAIN_ID()": "empty_repayment_chain_id",
+      "INFINITE_FILL_DEADLINE()": "infinite_fill_deadline",
+      "MAX_EXCLUSIVITY_PERIOD_SECONDS()": "max_exclusivity_period_seconds",
+      "MAX_TRANSFER_SIZE()": "max_transfer_size",
+      "OFT_DST_EID()": "oft_dst_eid",
+      "OFT_FEE_CAP()": "oft_fee_cap",
+      "UPDATE_BYTES32_DEPOSIT_DETAILS_HASH()": "update_bytes32_deposit_details_hash",
+      "V5_MAGIC_PREFIX()": "v5_magic_prefix",
+      "__SpokePool_init(uint32,address,address)": "spoke_pool_init_0x979f2bc2",
+      "adapterExecuteAcrossV5(bytes,bytes)": "adapter_execute_across_v5",
+      "chainId()": "chain_id",
+      "claimRelayerRefund(bytes32,bytes32)": "claim_relayer_refund",
+      "crossDomainAdmin()": "cross_domain_admin",
+      "deposit(bytes32,bytes32,bytes32,bytes32,uint256,uint256,uint256,bytes32,uint32,uint32,uint32,bytes)": "deposit",
+      "depositDeprecated_5947912356(address,address,uint256,uint256,int64,uint32,bytes,uint256)": "deposit_deprecated_5947912356",
+      "depositFor(address,address,address,uint256,uint256,int64,uint32,bytes,uint256)": "deposit_for",
+      "depositNow(bytes32,bytes32,bytes32,bytes32,uint256,uint256,uint256,bytes32,uint32,uint32,bytes)": "deposit_now",
+      "depositQuoteTimeBuffer()": "deposit_quote_time_buffer",
+      "depositV3(address,address,address,address,uint256,uint256,uint256,address,uint32,uint32,uint32,bytes)": "deposit_v3",
+      "depositV3Now(address,address,address,address,uint256,uint256,uint256,address,uint32,uint32,bytes)": "deposit_v3_now",
+      "emergencyDeleteRootBundle(uint256)": "emergency_delete_root_bundle",
+      "executeAcrossV5(bytes,bytes)": "execute_across_v5",
+      "executeExternalCall(bytes)": "execute_external_call",
+      "executeRelayerRefundLeaf(uint32,(uint256,uint256,uint256[],uint32,address,address[]),bytes32[])": "execute_relayer_refund_leaf",
+      "executeSlowRelayLeaf(((bytes32,bytes32,bytes32,bytes32,bytes32,uint256,uint256,uint256,uint256,uint32,uint32,bytes),uint256,uint256),uint32,bytes32[])": "execute_slow_relay_leaf",
+      "fill(bytes32,bytes,bytes)": "fill",
+      "fillDeadlineBuffer()": "fill_deadline_buffer",
+      "fillRelay((bytes32,bytes32,bytes32,bytes32,bytes32,uint256,uint256,uint256,uint256,uint32,uint32,bytes),uint256,bytes32)": "fill_relay",
+      "fillRelayWithUpdatedDeposit((bytes32,bytes32,bytes32,bytes32,bytes32,uint256,uint256,uint256,uint256,uint32,uint32,bytes),uint256,bytes32,uint256,bytes32,bytes,bytes)": "fill_relay_with_updated_deposit",
+      "fillStatuses(bytes32)": "fill_statuses",
+      "fillV3Relay((address,address,address,address,address,uint256,uint256,uint256,uint32,uint32,uint32,bytes),uint256)": "fill_v3_relay",
+      "gateway()": "gateway",
+      "getCurrentTime()": "get_current_time",
+      "getRelayerRefund(address,address)": "get_relayer_refund",
+      "getUnsafeDepositId(address,bytes32,uint256)": "get_unsafe_deposit_id",
+      "getV3RelayHash((bytes32,bytes32,bytes32,bytes32,bytes32,uint256,uint256,uint256,uint256,uint32,uint32,bytes))": "get_v3_relay_hash",
+      "initialize(uint32,address)": "initialize",
+      "multicall(bytes[])": "multicall",
+      "numberOfDeposits()": "number_of_deposits",
+      "oftMessengers(address)": "oft_messengers",
+      "owner()": "owner",
+      "pauseDeposits(bool)": "pause_deposits",
+      "pauseFills(bool)": "pause_fills",
+      "pausedDeposits()": "paused_deposits",
+      "pausedFills()": "paused_fills",
+      "proxiableUUID()": "proxiable_uuid",
+      "relayRootBundle(bytes32,bytes32)": "relay_root_bundle",
+      "relayerRefund(address,address)": "relayer_refund",
+      "renounceOwnership()": "renounce_ownership",
+      "requestSlowFill((bytes32,bytes32,bytes32,bytes32,bytes32,uint256,uint256,uint256,uint256,uint32,uint32,bytes))": "request_slow_fill",
+      "rootBundles(uint256)": "root_bundles",
+      "setCrossDomainAdmin(address)": "set_cross_domain_admin",
+      "setOftMessenger(address,address)": "set_oft_messenger",
+      "setWithdrawalRecipient(address)": "set_withdrawal_recipient",
+      "speedUpDeposit(bytes32,uint256,uint256,bytes32,bytes,bytes)": "speed_up_deposit",
+      "speedUpV3Deposit(address,uint256,uint256,address,bytes,bytes)": "speed_up_v3_deposit",
+      "transferOwnership(address)": "transfer_ownership",
+      "tryMulticall(bytes[])": "try_multicall",
+      "unsafeDeposit(bytes32,bytes32,bytes32,bytes32,uint256,uint256,uint256,bytes32,uint256,uint32,uint32,uint32,bytes)": "unsafe_deposit",
+      "upgradeTo(address)": "upgrade_to",
+      "upgradeToAndCall(address,bytes)": "upgrade_to_and_call",
+      "withdrawalRecipient()": "withdrawal_recipient",
+      "wrappedNativeToken()": "wrapped_native_token"
+    },
+    "ethereum_accounts": false,
+    "network": "SN_SEPOLIA"
+  },
+  "status": "verified",
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "undeployable": "it is the implementation of a UUPS proxy (its constructor disables initializers) and the catalog cannot deploy an ERC1967 proxy in front of it yet"
+}

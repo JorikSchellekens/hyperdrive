@@ -1,0 +1,105 @@
+name: Deploy site
+
+# Builds and publishes https://hyperdrive.mempoolsurfer.com on pushes to main
+# that touch the site generator, static assets, registry data or state.
+#
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
+#   DEPLOY_HOST         hostname or IP of the web server
+#   DEPLOY_USER         SSH user on the web server
+#   DEPLOY_SSH_KEY      private key (ed25519) authorized on the web server
+#   DEPLOY_KNOWN_HOSTS  output of `ssh-keyscan -H <host>`
+# Optional:
+#   DEPLOY_PATH         remote directory (default: /var/www/hyperdrive)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "registry/site/**"
+      - "registry/state/**"
+      - "registry/logos.toml"
+      - "registry/native/**"
+      - "docs/diagnostics.md"
+      - "crates/hyperdrive/src/cmd/prove.rs"
+      - "assets/logo.svg"
+      - ".github/workflows/deploy-site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and publish site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install rsvg-convert (OG cards)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq librsvg2-bin
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: registry/site/js/package-lock.json
+
+      - name: Site JS and CSS checks
+        working-directory: registry/site/js
+        run: |
+          npm ci
+          npm test
+
+      - name: Cache rendered OG cards
+        uses: actions/cache@v4
+        with:
+          path: registry/site/.og-cache
+          key: og-cards-${{ hashFiles('registry/site/og_cards.py', 'registry/site/build.py', 'registry/site/data/index.json') }}
+          restore-keys: |
+            og-cards-
+
+      - name: Build static site
+        run: python3 registry/site/build.py --data registry/site/data --out registry/site/dist
+
+      - name: Verify deploy secrets
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          missing=""
+          for v in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; do
+            if [ -z "${!v}" ]; then missing="$missing $v"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing GitHub Actions secrets:$missing"
+            exit 1
+          fi
+
+      - name: Publish with rsync
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/var/www/hyperdrive' }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+          rsync -az --delete \
+            -e "ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
+            registry/site/dist/ \
+            "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH%/}/"
+          rm -f ~/.ssh/deploy_key
