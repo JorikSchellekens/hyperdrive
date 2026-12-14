@@ -1,7 +1,7 @@
 # Proofs
 
 `hyperdrive prove` builds the Lean 4 proof in `proofs/` and checks that each
-of its 486 listed theorems uses no `sorry` and only Lean's standard axioms
+of its 491 listed theorems uses no `sorry` and only Lean's standard axioms
 (`propext`, `Quot.sound`, `Classical.choice`). It prints each theorem with
 a one-line reading. With a contract, `hyperdrive prove <file.sol>` writes
 `out/<Name>/CERTIFICATE.md`: the theorems, the hypotheses on the
@@ -47,6 +47,12 @@ The summary is in the guide:
   runtime does (`clone_of_sound`, `clone_of_complete`). That the shared
   class HdClone does what the runtime code does is tested against revm
   (tests/rt/clones), not proved.
+- **Stored creation code** (StoredCode.lean): Balancer v2's CodeDeployer
+  init code returns the bytes after it; `clone_of` with that form is sound
+  and still accepts every proxy form above; `stored_of` matches exactly the
+  recorded creation codes followed by any bytes, assuming keccak256 has no
+  collision between them (A-KECCAK). That HdClone and the deployed class do
+  what the EVM does is checked by test (tests/rt/splitcode), not proved.
 - Splitting a contract into classes and outlining functions keep
   behaviour: each call reaches the class that serves its selector and has
   the unsplit contract's outcome (including that every dispatcher switch
