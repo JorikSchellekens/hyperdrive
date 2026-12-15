@@ -218,7 +218,7 @@ pub(crate) async fn execute(acct: &Acct, client: &Client, calls: Vec<Call>, what
         }
         return Ok(None);
     }
-    let sent = net::retry_stale(|| async { acct.execute_v3(calls.clone()).send().await }).await.map_err(|e| tx_error(what, e))?;
+    let sent = net::send_calls(&acct, &calls).await.map_err(|e| tx_error(what, e))?;
     let r = net::wait(client, sent.transaction_hash).await?;
     let fee = ledger.paid(&r.receipt);
     ledger.item("invoke", what, None, "sent", u128::try_from(fee_amount(&r.receipt).to_biguint()).ok());
@@ -735,7 +735,7 @@ async fn deploy_async(b: &crate::pipeline::Built, children: &[crate::pipeline::B
     for (dir, l) in &labels {
         declare(&acct, &client, &dir.join(format!("{l}.contract_class.json")), &dir.join(format!("{l}.compiled_contract_class.json")), l, &mut ledger).await?;
     }
-    let sent = net::retry_stale(|| async { acct.execute_v3(calls.clone()).send().await }).await.map_err(|e| {
+    let sent = net::send_calls(&acct, &calls).await.map_err(|e| {
         let msg = format!("{e:?}");
         anyhow!("deploying {what} failed: {}", net::explain_revert(&msg, &[abi]))
     })?;
@@ -948,7 +948,7 @@ async fn call_async(abi: &JsonAbi, out: &Path, addr: hd_check::config::Addresses
         ui::row("", "fee", &format!("estimated {} (dry run; nothing sent)", strk(e.overall_fee)));
         return Ok(true);
     }
-    let sent = net::retry_stale(|| async { acct.execute_v3(calls.clone()).send().await }).await.map_err(|e| tx_error(&sig, e))?;
+    let sent = net::send_calls(&acct, &calls).await.map_err(|e| tx_error(&sig, e))?;
     let r = net::wait(&client, sent.transaction_hash).await.map_err(|e| anyhow!("{}", net::explain_revert(&e.to_string(), &[abi])))?;
     let data = hd_cairo::run::decode_bytes(ret.get(1..).unwrap_or_default()).unwrap_or_default();
     ui::row(&sig, "->", &abi::fmt_return(&c.func, &data, &names));
@@ -994,7 +994,7 @@ pub fn starknet_invoke(network: &str, address: &str, entry: &str, args: &[String
             ui::row(entry, "fee", &format!("estimated {} (dry run; nothing sent)", strk(e.overall_fee)));
             return Ok(true);
         }
-        let sent = net::retry_stale(|| async { acct.execute_v3(calls.clone()).send().await }).await.map_err(|e| tx_error(entry, e))?;
+        let sent = net::send_calls(&acct, &calls).await.map_err(|e| tx_error(entry, e))?;
         let r = net::wait(&client, sent.transaction_hash).await.map_err(|e| anyhow!("{e}"))?;
         ui::row(entry, "tx", &format!("{} (fee {})", hexf(sent.transaction_hash), net::fee(&r.receipt)));
         if let Some(l) = net.link("tx", sent.transaction_hash) {

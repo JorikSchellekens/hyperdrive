@@ -458,3 +458,46 @@ mod retry_tests {
         assert!(!is_submit(JsonRpcMethod::GetClass));
     }
 }
+
+/// What starknet-rust multiplies a gas estimate by for the transaction's bound.
+const GAS_MARGIN: f64 = 1.5;
+
+/// The margin that fits the network's gas limit for one transaction, when it
+/// refused the default one ("Max gas amount is too high: GasAmount(1458729480),
+/// maximum allowed gas amount: 1210000000", Sepolia 2026-12-15). None for other
+/// errors, and when under 2% would be left over the estimate.
+fn margin_within_limit(err: &str) -> Option<f64> {
+    let number = |after: &str| -> Option<f64> {
+        let t = &err[err.find(after)? + after.len()..];
+        t[..t.find(|c: char| !c.is_ascii_digit()).unwrap_or(t.len())].parse().ok()
+    };
+    let asked = number("Max gas amount is too high: GasAmount(")?;
+    let max = number("maximum allowed gas amount: ")?;
+    let m = GAS_MARGIN * max / asked * 0.999;
+    (m >= 1.02).then_some(m)
+}
+
+/// Send `calls` in one transaction. The gas bound is 1.5 times the estimate,
+/// less when the network's limit for one transaction is lower.
+pub async fn send_calls(
+    acct: &Acct,
+    calls: &[starknet_rust::core::types::Call],
+) -> std::result::Result<starknet_rust::core::types::InvokeTransactionResult, starknet_rust::accounts::AccountError<<Acct as starknet_rust::accounts::Account>::SignError>> {
+    use starknet_rust::accounts::Account;
+    let r = retry_stale(|| async { acct.execute_v3(calls.to_vec()).send().await }).await;
+    let Some(m) = r.as_ref().err().and_then(|e| margin_within_limit(&format!("{e:?}"))) else { return r };
+    retry_stale(|| async { acct.execute_v3(calls.to_vec()).gas_estimate_multiplier(m).send().await }).await
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn gas_margin_fits_the_network_limit() {
+        let e = |g: u64| format!("Provider(StarknetError(UnexpectedError(\"Max gas amount is too high: GasAmount({g}), maximum allowed gas amount: 1210000000.\")))");
+        // MarketCode.save(): 972,486,320 estimated, 1.5 times that asked.
+        let m = super::margin_within_limit(&e(1_458_729_480)).unwrap();
+        assert!(m > 1.2 && 972_486_320.0 * m < 1_210_000_000.0, "{m}");
+        assert_eq!(super::margin_within_limit(&e(1_800_000_000)), None);
+        assert_eq!(super::margin_within_limit("ValidationFailure(\"nonce\")"), None);
+    }
+}
