@@ -2219,6 +2219,7 @@ proofs/               Lean 4 project: semantics, lowering, theorems
       does not link them. `hyperdrive test registry/pendle/Pendle.scenario`:
       55 calls, 522 slots identical to revm, optimized and unoptimized,
       `slots = "keccak"`. registry/pendle/devnet.sh on a fork of Sepolia:
-      deploys, trades and redeems. Open: the two YT swaps, and addLiquidity
-      over the Vault V2, exceed devnet's block capacity and need a Sepolia
-      transaction (registry/pendle/README.md, Status).
+      deploys, trades and redeems. Live on Sepolia since 2026-12-15 with a
+      market and its first liquidity, owned by the GovTimelock
+      (registry/pendle/README.md). Open: swaps on Sepolia; the two YT swaps
+      exceed devnet's block capacity.

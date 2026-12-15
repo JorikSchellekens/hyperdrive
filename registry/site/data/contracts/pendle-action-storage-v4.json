@@ -1,0 +1,291 @@
+{
+  "abi": [
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "previousOwner",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        }
+      ],
+      "name": "OwnershipTransferred",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "bytes4",
+          "name": "selector",
+          "type": "bytes4"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "facet",
+          "type": "address"
+        }
+      ],
+      "name": "SelectorToFacetSet",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "claimOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "owner",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "pendingOwner",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes4",
+          "name": "selector",
+          "type": "bytes4"
+        }
+      ],
+      "name": "selectorToFacet",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "facet",
+              "type": "address"
+            },
+            {
+              "internalType": "bytes4[]",
+              "name": "selectors",
+              "type": "bytes4[]"
+            }
+          ],
+          "internalType": "struct IPActionStorageV4.SelectorsToFacet[]",
+          "name": "arr",
+          "type": "tuple[]"
+        }
+      ],
+      "name": "setSelectorToFacets",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        },
+        {
+          "internalType": "bool",
+          "name": "direct",
+          "type": "bool"
+        },
+        {
+          "internalType": "bool",
+          "name": "renounce",
+          "type": "bool"
+        }
+      ],
+      "name": "transferOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-TX-ACCOUNT",
+      "text": "every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = { native = ... }`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+    },
+    {
+      "id": "Storage",
+      "text": "solc's keccak256 slots, as on the EVM (slot mode `keccak`)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "HD0101",
+      "text": "msg.sender is the caller's 160-bit alias"
+    },
+    {
+      "id": "HD0130",
+      "text": "EVM log emitted as a Starknet event"
+    }
+  ],
+  "attestations": [],
+  "build": {
+    "hyperdrive": {
+      "commit": "dd4891d6988c0c13e4f1836189fa9a88152b4f7c",
+      "version": "0.1.0"
+    },
+    "inputs_hash": "0x63c7d07694d844f9aaf1a2a17175fc5d94dc4f81cab1eed6d51b3ee7a6347a35",
+    "solc": "0.8.24",
+    "synced_at": "2026-12-15T13:37:08Z"
+  },
+  "check": {
+    "findings": [
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 17,
+        "count": 2,
+        "file": "contracts/pendle/contracts/router/ActionStorageV4.sol",
+        "line": 9,
+        "snippet": "require(msg.sender == owner(), \"Ownable: caller is not the owner\");",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 22,
+        "count": 3,
+        "file": "contracts/pendle/contracts/router/ActionStorageV4.sol",
+        "line": 28,
+        "snippet": "emit SelectorToFacetSet(s.selectors[j], s.facet);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      }
+    ],
+    "tiers": {
+      "blocked": 0,
+      "divergent": 0,
+      "exact": 366,
+      "info": 0,
+      "mapped": 5
+    }
+  },
+  "description": "Pendle router facet: owner and the selector-to-facet table.",
+  "ethereum": {
+    "address": "0x6a0Ed0A9193FCBe7ae9B0F3D90F88e365Cca64fC",
+    "chain_id": 1,
+    "code_hash": "0xe6e9b6806b532450eec9eb33d969c9cc67c530da52b82482406c91705d79828a",
+    "compilation_target": "contracts/pendle/contracts/router/ActionStorageV4.sol:ActionStorageV4",
+    "optimizer_runs": 1000000,
+    "proxy": null,
+    "solc": "0.8.24",
+    "source_url": "https://repo.sourcify.dev/1/0x6a0Ed0A9193FCBe7ae9B0F3D90F88e365Cca64fC",
+    "sourcify": "full",
+    "via_ir": true
+  },
+  "failure": null,
+  "featured": false,
+  "gas": [],
+  "integration": null,
+  "kind": "dex",
+  "license": {
+    "business": false,
+    "change_date": null,
+    "change_license": null,
+    "converts_by": null,
+    "file": "contracts/pendle/contracts/router/ActionStorageV4.sol",
+    "files": [
+      {
+        "count": 3,
+        "id": "GPL-3.0-or-later"
+      }
+    ],
+    "grant": null,
+    "licensor": null,
+    "note": null,
+    "repository": null,
+    "spdx": "GPL-3.0-or-later",
+    "text": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+    "total": 3,
+    "untagged": 0
+  },
+  "name": "ActionStorageV4",
+  "not_launched": null,
+  "notes": "Runs by delegatecall from pendle-router-v4 (its `after` maps the selectors); called directly it has no router storage.",
+  "protocol": "Pendle",
+  "reproduce": "hyperdrive verify 0x6a0Ed0A9193FCBe7ae9B0F3D90F88e365Cca64fC --chain 1 --config registry/configs/pendle-action-storage-v4.toml --starknet 0x0361c3d6ad867a48a2ff4ed821356ae18b48ce37f30992ff7776679fcd96c7be --network sepolia",
+  "slug": "pendle-action-storage-v4",
+  "starknet": {
+    "address": "0x0361c3d6ad867a48a2ff4ed821356ae18b48ce37f30992ff7776679fcd96c7be",
+    "alias": "0x2C39ef463E826Acfdf6198686e7Fb5913272e13f",
+    "build_seconds": 2.0,
+    "classes": [
+      {
+        "casm_felts": 29437,
+        "class_hash": "0x032581c5d4985d13cef7ad5308e000ac26d84fdfad1a71dca6ccc3686a594e65",
+        "name": "ActionStorageV4"
+      }
+    ],
+    "contract_aliases": "create",
+    "deploy_block": 19685588,
+    "deploy_tx": "0x05207ac954b90f5c8beebea9df9ecd00ac76d0afe60899ff29a993fc0fc23024",
+    "entry_points": {
+      "claimOwnership()": "claim_ownership",
+      "owner()": "owner",
+      "pendingOwner()": "pending_owner",
+      "selectorToFacet(bytes4)": "selector_to_facet",
+      "setSelectorToFacets((address,bytes4[])[])": "set_selector_to_facets",
+      "transferOwnership(address,bool,bool)": "transfer_ownership"
+    },
+    "ethereum_accounts": false,
+    "network": "SN_SEPOLIA"
+  },
+  "status": "verified",
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "undeployable": null
+}

@@ -1,0 +1,715 @@
+{
+  "abi": [
+    {
+      "inputs": [],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "blockCycleNumerator",
+          "type": "uint256"
+        }
+      ],
+      "name": "InvalidBlockRate",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "int256",
+          "name": "exchangeRate",
+          "type": "int256"
+        }
+      ],
+      "name": "MarketExchangeRateBelowOne",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "MarketExpired",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "MarketProportionMustNotEqualOne",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "int256",
+          "name": "rateScalar",
+          "type": "int256"
+        }
+      ],
+      "name": "MarketRateScalarBelowZero",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "int256",
+          "name": "totalPt",
+          "type": "int256"
+        },
+        {
+          "internalType": "int256",
+          "name": "totalAsset",
+          "type": "int256"
+        }
+      ],
+      "name": "MarketZeroTotalPtOrTotalAsset",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint32",
+          "name": "duration",
+          "type": "uint32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "cardinalityRequired",
+          "type": "uint32"
+        }
+      ],
+      "name": "TwapDurationTooLarge",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint8",
+          "name": "version",
+          "type": "uint8"
+        }
+      ],
+      "name": "Initialized",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "previousOwner",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        }
+      ],
+      "name": "OwnershipTransferred",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint16",
+          "name": "newBlockCycleNumerator",
+          "type": "uint16"
+        }
+      ],
+      "name": "SetBlockCycleNumerator",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "BLOCK_CYCLE_DENOMINATOR",
+      "outputs": [
+        {
+          "internalType": "uint16",
+          "name": "",
+          "type": "uint16"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "blockCycleNumerator",
+      "outputs": [
+        {
+          "internalType": "uint16",
+          "name": "",
+          "type": "uint16"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "claimOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "internalType": "uint32",
+          "name": "duration",
+          "type": "uint32"
+        }
+      ],
+      "name": "getLpToAssetRate",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "internalType": "uint32",
+          "name": "duration",
+          "type": "uint32"
+        }
+      ],
+      "name": "getLpToSyRate",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "internalType": "uint32",
+          "name": "duration",
+          "type": "uint32"
+        }
+      ],
+      "name": "getOracleState",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "increaseCardinalityRequired",
+          "type": "bool"
+        },
+        {
+          "internalType": "uint16",
+          "name": "cardinalityRequired",
+          "type": "uint16"
+        },
+        {
+          "internalType": "bool",
+          "name": "oldestObservationSatisfied",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "internalType": "uint32",
+          "name": "duration",
+          "type": "uint32"
+        }
+      ],
+      "name": "getPtToAssetRate",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "internalType": "uint32",
+          "name": "duration",
+          "type": "uint32"
+        }
+      ],
+      "name": "getPtToSyRate",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "internalType": "uint32",
+          "name": "duration",
+          "type": "uint32"
+        }
+      ],
+      "name": "getYtToAssetRate",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "internalType": "uint32",
+          "name": "duration",
+          "type": "uint32"
+        }
+      ],
+      "name": "getYtToSyRate",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint16",
+          "name": "_blockCycleNumerator",
+          "type": "uint16"
+        },
+        {
+          "internalType": "address",
+          "name": "_owner",
+          "type": "address"
+        }
+      ],
+      "name": "initialize",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "owner",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "pendingOwner",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint16",
+          "name": "newBlockCycleNumerator",
+          "type": "uint16"
+        }
+      ],
+      "name": "setBlockCycleNumerator",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        },
+        {
+          "internalType": "bool",
+          "name": "direct",
+          "type": "bool"
+        },
+        {
+          "internalType": "bool",
+          "name": "renounce",
+          "type": "bool"
+        }
+      ],
+      "name": "transferOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-TX-ACCOUNT",
+      "text": "every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = { native = ... }`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+    },
+    {
+      "id": "HD0102",
+      "text": "address(this) is this contract's 160-bit alias"
+    },
+    {
+      "id": "HD0130",
+      "text": "EVM log emitted as a Starknet event"
+    },
+    {
+      "id": "HD0140",
+      "text": "code size check means 'is a hyperdrive contract' on Starknet"
+    },
+    {
+      "id": "HD0101",
+      "text": "msg.sender is the caller's 160-bit alias"
+    },
+    {
+      "id": "HD0160",
+      "text": "external call routed through the alias registry"
+    },
+    {
+      "id": "HD0161",
+      "text": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+    },
+    {
+      "id": "HD0151",
+      "text": "block.timestamp / block.number follow Starknet block cadence - \"expiries, rate-oracle windows and deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs\""
+    }
+  ],
+  "attestations": [],
+  "build": {
+    "hyperdrive": {
+      "commit": "dd4891d6988c0c13e4f1836189fa9a88152b4f7c",
+      "version": "0.1.0"
+    },
+    "inputs_hash": "0xadfc46990e44f7d0c959667c6c64ca1c8a15e1cc7ab77a306b8ef6c1c8cb2bcf",
+    "solc": "0.8.24",
+    "synced_at": "2026-12-15T13:43:03Z"
+  },
+  "check": {
+    "findings": [
+      {
+        "acknowledged": "expiries, rate-oracle windows and deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs",
+        "code": "HD0151",
+        "column": 29,
+        "count": 1,
+        "file": "contracts/pendle/contracts/oracles/PtYtLpOracle/PendleLpOracleLib.sol",
+        "line": 53,
+        "snippet": "if (state.expiry <= block.timestamp) {",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence"
+      },
+      {
+        "acknowledged": "expiries, rate-oracle windows and deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs",
+        "code": "HD0151",
+        "column": 56,
+        "count": 1,
+        "file": "contracts/pendle/contracts/oracles/PtYtLpOracle/PendlePYLpOracle.sol",
+        "line": 106,
+        "snippet": "oldestObservationSatisfied = oldestTimestamp < block.timestamp - duration;",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence"
+      },
+      {
+        "acknowledged": "expiries, rate-oracle windows and deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs",
+        "code": "HD0151",
+        "column": 23,
+        "count": 2,
+        "file": "contracts/pendle/contracts/oracles/PtYtLpOracle/PendlePYOracleLib.sol",
+        "line": 67,
+        "snippet": "if (expiry <= block.timestamp) {",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 93,
+        "count": 1,
+        "file": "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol",
+        "line": 87,
+        "snippet": "(isTopLevelCall && _initialized < 1) || (!AddressUpgradeable.isContract(address(this)) && _initialized == 1),",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 18,
+        "count": 2,
+        "file": "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol",
+        "line": 97,
+        "snippet": "emit Initialized(1);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 16,
+        "count": 1,
+        "file": "@openzeppelin/contracts-upgradeable/utils/AddressUpgradeable.sol",
+        "line": 45,
+        "snippet": "return account.code.length > 0;",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 18,
+        "count": 2,
+        "file": "contracts/pendle/contracts/core/libraries/BoringOwnableUpgradeableV2.sol",
+        "line": 29,
+        "snippet": "emit OwnershipTransferred(owner, newOwner);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 17,
+        "count": 2,
+        "file": "contracts/pendle/contracts/core/libraries/BoringOwnableUpgradeableV2.sol",
+        "line": 43,
+        "snippet": "require(msg.sender == _pendingOwner, \"Ownable: caller != pending owner\");",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 36,
+        "count": 2,
+        "file": "contracts/pendle/contracts/oracles/PtYtLpOracle/PendleLpOracleLib.sol",
+        "line": 50,
+        "snippet": "MarketState memory state = market.readState(address(0));",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 13,
+        "count": 1,
+        "file": "contracts/pendle/contracts/oracles/PtYtLpOracle/PendleLpOracleLib.sol",
+        "line": 89,
+        "snippet": "try market.reentrancyGuardEntered() returns (bool entered) {",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 102,
+        "count": 3,
+        "file": "contracts/pendle/contracts/oracles/PtYtLpOracle/PendlePYLpOracle.sol",
+        "line": 92,
+        "snippet": "(, , , uint16 observationIndex, uint16 observationCardinality, uint16 cardinalityReserved) = IPMarket(market)",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 1,
+        "file": "contracts/pendle/contracts/oracles/PtYtLpOracle/PendlePYLpOracle.sol",
+        "line": 130,
+        "snippet": "emit SetBlockCycleNumerator(newBlockCycleNumerator);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 26,
+        "count": 8,
+        "file": "contracts/pendle/contracts/oracles/PtYtLpOracle/PendlePYOracleLib.sol",
+        "line": 65,
+        "snippet": "uint256 expiry = market.expiry();",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      }
+    ],
+    "tiers": {
+      "blocked": 0,
+      "divergent": 4,
+      "exact": 1492,
+      "info": 0,
+      "mapped": 23
+    }
+  },
+  "description": "PT, YT and LP prices in SY or the asset from a market's TWAP.",
+  "ethereum": {
+    "address": "0x93e832Ee15a9b00448292373531c16c5398E2dA1",
+    "chain_id": 1,
+    "code_hash": "0xc9607119f035b88ebd6856241145284484f00ee7b128d9ff05097dec025a38c8",
+    "compilation_target": "contracts/pendle/contracts/oracles/PtYtLpOracle/PendlePYLpOracle.sol:PendlePYLpOracle",
+    "optimizer_runs": 1000000,
+    "proxy": null,
+    "solc": "0.8.24",
+    "source_url": "https://repo.sourcify.dev/1/0x93e832Ee15a9b00448292373531c16c5398E2dA1",
+    "sourcify": "full",
+    "via_ir": true
+  },
+  "failure": null,
+  "featured": false,
+  "gas": [],
+  "integration": null,
+  "kind": "dex",
+  "license": {
+    "business": false,
+    "change_date": null,
+    "change_license": null,
+    "converts_by": null,
+    "file": "contracts/pendle/contracts/oracles/PtYtLpOracle/PendlePYLpOracle.sol",
+    "files": [
+      {
+        "count": 19,
+        "id": "GPL-3.0-or-later"
+      },
+      {
+        "count": 4,
+        "id": "MIT"
+      }
+    ],
+    "grant": null,
+    "licensor": null,
+    "note": null,
+    "repository": null,
+    "spdx": "GPL-3.0-or-later",
+    "text": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+    "total": 23,
+    "untagged": 0
+  },
+  "name": "PendlePYLpOracle",
+  "not_launched": null,
+  "notes": "Implementation behind a proxy (its constructor disables initializers); the rate getters read only the market, so it answers them uninitialized.",
+  "protocol": "Pendle",
+  "reproduce": "hyperdrive verify 0x93e832Ee15a9b00448292373531c16c5398E2dA1 --chain 1 --config registry/configs/pendle-py-lp-oracle.toml --starknet 0x002316274c5729b9c615d700a0686f3901935f523400801b873c1ceda4904f88 --network sepolia",
+  "slug": "pendle-py-lp-oracle",
+  "starknet": {
+    "address": "0x002316274c5729b9c615d700a0686f3901935f523400801b873c1ceda4904f88",
+    "alias": "0x83Fc1aBD4E807B9F5cE740Bb48dE16Db5F7f4a56",
+    "build_seconds": 3.0,
+    "classes": [
+      {
+        "casm_felts": 67413,
+        "class_hash": "0x01d2ebd010ccf97e8fbad3e8514a6c1f79b905fec3733387722d00aee9f9e0a6",
+        "name": "PendlePYLpOracle"
+      }
+    ],
+    "contract_aliases": "create",
+    "deploy_block": 19686033,
+    "deploy_tx": "0x023064facbfb43ce55efc05c5eec3945ba544aaa57d1448cc1c53348095fd28a",
+    "entry_points": {
+      "BLOCK_CYCLE_DENOMINATOR()": "block_cycle_denominator",
+      "blockCycleNumerator()": "block_cycle_numerator",
+      "claimOwnership()": "claim_ownership",
+      "getLpToAssetRate(address,uint32)": "get_lp_to_asset_rate",
+      "getLpToSyRate(address,uint32)": "get_lp_to_sy_rate",
+      "getOracleState(address,uint32)": "get_oracle_state",
+      "getPtToAssetRate(address,uint32)": "get_pt_to_asset_rate",
+      "getPtToSyRate(address,uint32)": "get_pt_to_sy_rate",
+      "getYtToAssetRate(address,uint32)": "get_yt_to_asset_rate",
+      "getYtToSyRate(address,uint32)": "get_yt_to_sy_rate",
+      "initialize(uint16,address)": "initialize",
+      "owner()": "owner",
+      "pendingOwner()": "pending_owner",
+      "setBlockCycleNumerator(uint16)": "set_block_cycle_numerator",
+      "transferOwnership(address,bool,bool)": "transfer_ownership"
+    },
+    "ethereum_accounts": false,
+    "network": "SN_SEPOLIA"
+  },
+  "status": "verified",
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "undeployable": null
+}

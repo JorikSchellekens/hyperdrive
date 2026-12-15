@@ -234,6 +234,512 @@
     },
     {
       "ethereum": {
+        "address": "0x888888888889758F76e7103c6CbF23ABbF58F946",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "dex",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "contracts/pendle/contracts/router/PendleRouterV4.sol",
+        "files": [
+          {
+            "count": 3,
+            "id": "GPL-3.0-or-later"
+          },
+          {
+            "count": 1,
+            "id": "MIT"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": "The router's own files are tagged GPL-3.0-or-later. The repository LICENSE (pendle-finance/pendle-core-v2-public) is BUSL-1.1 for Pendle V2 Core, licensor Pendle Labs, change date 2023-07-01 (passed), change license GPL-2.0-or-later.",
+        "repository": null,
+        "spdx": "GPL-3.0-or-later",
+        "text": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+        "total": 4,
+        "untagged": 0
+      },
+      "name": "PendleRouterV4",
+      "protocol": "Pendle",
+      "slug": "pendle-router-v4",
+      "starknet": {
+        "address": "0x0334275531c6fe25d689cd07e85c12859a20803dae476ba1244ed124b721ed55"
+      },
+      "status": "verified",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 0,
+        "exact": 88,
+        "info": 0,
+        "mapped": 1
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x6a0Ed0A9193FCBe7ae9B0F3D90F88e365Cca64fC",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "dex",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "contracts/pendle/contracts/router/ActionStorageV4.sol",
+        "files": [
+          {
+            "count": 3,
+            "id": "GPL-3.0-or-later"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "GPL-3.0-or-later",
+        "text": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+        "total": 3,
+        "untagged": 0
+      },
+      "name": "ActionStorageV4",
+      "protocol": "Pendle",
+      "slug": "pendle-action-storage-v4",
+      "starknet": {
+        "address": "0x0361c3d6ad867a48a2ff4ed821356ae18b48ce37f30992ff7776679fcd96c7be"
+      },
+      "status": "verified",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 0,
+        "exact": 366,
+        "info": 0,
+        "mapped": 5
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0xF475964Cb5235641f23E99C8D7828996C4289aC4",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "dex",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "lib/pendle-core-v2/contracts/router/ActionSimple.sol",
+        "files": [
+          {
+            "count": 29,
+            "id": "GPL-3.0-or-later"
+          },
+          {
+            "count": 5,
+            "id": "MIT"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "GPL-3.0-or-later",
+        "text": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+        "total": 34,
+        "untagged": 0
+      },
+      "name": "ActionSimple",
+      "protocol": "Pendle",
+      "slug": "pendle-action-simple",
+      "starknet": {
+        "address": "0x01cc89a93e0eb8d1e5fa6ba395013ea1b276d6b0e19b507df34e0ac786127c49"
+      },
+      "status": "verified",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 4,
+        "exact": 2015,
+        "info": 0,
+        "mapped": 60
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x1266261289d815650A6bcdb308766BE36efA8149",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "dex",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "lib/pendle-core-v2/contracts/router/ActionMiscV3.sol",
+        "files": [
+          {
+            "count": 27,
+            "id": "GPL-3.0-or-later"
+          },
+          {
+            "count": 5,
+            "id": "MIT"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "GPL-3.0-or-later",
+        "text": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+        "total": 32,
+        "untagged": 0
+      },
+      "name": "ActionMiscV3",
+      "protocol": "Pendle",
+      "slug": "pendle-action-misc-v3",
+      "starknet": {
+        "address": "0x06b23fadd067e119fc4ba90c73c99b255e34df8985e557a5bae9c4fb252907c5"
+      },
+      "status": "verified",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 0,
+        "exact": 2897,
+        "info": 0,
+        "mapped": 119
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x664AafE2bD40E581Aa4F8C5A594c9Ee168B92d4f",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "dex",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "lib/pendle-core-v2/contracts/router/ActionAddRemoveLiqV3.sol",
+        "files": [
+          {
+            "count": 28,
+            "id": "GPL-3.0-or-later"
+          },
+          {
+            "count": 5,
+            "id": "MIT"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "GPL-3.0-or-later",
+        "text": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+        "total": 33,
+        "untagged": 0
+      },
+      "name": "ActionAddRemoveLiqV3",
+      "protocol": "Pendle",
+      "slug": "pendle-action-add-remove-liq-v3",
+      "starknet": {
+        "address": "0x07402a66f683126477a57759e989639a0b62f343fc6e5ade454d0b5108df84bd"
+      },
+      "status": "verified",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 5,
+        "exact": 3065,
+        "info": 0,
+        "mapped": 99
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x9D215290f43366BBcEFF40A79FBAC9Dd23325379",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "dex",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "lib/pendle-core-v2/contracts/router/ActionSwapPTV3.sol",
+        "files": [
+          {
+            "count": 28,
+            "id": "GPL-3.0-or-later"
+          },
+          {
+            "count": 5,
+            "id": "MIT"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "GPL-3.0-or-later",
+        "text": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+        "total": 33,
+        "untagged": 0
+      },
+      "name": "ActionSwapPTV3",
+      "protocol": "Pendle",
+      "slug": "pendle-action-swap-pt-v3",
+      "starknet": {
+        "address": "0x05b1dc73a6bf32e0060322da8c2a0b3c84d63e3caa35976b6053e92f558431d4"
+      },
+      "status": "verified",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 1,
+        "exact": 2115,
+        "info": 0,
+        "mapped": 61
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0xA685FC7CEf9Eb4c1E8337f11019Aeba111E48c31",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "dex",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "lib/pendle-core-v2/contracts/router/ActionSwapYTV3.sol",
+        "files": [
+          {
+            "count": 28,
+            "id": "GPL-3.0-or-later"
+          },
+          {
+            "count": 5,
+            "id": "MIT"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "GPL-3.0-or-later",
+        "text": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+        "total": 33,
+        "untagged": 0
+      },
+      "name": "ActionSwapYTV3",
+      "protocol": "Pendle",
+      "slug": "pendle-action-swap-yt-v3",
+      "starknet": {
+        "address": "0x077ec5350e8d56ba6b2d96f4e4da623b2f160bad3431d09537db713df5665785"
+      },
+      "status": "verified",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 1,
+        "exact": 2207,
+        "info": 0,
+        "mapped": 61
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x997FBC511a8Ad11F84a400feACD66E2A3fa805d2",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "dex",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "contracts/pendle/contracts/router/ActionCallbackV3.sol",
+        "files": [
+          {
+            "count": 16,
+            "id": "GPL-3.0-or-later"
+          },
+          {
+            "count": 5,
+            "id": "MIT"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "GPL-3.0-or-later",
+        "text": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+        "total": 21,
+        "untagged": 0
+      },
+      "name": "ActionCallbackV3",
+      "protocol": "Pendle",
+      "slug": "pendle-action-callback-v3",
+      "starknet": {
+        "address": "0x03b28a7b84d4d94ed8c385ef8a482f48afed9e2dcd2cb589da34d4c1f206f8f7"
+      },
+      "status": "verified",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 0,
+        "exact": 896,
+        "info": 0,
+        "mapped": 31
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0xEf5579F4e7b0063a414a42A65DfD86a1562466E1",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "dex",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "lib/pendle-core-v2/contracts/LiquidityMining/GaugeController/PendleGaugeControllerUpg.sol",
+        "files": [
+          {
+            "count": 17,
+            "id": "GPL-3.0-or-later"
+          },
+          {
+            "count": 13,
+            "id": "MIT"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "GPL-3.0-or-later",
+        "text": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+        "total": 30,
+        "untagged": 0
+      },
+      "name": "PendleGaugeControllerUpg",
+      "protocol": "Pendle",
+      "slug": "pendle-gauge-controller",
+      "starknet": {
+        "address": "0x029707098a5d76b59c24425206adeb54943da80ccfd4b2f5c77d8a81bb2eb285"
+      },
+      "status": "verified",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 2,
+        "exact": 1132,
+        "info": 0,
+        "mapped": 22
+      }
+    },
+    {
+      "ethereum": {
+        "address": "0x93e832Ee15a9b00448292373531c16c5398E2dA1",
+        "chain_id": 1
+      },
+      "failure": null,
+      "featured": false,
+      "fits": true,
+      "gas_headline": null,
+      "integration": null,
+      "kind": "dex",
+      "license": {
+        "business": false,
+        "change_date": null,
+        "change_license": null,
+        "converts_by": null,
+        "file": "contracts/pendle/contracts/oracles/PtYtLpOracle/PendlePYLpOracle.sol",
+        "files": [
+          {
+            "count": 19,
+            "id": "GPL-3.0-or-later"
+          },
+          {
+            "count": 4,
+            "id": "MIT"
+          }
+        ],
+        "grant": null,
+        "licensor": null,
+        "note": null,
+        "repository": null,
+        "spdx": "GPL-3.0-or-later",
+        "text": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+        "total": 23,
+        "untagged": 0
+      },
+      "name": "PendlePYLpOracle",
+      "protocol": "Pendle",
+      "slug": "pendle-py-lp-oracle",
+      "starknet": {
+        "address": "0x002316274c5729b9c615d700a0686f3901935f523400801b873c1ceda4904f88"
+      },
+      "status": "verified",
+      "tiers": {
+        "blocked": 0,
+        "divergent": 4,
+        "exact": 1492,
+        "info": 0,
+        "mapped": 23
+      }
+    },
+    {
+      "ethereum": {
         "address": "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb",
         "chain_id": 1
       },
@@ -1742,7 +2248,7 @@
       }
     }
   ],
-  "generated_at": "2026-12-11T13:59:29Z",
+  "generated_at": "2026-12-15T14:33:10Z",
   "hyperdrive": {
     "commit": null,
     "version": "0.1.0"
@@ -1798,6 +2304,10 @@
     {
       "about": "Multicall3 batches many contract calls into one: wallets and front ends use it to read state in one request.",
       "name": "Multicall"
+    },
+    {
+      "about": "Pendle v2 splits a yield-bearing token, wrapped as SY, into a principal token (PT) and a yield token (YT) that share an expiry; its AMM trades PT against SY. Licensed GPL-3.0-or-later. The factories, SY and market of this deployment are hyperdrive's own build of Pendle's source, addresses in registry/pendle/README.md.",
+      "name": "Pendle"
     },
     {
       "about": "EAS records attestations: structured statements about anything, made under schemas registered in the SchemaRegistry.",

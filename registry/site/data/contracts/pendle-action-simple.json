@@ -1,0 +1,2309 @@
+{
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "int256",
+          "name": "exchangeRate",
+          "type": "int256"
+        }
+      ],
+      "name": "MarketExchangeRateBelowOne",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "MarketExpired",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "MarketProportionMustNotEqualOne",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "int256",
+          "name": "proportion",
+          "type": "int256"
+        },
+        {
+          "internalType": "int256",
+          "name": "maxProportion",
+          "type": "int256"
+        }
+      ],
+      "name": "MarketProportionTooHigh",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "int256",
+          "name": "rateScalar",
+          "type": "int256"
+        }
+      ],
+      "name": "MarketRateScalarBelowZero",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "int256",
+          "name": "totalPt",
+          "type": "int256"
+        },
+        {
+          "internalType": "int256",
+          "name": "totalAsset",
+          "type": "int256"
+        }
+      ],
+      "name": "MarketZeroTotalPtOrTotalAsset",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netSyUsed",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netPtUsed",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netLpOut",
+          "type": "uint256"
+        }
+      ],
+      "name": "AddLiquidityDualSyAndPt",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "tokenIn",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netTokenUsed",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netPtUsed",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netLpOut",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netSyInterm",
+          "type": "uint256"
+        }
+      ],
+      "name": "AddLiquidityDualTokenAndPt",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netPtIn",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netLpOut",
+          "type": "uint256"
+        }
+      ],
+      "name": "AddLiquiditySinglePt",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netSyIn",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netLpOut",
+          "type": "uint256"
+        }
+      ],
+      "name": "AddLiquiditySingleSy",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netSyIn",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netSyMintPy",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netLpOut",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netYtOut",
+          "type": "uint256"
+        }
+      ],
+      "name": "AddLiquiditySingleSyKeepYt",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netTokenIn",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netLpOut",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netSyInterm",
+          "type": "uint256"
+        }
+      ],
+      "name": "AddLiquiditySingleToken",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netTokenIn",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netLpOut",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netYtOut",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netSyMintPy",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netSyInterm",
+          "type": "uint256"
+        }
+      ],
+      "name": "AddLiquiditySingleTokenKeepYt",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netLpIn",
+          "type": "uint256"
+        },
+        {
+          "components": [
+            {
+              "internalType": "uint256",
+              "name": "netPtFromRemove",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "netSyFromRemove",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "netPtRedeem",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "netSyFromRedeem",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "totalSyOut",
+              "type": "uint256"
+            }
+          ],
+          "indexed": false,
+          "internalType": "struct ExitPostExpReturnParams",
+          "name": "params",
+          "type": "tuple"
+        }
+      ],
+      "name": "ExitPostExpToSy",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netLpIn",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "totalTokenOut",
+          "type": "uint256"
+        },
+        {
+          "components": [
+            {
+              "internalType": "uint256",
+              "name": "netPtFromRemove",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "netSyFromRemove",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "netPtRedeem",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "netSyFromRedeem",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "totalSyOut",
+              "type": "uint256"
+            }
+          ],
+          "indexed": false,
+          "internalType": "struct ExitPostExpReturnParams",
+          "name": "params",
+          "type": "tuple"
+        }
+      ],
+      "name": "ExitPostExpToToken",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netLpIn",
+          "type": "uint256"
+        },
+        {
+          "components": [
+            {
+              "internalType": "uint256",
+              "name": "netPtFromRemove",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "netSyFromRemove",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "netPyRedeem",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "netSyFromRedeem",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "netPtSwap",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "netYtSwap",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "netSyFromSwap",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "netSyFee",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "totalSyOut",
+              "type": "uint256"
+            }
+          ],
+          "indexed": false,
+          "internalType": "struct ExitPreExpReturnParams",
+          "name": "params",
+          "type": "tuple"
+        }
+      ],
+      "name": "ExitPreExpToSy",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netLpIn",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "totalTokenOut",
+          "type": "uint256"
+        },
+        {
+          "components": [
+            {
+              "internalType": "uint256",
+              "name": "netPtFromRemove",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "netSyFromRemove",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "netPyRedeem",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "netSyFromRedeem",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "netPtSwap",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "netYtSwap",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "netSyFromSwap",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "netSyFee",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "totalSyOut",
+              "type": "uint256"
+            }
+          ],
+          "indexed": false,
+          "internalType": "struct ExitPreExpReturnParams",
+          "name": "params",
+          "type": "tuple"
+        }
+      ],
+      "name": "ExitPreExpToToken",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "YT",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netSyIn",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netPyOut",
+          "type": "uint256"
+        }
+      ],
+      "name": "MintPyFromSy",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "tokenIn",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "YT",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netTokenIn",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netPyOut",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netSyInterm",
+          "type": "uint256"
+        }
+      ],
+      "name": "MintPyFromToken",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "tokenIn",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "SY",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netTokenIn",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netSyOut",
+          "type": "uint256"
+        }
+      ],
+      "name": "MintSyFromToken",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "previousOwner",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        }
+      ],
+      "name": "OwnershipTransferred",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "YT",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netPyIn",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netSyOut",
+          "type": "uint256"
+        }
+      ],
+      "name": "RedeemPyToSy",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "tokenOut",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "YT",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netPyIn",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netTokenOut",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netSyInterm",
+          "type": "uint256"
+        }
+      ],
+      "name": "RedeemPyToToken",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "tokenOut",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "SY",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netSyIn",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netTokenOut",
+          "type": "uint256"
+        }
+      ],
+      "name": "RedeemSyToToken",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netLpToRemove",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netPtOut",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netSyOut",
+          "type": "uint256"
+        }
+      ],
+      "name": "RemoveLiquidityDualSyAndPt",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "tokenOut",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netLpToRemove",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netPtOut",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netTokenOut",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netSyInterm",
+          "type": "uint256"
+        }
+      ],
+      "name": "RemoveLiquidityDualTokenAndPt",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netLpToRemove",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netPtOut",
+          "type": "uint256"
+        }
+      ],
+      "name": "RemoveLiquiditySinglePt",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netLpToRemove",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netSyOut",
+          "type": "uint256"
+        }
+      ],
+      "name": "RemoveLiquiditySingleSy",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netLpToRemove",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netTokenOut",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netSyInterm",
+          "type": "uint256"
+        }
+      ],
+      "name": "RemoveLiquiditySingleToken",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "amount",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes",
+          "name": "optData",
+          "type": "bytes"
+        }
+      ],
+      "name": "RequestBurnQuota",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "bytes4",
+          "name": "selector",
+          "type": "bytes4"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "facet",
+          "type": "address"
+        }
+      ],
+      "name": "SelectorToFacetSet",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "int256",
+          "name": "netPtToAccount",
+          "type": "int256"
+        },
+        {
+          "indexed": false,
+          "internalType": "int256",
+          "name": "netSyToAccount",
+          "type": "int256"
+        }
+      ],
+      "name": "SwapPtAndSy",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "int256",
+          "name": "netPtToAccount",
+          "type": "int256"
+        },
+        {
+          "indexed": false,
+          "internalType": "int256",
+          "name": "netTokenToAccount",
+          "type": "int256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netSyInterm",
+          "type": "uint256"
+        }
+      ],
+      "name": "SwapPtAndToken",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "int256",
+          "name": "netYtToAccount",
+          "type": "int256"
+        },
+        {
+          "indexed": false,
+          "internalType": "int256",
+          "name": "netSyToAccount",
+          "type": "int256"
+        }
+      ],
+      "name": "SwapYtAndSy",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "int256",
+          "name": "netYtToAccount",
+          "type": "int256"
+        },
+        {
+          "indexed": false,
+          "internalType": "int256",
+          "name": "netTokenToAccount",
+          "type": "int256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "netSyInterm",
+          "type": "uint256"
+        }
+      ],
+      "name": "SwapYtAndToken",
+      "type": "event"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "netPtIn",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "minLpOut",
+          "type": "uint256"
+        }
+      ],
+      "name": "addLiquiditySinglePtSimple",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "netLpOut",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "netSyFee",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "netSyIn",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "minLpOut",
+          "type": "uint256"
+        }
+      ],
+      "name": "addLiquiditySingleSySimple",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "netLpOut",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "netSyFee",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "minLpOut",
+          "type": "uint256"
+        },
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "tokenIn",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "netTokenIn",
+              "type": "uint256"
+            },
+            {
+              "internalType": "address",
+              "name": "tokenMintSy",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "pendleSwap",
+              "type": "address"
+            },
+            {
+              "components": [
+                {
+                  "internalType": "enum SwapType",
+                  "name": "swapType",
+                  "type": "uint8"
+                },
+                {
+                  "internalType": "address",
+                  "name": "extRouter",
+                  "type": "address"
+                },
+                {
+                  "internalType": "bytes",
+                  "name": "extCalldata",
+                  "type": "bytes"
+                },
+                {
+                  "internalType": "bool",
+                  "name": "needScale",
+                  "type": "bool"
+                }
+              ],
+              "internalType": "struct SwapData",
+              "name": "swapData",
+              "type": "tuple"
+            }
+          ],
+          "internalType": "struct TokenInput",
+          "name": "input",
+          "type": "tuple"
+        }
+      ],
+      "name": "addLiquiditySingleTokenSimple",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "netLpOut",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "netSyFee",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "netSyInterm",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "netLpToRemove",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "minPtOut",
+          "type": "uint256"
+        }
+      ],
+      "name": "removeLiquiditySinglePtSimple",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "netPtOut",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "netSyFee",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "exactSyIn",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "minPtOut",
+          "type": "uint256"
+        }
+      ],
+      "name": "swapExactSyForPtSimple",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "netPtOut",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "netSyFee",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "exactSyIn",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "minYtOut",
+          "type": "uint256"
+        }
+      ],
+      "name": "swapExactSyForYtSimple",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "netYtOut",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "netSyFee",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "minPtOut",
+          "type": "uint256"
+        },
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "tokenIn",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "netTokenIn",
+              "type": "uint256"
+            },
+            {
+              "internalType": "address",
+              "name": "tokenMintSy",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "pendleSwap",
+              "type": "address"
+            },
+            {
+              "components": [
+                {
+                  "internalType": "enum SwapType",
+                  "name": "swapType",
+                  "type": "uint8"
+                },
+                {
+                  "internalType": "address",
+                  "name": "extRouter",
+                  "type": "address"
+                },
+                {
+                  "internalType": "bytes",
+                  "name": "extCalldata",
+                  "type": "bytes"
+                },
+                {
+                  "internalType": "bool",
+                  "name": "needScale",
+                  "type": "bool"
+                }
+              ],
+              "internalType": "struct SwapData",
+              "name": "swapData",
+              "type": "tuple"
+            }
+          ],
+          "internalType": "struct TokenInput",
+          "name": "input",
+          "type": "tuple"
+        }
+      ],
+      "name": "swapExactTokenForPtSimple",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "netPtOut",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "netSyFee",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "netSyInterm",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "minYtOut",
+          "type": "uint256"
+        },
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "tokenIn",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "netTokenIn",
+              "type": "uint256"
+            },
+            {
+              "internalType": "address",
+              "name": "tokenMintSy",
+              "type": "address"
+            },
+            {
+              "internalType": "address",
+              "name": "pendleSwap",
+              "type": "address"
+            },
+            {
+              "components": [
+                {
+                  "internalType": "enum SwapType",
+                  "name": "swapType",
+                  "type": "uint8"
+                },
+                {
+                  "internalType": "address",
+                  "name": "extRouter",
+                  "type": "address"
+                },
+                {
+                  "internalType": "bytes",
+                  "name": "extCalldata",
+                  "type": "bytes"
+                },
+                {
+                  "internalType": "bool",
+                  "name": "needScale",
+                  "type": "bool"
+                }
+              ],
+              "internalType": "struct SwapData",
+              "name": "swapData",
+              "type": "tuple"
+            }
+          ],
+          "internalType": "struct TokenInput",
+          "name": "input",
+          "type": "tuple"
+        }
+      ],
+      "name": "swapExactTokenForYtSimple",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "netYtOut",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "netSyFee",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "netSyInterm",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "payable",
+      "type": "function"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-TX-ACCOUNT",
+      "text": "every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = { native = ... }`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+    },
+    {
+      "id": "A-SPLIT-HASH",
+      "text": "the contract is split into several classes (split.json). Routing is proved (Lean `SplitProof.split_correct`, `ctor_correct`, `merge_wf`): every call and the constructor have the unsplit contract's outcomes. Assumed: the classes declared on the network are the ones whose class hashes are embedded here; the Starknet OS runs a library call with this contract's storage, caller and address and returns its result, or its panic data, unchanged (LC-CONTEXT, LC-RESULT, LC-PANIC). The dispatcher switches the split recognises, through variables, constants and one-line functions, are proved to compute the selector wherever the code reaches them (Lean `SplitProof.sel_correct`)."
+    },
+    {
+      "id": "HD0160",
+      "text": "external call routed through the alias registry"
+    },
+    {
+      "id": "HD0110",
+      "text": "msg.value is an amount of the network's value token"
+    },
+    {
+      "id": "HD0102",
+      "text": "address(this) is this contract's 160-bit alias"
+    },
+    {
+      "id": "HD0111",
+      "text": "balance reads the value token balance"
+    },
+    {
+      "id": "HD0161",
+      "text": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+    },
+    {
+      "id": "HD0140",
+      "text": "code size check means 'is a hyperdrive contract' on Starknet"
+    },
+    {
+      "id": "HD0112",
+      "text": "value is paid only to a contract or a known Starknet account"
+    },
+    {
+      "id": "HD0130",
+      "text": "EVM log emitted as a Starknet event"
+    },
+    {
+      "id": "HD0101",
+      "text": "msg.sender is the caller's 160-bit alias"
+    },
+    {
+      "id": "HD0151",
+      "text": "block.timestamp / block.number follow Starknet block cadence - \"expiries, rate-oracle windows and deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs\""
+    }
+  ],
+  "attestations": [],
+  "build": {
+    "hyperdrive": {
+      "commit": "dd4891d6988c0c13e4f1836189fa9a88152b4f7c",
+      "version": "0.1.0"
+    },
+    "inputs_hash": "0x16e0c9e2e08314d097fbf17d696bc718eef1321debfad04603f1db1bf6cda776",
+    "solc": "0.8.30",
+    "synced_at": "2026-12-15T13:38:26Z"
+  },
+  "check": {
+    "findings": [
+      {
+        "acknowledged": "expiries, rate-oracle windows and deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs",
+        "code": "HD0151",
+        "column": 89,
+        "count": 4,
+        "file": "lib/pendle-core-v2/contracts/router/ActionSimple.sol",
+        "line": 105,
+        "snippet": ".approxSwapPtToAddLiquidityOnchain(YT.newIndex(), netPtLeft, netSyReceived, block.timestamp);",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 29,
+        "count": 1,
+        "file": "lib/pendle-core-v2/contracts/core/StandardizedYield/PYIndex.sol",
+        "line": 16,
+        "snippet": "return PYIndex.wrap(YT.pyIndexCurrent());",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0110",
+        "column": 38,
+        "count": 1,
+        "file": "lib/pendle-core-v2/contracts/core/libraries/TokenHelper.sol",
+        "line": 15,
+        "snippet": "if (token == NATIVE) require(msg.value == amount, \"eth mismatch\");",
+        "tier": "mapped",
+        "title": "msg.value is an amount of the network's value token"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 76,
+        "count": 3,
+        "file": "lib/pendle-core-v2/contracts/core/libraries/TokenHelper.sol",
+        "line": 16,
+        "snippet": "else if (amount != 0) IERC20(token).safeTransferFrom(from, address(this), amount);",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0111",
+        "column": 36,
+        "count": 1,
+        "file": "lib/pendle-core-v2/contracts/core/libraries/TokenHelper.sol",
+        "line": 45,
+        "snippet": "return (token == NATIVE) ? addr.balance : IERC20(token).balanceOf(addr);",
+        "tier": "mapped",
+        "title": "balance reads the value token balance"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 51,
+        "count": 5,
+        "file": "lib/pendle-core-v2/contracts/core/libraries/TokenHelper.sol",
+        "line": 45,
+        "snippet": "return (token == NATIVE) ? addr.balance : IERC20(token).balanceOf(addr);",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 45,
+        "count": 1,
+        "file": "lib/pendle-core-v2/contracts/core/libraries/TokenHelper.sol",
+        "line": 59,
+        "snippet": "(bool success, bytes memory data) = token.call(abi.encodeWithSelector(IERC20.approve.selector, to, value));",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 32,
+        "count": 2,
+        "file": "lib/pendle-core-v2/contracts/core/libraries/TokenHelper.sol",
+        "line": 72,
+        "snippet": "if (tokenIn == NATIVE) IWETH(tokenOut).deposit{value: netTokenIn}();",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0112",
+        "column": 32,
+        "count": 1,
+        "file": "lib/pendle-core-v2/contracts/core/libraries/TokenHelper.sol",
+        "line": 72,
+        "snippet": "if (tokenIn == NATIVE) IWETH(tokenOut).deposit{value: netTokenIn}();",
+        "tier": "mapped",
+        "title": "value is paid only to a contract or a known Starknet account"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 37,
+        "count": 15,
+        "file": "lib/pendle-core-v2/contracts/router/ActionSimple.sol",
+        "line": 36,
+        "snippet": "(IStandardizedYield SY,,) = IPMarket(market).readTokens();",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 8,
+        "file": "lib/pendle-core-v2/contracts/router/ActionSimple.sol",
+        "line": 40,
+        "snippet": "emit SwapPtAndToken(",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 13,
+        "count": 8,
+        "file": "lib/pendle-core-v2/contracts/router/ActionSimple.sol",
+        "line": 41,
+        "snippet": "msg.sender, market, input.tokenIn, receiver, netPtOut.Int(), input.netTokenIn.neg(), netSyInterm",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 38,
+        "count": 4,
+        "file": "lib/pendle-core-v2/contracts/router/base/ActionBase.sol",
+        "line": 35,
+        "snippet": "_transferIn(inp.tokenIn, msg.sender, inp.netTokenIn);",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 9,
+        "count": 1,
+        "file": "lib/pendle-core-v2/contracts/router/base/ActionBase.sol",
+        "line": 53,
+        "snippet": "IPSwapAggregator(inp.pendleSwap).swap{value: inp.tokenIn == NATIVE ? inp.netTokenIn : 0}(",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 9,
+        "count": 3,
+        "file": "lib/pendle-core-v2/contracts/router/base/ActionBase.sol",
+        "line": 53,
+        "snippet": "IPSwapAggregator(inp.pendleSwap).swap{value: inp.tokenIn == NATIVE ? inp.netTokenIn : 0}(",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0112",
+        "column": 9,
+        "count": 2,
+        "file": "lib/pendle-core-v2/contracts/router/base/ActionBase.sol",
+        "line": 53,
+        "snippet": "IPSwapAggregator(inp.pendleSwap).swap{value: inp.tokenIn == NATIVE ? inp.netTokenIn : 0}(",
+        "tier": "mapped",
+        "title": "value is paid only to a contract or a known Starknet account"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 51,
+        "count": 1,
+        "file": "lib/pendle-core-v2/contracts/router/base/ActionBase.sol",
+        "line": 141,
+        "snippet": "return IPMarket(market).readState(address(this));",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 16,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts/utils/Address.sol",
+        "line": 45,
+        "snippet": "return account.code.length > 0;",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 51,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts/utils/Address.sol",
+        "line": 135,
+        "snippet": "(bool success, bytes memory returndata) = target.call{value: value}(data);",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 51,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts/utils/Address.sol",
+        "line": 135,
+        "snippet": "(bool success, bytes memory returndata) = target.call{value: value}(data);",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      }
+    ],
+    "tiers": {
+      "blocked": 0,
+      "divergent": 4,
+      "exact": 2015,
+      "info": 0,
+      "mapped": 60
+    }
+  },
+  "description": "Pendle router facet: single-sided swaps and liquidity with on-chain approximation.",
+  "ethereum": {
+    "address": "0xF475964Cb5235641f23E99C8D7828996C4289aC4",
+    "chain_id": 1,
+    "code_hash": "0x399cd0fb5f0a36db2d3221fab8d04c78c88239a128c9463f6c27aa2120a1f6ff",
+    "compilation_target": "lib/pendle-core-v2/contracts/router/ActionSimple.sol:ActionSimple",
+    "optimizer_runs": 1000000,
+    "proxy": null,
+    "solc": "0.8.30",
+    "source_url": "https://repo.sourcify.dev/1/0xF475964Cb5235641f23E99C8D7828996C4289aC4",
+    "sourcify": "partial",
+    "via_ir": true
+  },
+  "failure": null,
+  "featured": false,
+  "gas": [],
+  "integration": null,
+  "kind": "dex",
+  "license": {
+    "business": false,
+    "change_date": null,
+    "change_license": null,
+    "converts_by": null,
+    "file": "lib/pendle-core-v2/contracts/router/ActionSimple.sol",
+    "files": [
+      {
+        "count": 29,
+        "id": "GPL-3.0-or-later"
+      },
+      {
+        "count": 5,
+        "id": "MIT"
+      }
+    ],
+    "grant": null,
+    "licensor": null,
+    "note": null,
+    "repository": null,
+    "spdx": "GPL-3.0-or-later",
+    "text": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+    "total": 34,
+    "untagged": 0
+  },
+  "name": "ActionSimple",
+  "not_launched": null,
+  "notes": "Runs by delegatecall from pendle-router-v4 (its `after` maps the selectors); called directly it has no router storage.",
+  "protocol": "Pendle",
+  "reproduce": "hyperdrive verify 0xF475964Cb5235641f23E99C8D7828996C4289aC4 --chain 1 --config registry/configs/pendle-action-simple.toml --starknet 0x01cc89a93e0eb8d1e5fa6ba395013ea1b276d6b0e19b507df34e0ac786127c49 --network sepolia",
+  "slug": "pendle-action-simple",
+  "starknet": {
+    "address": "0x01cc89a93e0eb8d1e5fa6ba395013ea1b276d6b0e19b507df34e0ac786127c49",
+    "alias": "0x498929AB816eB46aca3b32c9e451bEcFd2e78A15",
+    "build_seconds": 47.6,
+    "classes": [
+      {
+        "casm_felts": 76291,
+        "class_hash": "0x034d8930d27bdc088ebe734457d7b2aae55c76b04e3c6f539b1795c75b8214a5",
+        "name": "ActionSimple"
+      },
+      {
+        "casm_felts": 76774,
+        "class_hash": "0x05c7705980ea1b59d2b697e2e23ed290676553efa641e44b6abd20b32acab96e",
+        "name": "ActionSimple_P1"
+      },
+      {
+        "casm_felts": 69523,
+        "class_hash": "0x07488794dead0a204203be978181eb03371ddadf1fbf1145f18f72aa1168a703",
+        "name": "ActionSimple_P2"
+      },
+      {
+        "casm_felts": 73778,
+        "class_hash": "0x041affd23a82eeb50c965cc7fcf8e34e9179365d9fd8f382b769e2824ce7476e",
+        "name": "ActionSimple_P3"
+      }
+    ],
+    "contract_aliases": "create",
+    "deploy_block": 19685692,
+    "deploy_tx": "0x00c06492119302eae053efef81537046332d12ed30e9870f69169f9eb2da967f",
+    "entry_points": {
+      "addLiquiditySinglePtSimple(address,address,uint256,uint256)": "add_liquidity_single_pt_simple",
+      "addLiquiditySingleSySimple(address,address,uint256,uint256)": "add_liquidity_single_sy_simple",
+      "addLiquiditySingleTokenSimple(address,address,uint256,(address,uint256,address,address,(uint8,address,bytes,bool)))": "add_liquidity_single_token_simple",
+      "removeLiquiditySinglePtSimple(address,address,uint256,uint256)": "remove_liquidity_single_pt_simple",
+      "swapExactSyForPtSimple(address,address,uint256,uint256)": "swap_exact_sy_for_pt_simple",
+      "swapExactSyForYtSimple(address,address,uint256,uint256)": "swap_exact_sy_for_yt_simple",
+      "swapExactTokenForPtSimple(address,address,uint256,(address,uint256,address,address,(uint8,address,bytes,bool)))": "swap_exact_token_for_pt_simple",
+      "swapExactTokenForYtSimple(address,address,uint256,(address,uint256,address,address,(uint8,address,bytes,bool)))": "swap_exact_token_for_yt_simple"
+    },
+    "ethereum_accounts": false,
+    "network": "SN_SEPOLIA"
+  },
+  "status": "verified",
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "undeployable": null
+}

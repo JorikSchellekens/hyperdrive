@@ -1,0 +1,317 @@
+{
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "actualMaking",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "actualTaking",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "totalFee",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes",
+          "name": "data",
+          "type": "bytes"
+        }
+      ],
+      "name": "limitRouterCallback",
+      "outputs": [
+        {
+          "internalType": "bytes",
+          "name": "",
+          "type": "bytes"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "int256",
+          "name": "ptToAccount",
+          "type": "int256"
+        },
+        {
+          "internalType": "int256",
+          "name": "syToAccount",
+          "type": "int256"
+        },
+        {
+          "internalType": "bytes",
+          "name": "data",
+          "type": "bytes"
+        }
+      ],
+      "name": "swapCallback",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-TX-ACCOUNT",
+      "text": "every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = { native = ... }`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+    },
+    {
+      "id": "HD0140",
+      "text": "code size check means 'is a hyperdrive contract' on Starknet"
+    },
+    {
+      "id": "HD0160",
+      "text": "external call routed through the alias registry"
+    },
+    {
+      "id": "HD0161",
+      "text": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+    },
+    {
+      "id": "HD0112",
+      "text": "value is paid only to a contract or a known Starknet account"
+    },
+    {
+      "id": "HD0102",
+      "text": "address(this) is this contract's 160-bit alias"
+    },
+    {
+      "id": "HD0101",
+      "text": "msg.sender is the caller's 160-bit alias"
+    }
+  ],
+  "attestations": [],
+  "build": {
+    "hyperdrive": {
+      "commit": "dd4891d6988c0c13e4f1836189fa9a88152b4f7c",
+      "version": "0.1.0"
+    },
+    "inputs_hash": "0xd6dbdd78900240b3c3418a198cf723b4e3018966dd1481fb25e82301ec9432bb",
+    "solc": "0.8.24",
+    "synced_at": "2026-12-15T13:41:59Z"
+  },
+  "check": {
+    "findings": [
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 16,
+        "count": 1,
+        "file": "@openzeppelin/contracts/utils/Address.sol",
+        "line": 45,
+        "snippet": "return account.code.length > 0;",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 51,
+        "count": 1,
+        "file": "@openzeppelin/contracts/utils/Address.sol",
+        "line": 135,
+        "snippet": "(bool success, bytes memory returndata) = target.call{value: value}(data);",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 51,
+        "count": 1,
+        "file": "@openzeppelin/contracts/utils/Address.sol",
+        "line": 135,
+        "snippet": "(bool success, bytes memory returndata) = target.call{value: value}(data);",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 29,
+        "count": 1,
+        "file": "contracts/pendle/contracts/core/StandardizedYield/PYIndex.sol",
+        "line": 16,
+        "snippet": "return PYIndex.wrap(YT.pyIndexCurrent());",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 32,
+        "count": 3,
+        "file": "contracts/pendle/contracts/core/libraries/TokenHelper.sol",
+        "line": 26,
+        "snippet": "(bool success, ) = to.call{value: amount}(\"\");",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0112",
+        "column": 32,
+        "count": 1,
+        "file": "contracts/pendle/contracts/core/libraries/TokenHelper.sol",
+        "line": 26,
+        "snippet": "(bool success, ) = to.call{value: amount}(\"\");",
+        "tier": "mapped",
+        "title": "value is paid only to a contract or a known Starknet account"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 45,
+        "count": 1,
+        "file": "contracts/pendle/contracts/core/libraries/TokenHelper.sol",
+        "line": 55,
+        "snippet": "(bool success, bytes memory data) = token.call(abi.encodeWithSelector(IERC20.approve.selector, to, value));",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 45,
+        "count": 1,
+        "file": "contracts/pendle/contracts/core/libraries/TokenHelper.sol",
+        "line": 61,
+        "snippet": "if (IERC20(token).allowance(address(this), to) < LOWER_BOUND_APPROVAL) {",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 26,
+        "count": 11,
+        "file": "contracts/pendle/contracts/router/ActionCallbackV3.sol",
+        "line": 59,
+        "snippet": "_transferOut(YT.SY(), address(YT), additionalSyToMint);",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 53,
+        "count": 3,
+        "file": "contracts/pendle/contracts/router/ActionCallbackV3.sol",
+        "line": 63,
+        "snippet": "netPyToReceiver = YT.mintPY(address(this), receiver);",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 42,
+        "count": 7,
+        "file": "contracts/pendle/contracts/router/ActionCallbackV3.sol",
+        "line": 64,
+        "snippet": "_safeApproveInf(YT.PT(), msg.sender);",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      }
+    ],
+    "tiers": {
+      "blocked": 0,
+      "divergent": 0,
+      "exact": 896,
+      "info": 0,
+      "mapped": 31
+    }
+  },
+  "description": "Pendle router facet: the markets' swap callback for YT swaps.",
+  "ethereum": {
+    "address": "0x997FBC511a8Ad11F84a400feACD66E2A3fa805d2",
+    "chain_id": 1,
+    "code_hash": "0x5e890afd9a80e25d63133291b13e037666efd4b17399f1f398e0520b15b3aae1",
+    "compilation_target": "contracts/pendle/contracts/router/ActionCallbackV3.sol:ActionCallbackV3",
+    "optimizer_runs": 1000000,
+    "proxy": null,
+    "solc": "0.8.24",
+    "source_url": "https://repo.sourcify.dev/1/0x997FBC511a8Ad11F84a400feACD66E2A3fa805d2",
+    "sourcify": "full",
+    "via_ir": true
+  },
+  "failure": null,
+  "featured": false,
+  "gas": [],
+  "integration": null,
+  "kind": "dex",
+  "license": {
+    "business": false,
+    "change_date": null,
+    "change_license": null,
+    "converts_by": null,
+    "file": "contracts/pendle/contracts/router/ActionCallbackV3.sol",
+    "files": [
+      {
+        "count": 16,
+        "id": "GPL-3.0-or-later"
+      },
+      {
+        "count": 5,
+        "id": "MIT"
+      }
+    ],
+    "grant": null,
+    "licensor": null,
+    "note": null,
+    "repository": null,
+    "spdx": "GPL-3.0-or-later",
+    "text": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+    "total": 21,
+    "untagged": 0
+  },
+  "name": "ActionCallbackV3",
+  "not_launched": null,
+  "notes": "Runs by delegatecall from pendle-router-v4 (its `after` maps the selectors); called directly it has no router storage.",
+  "protocol": "Pendle",
+  "reproduce": "hyperdrive verify 0x997FBC511a8Ad11F84a400feACD66E2A3fa805d2 --chain 1 --config registry/configs/pendle-action-callback-v3.toml --starknet 0x03b28a7b84d4d94ed8c385ef8a482f48afed9e2dcd2cb589da34d4c1f206f8f7 --network sepolia",
+  "slug": "pendle-action-callback-v3",
+  "starknet": {
+    "address": "0x03b28a7b84d4d94ed8c385ef8a482f48afed9e2dcd2cb589da34d4c1f206f8f7",
+    "alias": "0x92a16De7880258eaeF29CaC87c07Cd5302458d63",
+    "build_seconds": 2.3,
+    "classes": [
+      {
+        "casm_felts": 50397,
+        "class_hash": "0x007987770f704b163dd148272dc7e49363de95f681ea3bfd46721707dfb9fae6",
+        "name": "ActionCallbackV3"
+      }
+    ],
+    "contract_aliases": "create",
+    "deploy_block": 19686008,
+    "deploy_tx": "0x03df89e312b3b36d2d21130fe68a3cb86d867077054f2617d8cd9a43197b38a5",
+    "entry_points": {
+      "limitRouterCallback(uint256,uint256,uint256,bytes)": "limit_router_callback",
+      "swapCallback(int256,int256,bytes)": "swap_callback"
+    },
+    "ethereum_accounts": false,
+    "network": "SN_SEPOLIA"
+  },
+  "status": "verified",
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "undeployable": null
+}

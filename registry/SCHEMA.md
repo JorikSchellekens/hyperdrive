@@ -25,7 +25,7 @@ restaking, infra, token, nft, ...), `status`, `ethereum.address`,
 `gas_headline` (one call: `{ call, evm_gas, l2_gas }` or null).
 
 `status`: `deployed` (live on Starknet and attested), `verified` (build
-reproduced and matched, not deployed), `builds` (compiles, not verified),
+reproduced and matched, no on-chain attestation), `builds` (compiles, not verified),
 `failing` (does not compile or does not fit; `failure` says why).
 
 ## `data/contracts/<slug>.json`

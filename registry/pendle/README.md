@@ -91,6 +91,38 @@ MarketCode from this project.
 hyperdrive test registry/pendle/Pendle.scenario
 ```
 
+## Sepolia deployment (2026-12-15)
+
+`registry/launch/pendle-sepolia.sh --account test --send`. Over the live
+Vault V2 (hdtUSDv2, tUSD). The GovTimelock owns the router, both factory
+proxies and their ProxyAdmin, and is the factories' treasury. The router's
+facets, the gauge controller and the oracle are built from Ethereum's
+Sourcify sources with their solc, and their class equals the rebuild
+(`hdreg sync <slug>`). The rest is this directory's build and has no
+matching rebuild.
+
+| Contract | Address | Rebuild matches |
+|---|---|---|
+| PendleRouterV4 | `0x0334275531c6fe25d689cd07e85c12859a20803dae476ba1244ed124b721ed55` | yes |
+| ActionStorageV4, six action facets, gauge controller, PendlePYLpOracle | `registry/state/sepolia.json`, `pendle-*` | yes |
+| PendleERC4626SYV2 (SY-hdtUSDv2) | `0x0295d720fc6f6c821580ea92b9eaaf5df6cbf12e365cad96bdfd45112aa43722` | no |
+| Yield contract factory (proxy) | `0x0087b2379a9c3aadb386ea629d3b51f3e27389dc9a2bc27ddb7b84bd9d9933ee` | no |
+| Market factory (proxy) | `0x0228c52a051e8fa83713375b8e3387711aaac387fbd08fdd447d7d4cee28adf3` | no |
+| ProxyAdmin | `0x03c96a00caebbb1565ceba78fc7f058f2a2deb28b12452d3a354b329f38ebe25` | no |
+| PT, expiry 2027-06-24 | `0x02df150412f83df5bafe2ba3dfa37b6addc11a84b547ab4fbe34abdafeca904a` | no |
+| YT | `0x072f00e988a659b31a4b82822a1d4b78d1c4bf235cb427e2df69e91ddf81355a` | no |
+| Market | `0x064047411cc4ee2af4f49e6714b2bc55cd293f5d636a9e184fada2ec0f6a480b` | no |
+
+Measured: 3,110 STRK in total (the account's balance before and after).
+Run: deposit, PT/YT mint, the market and its first liquidity (20,000 SY and
+20,000 PT; 70,431,040 L2 gas). Not run on Sepolia: swaps
+(`registry/launch/pendle-swaps-sepolia.sh --account test`), removing
+liquidity, redemption.
+
+Sepolia refuses a transaction whose L2 gas bound is over 1,210,000,000.
+`MarketCode.save()` needs about 972,000,000, so `hyperdrive` lowers its 1.5
+times margin when the network refuses it.
+
 ## Status (2026-12-14)
 
 Measured:
@@ -122,9 +154,8 @@ refused
 
 The sequencer's published configuration (starkware-libs/sequencer, main,
 2026-12-14) allows 5,000,000,000 sierra gas and 5,000,000,000 proving gas.
-devnet's proving gas count is not usable, so whether these calls fit a
-Starknet block needs a transaction on Sepolia. The YT swaps over the Vault
-V2 are not measured.
+Sepolia accepted the addLiquidityDualSyAndPt over the Vault V2 on 2026-12-15
+(block 19686679). The YT swaps over the Vault V2 are not measured.
 
 The MetaMorpho tUSD vault on Sepolia has no supply queue and takes no
 deposits (AllCapsReached) until its owner, the GovTimelock, sets one.

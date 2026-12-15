@@ -895,26 +895,95 @@
         }
       ]
     },
+    "pendle-action-add-remove-liq-v3": {
+      "address": "0x07402a66f683126477a57759e989639a0b62f343fc6e5ade454d0b5108df84bd",
+      "evm_address": "0x2Be6Ffe2b226ee7bD6800Eeb7a571E170C1C7Fc6",
+      "class_hash": "0x0313baeb05c6f74dd2b64156a27f93d54af2505adab9d651fa10fa53de9dbc45",
+      "deploy_tx": "0x0309a7b46e66f99406fd4b5450c90f466cd5e25f8c52aa03c01a59d563f52f3b",
+      "deploy_block": 19685865,
+      "registry": "0x05864ea7dd67d9d32de279336bc55681c9b2fc60e7e77aa125cfd339e4cd0f75",
+      "deployed_at": "2026-12-15T14:24:15Z"
+    },
+    "pendle-action-callback-v3": {
+      "address": "0x03b28a7b84d4d94ed8c385ef8a482f48afed9e2dcd2cb589da34d4c1f206f8f7",
+      "evm_address": "0x92a16De7880258eaeF29CaC87c07Cd5302458d63",
+      "class_hash": "0x007987770f704b163dd148272dc7e49363de95f681ea3bfd46721707dfb9fae6",
+      "deploy_tx": "0x03df89e312b3b36d2d21130fe68a3cb86d867077054f2617d8cd9a43197b38a5",
+      "deploy_block": 19686008,
+      "registry": "0x05864ea7dd67d9d32de279336bc55681c9b2fc60e7e77aa125cfd339e4cd0f75",
+      "deployed_at": "2026-12-15T14:24:15Z"
+    },
+    "pendle-action-misc-v3": {
+      "address": "0x06b23fadd067e119fc4ba90c73c99b255e34df8985e557a5bae9c4fb252907c5",
+      "evm_address": "0x33200cc7f0E73e164bb987dEe84DE8E9602F5D6a",
+      "class_hash": "0x06c396ceca4ffaa47e1ebc6ed75d0cc7a048714782984b043419f725d22933ac",
+      "deploy_tx": "0x0740c852cb5f7b88a97f3b419fbff483cc454e8a91958ef80c85b096237ab912",
+      "deploy_block": 19685751,
+      "registry": "0x05864ea7dd67d9d32de279336bc55681c9b2fc60e7e77aa125cfd339e4cd0f75",
+      "deployed_at": "2026-12-15T14:24:15Z"
+    },
+    "pendle-action-simple": {
+      "address": "0x01cc89a93e0eb8d1e5fa6ba395013ea1b276d6b0e19b507df34e0ac786127c49",
+      "evm_address": "0x498929AB816eB46aca3b32c9e451bEcFd2e78A15",
+      "class_hash": "0x034d8930d27bdc088ebe734457d7b2aae55c76b04e3c6f539b1795c75b8214a5",
+      "deploy_tx": "0x00c06492119302eae053efef81537046332d12ed30e9870f69169f9eb2da967f",
+      "deploy_block": 19685692,
+      "registry": "0x05864ea7dd67d9d32de279336bc55681c9b2fc60e7e77aa125cfd339e4cd0f75",
+      "deployed_at": "2026-12-15T14:24:15Z"
+    },
+    "pendle-action-storage-v4": {
+      "address": "0x0361c3d6ad867a48a2ff4ed821356ae18b48ce37f30992ff7776679fcd96c7be",
+      "evm_address": "0x2C39ef463E826Acfdf6198686e7Fb5913272e13f",
+      "class_hash": "0x032581c5d4985d13cef7ad5308e000ac26d84fdfad1a71dca6ccc3686a594e65",
+      "deploy_tx": "0x05207ac954b90f5c8beebea9df9ecd00ac76d0afe60899ff29a993fc0fc23024",
+      "deploy_block": 19685588,
+      "registry": "0x05864ea7dd67d9d32de279336bc55681c9b2fc60e7e77aa125cfd339e4cd0f75",
+      "deployed_at": "2026-12-15T14:24:15Z"
+    },
+    "pendle-action-swap-pt-v3": {
+      "address": "0x05b1dc73a6bf32e0060322da8c2a0b3c84d63e3caa35976b6053e92f558431d4",
+      "evm_address": "0x7F4E954C63F187F21200C5de569AFD0387BaEA4b",
+      "class_hash": "0x079cf869bd2a205a62df775b3f42cd442087fe9a1651f6ed2755f849452e27ad",
+      "deploy_tx": "0x012d1a9fa9a334c6676108e8ff50fa6f14fa3a09467e862416bdea5830168046",
+      "deploy_block": 19685924,
+      "registry": "0x05864ea7dd67d9d32de279336bc55681c9b2fc60e7e77aa125cfd339e4cd0f75",
+      "deployed_at": "2026-12-15T14:24:15Z"
+    },
+    "pendle-action-swap-yt-v3": {
+      "address": "0x077ec5350e8d56ba6b2d96f4e4da623b2f160bad3431d09537db713df5665785",
+      "evm_address": "0xF6ea17Ca981e8E78Acd52d0ecF6E804522d641dB",
+      "class_hash": "0x068efc98b6a8a308a0a1614854ff4aa26fe99c42bc14f209b5129620e9f0bd9a",
+      "deploy_tx": "0x01c5cd50c1d0e4b6fa58acce21be782050fe2beb63e0c572b368a004a9caecf1",
+      "deploy_block": 19685984,
+      "registry": "0x05864ea7dd67d9d32de279336bc55681c9b2fc60e7e77aa125cfd339e4cd0f75",
+      "deployed_at": "2026-12-15T14:24:15Z"
+    },
+    "pendle-gauge-controller": {
+      "address": "0x029707098a5d76b59c24425206adeb54943da80ccfd4b2f5c77d8a81bb2eb285",
+      "evm_address": "0xa45dd21835a787E0bf68a6142F33c5389A8a40E1",
+      "class_hash": "0x025892df556a8eb6c2858d8ce7232e602d79a1ecc8e1df02f0a4cc80e6e15b34",
+      "deploy_tx": "0x014e1549ca8be23de214a0ff6334760e64a87238ac6eb661eced87b3d0e8a31b",
+      "deploy_block": 19685048,
+      "registry": "0x05864ea7dd67d9d32de279336bc55681c9b2fc60e7e77aa125cfd339e4cd0f75",
+      "deployed_at": "2026-12-15T14:24:15Z"
+    },
+    "pendle-py-lp-oracle": {
+      "address": "0x002316274c5729b9c615d700a0686f3901935f523400801b873c1ceda4904f88",
+      "evm_address": "0x83Fc1aBD4E807B9F5cE740Bb48dE16Db5F7f4a56",
+      "class_hash": "0x01d2ebd010ccf97e8fbad3e8514a6c1f79b905fec3733387722d00aee9f9e0a6",
+      "deploy_tx": "0x023064facbfb43ce55efc05c5eec3945ba544aaa57d1448cc1c53348095fd28a",
+      "deploy_block": 19686033,
+      "registry": "0x05864ea7dd67d9d32de279336bc55681c9b2fc60e7e77aa125cfd339e4cd0f75",
+      "deployed_at": "2026-12-15T14:24:15Z"
+    },
     "pendle-router-v4": {
-      "address": "0x00d273f9e143ac6abbfa371e7a3ee117e90df7ced386aaeec2f9fba3b6a4e122",
-      "evm_address": "0x761bDaf1FCB2cc3bCBe88121149515a668915Ac5",
-      "class_hash": "0x01dedd87646f945ed0c0cfbce084bff7a109f1c70a737ca4430da18d7d7d776a",
-      "deploy_tx": "0x07b8881c646d497d1ca7dbe1c29d7421d8283d1ddbfaf53a45044e025b398a96",
-      "deploy_block": 19261849,
-      "registry": "0x048dfc8c13ed18b50fca662372b58c937b16deb9cec7e11aad8aa453092d44a1",
-      "deployed_at": "2026-12-07T02:48:54Z",
-      "attestations": [
-        {
-          "id": 3,
-          "attester": "0x03d53ff2d49e32c690fc87670dbaaf49179b675dc6fb1a23aa13ae32f526e736",
-          "tx": "0x047244956f75ef850c2ae544c495eb254e15216fff52c6cfc395153a76571942",
-          "time": "2026-12-07T04:26:44Z",
-          "kind": "rebuild",
-          "class_hash": "0x01dedd87646f945ed0c0cfbce084bff7a109f1c70a737ca4430da18d7d7d776a",
-          "config_hash": "0x2172b2da77638373b3e4c698ae94742ab6a20d07b5e866dfac0f7004f3b3cef",
-          "hyperdrive_commit": "3c83011762f60ddd93b06c6fe1281eed19268ccc-dirty"
-        }
-      ]
+      "address": "0x0334275531c6fe25d689cd07e85c12859a20803dae476ba1244ed124b721ed55",
+      "evm_address": "0x37c614C8392083D1f1fcA076aA37F306b737f562",
+      "class_hash": "0x02e87e6051782efd8441bebed9a271b4d34924f9e16432d796e50915099da17d",
+      "deploy_tx": "0x0699fb0a67157cedf1e2ba2599a782a8d14e8cb91497be47112fadd63d7882a8",
+      "deploy_block": 19685608,
+      "registry": "0x05864ea7dd67d9d32de279336bc55681c9b2fc60e7e77aa125cfd339e4cd0f75",
+      "deployed_at": "2026-12-15T14:24:15Z"
     },
     "pepe": {
       "address": "0x07ca5c8fbf6d73e0f6eb92745b812bcd59059a4f821aff879e2cf84404c8c05f",

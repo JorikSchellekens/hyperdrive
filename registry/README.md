@@ -64,12 +64,12 @@ the class size limit (Compound III's AssetList, the v4
 PositionDescriptor), and protocols whose other contracts are not in the
 catalog yet (Aave v3, Balancer v3, EigenLayer).
 
-Pendle v2 (the `pendle-*` entries, `not_launched = "candidate: ..."`)
-matches revm on its scenario; its devnet run is unfinished
-(registry/pendle/README.md, Status). It waits for the owner's decision. It deploys
-as a set from registry/pendle (factories behind proxies, the YT and
-market creation codes in code-data contracts), which catalog entries
-alone cannot express.
+Pendle v2 deploys as a set (factories behind proxies, the YT and market
+creation codes in code-data contracts), which catalog entries alone cannot
+express: `registry/launch/pendle-sepolia.sh` deploys it. Its router, facets,
+gauge controller and oracle are the catalog's verified builds; the factories,
+SY and market are registry/pendle's own build and stay `not_launched` here
+(addresses in registry/pendle/README.md).
 
 ## Local contracts
 

@@ -39,7 +39,7 @@ TIERS = ["exact", "mapped", "divergent", "blocked"]
 STATUSES = ["deployed", "verified", "builds", "failing"]
 STATUS_TEXT = {
     "deployed": "live on Starknet and attested",
-    "verified": "build reproduced and matched, not deployed",
+    "verified": "build reproduced and matched, no on-chain attestation",
     "builds": "compiles and fits, not verified yet",
     "failing": "does not compile or does not fit yet",
 }

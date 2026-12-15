@@ -1,0 +1,790 @@
+{
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "_pendle",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [],
+      "name": "ArrayLengthMismatch",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "previousAdmin",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "newAdmin",
+          "type": "address"
+        }
+      ],
+      "name": "AdminChanged",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "beacon",
+          "type": "address"
+        }
+      ],
+      "name": "BeaconUpgraded",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint8",
+          "name": "version",
+          "type": "uint8"
+        }
+      ],
+      "name": "Initialized",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "amount",
+          "type": "uint256"
+        }
+      ],
+      "name": "MarketClaimReward",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "previousOwner",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        }
+      ],
+      "name": "OwnershipTransferred",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint128",
+          "name": "wTime",
+          "type": "uint128"
+        },
+        {
+          "indexed": false,
+          "internalType": "address[]",
+          "name": "markets",
+          "type": "address[]"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256[]",
+          "name": "pendleAmounts",
+          "type": "uint256[]"
+        }
+      ],
+      "name": "ReceiveVotingResults",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "pendlePerSec",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "incentiveEndsAt",
+          "type": "uint256"
+        }
+      ],
+      "name": "UpdateMarketReward",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint128",
+          "name": "pendlePerSec",
+          "type": "uint128"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint128",
+          "name": "incentiveEndsAt",
+          "type": "uint128"
+        }
+      ],
+      "name": "UpdateMarketRewardV2",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "implementation",
+          "type": "address"
+        }
+      ],
+      "name": "Upgraded",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "bool",
+          "name": "isWhitelisted",
+          "type": "bool"
+        }
+      ],
+      "name": "WhitelistMarketSet",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "claimOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "_owner",
+          "type": "address"
+        }
+      ],
+      "name": "initialize",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "market",
+          "type": "address"
+        }
+      ],
+      "name": "isWhitelisted",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "owner",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "pendingOwner",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "pendle",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "proxiableUUID",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "redeemMarketReward",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "rewardData",
+      "outputs": [
+        {
+          "internalType": "uint128",
+          "name": "pendlePerSec",
+          "type": "uint128"
+        },
+        {
+          "internalType": "uint128",
+          "name": "accumulatedPendle",
+          "type": "uint128"
+        },
+        {
+          "internalType": "uint128",
+          "name": "lastUpdated",
+          "type": "uint128"
+        },
+        {
+          "internalType": "uint128",
+          "name": "incentiveEndsAt",
+          "type": "uint128"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address[]",
+          "name": "markets",
+          "type": "address[]"
+        },
+        {
+          "internalType": "uint128[]",
+          "name": "pendlePerSecs",
+          "type": "uint128[]"
+        },
+        {
+          "internalType": "uint128[]",
+          "name": "incentiveEndsAts",
+          "type": "uint128[]"
+        }
+      ],
+      "name": "setRewardDatas",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        },
+        {
+          "internalType": "bool",
+          "name": "direct",
+          "type": "bool"
+        },
+        {
+          "internalType": "bool",
+          "name": "renounce",
+          "type": "bool"
+        }
+      ],
+      "name": "transferOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "newImplementation",
+          "type": "address"
+        }
+      ],
+      "name": "upgradeTo",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "newImplementation",
+          "type": "address"
+        },
+        {
+          "internalType": "bytes",
+          "name": "data",
+          "type": "bytes"
+        }
+      ],
+      "name": "upgradeToAndCall",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address[]",
+          "name": "markets",
+          "type": "address[]"
+        },
+        {
+          "internalType": "bool",
+          "name": "_isWhitelisted",
+          "type": "bool"
+        }
+      ],
+      "name": "whitelistMarkets",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "amount",
+          "type": "uint256"
+        }
+      ],
+      "name": "withdrawPendle",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-STORAGE-HASH",
+      "text": "hyperdrive's Poseidon hashes have no collisions on reachable inputs: storage slots (HD0120), keccak256 cache keys and Poseidon slot hashes (HD0123)."
+    },
+    {
+      "id": "A-ALIAS",
+      "text": "contracts are registered with the HdRegistry passed to their constructor, and an unregistered account's low 160 bits are not a registered alias. Registered addresses never share an alias (proved: RegistryProof.alias_injective)."
+    },
+    {
+      "id": "A-TX-ACCOUNT",
+      "text": "every account is the low 160 bits of its Starknet address and registry claims are ignored. The transaction's account is not a registered contract, so msg.sender and tx.origin of it are its low 160 bits without a registry call: a hyperdrive-compiled contract has no `__validate__`/`__execute__` entry points and cannot be an account, and no native link (`[links] X = { native = ... }`) names an account contract. Proved under it: RegistryProof.resolve_accounts_mode."
+    },
+    {
+      "id": "Storage",
+      "text": "solc's keccak256 slots, as on the EVM (slot mode `keccak`)."
+    },
+    {
+      "id": "A-SLOT-MODE",
+      "text": "code compiled with Poseidon slots and code with keccak256 slots never share storage. The constructor records slot mode `keccak` in this contract's storage and every delegatecall frame running this code checks the storage owner's mode (reverting with \"hyperdrive: storage slot mode mismatch\"). Not checked: an upgrade with replace_class must keep the slot mode of the class it replaces (both builds' ASSUMPTIONS.md name it)."
+    },
+    {
+      "id": "HD0101",
+      "text": "msg.sender is the caller's 160-bit alias"
+    },
+    {
+      "id": "HD0130",
+      "text": "EVM log emitted as a Starknet event"
+    },
+    {
+      "id": "HD0160",
+      "text": "external call routed through the alias registry"
+    },
+    {
+      "id": "HD0102",
+      "text": "address(this) is this contract's 160-bit alias"
+    },
+    {
+      "id": "HD0140",
+      "text": "code size check means 'is a hyperdrive contract' on Starknet"
+    },
+    {
+      "id": "HD0161",
+      "text": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+    },
+    {
+      "id": "HD0162",
+      "text": "delegatecall runs the target's class on this contract's storage (library call)"
+    },
+    {
+      "id": "HD0151",
+      "text": "block.timestamp / block.number follow Starknet block cadence - \"expiries, rate-oracle windows and deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs\""
+    }
+  ],
+  "attestations": [],
+  "build": {
+    "hyperdrive": {
+      "commit": "dd4891d6988c0c13e4f1836189fa9a88152b4f7c",
+      "version": "0.1.0"
+    },
+    "inputs_hash": "0xc89b703d278998aff7f04449764228da2e47fda49d7e090ed70e018cb9d5984e",
+    "solc": "0.8.33",
+    "synced_at": "2026-12-15T13:37:13Z"
+  },
+  "check": {
+    "findings": [
+      {
+        "acknowledged": "expiries, rate-oracle windows and deadlines are Unix seconds; Starknet block timestamps are Unix seconds too, only the block cadence differs",
+        "code": "HD0151",
+        "column": 17,
+        "count": 2,
+        "file": "lib/pendle-core-v2/contracts/LiquidityMining/GaugeController/PendleGaugeControllerUpg.sol",
+        "line": 88,
+        "snippet": "require(block.timestamp < newIncentiveEndsAt && newIncentiveEndsAt <= expiry, \"invalid incentivesEnds\");",
+        "tier": "divergent",
+        "title": "block.timestamp / block.number follow Starknet block cadence"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 26,
+        "count": 1,
+        "file": "lib/pendle-core-v2/contracts/LiquidityMining/GaugeController/PendleGaugeControllerUpg.sol",
+        "line": 52,
+        "snippet": "address market = msg.sender;",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 18,
+        "count": 3,
+        "file": "lib/pendle-core-v2/contracts/LiquidityMining/GaugeController/PendleGaugeControllerUpg.sol",
+        "line": 59,
+        "snippet": "emit MarketClaimReward(market, amount);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 26,
+        "count": 1,
+        "file": "lib/pendle-core-v2/contracts/LiquidityMining/GaugeController/PendleGaugeControllerUpg.sol",
+        "line": 87,
+        "snippet": "uint256 expiry = IPMarket(market).expiry();",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 18,
+        "count": 2,
+        "file": "lib/pendle-core-v2/contracts/core/libraries/BoringOwnableUpgradeableV2.sol",
+        "line": 30,
+        "snippet": "emit OwnershipTransferred(owner, newOwner);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0101",
+        "column": 17,
+        "count": 2,
+        "file": "lib/pendle-core-v2/contracts/core/libraries/BoringOwnableUpgradeableV2.sol",
+        "line": 44,
+        "snippet": "require(msg.sender == _pendingOwner, \"Ownable: caller != pending owner\");",
+        "tier": "mapped",
+        "title": "msg.sender is the caller's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 93,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol",
+        "line": 87,
+        "snippet": "(isTopLevelCall && _initialized < 1) || (!AddressUpgradeable.isContract(address(this)) && _initialized == 1),",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 18,
+        "count": 2,
+        "file": "node_modules/@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol",
+        "line": 97,
+        "snippet": "emit Initialized(1);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0140",
+        "column": 16,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts-upgradeable/utils/AddressUpgradeable.sol",
+        "line": 45,
+        "snippet": "return account.code.length > 0;",
+        "tier": "mapped",
+        "title": "code size check means 'is a hyperdrive contract' on Starknet"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0130",
+        "column": 14,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts/proxy/ERC1967/ERC1967Upgrade.sol",
+        "line": 51,
+        "snippet": "emit Upgraded(newImplementation);",
+        "tier": "mapped",
+        "title": "EVM log emitted as a Starknet event"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 17,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts/proxy/ERC1967/ERC1967Upgrade.sol",
+        "line": 78,
+        "snippet": "try IERC1822Proxiable(newImplementation).proxiableUUID() returns (bytes32 slot) {",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 17,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts/proxy/ERC1967/ERC1967Upgrade.sol",
+        "line": 78,
+        "snippet": "try IERC1822Proxiable(newImplementation).proxiableUUID() returns (bytes32 slot) {",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0102",
+        "column": 48,
+        "count": 3,
+        "file": "node_modules/@openzeppelin/contracts/proxy/utils/UUPSUpgradeable.sol",
+        "line": 23,
+        "snippet": "address private immutable __self = address(this);",
+        "tier": "mapped",
+        "title": "address(this) is this contract's 160-bit alias"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0160",
+        "column": 51,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts/utils/Address.sol",
+        "line": 135,
+        "snippet": "(bool success, bytes memory returndata) = target.call{value: value}(data);",
+        "tier": "mapped",
+        "title": "external call routed through the alias registry"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0161",
+        "column": 51,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts/utils/Address.sol",
+        "line": 135,
+        "snippet": "(bool success, bytes memory returndata) = target.call{value: value}(data);",
+        "tier": "mapped",
+        "title": "a failing external call returns false with its revert data (Starknet v0.13.4 or later)"
+      },
+      {
+        "acknowledged": null,
+        "code": "HD0162",
+        "column": 51,
+        "count": 1,
+        "file": "node_modules/@openzeppelin/contracts/utils/Address.sol",
+        "line": 185,
+        "snippet": "(bool success, bytes memory returndata) = target.delegatecall(data);",
+        "tier": "mapped",
+        "title": "delegatecall runs the target's class on this contract's storage (library call)"
+      }
+    ],
+    "tiers": {
+      "blocked": 0,
+      "divergent": 2,
+      "exact": 1132,
+      "info": 0,
+      "mapped": 22
+    }
+  },
+  "description": "Pendle's gauge controller; here without PENDLE: no market earns emissions.",
+  "ethereum": {
+    "address": "0xEf5579F4e7b0063a414a42A65DfD86a1562466E1",
+    "chain_id": 1,
+    "code_hash": "0xf116ae19331e284cd76d1bb78c1f06e72dc2c7761969e4077a3f6a0b01ca2f2d",
+    "compilation_target": "lib/pendle-core-v2/contracts/LiquidityMining/GaugeController/PendleGaugeControllerUpg.sol:PendleGaugeControllerUpg",
+    "optimizer_runs": 1000000,
+    "proxy": null,
+    "solc": "0.8.33",
+    "source_url": "https://repo.sourcify.dev/1/0xEf5579F4e7b0063a414a42A65DfD86a1562466E1",
+    "sourcify": "full",
+    "via_ir": true
+  },
+  "failure": null,
+  "featured": false,
+  "gas": [],
+  "integration": null,
+  "kind": "dex",
+  "license": {
+    "business": false,
+    "change_date": null,
+    "change_license": null,
+    "converts_by": null,
+    "file": "lib/pendle-core-v2/contracts/LiquidityMining/GaugeController/PendleGaugeControllerUpg.sol",
+    "files": [
+      {
+        "count": 17,
+        "id": "GPL-3.0-or-later"
+      },
+      {
+        "count": 13,
+        "id": "MIT"
+      }
+    ],
+    "grant": null,
+    "licensor": null,
+    "note": null,
+    "repository": null,
+    "spdx": "GPL-3.0-or-later",
+    "text": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+    "total": 30,
+    "untagged": 0
+  },
+  "name": "PendleGaugeControllerUpg",
+  "not_launched": null,
+  "notes": "Constructor: the PENDLE token, address(0) here (hyperdrive does not launch PENDLE or vePENDLE). Never initialized: no owner, so no market can be given rewards; redeemMarketReward pays nothing. Markets read pendle() in their constructor.",
+  "protocol": "Pendle",
+  "reproduce": "hyperdrive verify 0xEf5579F4e7b0063a414a42A65DfD86a1562466E1 --chain 1 --config registry/configs/pendle-gauge-controller.toml --starknet 0x029707098a5d76b59c24425206adeb54943da80ccfd4b2f5c77d8a81bb2eb285 --network sepolia",
+  "slug": "pendle-gauge-controller",
+  "starknet": {
+    "address": "0x029707098a5d76b59c24425206adeb54943da80ccfd4b2f5c77d8a81bb2eb285",
+    "alias": "0xa45dd21835a787E0bf68a6142F33c5389A8a40E1",
+    "build_seconds": 2.7,
+    "classes": [
+      {
+        "casm_felts": 59391,
+        "class_hash": "0x025892df556a8eb6c2858d8ce7232e602d79a1ecc8e1df02f0a4cc80e6e15b34",
+        "name": "PendleGaugeControllerUpg"
+      }
+    ],
+    "contract_aliases": "create",
+    "deploy_block": 19685048,
+    "deploy_tx": "0x014e1549ca8be23de214a0ff6334760e64a87238ac6eb661eced87b3d0e8a31b",
+    "entry_points": {
+      "claimOwnership()": "claim_ownership",
+      "initialize(address)": "initialize",
+      "isWhitelisted(address)": "is_whitelisted",
+      "owner()": "owner",
+      "pendingOwner()": "pending_owner",
+      "pendle()": "pendle",
+      "proxiableUUID()": "proxiable_uuid",
+      "redeemMarketReward()": "redeem_market_reward",
+      "rewardData(address)": "reward_data",
+      "setRewardDatas(address[],uint128[],uint128[])": "set_reward_datas",
+      "transferOwnership(address,bool,bool)": "transfer_ownership",
+      "upgradeTo(address)": "upgrade_to",
+      "upgradeToAndCall(address,bytes)": "upgrade_to_and_call",
+      "whitelistMarkets(address[],bool)": "whitelist_markets",
+      "withdrawPendle(uint256)": "withdraw_pendle"
+    },
+    "ethereum_accounts": false,
+    "network": "SN_SEPOLIA"
+  },
+  "status": "verified",
+  "tests": {
+    "diff_runs": [],
+    "summary": null
+  },
+  "undeployable": null
+}
