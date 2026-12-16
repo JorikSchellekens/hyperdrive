@@ -1628,3 +1628,62 @@ dl.pfacts dd { margin: 2px 0 0; color: var(--text-2); }
   .ph .btn, .ph .ph-acts { margin-left: 0; }
   .chead .share { margin-left: 0; }
 }
+
+/* passkey CTA bar (home) */
+.pkbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px;
+  margin-top: 20px; padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--bg-2); font-size: 14px; color: var(--text-2); }
+.pkbar strong { color: var(--text); font-weight: 650; }
+.pkbar .btn { flex: none; }
+
+/* blue-chip compatibility wall (home) */
+.cwall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 24px; }
+.cwall-item { display: flex; align-items: center; gap: 11px; padding: 11px 13px; border: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--surface); color: var(--text); text-decoration: none;
+  transition: border-color .15s; min-width: 0; }
+.cwall-item:hover { border-color: var(--line-2); text-decoration: none; }
+.cw-t { min-width: 0; flex: 1; }
+.cw-t b { display: block; font-size: 14px; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cw-t small { display: block; font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cw-s { flex: none; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.cw-s.live { color: var(--exact); background: var(--exact-bg); }
+.cw-s.builds { color: var(--mapped); background: var(--mapped-bg); }
+.cw-s.integration { color: var(--divergent); background: var(--divergent-bg); }
+
+/* visual gas comparison bars (home) */
+.gbars { display: grid; gap: 16px; margin: 24px 0 24px; padding: 18px 20px; border: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--surface); }
+.gbar-row { display: grid; gap: 6px; }
+.gbar-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 600; }
+.gb-tag { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; color: var(--text-2); background: var(--bg-2); }
+.gb-tag.win { color: var(--exact); background: var(--exact-bg); }
+.gbar-track { display: grid; grid-template-columns: 128px minmax(0, 1fr) 52px; align-items: center; gap: 10px; font-size: 13px; }
+.gbar-lbl { color: var(--text-2); white-space: nowrap; }
+.gbar-bar { height: 10px; border-radius: 999px; background: var(--bg-2); overflow: hidden; }
+.gbar-bar i { display: block; height: 100%; border-radius: 999px; }
+.gbar-bar i.hd { background: var(--brand); }
+.gbar-bar i.hd.win { background: var(--exact); }
+.gbar-bar i.nat { background: var(--text-3); opacity: .55; }
+.gbar-track b { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: 12.5px; }
+
+/* developer stack callout + interactive CLI terminal preview */
+.dstack { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 24px 0 20px; }
+.dstack > div { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 16px; }
+.dstack h3 { font-size: 15px; margin-bottom: 4px; }
+.dstack p { font-size: 13.5px; color: var(--text-2); }
+.dterm { border: 1px solid var(--line); border-radius: var(--radius); background: var(--code-bg); overflow: hidden; margin-bottom: 20px; }
+.dt-bar { display: flex; gap: 2px; padding: 6px 8px 0; border-bottom: 1px solid var(--line); background: var(--surface); overflow-x: auto; scrollbar-width: none; }
+.dt-bar button { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px;
+  font: 550 13px var(--mono); color: var(--text-2); cursor: pointer; white-space: nowrap; margin-bottom: -1px; }
+.dt-bar button:hover { color: var(--text); }
+.dt-bar button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--text); }
+.dterm pre { margin: 0; padding: 16px 18px; overflow-x: auto; font-size: 12.8px; line-height: 1.65; color: var(--text); }
+
+@media (max-width: 960px) {
+  .cwall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .cwall, .dstack { grid-template-columns: minmax(0, 1fr); }
+  .gbar-track { grid-template-columns: 108px minmax(0, 1fr) 46px; font-size: 12px; }
+  .pkbar { padding: 14px 16px; }
+}

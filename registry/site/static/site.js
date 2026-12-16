@@ -225,6 +225,30 @@
     window.addEventListener("scroll", function () { if (!netpop.hidden) place(); }, { passive: true });
   }
 
+  // Interactive CLI output tabs (home and /developers/).
+  document.querySelectorAll("[data-dterm]").forEach(function (box) {
+    var tabs = Array.prototype.slice.call(box.querySelectorAll('[role="tab"]'));
+    function activate(tab) {
+      tabs.forEach(function (t) {
+        var on = t === tab;
+        t.setAttribute("aria-selected", String(on));
+        var panel = document.getElementById(t.getAttribute("aria-controls"));
+        if (panel) panel.hidden = !on;
+      });
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener("click", function () { activate(t); });
+      t.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          e.preventDefault();
+          var next = tabs[(i + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+          activate(next);
+          next.focus();
+        }
+      });
+    });
+  });
+
   var cat = document.getElementById("catalog");
   if (!cat) return;
   var rows = Array.prototype.slice.call(cat.querySelectorAll("tbody tr[data-search]"));

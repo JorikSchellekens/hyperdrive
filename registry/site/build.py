@@ -731,11 +731,11 @@ class Site:
         ext = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M9 3h4v4M13 3 7.5 8.5M11.5 9.5V12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1h2.5"/></svg>'
         tusd = "Claim test tUSD from the faucet card, then swap it on Uniswap v4." if self.faucets() else "Swap STRK on Uniswap v4."
         steps = [
-            ("Connect a Starknet wallet", "Ready or Braavos (browser extension), or Cartridge Controller (passkey, no extension).",
-             f'<a class="btn" href="{swap}?connect">Connect wallet</a>'),
+            ("Connect in 10 seconds (no extension needed)", "Use Cartridge Controller with a browser passkey (FaceID / TouchID), or connect Ready or Braavos.",
+             f'<a class="btn primary" href="{swap}?connect">Connect with passkey</a>'),
             ("Get Sepolia STRK", "Test STRK pays the fees. The Starknet Sepolia faucet sends it to your Starknet address.",
              f'<a class="btn" href="{STRK_FAUCET}" rel="noopener">Starknet faucet{ext}</a>'),
-            ("Claim tUSD, then swap" if self.faucets() else "Swap", tusd, f'<a class="btn primary" href="{swap}">Open Uniswap v4</a>'),
+            ("Claim tUSD, then swap" if self.faucets() else "Swap", tusd, f'<a class="btn" href="{swap}">Open Uniswap v4</a>'),
         ]
         lis = "".join(f"<li><h3>{t}</h3><p>{d}</p>{b}</li>" for t, d, b in steps)
         return (f'<ol class="onboard" aria-label="First steps on {e(self.app_network()["name"])}">{lis}</ol>'
@@ -788,6 +788,117 @@ class Site:
                 f'<p>{e(verb)}</p><div class="ac-n">{extra}<span class="go">Open app</span></div></div>')
         return f'<div class="appcards">{"".join(cards)}</div>' if cards else ""
 
+    def logo_by_id(self, lid, label):
+        """Render a logo tile directly by registry/logos.toml logo id (for survey protocols not in site data)."""
+        lg = self.logos.get(lid)
+        if lg:
+            src = f'/logos/{lg["id"]}-96.webp?v={lg["v"]}'
+            return (f'<span class="logo"><span class="lm" aria-hidden="true">{e(monogram(label))}</span>'
+                    f'<img src="{src}" alt="" width="96" height="96" decoding="async" onload="this.parentNode.classList.add(\'ld\')"></span>')
+        return f'<span class="logo mg" aria-hidden="true">{e(monogram(label))}</span>'
+
+    def home_compat_wall(self):
+        """Blue-chip Ethereum protocol compatibility wall (44 of 50 surveyed mainnet contracts build unmodified)."""
+        # (name, logo_id, contract_note, status_key, status_label, href)
+        items = [
+            ("Uniswap v4", "uniswap", "PoolManager, Router, Permit2", "live", "Live on Sepolia", "/apps/uniswap/"),
+            ("Morpho", "morpho", "Morpho Blue, MetaMorpho, V2", "live", "Live on Sepolia", "/apps/morpho/"),
+            ("ENS", "ens", "Registrar, NameWrapper, Resolver", "live", "Live on Sepolia", "/apps/ens/"),
+            ("Seaport 1.6", "opensea", "NFT marketplace", "live", "Live on Sepolia", "/apps/seaport/"),
+            ("Aave v3", "aave", "Pool (3 classes)", "builds", "Builds unmodified", f"{GITHUB}/blob/main/scripts/survey/results/README.md"),
+            ("Compound III", "compound", "Comet USDC, Governor", "builds", "Builds unmodified", f"{GITHUB}/blob/main/scripts/survey/results/README.md"),
+            ("Balancer v3", "balancer", "Vault (5 classes)", "builds", "Builds unmodified", f"{GITHUB}/blob/main/scripts/survey/results/README.md"),
+            ("1inch v6", "1inch", "AggregationRouter (5 classes)", "builds", "Builds unmodified", f"{GITHUB}/blob/main/scripts/survey/results/README.md"),
+            ("Pendle v4", "pendle", "Router (1 class)", "builds", "Builds unmodified", f"{GITHUB}/blob/main/scripts/survey/results/README.md"),
+            ("EigenLayer", "eigen", "Strategy & DelegationManager", "builds", "Builds unmodified", f"{GITHUB}/blob/main/scripts/survey/results/README.md"),
+            ("Ether.fi", "etherfi", "LiquidityPool, weETH", "builds", "Builds unmodified", f"{GITHUB}/blob/main/scripts/survey/results/README.md"),
+            ("LayerZero v2", "layerzero", "EndpointV2", "integration", "Ready for integration", "/contracts/layerzero-endpoint-v2/"),
+            ("Chainlink", "chainlink", "CCIP Router, Aggregator", "integration", "Ready for integration", "/contracts/chainlink-ccip-router/"),
+            ("Stargate", "stargate", "StargatePoolUSDC", "integration", "Ready for integration", "/contracts/stargate-pool-usdc/"),
+            ("Frax", "frax", "sfrxETH (2 classes)", "builds", "Builds unmodified", f"{GITHUB}/blob/main/scripts/survey/results/README.md"),
+            ("Sky", "sky", "USDS, sUSDS, SKY", "builds", "Builds unmodified", f"{GITHUB}/blob/main/scripts/survey/results/README.md"),
+            ("Ethena", "usde", "USDe, sUSDe, ENA", "builds", "Builds unmodified", f"{GITHUB}/blob/main/scripts/survey/results/README.md"),
+            ("PayPal", "pyusd", "PYUSD (2 classes)", "builds", "Builds unmodified", f"{GITHUB}/blob/main/scripts/survey/results/README.md"),
+        ]
+        tiles = []
+        for name, lid, note, sk, sl, href in items:
+            tiles.append(
+                f'<a class="cwall-item" href="{e(href)}">'
+                f'{self.logo_by_id(lid, name)}'
+                f'<div class="cw-t"><b>{e(name)}</b><small>{e(note)}</small></div>'
+                f'<span class="cw-s {sk}">{e(sl)}</span></a>')
+        return f"""
+<section class="block"><div class="wrap">
+<div class="section-head"><div><p class="kicker">Compatibility</p><h2>44 of 50 top Ethereum contracts build unmodified</h2>
+<p>Compiled directly from Sourcify-verified mainnet sources and fit inside Starknet's 81,920-felt class limit. Contracts larger than one class split automatically by selector.</p></div>
+<a class="btn" href="{GITHUB}/blob/main/scripts/survey/results/README.md">Full 50-contract survey</a></div>
+<div class="cwall">{"".join(tiles)}</div>
+</div></section>"""
+
+    def home_gas_bars(self, bench):
+        """Visual horizontal gas comparison bars (Raw hyperdrive vs Native OpenZeppelin Cairo)."""
+        # Pick the 3 clearest headline rows: ERC20 transfer, ERC721 transferFrom, ERC721 safeTransferFrom.
+        picks = [bench[0], bench[3], bench[4]]
+        max_v = max(max(float(r.rstrip("M")), float(n.rstrip("M"))) for _, _, r, n, _ in picks)
+        rows = []
+        for label, _, raw_s, nat_s, win in picks:
+            raw_v = float(raw_s.rstrip("M"))
+            nat_v = float(nat_s.rstrip("M"))
+            rw = raw_v / max_v * 100.0
+            nw = nat_v / max_v * 100.0
+            if raw_v < nat_v:
+                pct = round((1.0 - raw_v / nat_v) * 100)
+                delta = f'<span class="gb-tag win">{pct}% less than native</span>'
+            else:
+                delta = f'<span class="gb-tag">{raw_v / nat_v:.1f}x native</span>'
+            rows.append(
+                f'<div class="gbar-row">'
+                f'<div class="gbar-h"><span>{label}</span>{delta}</div>'
+                f'<div class="gbar-track"><span class="gbar-lbl">hyperdrive (raw)</span><div class="gbar-bar"><i class="hd{" win" if win else ""}" style="width:{rw:.1f}%"></i></div><b>{raw_s}</b></div>'
+                f'<div class="gbar-track"><span class="gbar-lbl">Native OZ Cairo</span><div class="gbar-bar"><i class="nat" style="width:{nw:.1f}%"></i></div><b>{nat_s}</b></div>'
+                f'</div>')
+        return f'<div class="gbars" aria-label="L2 gas comparison bars">{"".join(rows)}</div>'
+
+    def dev_terminal(self):
+        """Interactive 3-tab real CLI output preview (check, test --compare, deploy) + stack callout."""
+        tabs = [
+            ("check", "hyperdrive check",
+             "$ hyperdrive check src/Counter.sol\n"
+             "  exact:     412 operations (proved equivalent, no assumption)\n"
+             "  mapped:      6 findings   (msg.sender, storage, events)\n"
+             "  divergent:   1 finding    (HD0151: block.timestamp at src/Counter.sol:28:16)\n"
+             "  blocked:     0 findings\n\n"
+             "  Acknowledge HD0151 in hyperdrive.toml with a reason, or run `hyperdrive explain HD0151`."),
+            ("test", "hyperdrive test --compare",
+             "$ hyperdrive test --compare\n"
+             "Ran 4 tests for test/Counter.t.sol:CounterTest on Cairo\n"
+             "[PASS] testFuzz_SetNumber(uint256) (runs: 32, mean L2 gas: 3.11M)  forge: PASS\n"
+             "[PASS] test_EmitsNumberSet() (steps: 12,717, L2 gas: 3.45M)        forge: PASS\n"
+             "[PASS] test_Increment() (steps: 10,207, L2 gas: 2.41M)             forge: PASS, EVM gas 11405\n"
+             "[PASS] test_RevertWhen_CallerIsNotOwner() (L2 gas: 8.31M)          forge: PASS\n"
+             "Suite result: ok. 4 passed; 0 failed; forge agrees on 4 of 4 tests."),
+            ("deploy", "hyperdrive deploy",
+             "$ hyperdrive deploy src/Counter.sol --network sepolia --account me --args 5\n"
+             "  declared  Counter  0x04a8...91f2  (20,671 CASM felts, 16.1 STRK)\n"
+             "  deployed  Counter  0x0550...1fe51\n"
+             "  alias     0x7FA9385bE102ac3EAc297483Dd6233D62b3e1496 (registered in HdRegistry)\n"
+             "  abi       typed Starknet entry points: increment(), number(), setNumber(u256)\n"
+             "  wrote     out/Counter/ASSUMPTIONS.md and out/Counter/deployments.json"),
+        ]
+        btns = "".join(
+            f'<button type="button" role="tab" id="dt-{k}" aria-controls="dp-{k}" aria-selected="{"true" if i == 0 else "false"}" data-dtab="{k}">{e(lbl)}</button>'
+            for i, (k, lbl, _) in enumerate(tabs))
+        panels = "".join(
+            f'<div role="tabpanel" id="dp-{k}" aria-labelledby="dt-{k}"{" hidden" if i > 0 else ""}><pre tabindex="0"><code>{e(out)}</code></pre></div>'
+            for i, (k, _, out) in enumerate(tabs))
+        stack = (
+            '<div class="dstack">'
+            '<div><h3>Unmodified Solidity</h3><p>Compile through solc\'s Yul into normal Starknet classes with typed Cairo ABIs.</p></div>'
+            '<div><h3>Existing Foundry tests</h3><p>Run your <code>*.t.sol</code> suite on Cairo and compare every test against <code>forge test</code>.</p></div>'
+            '<div><h3>Existing ethers.js frontends</h3><p>Keep your web app with the built-in <a href="/developers/#provider">EIP-1193 provider</a> backed by Starknet wallets.</p></div>'
+            '</div>')
+        return f'{stack}<div class="dterm" data-dterm><div class="dt-bar" role="tablist" aria-label="CLI output examples">{btns}</div>{panels}</div>'
+
     def home(self):
         cs = self.index["contracts"]
         fits = sum(1 for c in cs if c.get("fits"))
@@ -819,16 +930,19 @@ class Site:
         app_cards = self.home_apps_cards()
         live_sec = ""
         if app_cards:
-            helper = (f'<p class="onboard-more">First time on {e(net)}? Connect a Starknet wallet (Ready, Braavos or Cartridge Controller), '
-                      f'get free test STRK from the <a href="{STRK_FAUCET}" rel="noopener">Starknet faucet</a>, and claim test tUSD in any app. '
-                      '<a href="/start/">Read the guide for new users</a>.</p>')
+            swap = "/apps/uniswap/" if self.deployment(UNISWAP["poolManager"]) else "/apps/"
+            passkey = (f'<div class="pkbar"><div><strong>No Starknet wallet extension?</strong> '
+                       f'<span>Try Uniswap v4 on {e(net)} in 10 seconds with a browser passkey (Cartridge Controller). '
+                       f'Free test STRK from the <a href="{STRK_FAUCET}" rel="noopener">faucet</a>, free test tUSD in any app. '
+                       f'<a href="/start/">New user guide</a>.</span></div>'
+                       f'<a class="btn primary" href="{swap}?connect">Try with passkey</a></div>')
             live_sec = f"""
 <section class="block"><div class="wrap">
 <div class="section-head"><div><p class="kicker">Live on {e(net)}</p><h2>Ethereum protocols, native on Starknet</h2>
 <p>Unmodified Ethereum contracts compiled from Sourcify sources and running with native STRK and Starknet wallets.</p></div>
 <a class="btn" href="/contracts/">Browse {len(cs)} contracts</a></div>
 {app_cards}
-{helper}
+{passkey}
 </div></section>"""
         testnet = self.index.get("network") != "SN_MAIN"
         eyebrow = (f"{net} testnet · MIT or Apache-2.0" if testnet
@@ -850,6 +964,16 @@ class Site:
 </div></section>
 {live_sec}
 {self.gov_band()}
+{self.home_compat_wall()}
+<section class="block"><div class="wrap">
+<p class="kicker">Benchmarks</p><h2>L2 gas per call</h2>
+<p class="muted"><code>hyperdrive bench</code>, Starknet v0.14.5 pricing, excluding account validation. Native: OpenZeppelin Contracts for Cairo 4.0.1.</p>
+{self.home_gas_bars(bench)}
+<div class="table rtable bench"><table><thead><tr><th scope="col">Call</th><th scope="col" class="num">Typed</th><th scope="col" class="num">Raw</th><th scope="col" class="num">Native</th></tr></thead>
+<tbody>{bench_rows}</tbody></table></div>
+<p class="faint" style="font-size:13px;margin-top:12px">Through the raw <code>__evm_call</code> entry point, ERC721 transfers cost less than native Cairo and an ERC20 transfer is {ratio:.1f}x native. Typed entry points (what starknet.js calls) add ABI re-encoding. <a href="{DOCS}/costs.md">Where the gas goes</a>.</p>
+</div></section>
+
 <section class="block"><div class="wrap">
 <div class="section-head"><div><p class="kicker">Trust model</p><h2>Verification</h2>
 <p>Builds are deterministic. Anyone can rebuild a contract from its Sourcify source, compare the class hashes with Starknet, and attest the result on-chain:</p></div>
@@ -863,16 +987,9 @@ class Site:
 </div></section>
 
 <section class="block"><div class="wrap">
-<p class="kicker">Benchmarks</p><h2>L2 gas per call</h2>
-<p class="muted"><code>hyperdrive bench</code>, Starknet v0.14.5 pricing, excluding account validation. Native: OpenZeppelin Contracts for Cairo 4.0.1.</p>
-<div class="table rtable bench"><table><thead><tr><th scope="col">Call</th><th scope="col" class="num">Typed</th><th scope="col" class="num">Raw</th><th scope="col" class="num">Native</th></tr></thead>
-<tbody>{bench_rows}</tbody></table></div>
-<p class="faint" style="font-size:13px;margin-top:12px">Through the raw <code>__evm_call</code> entry point, ERC721 transfers cost less than native Cairo and an ERC20 transfer is {ratio:.1f}x native. Typed entry points (what starknet.js calls) add ABI re-encoding. <a href="{DOCS}/costs.md">Where the gas goes</a>.</p>
-</div></section>
-
-<section class="block"><div class="wrap">
-<div id="quickstart"><p class="kicker">CLI</p><h2>For developers</h2>
-<p class="muted">Compile, test (including existing Foundry <code>*.t.sol</code> suites) and deploy unmodified Solidity. The installer puts <code>hyperdrive</code> in <code>~/.hyperdrive/bin</code> and runs <code>hyperdrive doctor</code>, which fetches solc and the Cairo corelib once.</p>
+<div id="quickstart"><p class="kicker">CLI</p><h2>Deploy your Solidity project today</h2>
+<p class="muted">Keep your Solidity, your Foundry tests and your ethers.js frontend. The installer puts <code>hyperdrive</code> in <code>~/.hyperdrive/bin</code> and runs <code>hyperdrive doctor</code>, which fetches solc and the Cairo corelib once.</p>
+{self.dev_terminal()}
 {cmd(INSTALL)}
 <p class="muted">Start a project (or run <code>hyperdrive init</code> in an existing Foundry repo):</p>
 <div class="cmd multi"><pre tabindex="0"><code>{e(quick)}</code></pre>{copy_btn(quick, "commands")}</div>
@@ -1578,8 +1695,11 @@ class Site:
 <div class="wrap">
 <section class="block narrow" style="padding-top:56px">
 <h1>Developers</h1>
-<p class="lead">hyperdrive compiles a Foundry project's Solidity to Starknet classes, reports each EVM dependency at its Solidity line, and runs the project's tests on the compiled Cairo.</p>
-<div class="actions"><a class="btn primary" href="{DOCS}/guide.md">Read the guide</a><a class="btn" href="{GITHUB}">GitHub</a></div>
+<p class="lead">Keep your Solidity, your Foundry tests and your ethers.js frontend. hyperdrive compiles unmodified Solidity to Starknet classes, reports each EVM dependency at its Solidity line, and runs your <code>*.t.sol</code> tests on Cairo.</p>
+<div class="actions"><a class="btn primary" href="{DOCS}/guide.md">Read the guide</a><a class="btn" href="#provider">EIP-1193 provider</a><a class="btn" href="{GITHUB}">GitHub</a></div>
+</section>
+<section class="block" style="padding-top:16px">
+{self.dev_terminal()}
 </section>
 <section class="block narrow">
 <ol class="steps">{lis}</ol>
