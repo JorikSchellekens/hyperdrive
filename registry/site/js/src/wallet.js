@@ -47,6 +47,10 @@ export async function connect(w, chainId, opts = {}) {
       const r = await req("wallet_addInvokeTransaction", { calls });
       return r.transaction_hash;
     },
+    async declare(contract_class, compiled_class_hash) {
+      const r = await req("wallet_addDeclareTransaction", { compiled_class_hash, contract_class });
+      return r.transaction_hash;
+    },
     async refresh() {
       const a = await req("wallet_requestAccounts", { silent_mode: true });
       if (a && a.length) signer.address = a[0];

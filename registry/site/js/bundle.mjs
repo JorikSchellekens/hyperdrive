@@ -20,7 +20,7 @@ const common = { bundle: true, minify: !process.env.HD_DEBUG, target: ["es2020"]
 
 await build({
   ...common,
-  entryPoints: { explorer: "src/explorer.js", apps: "src/apps.js" },
+  entryPoints: { explorer: "src/explorer.js", apps: "src/apps.js", port: "src/port.js" },
   outdir: out,
   format: "esm",
   splitting: true,

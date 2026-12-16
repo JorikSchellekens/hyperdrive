@@ -924,7 +924,8 @@ class Site:
             (f"{ratio:.1f}x", 1, "native Cairo gas (ERC20 raw; ERC721 cheaper)"),
         ]
         stats_html = "".join(f"<div><b>{t}</b><span>{e(label)}</span></div>" for t, n, label in stats if n > 0)
-        actions = (('<a class="btn primary" href="/apps/">Try live apps</a>' if has_apps else "")
+        actions = (('<a class="btn primary" href="/port/">Port any contract</a>' if has_apps else "")
+                   + ('<a class="btn" href="/apps/">Try live apps</a>' if has_apps else "")
                    + f'<a class="btn{"" if has_apps else " primary"}" href="/developers/">Install CLI</a>'
                    + f'<a class="btn" href="{GITHUB}">{ICON["github"]}GitHub</a>')
         app_cards = self.home_apps_cards()
@@ -2720,6 +2721,43 @@ class Site:
                   og_image=gloss_og, og_alt="Plain-language DeFi, Starknet, and governance glossary for hyperdrive",
                   jsonld=[self.ld_breadcrumbs([("Home", "/"), ("Glossary", "/glossary/")])])
 
+    def port_page(self):
+        """/port/: paste an Etherscan link or Ethereum address, check, compile and deploy from a Starknet wallet."""
+        net = self.app_network()
+        if not net:
+            return
+        cfg = {
+            "network": {k: net.get(k) for k in ["key", "name", "chain_id", "rpc", "explorer", "registry", "value_token", "dev"]},
+        }
+        cfg_json = json.dumps(cfg, separators=(",", ":")).replace("</", "<\\/")
+        body = f"""<div class="wrap">
+<section class="block narrow" style="padding-top:56px;padding-bottom:16px">
+<p class="kicker">Browser porter · {e(net["name"])}</p>
+<h1>Port any Ethereum contract to Starknet</h1>
+<p class="lead">Paste an Etherscan link or Ethereum address. hyperdrive fetches the verified Solidity from Sourcify, reports every EVM difference, compiles it to Starknet classes, and opens your Starknet wallet to declare and deploy.</p>
+</section>
+<section class="block" style="padding-top:8px">
+<div id="port-app"><noscript><p class="muted">Porting and deploying from the browser requires JavaScript.</p></noscript></div>
+</section>
+<script type="application/json" id="hd-port">{cfg_json}</script>
+</div>"""
+        port_desc = (f"Paste any Etherscan link or Ethereum address to check, compile with hyperdrive, "
+                     f"and deploy directly to {net['name']} from your Starknet wallet.")
+        port_og = self.og.add(
+            "port", "Browser porter", "Port Any Ethereum Contract to Starknet",
+            "Paste an Etherscan link. Check EVM differences, compile to Cairo, and deploy from your Starknet wallet.",
+            badge_text=net["name"],
+            footer="Sourcify -> hyperdrive -> Starknet wallet",
+        )
+        scripts = f'<script type="module" src="/x/port.js?v={self.v}"></script>\n'
+        self.page("/port/", "Port Any Ethereum Contract to Starknet", port_desc, body, "/developers/", scripts,
+                  og_image=port_og, og_alt="Port any verified Ethereum contract to Starknet from the browser with hyperdrive",
+                  jsonld=[self.ld_breadcrumbs([("Home", "/"), ("Port a contract", "/port/")]),
+                          {"@context": "https://schema.org", "@type": "WebApplication",
+                           "name": "hyperdrive Browser Porter", "url": self.base + "/port/",
+                           "applicationCategory": "DeveloperApplication", "operatingSystem": "Web",
+                           "description": port_desc}])
+
     def not_found(self):
         body = """<div class="wrap big404"><h1>404</h1><p>This page is not in the registry. The contract may have been renamed.</p>
 <div class="actions"><a class="btn primary" href="/contracts/">Browse contracts</a><a class="btn" href="/">Home</a></div></div>"""
@@ -2846,6 +2884,7 @@ def main():
     site.apps()
     site.trust()
     site.developers()
+    site.port_page()
     site.protocols_page()
     site.teams()
     site.start()

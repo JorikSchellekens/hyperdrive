@@ -1687,3 +1687,30 @@ dl.pfacts dd { margin: 2px 0 0; color: var(--text-2); }
   .gbar-track { grid-template-columns: 108px minmax(0, 1fr) 46px; font-size: 12px; }
   .pkbar { padding: 14px 16px; }
 }
+
+/* /port/ browser porter */
+.port-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.port-form { display: flex; flex: 1 1 520px; gap: 8px; flex-wrap: wrap; }
+.port-form input { flex: 1 1 280px; height: 42px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 9px;
+  background: var(--surface); color: var(--text); font: 14px var(--mono); min-width: 0; }
+.port-form select { height: 42px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 9px;
+  background: var(--surface); color: var(--text); font: inherit; font-size: 14px; }
+.port-form .btn { height: 42px; }
+.port-wchip { display: inline-flex; align-items: center; height: 42px; padding: 0 14px; border: 1px solid var(--line-2);
+  border-radius: 9px; background: var(--bg-2); font: 13px var(--mono); color: var(--text); }
+.port-ex { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.port-status { margin-top: 16px; font-size: 14px; color: var(--text-2); min-height: 22px; }
+.port-status.err { color: var(--blocked); font-weight: 550; }
+.port-stage { margin-top: 20px; }
+.port-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 22px 24px; }
+.port-ch { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+.port-ack { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 14px; color: var(--text); cursor: pointer; }
+.port-ctor { display: grid; gap: 12px; margin-top: 16px; max-width: 560px; }
+.port-ctor h3 { font-size: 15px; }
+.port-field { display: grid; gap: 4px; font-size: 13.5px; color: var(--text-2); }
+.port-field input { height: 38px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 8px;
+  background: var(--bg); color: var(--text); font: 13.5px var(--mono); }
+.port-log { margin-top: 14px; font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  .port-card { padding: 16px; }
+}
