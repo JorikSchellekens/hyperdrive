@@ -193,12 +193,12 @@ def layout_project(v, acknowledge=None, links=None):
             dest.write_text(content, encoding="utf-8")
         if v["remappings"]:
             (proj / "remappings.txt").write_text("\n".join(v["remappings"]) + "\n", encoding="utf-8")
+        if v.get("evm_version"):
+            (proj / "foundry.toml").write_text(f'[profile.default]\nevm_version = "{v["evm_version"]}"\n', encoding="utf-8")
         (proj / "meta.json").write_text(json.dumps({k: val for k, val in v.items() if k != "sources"}), encoding="utf-8")
         (proj / ".ready").write_text("ok")
 
     toml_lines = []
-    if v.get("evm_version"):
-        toml_lines.append(f'evm_version = "{v["evm_version"]}"')
     if acknowledge:
         toml_lines.append("\n[acknowledge]")
         for code in sorted(set(acknowledge)):
@@ -231,6 +231,13 @@ def run_check(proj, v):
         err = (r.stderr or r.stdout or "hyperdrive check failed").strip()
         raise RuntimeError(err[:1000])
     report = json.loads(out)
+    findings = report.get("findings") or []
+    tiers = {
+        "exact": report.get("exact_ops") or 0,
+        "mapped": sum(1 for f in findings if f.get("tier") == "mapped"),
+        "divergent": sum(1 for f in findings if f.get("tier") == "divergent"),
+        "blocked": sum(1 for f in findings if f.get("tier") == "blocked"),
+    }
     ctor = next((item for item in (v.get("abi") or []) if item.get("type") == "constructor"), None)
     return {
         "address": v["address"],
@@ -245,8 +252,8 @@ def run_check(proj, v):
         "implementations": v["implementations"],
         "abi": v["abi"],
         "constructor": (ctor or {}).get("inputs") or [],
-        "tiers": report.get("tiers") or report.get("counts") or {},
-        "findings": report.get("findings") or [],
+        "tiers": tiers,
+        "findings": findings,
     }
 
 
@@ -318,7 +325,7 @@ def run_build(chain_id, address, acknowledge, links):
             ordered = []
             for sf in sierra_files:
                 cname = sf.name.removesuffix(".contract_class.json")
-                if cname in ("HdRegistry", "HdAbi", "HdPrecompiles", "HdPrecompilesBls"):
+                if cname in ("HdRegistry", "HdAbi", "HdPrecompiles", "HdPrecompilesBls", "HdClone", "HdTloadProbe"):
                     continue
                 if cname != main_name:
                     ordered.append(cname)
