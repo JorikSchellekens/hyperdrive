@@ -611,6 +611,7 @@ class Site:
 <link rel="stylesheet" href="/style.css?v={self.v}">
 <script>(function(){{try{{var t=localStorage.getItem("theme")}}catch(e){{}}document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}})()</script>
 <script src="/site.js?v={self.v}" defer></script>
+<script defer data-domain="hyperdrive.mempoolsurfer.com" data-api="/pls/api/event" src="/pls/script.js"></script>
 {ld_html}{scripts}</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -626,7 +627,7 @@ class Site:
 {body}
 </main>
 <footer class="site"><div class="wrap">
-<div>hyperdrive. Open source (MIT or Apache-2.0). No cookies, no tracking.<br>Data generated {e(gen)} by {ver_html}.
+<div>hyperdrive. Open source (MIT or Apache-2.0). No cookies.<br>Data generated {e(gen)} by {ver_html}.
 <p class="tm">hyperdrive is not affiliated with or endorsed by the listed protocols. Names and logos are trademarks of their owners and identify the original Ethereum contracts. <a href="/how-it-works/#trademarks">Logo sources</a>.</p></div>
 <nav aria-label="Footer"><a href="/start/">New here</a><a href="/glossary/">Glossary</a><a href="/apps/">Apps</a>{f'<a href="{GOV_PATH}">Governance</a>' if self.gov_ready() else ""}{'<a href="/protocols/">Protocols</a><a href="/teams/">For teams</a>' if self.protocol_list() else ""}<a href="/contracts/">Contracts</a><a href="/how-it-works/">Trust model</a><a href="/developers/">Developers</a><a href="{GITHUB}">GitHub</a><a href="{DOCS}/guide.md">Guide</a></nav>
 </div></footer>
